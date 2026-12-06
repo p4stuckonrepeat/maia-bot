@@ -147,7 +147,7 @@ def tal_games(text):
             continue
         res = g.headers.get("Result", "*")
         games.append({"moves": [m.uci() for m in moves], "tal": chess.WHITE if is_w else chess.BLACK,
-                      "result": res})
+                      "result": res, "year": g.headers.get("Date", "?")[:4]})
         if MAX_GAMES and len(games) >= MAX_GAMES:
             break
     return games
@@ -255,9 +255,21 @@ def main():
 
     games = tal_games(download_games())
     rng = random.Random(1)
-    rng.shuffle(games)
-    n_hold = max(50, len(games) // 10)
-    hold, train = games[:n_hold], games[n_hold:]
+    protocol = os.environ.get("TAL_PROTOCOL", "")
+    manifest = None
+    if protocol == "v2":
+        from tal.protocol import partition, fingerprint
+        if PLAYER != "tal" or os.environ.get("TAL_RESUME") or MAX_GAMES:
+            raise ValueError("v2 requires the full Tal archive and a fresh base model")
+        torch.manual_seed(1)
+        random.seed(1)
+        train, hold, test = partition(games)
+        manifest = fingerprint(train, hold, test)
+        del test  # test games are never used for fitting or checkpoint selection
+    else:
+        rng.shuffle(games)
+        n_hold = max(50, len(games) // 10)
+        hold, train = games[:n_hold], games[n_hold:]
     s_train, s_hold = samples(train), samples(hold)
     rng.shuffle(s_hold)
     s_hold = s_hold[:eval_n]
@@ -342,9 +354,13 @@ def main():
         info["before_resume"], info["before"] = base, base_normal   # compare against normal Maia
     info["improved"] = after > info["before"]
     info["player"] = PLAYER
+    if manifest is not None:
+        info.update({"protocol": "v2", "split_fingerprint": manifest, "validation_games": len(hold),
+                     "train_blocks": train_blocks, "learning_rate": lr, "value_weight": value_w,
+                     "validation_positions": len(s_hold), "selection_metric": "validation exact move accuracy"})
     torch.save({"model_state_dict": {k: v.cpu() for k, v in model.state_dict().items()}, "info": info}, OUT)
     json.dump(info, open("tal-info.json", "w"), indent=1)
-    hours_epoch = len(s_train) / rate / 3600
+    hours_epoch = len(s_train) / max(rate, 1e-9) / 3600
     text = (f"## Style training: {PLAYER}\n- games: {len(games)}, player moves for training: {len(s_train)}\n"
             f"- trained on {seen} positions ({seen / len(s_train):.2f} epochs) at {rate:.1f} positions/s "
             f"(one epoch ≈ {hours_epoch:.1f} h on this machine)\n"
