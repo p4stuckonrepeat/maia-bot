@@ -34,7 +34,8 @@ class Book:
         if not ocfg.get("book", {}).get("enabled", True) or not self.openings:
             return None, None
         st = self.games.setdefault(gid, {"opening": None, "out": False})
-        if st["out"]:
+        reenter = ocfg.get("book", {}).get("reenter", False)
+        if st["out"] and not reenter:
             return None, None
         side = "white" if color == chess.WHITE else "black"
         weights = {n: s.get("weight", 0) for n, s in ocfg.get(side, {}).items()}
@@ -59,6 +60,7 @@ class Book:
         if not entries:
             st["out"] = True
             return None, None
+        st["out"] = False
         m = random.choices([e[0] for e in entries], weights=[e[1] for e in entries])[0]
         return chess.Move.from_uci(m), name
 

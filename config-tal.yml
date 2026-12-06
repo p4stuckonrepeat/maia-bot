@@ -4,7 +4,7 @@ maia:
   model: maia3-79m     # (model change needs a restart)
   checkpoint: tal-79m.pt   # Maia-3 79M fine-tuned on Tal's games (downloaded at start)
   elo: 2600            # rating Maia imitates (trained range 600-2600)
-  temperature: 0.75    # 0 = always most likely move, 1 = full human randomness
+  temperature: 0.60    # favor the Tal-trained model's higher-probability moves
   top_p: 1.0           # only sample from the most likely moves covering this probability
   oppo_elo: 2600       # opponent rating Maia assumes; "opponent" = real rating (plays sloppier vs weak players)
 
@@ -78,33 +78,33 @@ tal_rules2:            # rules fitted on 46,000 Tal positions: Tal model + Stock
   enabled: true        # (Tal was much more accurate than the model: 17 vs 29 cp average loss)
   file: tal/tal-rules2.json
   candidates: 10       # only Maia's 10 most natural moves are considered (stays human)
-  temperature: 1.0     # sampling, not always the top-scored move (higher = more human variety)
+  temperature: 0.65    # favor the fitted ranking; retain some variation (not calibrated)
   depth: 12
-  stockfish_weight: 0.5  # how much Stockfish's verdict counts (1 = Tal's real precision, 0.5 = room for human errors)
-  lapse_chance: 0.1    # 10% of moves: no rules, pure Maia instinct (moments of inattention)
+  stockfish_weight: 1.0  # restore the move-quality weight used in the historical study
+  lapse_chance: 0.0    # no artificial lapses; the learned model still makes errors
   min_clock_seconds: 60  # under 1 minute left: plays on instinct only (more time-pressure mistakes)
   complicate_when_worse:   # Tal's practical chances: when worse, make it messy instead of defending passively
     enabled: true
     below_cp: -80        # "worse" = Stockfish -0.8 or less
-    stockfish_factor: 0.6  # Stockfish's verdict counts less then (accepts slightly weaker but trickier moves)
-    max_extra_loss_cp: 150 # but the bonus only goes to moves at most 1.5 pawns below the best natural move
+    stockfish_factor: 0.85 # modest quality discount only when worse (heuristic)
+    max_extra_loss_cp: 75  # constrain extra complexity preferences to near-competitive moves
     bonus:
-      complexity: 0.6    # positions with many captures / tension
-      threat: 0.4        # moves that create threats
-      forcing: 0.3       # checks, captures, threats
-      sacrifice: 0.3
-      even_trade: -0.6   # avoid simple trades when worse
-      queen_trade: -1.0  # keep the queens on
+      complexity: 0.2    # positions with many captures / tension
+      threat: 0.15        # moves that create threats
+      forcing: 0.0       # checks, captures, threats
+      sacrifice: 0.0
+      even_trade: -0.2   # avoid simple trades when worse
+      queen_trade: -0.3  # keep the queens on
 
 brilliant:             # Tal mode: always go for sacrifices that keep the position at least equal
   enabled: true
-  chance: 1.0          # Tal show: always (real Tal took 43% of available sound sacrifices)
+  chance: 0.43         # historical study: 43% of available sound sacrifices; approximate here
   min_eval_cp: -30     # position after the sacrifice must be at least equal (Stockfish, -0.3 or better)
   min_prob: 0.02       # only moves Maia gives 2%+ (a human could find them)
   depth: 12
   speculative: true    # also Tal's speculative sacrifices: objectively a bit worse, but they create an attack
   spec_min_eval_cp: -150   # may cost up to 1.5 pawns by Stockfish's count (never more)
-  spec_chance: 0.4     # Tal show: often (real Tal only 2%)
+  spec_chance: 0.02    # historical study: 2% of available speculative sacrifices; approximate here
   tal_motifs: true     # speculative sacrifices also allowed when they are one of Tal's own favourite motifs
   max_eval_cp: 600     # Tal also sacrificed when clearly better (median +1.0 before his sacrifices)
   min_now_cp: -200
@@ -117,7 +117,7 @@ guard:                 # Stockfish blunder guard. Maia still chooses every move.
   winning_cp: 150      # when the bot is winning (+1.5 or more)...
   winning_floor_cp: -50  # ...it may drop to about equal, but never into a losing position
   depth: 14            # Stockfish search depth for the check
-  replace_with: softer_mistake  # softer_mistake = play a smaller mistake instead; maia_next = Maia's next safe move
+  replace_with: maia_next  # do not intentionally throw away an advantage after a veto
   softer_drop_cp: 300  # the smaller mistake aims ~3 pawns below the position before...
   softer_target_cp: 0  # ...but at most "equal" (0), so a winning position becomes about equal
   min_clock_seconds: 15  # skip the check when the bot's clock is lower than this
@@ -154,7 +154,8 @@ openings:
     kid_vs_nf3:      {weight: 100, line: "g1f3 g8f6 * g7g6 * f8g7", budget: 200}
   book:
     enabled: true
-    path: book-tal-rep.json   # attacking repertoire built from 2400+ games (Tal's own book: book-tal.json)
+    path: book-tal.json   # actual historical Tal moves, weighted by recorded frequency
+    reenter: true        # resume recorded continuations after a matching transposition
 
 matchmaking:           # when idle, challenge other Lichess bots (to measure the real rating)
   enabled: false
