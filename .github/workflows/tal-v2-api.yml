@@ -51,7 +51,12 @@ jobs:
             sleep 2
           done
           URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1)
-          curl -fsS --retry 8 --retry-all-errors --retry-delay 3 "$URL/health"
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -fsS --connect-timeout 5 --max-time 10 "$URL/health"; then READY=1; break; fi
+            sleep 5
+          done
+          if [ "$READY" != 1 ]; then cat tunnel.log; exit 1; fi
           echo "$URL" > api-url.txt
           echo "API URL: $URL"
           echo "::notice title=Verified Tal v2 API::$URL"
