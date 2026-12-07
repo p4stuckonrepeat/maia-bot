@@ -12,6 +12,4 @@ RUN python assets.py --fetch /opt/tal/assets \
     && useradd --system --uid 10001 --gid 10001 --home-dir /opt/tal tal \
     && install -d -o 10001 -g 10001 /data
 EXPOSE 8080
-VOLUME ["/data"]
-HEALTHCHECK --interval=30s --timeout=4s --start-period=60s CMD ["python","-c","from urllib.request import urlopen; from os import environ; urlopen('http://127.0.0.1:'+environ['PORT']+'/readyz', timeout=3).close()"]
 CMD ["python", "container_start.py"]
