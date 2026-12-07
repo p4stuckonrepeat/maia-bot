@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import chess
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from bot.engine import Maia
 from bot.book import key
 
@@ -19,6 +19,7 @@ cfg = {"elo":2600,"oppo_elo":2600,"temperature":0.6,"top_p":1.0}
 app = FastAPI(title="Tal v2 study API", version="2.1")
 
 class StudyPosition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     fen: str = Field(default=chess.STARTING_FEN, max_length=150)
     moves: list[str] = Field(default_factory=list, max_length=300)
 
@@ -26,7 +27,7 @@ class StudyPosition(BaseModel):
 @app.get("/health")
 def health():
     return {"ok":True,"model":"tal-v2-blocks-2","checkpoint_run":47687974117,
-            "book":"book-tal.json","mode":"standalone study and permitted practice","analysis":"POST /analyze (completed PGN)"}
+            "book":"book-tal.json","mode":"standalone study and permitted practice","analysis":"GET /analyze?fen=...; POST /analyze (PGN or study position)"}
 
 @app.post("/study")
 def study(position: StudyPosition):
@@ -56,10 +57,24 @@ def study(position: StudyPosition):
 
 
 class CompletedGame(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     pgn: str = Field(min_length=1, max_length=40000)
     max_positions: int = Field(default=8, ge=1, le=16)
 
+@app.get("/analyze")
+def analyze_position(fen: str = chess.STARTING_FEN):
+    """Legacy single-position route for standalone study and permitted practice."""
+    return study(StudyPosition(fen=fen))
+
+
 @app.post("/analyze")
+def analyze(request: CompletedGame | StudyPosition):
+    """Accept completed PGNs or explicit study positions."""
+    if isinstance(request, CompletedGame):
+        return analyze_completed_game(request)
+    return study(request)
+
+
 def analyze_completed_game(request: CompletedGame):
     """Compare moves actually played in one completed game to the Tal model."""
     stream = io.StringIO(request.pgn)
