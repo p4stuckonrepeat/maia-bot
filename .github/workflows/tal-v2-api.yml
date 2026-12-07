@@ -49,6 +49,22 @@ jobs:
           curl -fsS -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{"pgn":"1. f3 e5 2. g4 Qh4# 0-1","max_positions":2}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["positions_reviewed"]==2 and d["result"]=="0-1"; print(d)'
           curl -fsS -G http://127.0.0.1:8000/analyze --data-urlencode 'fen=4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["uci"]; print(d)'
           curl -fsS -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{"fen":"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["uci"]; print(d)'
+          python - <<'PY'
+          import json, urllib.request, chess
+          def post(path, body):
+              req=urllib.request.Request("http://127.0.0.1:8000"+path, data=json.dumps(body).encode(), headers={"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=60) as res:
+                  return json.load(res)
+          game=post("/practice/new",{"side":"white","strength":"advanced"})
+          assert game["conditioning_elo"]==2200 and game["moves"]==[]
+          reply=post("/practice/move",{"game_id":game["game_id"],"move":"e2e4"})
+          assert len(reply["moves"])==2 and reply["tal_move"]["source"]=="TAL_MODEL"
+          board=chess.Board()
+          for uci in reply["moves"]:
+              board.push_uci(uci)
+          assert board.fen()==reply["fen"]
+          print("Standalone practice passed")
+          PY
           nohup ./cloudflared tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
           for i in $(seq 1 90); do
             if grep -Eq 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log; then break; fi
