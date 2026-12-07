@@ -1,0 +1,53 @@
+name: "Tal v2.3: paired historical audit"
+on:
+  workflow_run:
+    workflows: ["Tal v2.3: offline adapter research"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      research_run:
+        description: "Completed v2.3 adapter research run"
+        required: true
+        default: "47892795263"
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tal-v23-adapter-research
+          path: adapters
+          run-id: ${{ github.event.workflow_run.id || inputs.research_run }}
+          github-token: ${{ github.token }}
+      - name: Install pinned Maia
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          maia3-cache --model maia3-79m
+      - name: Fetch unchanged v2.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --pattern tal-v2-79m.pt.sha256
+          sha256sum -c tal-v2-79m.pt.sha256
+      - name: Check paired statistics
+        run: python -m unittest discover -s tests -p test_tal_paired_audit.py
+      - name: Compare historical predictions
+        run: |
+          set -o pipefail
+          python -u -m tal.paired_audit_v23 --reference tal-v2-79m.pt --adapters adapters | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tal-v23-paired-historical-audit
+          path: tal-v23-paired-audit.json
+          retention-days: 14
