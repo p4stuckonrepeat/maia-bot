@@ -33,13 +33,13 @@ model = Maia("maia3-79m", str(checkpoint))
 book = json.loads(Path("book-tal.json").read_text())
 DEFAULT_CFG = {"elo": 2600, "oppo_elo": 2600, "temperature": 0.6, "top_p": 1.0}
 
-# Warm up once so the first live request is not cold on CPU.
-try:
-    _wb = chess.Board()
-    model.choose(_wb, DEFAULT_CFG, candidates=2)
-    del _wb
-except Exception as _exc:  # noqa: BLE001
-    print(f"warmup warning: {_exc}", flush=True)
+# Optional warmup (can be slow on CPU; health is available as soon as uvicorn binds).
+_warmup = os.environ.get("TAL_WARMUP", "0") == "1"
+if _warmup:
+    try:
+        model.choose(chess.Board(), DEFAULT_CFG, candidates=2)
+    except Exception as _exc:  # noqa: BLE001
+        print(f"warmup warning: {_exc}", flush=True)
 
 API_KEY = os.environ.get("TAL_API_KEY") or os.environ.get("API_KEY") or ""
 
@@ -104,7 +104,7 @@ def get_session(session_id: str) -> dict:
 
 app = FastAPI(
     title="Tal v4 live API",
-    version="4.0.2",
+    version="4.0.3",
     description=(
         "Stateful session-based Tal API. Authenticated requests, persistent "
         "game history, server-side validation, controlled model inference, "
@@ -158,39 +158,24 @@ def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
         "tal_move": tal_move,
         "done": done,
         "result": result,
-        "api_version": "4.0.2",
+        "api_version": "4.0.3",
     }
 
-def tal_reply(s: dict) -> dict | None:
-    board: chess.Board = s["board"]
-    if board.is_game_over(claim_draw=True) or len(board.move_stack) >= 300:
-        return None
-    if board.turn == s["human"]:
-        raise RuntimeError("Not Tal's turn")
-
+def _book_or_model_move(board: chess.Board, strength: str) -> tuple[chess.Move, str, float | None]:
+    """Pick Tal's reply. Prefer opening book early; otherwise model."""
     entries = book["white" if board.turn else "black"].get(key(board), {})
     legal = {m.uci(): m for m in board.legal_moves}
     recorded = [(legal[u], n) for u, n in entries.items() if u in legal and n > 0]
-    # Prefer the Tal opening book early for all strengths (fast + style-faithful).
     if recorded and board.fullmove_number <= 12:
         move = random.choices([m for m, n in recorded], weights=[n for m, n in recorded])[0]
-        source = "BOOK"
-        policy = None
-    else:
-        elo = STRENGTH_ELO[s["strength"]]
-        local_cfg = {"elo": elo, "oppo_elo": elo, "temperature": 0.8, "top_p": 0.95}
-        sampled, top = choose_move(board, local_cfg, candidates=4)
-        if sampled not in board.legal_moves:
-            raise HTTPException(503, "Model returned an illegal move")
-        move = sampled
-        source = "TAL_MODEL"
-        policy = float(max(top, key=lambda x: x["policy"])["policy"]) if top else None
-
-    san = board.san(move)
-    board.push(move)
-    entry = {"san": san, "uci": move.uci(), "source": source, "policy": policy, "by": "tal"}
-    s["history"].append(entry)
-    return entry
+        return move, "BOOK", None
+    elo = STRENGTH_ELO[strength]
+    local_cfg = {"elo": elo, "oppo_elo": elo, "temperature": 0.8, "top_p": 0.95}
+    sampled, top = choose_move(board, local_cfg, candidates=4)
+    if sampled not in board.legal_moves:
+        raise HTTPException(503, "Model returned an illegal move")
+    policy = float(max(top, key=lambda x: x["policy"])["policy"]) if top else None
+    return sampled, "TAL_MODEL", policy
 
 def predict_one(board: chess.Board) -> dict:
     if board.is_game_over():
@@ -222,7 +207,7 @@ def health():
         n = len(sessions)
     return {
         "ok": True,
-        "api_version": "4.0.2",
+        "api_version": "4.0.3",
         "architecture": "stateful-session",
         "model": "tal-v2-blocks-2 (unchanged checkpoint)",
         "auth": bool(API_KEY),
@@ -238,17 +223,18 @@ def health():
 
 @app.post("/session", dependencies=[Depends(require_auth)])
 def create_session(req: SessionCreate):
+    try:
+        board = chess.Board(req.fen) if req.fen else chess.Board()
+        if not board.is_valid():
+            raise ValueError("Invalid FEN")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
     with sessions_lock:
         _purge_expired()
         if len(sessions) >= SESSION_MAX:
             raise HTTPException(503, "Session capacity reached")
         sid = secrets.token_urlsafe(24)
-        try:
-            board = chess.Board(req.fen) if req.fen else chess.Board()
-            if not board.is_valid():
-                raise ValueError("Invalid FEN")
-        except ValueError as e:
-            raise HTTPException(400, str(e))
         s = {
             "board": board,
             "human": req.side == "white",
@@ -256,16 +242,36 @@ def create_session(req: SessionCreate):
             "history": [],
             "updated": time.monotonic(),
             "created": time.monotonic(),
+            "busy": False,
         }
         sessions[sid] = s
-        tal_move = None
-        if not s["human"]:
+
+    tal_move = None
+    if not s["human"]:
+        # Tal moves first as white — do inference outside the global lock.
+        try:
+            with sessions_lock:
+                if s.get("busy"):
+                    raise HTTPException(409, "Session busy")
+                s["busy"] = True
             try:
-                tal_move = tal_reply(s)
-            except Exception:
+                if board.is_game_over(claim_draw=True):
+                    tal_move = None
+                else:
+                    move, source, policy = _book_or_model_move(board, s["strength"])
+                    san = board.san(move)
+                    board.push(move)
+                    tal_move = {"san": san, "uci": move.uci(), "source": source, "policy": policy, "by": "tal"}
+                    s["history"].append(tal_move)
+            finally:
+                with sessions_lock:
+                    s["busy"] = False
+                    s["updated"] = time.monotonic()
+        except Exception:
+            with sessions_lock:
                 sessions.pop(sid, None)
-                raise
-        return session_view(sid, s, tal_move)
+            raise
+    return session_view(sid, s, tal_move)
 
 @app.get("/session/{session_id}", dependencies=[Depends(require_auth)])
 def get_session_state(session_id: str):
@@ -275,8 +281,14 @@ def get_session_state(session_id: str):
 @app.post("/session/{session_id}/move", dependencies=[Depends(require_auth)])
 def play_move(session_id: str, req: MoveRequest):
     check_rate(session_id)
+
     with sessions_lock:
-        s = get_session(session_id)
+        _purge_expired()
+        s = sessions.get(session_id)
+        if s is None:
+            raise HTTPException(404, "Session not found or expired")
+        if s.get("busy"):
+            raise HTTPException(409, "Session busy")
         board: chess.Board = s["board"]
         if board.is_game_over(claim_draw=True) or len(board.move_stack) >= 300:
             raise HTTPException(409, "Game already finished")
@@ -291,14 +303,33 @@ def play_move(session_id: str, req: MoveRequest):
         san = board.san(move)
         board.push(move)
         s["history"].append({"san": san, "uci": move.uci(), "source": "HUMAN", "by": "human"})
+        s["busy"] = True
         s["updated"] = time.monotonic()
-        try:
-            tal_move = tal_reply(s)
-        except Exception:
+        strength = s["strength"]
+
+    tal_move = None
+    try:
+        if not board.is_game_over(claim_draw=True) and len(board.move_stack) < 300:
+            if board.turn != s["human"]:
+                tmove, source, policy = _book_or_model_move(board, strength)
+                tsan = board.san(tmove)
+                board.push(tmove)
+                tal_move = {"san": tsan, "uci": tmove.uci(), "source": source, "policy": policy, "by": "tal"}
+                s["history"].append(tal_move)
+    except Exception:
+        # Roll back human move on failure
+        with sessions_lock:
             board.pop()
             s["history"].pop()
-            raise
-        return session_view(session_id, s, tal_move)
+            s["busy"] = False
+            s["updated"] = time.monotonic()
+        raise
+    finally:
+        with sessions_lock:
+            s["busy"] = False
+            s["updated"] = time.monotonic()
+
+    return session_view(session_id, s, tal_move)
 
 @app.post("/study", dependencies=[Depends(require_auth)])
 def study(req: StudyRequest):
