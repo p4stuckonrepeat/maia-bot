@@ -271,6 +271,25 @@ def main():
         n_hold = max(50, len(games) // 10)
         hold, train = games[:n_hold], games[n_hold:]
     s_train, s_hold = samples(train), samples(hold)
+    # Optional offline experiment: repeat true middlegame training positions only.
+    mid_weight = int(os.environ.get("TAL_MIDDLEGAME_WEIGHT", "1"))
+    if not 1 <= mid_weight <= 3:
+        raise ValueError("TAL_MIDDLEGAME_WEIGHT must be 1..3")
+    if mid_weight > 1:
+        if protocol != "v2":
+            raise ValueError("Weighted sampling requires the game-level v2 split")
+        middle = []
+        for gi, g in enumerate(train):
+            board = chess.Board()
+            for ply, uci in enumerate(g["moves"]):
+                if ply >= 30 and board.turn == g["tal"]:
+                    pieces = sum(p.piece_type not in (chess.PAWN, chess.KING)
+                                 for p in board.piece_map().values())
+                    if pieces > 6:
+                        middle.append((gi, ply))
+                board.push_uci(uci)
+        s_train.extend(middle * (mid_weight - 1))
+        log(f"Added {len(middle) * (mid_weight - 1)} middlegame training samples")
     rng.shuffle(s_hold)
     s_hold = s_hold[:eval_n]
     log(f"{PLAYER} games: {len(games)} (train {len(train)}, held out {len(hold)}); "
@@ -354,6 +373,7 @@ def main():
         info["before_resume"], info["before"] = base, base_normal   # compare against normal Maia
     info["improved"] = after > info["before"]
     info["player"] = PLAYER
+    info["middlegame_weight"] = mid_weight
     if manifest is not None:
         info.update({"protocol": "v2", "split_fingerprint": manifest, "validation_games": len(hold),
                      "train_blocks": train_blocks, "learning_rate": lr, "value_weight": value_w,
