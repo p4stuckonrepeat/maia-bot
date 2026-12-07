@@ -1,8 +1,8 @@
-name: Tal v4 standalone preview
+name: Tal v4 isolated standalone and offline study preview
 on:
   push:
-    branches: ['tal-v4-browser-preview']
-    paths: ['.github/workflows/tal-v4-preview.yml', 'server.py', 'openapi.json', 'Dockerfile', '.dockerignore', 'SHA256SUMS']
+    branches: ['tal-v4-local-study']
+    paths: ['.github/workflows/tal-v4-preview.yml', 'server.py', 'openapi.json', 'Dockerfile', '.dockerignore', 'SHA256SUMS', 'local_study.py']
 permissions:
   contents: read
 jobs:
@@ -18,6 +18,11 @@ jobs:
         run: |
           sha256sum -c SHA256SUMS
           docker build --tag tal-v4-preview .
+      - name: Test offline study without network access
+        run: |
+          docker run --rm --network none --entrypoint python -v "$PWD/local_study.py:/opt/tal/local_study.py:ro" tal-v4-preview /opt/tal/local_study.py --self-test
+          docker run --rm --network none --entrypoint python -v "$PWD/local_study.py:/opt/tal/local_study.py:ro" tal-v4-preview /opt/tal/local_study.py --fen 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' > "$RUNNER_TEMP/offline-study.json"
+          python -c 'import json,sys; assert json.load(open(sys.argv[1]))["predicted_move"]' "$RUNNER_TEMP/offline-study.json"
       - name: Open tunnel and verify a historical-style opponent move
         run: |
           umask 077
