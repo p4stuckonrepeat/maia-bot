@@ -1,10 +1,14 @@
-"""Tal v4 live API — stateful session-based architecture.
+"""Tal v4 live API — v2 paths, stateful sessions underneath.
 
-Authenticated requests, persistent game history, server-side validation,
-controlled model inference, and retrospective analysis.
+Same routes as Tal v2 study API:
+  POST /practice/new
+  POST /practice/move
+  POST /study
+  GET  /analyze?fen=...
+  POST /analyze
+  GET  /  and /health
 
-The underlying model and checkpoint remain unchanged from the Tal v2 line.
-Includes v2-compatible /practice/* and GET /analyze aliases.
+Plus session aliases. Model/checkpoint unchanged.
 """
 from __future__ import annotations
 
@@ -34,8 +38,7 @@ model = Maia("maia3-79m", str(checkpoint))
 book = json.loads(Path("book-tal.json").read_text())
 DEFAULT_CFG = {"elo": 2600, "oppo_elo": 2600, "temperature": 0.6, "top_p": 1.0}
 
-_warmup = os.environ.get("TAL_WARMUP", "0") == "1"
-if _warmup:
+if os.environ.get("TAL_WARMUP", "0") == "1":
     try:
         model.choose(chess.Board(), DEFAULT_CFG, candidates=2)
     except Exception as _exc:  # noqa: BLE001
@@ -93,22 +96,10 @@ def _purge_expired():
         sessions.pop(sid, None)
         rate_buckets.pop(sid, None)
 
-def get_session(session_id: str) -> dict:
-    with sessions_lock:
-        _purge_expired()
-        s = sessions.get(session_id)
-        if s is None:
-            raise HTTPException(404, "Session not found or expired")
-        s["updated"] = time.monotonic()
-        return s
-
 app = FastAPI(
     title="Tal v4 live API",
-    version="4.0.4",
-    description=(
-        "Stateful session-based Tal API with v2 practice aliases. "
-        "Model/checkpoint unchanged."
-    ),
+    version="4.0.5",
+    description="Stateful Tal API using v2 route paths. Model/checkpoint unchanged.",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -117,34 +108,28 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
 
-class SessionCreate(BaseModel):
+class PracticeStart(BaseModel):
     model_config = ConfigDict(extra="forbid")
     side: Literal["white", "black"] = "white"
     strength: Literal["club", "advanced", "master"] = "advanced"
-    fen: str | None = Field(default=None, max_length=150)
 
-class MoveRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    move: str = Field(min_length=4, max_length=5)
-
-class PracticeMoveBody(BaseModel):
+class PracticeMove(BaseModel):
     model_config = ConfigDict(extra="forbid")
     game_id: str = Field(min_length=16, max_length=64)
     move: str = Field(min_length=4, max_length=5)
 
-class AnalyzeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    session_id: str | None = Field(default=None, min_length=16, max_length=64)
-    pgn: str | None = Field(default=None, max_length=40000)
-    max_positions: int = Field(default=12, ge=1, le=32)
-
-class StudyRequest(BaseModel):
+class StudyPosition(BaseModel):
     model_config = ConfigDict(extra="forbid")
     fen: str = Field(default=chess.STARTING_FEN, max_length=150)
     moves: list[str] = Field(default_factory=list, max_length=300)
 
-def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
-    board: chess.Board = s["board"]
+class CompletedGame(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pgn: str = Field(min_length=1, max_length=40000)
+    max_positions: int = Field(default=8, ge=1, le=32)
+
+def practice_state(gid: str, game: dict, reply: dict | None = None) -> dict:
+    board: chess.Board = game["board"]
     done = board.is_game_over(claim_draw=True) or len(board.move_stack) >= 300
     result = (
         board.result(claim_draw=True)
@@ -152,18 +137,18 @@ def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
         else ("1/2-1/2" if done else "*")
     )
     return {
-        "session_id": sid,
-        "game_id": sid,  # v2 practice clients expect game_id
+        "game_id": gid,
+        "session_id": gid,
         "fen": board.fen(),
         "moves": [m.uci() for m in board.move_stack],
-        "history": s["history"],
-        "human_side": "white" if s["human"] else "black",
-        "strength": s["strength"],
-        "conditioning_elo": STRENGTH_ELO[s["strength"]],
-        "tal_move": tal_move,
+        "history": game.get("history", []),
+        "tal_move": reply,
+        "strength": game["strength"],
+        "conditioning_elo": STRENGTH_ELO[game["strength"]],
+        "human_side": "white" if game["human"] else "black",
         "done": done,
         "result": result,
-        "api_version": "4.0.4",
+        "api_version": "4.0.5",
     }
 
 def _book_or_model_move(board: chess.Board, strength: str) -> tuple[chess.Move, str, float | None]:
@@ -174,12 +159,24 @@ def _book_or_model_move(board: chess.Board, strength: str) -> tuple[chess.Move, 
         move = random.choices([m for m, n in recorded], weights=[n for m, n in recorded])[0]
         return move, "BOOK", None
     elo = STRENGTH_ELO[strength]
-    local_cfg = {"elo": elo, "oppo_elo": elo, "temperature": 0.8, "top_p": 0.95}
+    local_cfg = {"elo": elo, "oppo_elo": elo, "temperature": 0.85, "top_p": 0.95}
     sampled, top = choose_move(board, local_cfg, candidates=4)
     if sampled not in board.legal_moves:
         raise HTTPException(503, "Model returned an illegal move")
     policy = float(max(top, key=lambda x: x["policy"])["policy"]) if top else None
     return sampled, "TAL_MODEL", policy
+
+def practice_reply(game: dict) -> dict | None:
+    board: chess.Board = game["board"]
+    if board.is_game_over(claim_draw=True) or len(board.move_stack) >= 300:
+        return None
+    if board.turn == game["human"]:
+        raise RuntimeError("Not Tal's turn")
+    move, source, policy = _book_or_model_move(board, game["strength"])
+    reply = {"san": board.san(move), "uci": move.uci(), "source": source, "policy": policy, "by": "tal"}
+    board.push(move)
+    game.setdefault("history", []).append(reply)
+    return reply
 
 def predict_one(board: chess.Board) -> dict:
     if board.is_game_over():
@@ -199,9 +196,7 @@ def predict_one(board: chess.Board) -> dict:
         "uci": best["move"].uci(),
         "source": "TAL_MODEL",
         "policy": float(best["policy"]),
-        "candidates": [
-            {"uci": c["move"].uci(), "policy": float(c["policy"])} for c in top
-        ],
+        "candidates": [{"uci": c["move"].uci(), "policy": float(c["policy"])} for c in top],
     }
 
 @app.get("/")
@@ -211,231 +206,168 @@ def health():
         n = len(sessions)
     return {
         "ok": True,
-        "api_version": "4.0.4",
+        "api_version": "4.0.5",
         "architecture": "stateful-session",
         "model": "tal-v2-blocks-2 (unchanged checkpoint)",
         "auth": bool(API_KEY),
         "active_sessions": n,
         "session_ttl_s": SESSION_TTL,
-        "max_concurrent_inference": int(os.environ.get("TAL_MAX_CONCURRENT", "2")),
-        "endpoints": {
-            "session": "POST /session, GET /session/{id}, POST /session/{id}/move",
-            "practice": "POST /practice/new, POST /practice/move (v2 aliases)",
-            "study": "POST /study",
-            "analyze": "GET /analyze?fen=..., POST /analyze",
-        },
+        "practice": "POST /practice/new and /practice/move",
+        "study": "POST /study",
+        "analysis": "GET /analyze?fen=...; POST /analyze",
     }
 
-@app.get("/session")
-def session_help():
-    """Avoid bare 405 when clients GET /session by mistake."""
-    return {
-        "ok": True,
-        "hint": "Use POST /session or POST /practice/new to start a game",
-        "body": {"side": "white|black", "strength": "club|advanced|master"},
-    }
-
-@app.post("/session", dependencies=[Depends(require_auth)])
-def create_session(req: SessionCreate):
-    try:
-        board = chess.Board(req.fen) if req.fen else chess.Board()
-        if not board.is_valid():
-            raise ValueError("Invalid FEN")
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-
+@app.post("/practice/new", dependencies=[Depends(require_auth)])
+def practice_new(request: PracticeStart):
     with sessions_lock:
         _purge_expired()
         if len(sessions) >= SESSION_MAX:
-            raise HTTPException(503, "Session capacity reached")
-        sid = secrets.token_urlsafe(24)
-        s = {
-            "board": board,
-            "human": req.side == "white",
-            "strength": req.strength,
+            raise HTTPException(503, "Practice capacity reached")
+        gid = secrets.token_urlsafe(24)
+        game = {
+            "board": chess.Board(),
+            "human": request.side == "white",
+            "strength": request.strength,
             "history": [],
             "updated": time.monotonic(),
             "created": time.monotonic(),
             "busy": False,
         }
-        sessions[sid] = s
+        sessions[gid] = game
 
-    tal_move = None
-    if not s["human"]:
+    reply = None
+    if not game["human"]:
         try:
             with sessions_lock:
-                if s.get("busy"):
-                    raise HTTPException(409, "Session busy")
-                s["busy"] = True
+                game["busy"] = True
             try:
-                if not board.is_game_over(claim_draw=True):
-                    move, source, policy = _book_or_model_move(board, s["strength"])
-                    san = board.san(move)
-                    board.push(move)
-                    tal_move = {"san": san, "uci": move.uci(), "source": source, "policy": policy, "by": "tal"}
-                    s["history"].append(tal_move)
+                reply = practice_reply(game)
             finally:
                 with sessions_lock:
-                    s["busy"] = False
-                    s["updated"] = time.monotonic()
+                    game["busy"] = False
+                    game["updated"] = time.monotonic()
         except Exception:
             with sessions_lock:
-                sessions.pop(sid, None)
+                sessions.pop(gid, None)
             raise
-    return session_view(sid, s, tal_move)
+    return practice_state(gid, game, reply)
 
-@app.get("/session/{session_id}", dependencies=[Depends(require_auth)])
-def get_session_state(session_id: str):
-    s = get_session(session_id)
-    return session_view(session_id, s)
-
-@app.post("/session/{session_id}/move", dependencies=[Depends(require_auth)])
-def play_move(session_id: str, req: MoveRequest):
-    check_rate(session_id)
-
+@app.post("/practice/move", dependencies=[Depends(require_auth)])
+def practice_move(request: PracticeMove):
+    check_rate(request.game_id)
     with sessions_lock:
         _purge_expired()
-        s = sessions.get(session_id)
-        if s is None:
-            raise HTTPException(404, "Session not found or expired")
-        if s.get("busy"):
+        game = sessions.get(request.game_id)
+        if game is None:
+            raise HTTPException(404, "Practice game expired or not found")
+        if game.get("busy"):
             raise HTTPException(409, "Session busy")
-        board: chess.Board = s["board"]
-        if board.is_game_over(claim_draw=True) or len(board.move_stack) >= 300:
-            raise HTTPException(409, "Game already finished")
-        if board.turn != s["human"]:
-            raise HTTPException(409, "Not your turn")
+        b: chess.Board = game["board"]
+        if b.is_game_over(claim_draw=True) or len(b.move_stack) >= 300 or b.turn != game["human"]:
+            raise HTTPException(409, "Practice game ended or wrong turn")
         try:
-            move = board.parse_uci(req.move)
-        except ValueError:
-            raise HTTPException(400, "Illegal or malformed move")
-        if move not in board.legal_moves:
-            raise HTTPException(400, "Illegal move")
-        san = board.san(move)
-        board.push(move)
-        s["history"].append({"san": san, "uci": move.uci(), "source": "HUMAN", "by": "human"})
-        s["busy"] = True
-        s["updated"] = time.monotonic()
-        strength = s["strength"]
+            move = b.parse_uci(request.move)
+        except ValueError as exc:
+            raise HTTPException(400, "Illegal practice move") from exc
+        if move not in b.legal_moves:
+            raise HTTPException(400, "Illegal practice move")
+        san = b.san(move)
+        b.push(move)
+        game.setdefault("history", []).append(
+            {"san": san, "uci": move.uci(), "source": "HUMAN", "by": "human"}
+        )
+        game["busy"] = True
+        game["updated"] = time.monotonic()
 
-    tal_move = None
+    reply = None
     try:
-        if not board.is_game_over(claim_draw=True) and len(board.move_stack) < 300:
-            if board.turn != s["human"]:
-                tmove, source, policy = _book_or_model_move(board, strength)
-                tsan = board.san(tmove)
-                board.push(tmove)
-                tal_move = {"san": tsan, "uci": tmove.uci(), "source": source, "policy": policy, "by": "tal"}
-                s["history"].append(tal_move)
+        reply = practice_reply(game)
     except Exception:
         with sessions_lock:
-            board.pop()
-            s["history"].pop()
-            s["busy"] = False
-            s["updated"] = time.monotonic()
+            b.pop()
+            if game.get("history"):
+                game["history"].pop()
+            game["busy"] = False
+            game["updated"] = time.monotonic()
         raise
     finally:
         with sessions_lock:
-            s["busy"] = False
-            s["updated"] = time.monotonic()
+            game["busy"] = False
+            game["updated"] = time.monotonic()
+    return practice_state(request.game_id, game, reply)
 
-    return session_view(session_id, s, tal_move)
+# Session aliases (same store)
+@app.post("/session", dependencies=[Depends(require_auth)])
+def session_new(request: PracticeStart):
+    return practice_new(request)
 
-# ---------------------------------------------------------------------------
-# v2 practice aliases (same session store)
-# ---------------------------------------------------------------------------
-@app.post("/practice/new", dependencies=[Depends(require_auth)])
-def practice_new(req: SessionCreate):
-    return create_session(req)
+@app.post("/session/{session_id}/move", dependencies=[Depends(require_auth)])
+def session_move(session_id: str, body: dict):
+    move = body.get("move") if isinstance(body, dict) else None
+    if not move:
+        raise HTTPException(400, "move required")
+    return practice_move(PracticeMove(game_id=session_id, move=move))
 
-@app.post("/practice/move", dependencies=[Depends(require_auth)])
-def practice_move(req: PracticeMoveBody):
-    return play_move(req.game_id, MoveRequest(move=req.move))
+@app.get("/session/{session_id}", dependencies=[Depends(require_auth)])
+def session_get(session_id: str):
+    with sessions_lock:
+        _purge_expired()
+        game = sessions.get(session_id)
+        if game is None:
+            raise HTTPException(404, "Session not found or expired")
+        game["updated"] = time.monotonic()
+    return practice_state(session_id, game)
 
 @app.post("/study", dependencies=[Depends(require_auth)])
-def study(req: StudyRequest):
+def study(position: StudyPosition):
     try:
-        board = chess.Board(req.fen)
+        board = chess.Board(position.fen)
         if not board.is_valid():
             raise ValueError("Invalid position")
-        for uci in req.moves:
+        for uci in position.moves:
             board.push_uci(uci)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
     return predict_one(board)
 
 @app.get("/analyze", dependencies=[Depends(require_auth)])
-def analyze_get(fen: str = chess.STARTING_FEN):
-    """v2 legacy single-position analysis."""
-    return study(StudyRequest(fen=fen))
+def analyze_position(fen: str = chess.STARTING_FEN):
+    return study(StudyPosition(fen=fen))
 
 @app.post("/analyze", dependencies=[Depends(require_auth)])
-def analyze(req: AnalyzeRequest | StudyRequest):
-    if isinstance(req, StudyRequest):
-        return study(req)
+def analyze(request: CompletedGame | StudyPosition):
+    if isinstance(request, StudyPosition) or not getattr(request, "pgn", None):
+        if isinstance(request, StudyPosition):
+            return study(request)
+        # try as study position from generic body already parsed as CompletedGame without valid path
+        raise HTTPException(400, "Provide pgn or use StudyPosition fields")
 
-    if req.session_id:
-        s = get_session(req.session_id)
-        board = chess.Board()
-        moves = list(s["board"].move_stack)
-        comparisons = []
-        n = min(req.max_positions, len(moves))
-        if n == 0:
-            return {"session_id": req.session_id, "positions_reviewed": 0, "review": []}
-        indices = {i * len(moves) // n for i in range(n)}
-        for i, move in enumerate(moves):
-            if i in indices:
-                pred = predict_one(board)
-                comparisons.append({
-                    "ply": i + 1,
-                    "played": board.san(move),
-                    "played_uci": move.uci(),
-                    "matches_tal": pred.get("uci") == move.uci(),
-                    "tal_uci": pred.get("uci"),
-                    "source": pred.get("source"),
-                })
-            board.push(move)
-        matches = sum(1 for c in comparisons if c["matches_tal"])
-        return {
-            "session_id": req.session_id,
-            "plies": len(moves),
-            "positions_reviewed": len(comparisons),
-            "matches": matches,
-            "match_rate": matches / len(comparisons) if comparisons else 0.0,
-            "review": comparisons,
-        }
-
-    if not req.pgn:
-        raise HTTPException(400, "Provide session_id or pgn")
-
-    stream = io.StringIO(req.pgn)
+    stream = io.StringIO(request.pgn)
     try:
         game = chess.pgn.read_game(stream)
         if game is None or game.errors or chess.pgn.read_game(stream) is not None:
-            raise ValueError("Provide exactly one valid PGN game")
+            raise ValueError("Provide one valid PGN game")
         board = game.board()
         moves = list(game.mainline_moves())
         if not board.is_valid() or not 1 <= len(moves) <= 400:
-            raise ValueError("Invalid or unsupported game")
-    except (ValueError, TypeError) as e:
-        raise HTTPException(400, str(e))
+            raise ValueError("Invalid game or unsupported game length")
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc))
 
-    n = min(req.max_positions, len(moves))
-    indices = {i * len(moves) // n for i in range(n)}
+    count = min(request.max_positions, len(moves))
+    indices = {i * len(moves) // count for i in range(count)}
     comparisons = []
     for i, move in enumerate(moves):
         if i in indices:
-            pred = predict_one(board)
+            prediction = predict_one(board)
             comparisons.append({
                 "ply": i + 1,
                 "played": board.san(move),
-                "played_uci": move.uci(),
-                "matches_tal": pred.get("uci") == move.uci(),
-                "tal_uci": pred.get("uci"),
-                "source": pred.get("source"),
+                "matches_tal": prediction.get("uci") == move.uci(),
+                "source": prediction.get("source"),
             })
         board.push(move)
-    matches = sum(1 for c in comparisons if c["matches_tal"])
+    matches = sum(1 for item in comparisons if item["matches_tal"])
     return {
         "result": game.headers.get("Result", "*"),
         "plies": len(moves),
