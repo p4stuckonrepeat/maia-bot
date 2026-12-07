@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [".github/workflows/tal-v2-api.yml"]
+    paths: [".github/workflows/tal-v2-api.yml", "tal/study_api.py"]
 permissions:
   contents: read
   actions: read
@@ -47,6 +47,8 @@ jobs:
           curl -fsS http://127.0.0.1:8000/health
           curl -fsS -X POST http://127.0.0.1:8000/study -H 'Content-Type: application/json' -d '{"fen":"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["source"]=="TAL_MODEL" and d["uci"]; print(d)'
           curl -fsS -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{"pgn":"1. f3 e5 2. g4 Qh4# 0-1","max_positions":2}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["positions_reviewed"]==2 and d["result"]=="0-1"; print(d)'
+          curl -fsS -G http://127.0.0.1:8000/analyze --data-urlencode 'fen=4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["uci"]; print(d)'
+          curl -fsS -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{"fen":"4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"}' | python -c 'import json,sys; d=json.load(sys.stdin); assert d["uci"]; print(d)'
           nohup ./cloudflared tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
           for i in $(seq 1 90); do
             if grep -Eq 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log; then break; fi
