@@ -44,6 +44,7 @@ jobs:
         run: |
           set -o pipefail
           python -m py_compile tal/motif_audit_v22.py
+          python -m unittest discover -s tests -p test_tal_motif_audit.py
           python -u -m tal.motif_audit_v22 --reference tal-v2-79m.pt --candidates candidates | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:

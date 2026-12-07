@@ -45,12 +45,15 @@ def labels(board, line):
         piece = b.piece_type_at(move.from_square)
         b.push(move)
         gain = pressure(b, me) - old_pressure
+        offered_piece_taken = b.is_capture(line[1]) and line[1].to_square == move.to_square
         b.push(line[1])
         debt = material(b, me) - start
         next_check = b.gives_check(line[2])
         b.push(line[2])
-        if debt <= -2 and material(b, me) - start <= -2 and piece not in (chess.KING, chess.PAWN):
-            groups.append("historical_material_investment_proxy")
+        if debt <= -2 and material(b, me) - start <= -2:
+            groups.append("persistent_material_loss")
+            if offered_piece_taken and piece in (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN):
+                groups.append("direct_piece_offer_proxy")
         if not check and not capture and gain > 0 and next_check:
             groups.append("quiet_pressure_then_check")
         if check and next_check:
@@ -88,13 +91,17 @@ def score(model, enc, games, selected):
                 raise RuntimeError("Missing move encoding")
             lm,_ = forward(model,t,m)
             actual = lm.gather(1,y[:,None])
+            # Resolve exact-match metrics consistently with the main benchmark.
+            top = lm.topk(3, dim=1).indices
+            top1 = (top[:, 0] == y).cpu().tolist()
+            top3 = (top == y[:, None]).any(1).cpu().tolist()
             ranks = (lm > actual).sum(1).cpu().tolist()
-            for item,rank in zip(batch,ranks):
+            for item,rank,hit1,hit3 in zip(batch,ranks,top1,top3):
                 for group in selected[item]:
                     c=counts[group]
                     c["n"] += 1
-                    c["top1"] += int(rank == 0)
-                    c["top3"] += int(rank < 3)
+                    c["top1"] += int(hit1)
+                    c["top3"] += int(hit3)
                     c["reciprocal_rank_sum"] += 1/(rank+1)
     return {k:dict(v) for k,v in counts.items()}
 
@@ -118,7 +125,7 @@ def main():
         raise RuntimeError("Expected reference and both research candidates")
     report={"split":"existing validation/development", "available":available,
             "unique_positions_sampled":len(items), "models":{},
-            "limitations":"Historical continuations are teacher-forced; material investment is a proxy, not a Stockfish-verified sacrifice. Groups overlap. This is not a new independent test."}
+            "limitations":"Historical continuations are teacher-forced; Direct piece offers are a proxy, not verified intentional or sound sacrifices; persistent material loss also includes unrelated blunders. Groups overlap. This is not a new independent test."}
     for name,path in paths:
         ck=torch.load(path,map_location=DEVICE,weights_only=True)
         if ck["info"].get("split_fingerprint")!=manifest:
