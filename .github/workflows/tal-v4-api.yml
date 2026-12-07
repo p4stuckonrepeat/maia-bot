@@ -1,0 +1,134 @@
+name: "Tal v4: live session API"
+on:
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "How long the API stays up (max 5.5)"
+        default: "3"
+  push:
+    branches: [live-tal-v4-fixed]
+    paths: [".github/workflows/tal-v4-api.yml", "tal/v4_api.py"]
+permissions:
+  contents: read
+  actions: read
+  statuses: write
+concurrency:
+  group: tal-v4-live-api
+  cancel-in-progress: true
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch Tal checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Prefer the v2 winning checkpoint used by the previous live API
+          if gh release download tal-v2-model --pattern tal-v2-79m.pt --pattern tal-v2-79m.pt.sha256 2>/dev/null; then
+            sha256sum -c tal-v2-79m.pt.sha256
+            mv tal-v2-79m.pt candidate.pt
+          else
+            echo "tal-v2-model release not found; trying fallback patterns"
+            gh release list --limit 20
+            exit 1
+          fi
+
+      - name: Install inference stack
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt fastapi uvicorn git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          maia3-cache --model maia3-79m
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o cloudflared
+          chmod +x cloudflared
+
+      - name: Start and verify Tal v4 API
+        env:
+          TAL_CHECKPOINT: candidate.pt
+          # Leave TAL_API_KEY empty for open demo, or set a repo secret TAL_API_KEY
+          TAL_API_KEY: ${{ secrets.TAL_API_KEY }}
+          TAL_MAX_CONCURRENT: "4"
+          TAL_RATE_LIMIT: "40"
+          TAL_SESSION_TTL: "7200"
+        run: |
+          set -euo pipefail
+          nohup uvicorn tal.v4_api:app --host 127.0.0.1 --port 8000 --limit-concurrency 12 >api.log 2>&1 &
+          for i in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:8000/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/health | tee health.json
+          python - <<'PY'
+          import json, urllib.request, os
+          def call(method, path, body=None, headers=None):
+              h = {"Content-Type": "application/json"}
+              if headers: h.update(headers)
+              key = os.environ.get("TAL_API_KEY") or ""
+              if key: h["X-API-Key"] = key
+              data = json.dumps(body).encode() if body is not None else None
+              req = urllib.request.Request("http://127.0.0.1:8000"+path, data=data, headers=h, method=method)
+              with urllib.request.urlopen(req, timeout=90) as res:
+                  return json.load(res)
+          # Create session
+          s = call("POST", "/session", {"side": "white", "strength": "advanced"})
+          assert s["session_id"] and s["moves"] == []
+          # Play a move
+          r = call("POST", f"/session/{s['session_id']}/move", {"move": "e2e4"})
+          assert len(r["moves"]) >= 1 and r["tal_move"] is not None
+          print("session flow ok", r["session_id"], r["moves"][:4])
+          # Study one-shot
+          st = call("POST", "/study", {"fen": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"})
+          assert st.get("uci") or st.get("source") == "END"
+          print("study ok", st)
+          PY
+
+          nohup ./cloudflared tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
+          for i in $(seq 1 90); do
+            if grep -Eq 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log; then break; fi
+            sleep 2
+          done
+          URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1)
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -fsS --connect-timeout 5 --max-time 10 "$URL/health"; then READY=1; break; fi
+            sleep 5
+          done
+          if [ "$READY" != 1 ]; then cat tunnel.log api.log; exit 1; fi
+          echo "$URL" > api-url.txt
+          echo "API URL: $URL"
+          echo "::notice title=Tal v4 live API::$URL"
+          echo "### Tal v4 live API" >> "$GITHUB_STEP_SUMMARY"
+          echo "**URL:** $URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Auth: set header \`X-API-Key\` if repo secret TAL_API_KEY is configured." >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Quick test:" >> "$GITHUB_STEP_SUMMARY"
+          echo '```bash' >> "$GITHUB_STEP_SUMMARY"
+          echo "curl -s $URL/health" >> "$GITHUB_STEP_SUMMARY"
+          echo "curl -s -X POST $URL/session -H 'Content-Type: application/json' -d '{\"side\":\"white\",\"strength\":\"advanced\"}'" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish verified URL as commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(cat api-url.txt)
+          gh api repos/${{ github.repository }}/statuses/${{ github.sha }} \
+            -f state=success -f context=tal-v4-api-url \
+            -f description="$URL" -f target_url="$URL"
+
+      - name: Serve requests
+        run: |
+          sleep $(python -c "print(int(min(float('${{ inputs.hours || 3 }}'), 5.5) * 3600))")
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          tail -80 api.log tunnel.log 2>/dev/null || true
