@@ -32,3 +32,5 @@ One concurrent model inference, at most 24 in-flight connections, 2 KiB JSON, ac
 ## Attribution
 
 Unmodified DSC-150M v1 weights: [Albert W. Hamood / ChessDS](https://huggingface.co/ChessDS/DSC-150M), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [ChessDS inference code](https://github.com/ChessDS/chessds-dsc/tree/229ef4291c38c088a9fd3a410e4c0e926a20cea1) and its chess dependency are GPL-3.0-or-later; their installed distributions include license notices. This is a research historical-style opponent, not an official ChessDS or Tal product.
+
+Browser clients: see [the API contract and examples](API.md), also available as JSON from /docs.

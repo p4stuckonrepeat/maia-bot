@@ -1,7 +1,7 @@
 name: Tal v4 standalone preview
 on:
   push:
-    branches: ['tal-v4-tunnel-preview-mxdrp9z6']
+    branches: ['tal-v4-browser-preview']
     paths: ['.github/workflows/tal-v4-preview.yml']
 permissions:
   contents: read
@@ -58,11 +58,21 @@ jobs:
           from datetime import datetime, timedelta, timezone
           import base64, json, os, pathlib, subprocess, urllib.request
           url=os.environ['TAL_PREVIEW_URL']
+          test_origin='https://example.com'
+          request=urllib.request.Request(url+'/v1/games',method='OPTIONS',headers={'Origin':test_origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'})
+          with urllib.request.urlopen(request,timeout=25) as result:
+              assert result.status==204 and result.headers['Access-Control-Allow-Origin']=='*'
+              assert {h.strip().lower() for h in result.headers['Access-Control-Allow-Headers'].split(',')}=={'authorization','content-type'}
+          with urllib.request.urlopen(url+'/',timeout=25) as result:
+              assert json.load(result)['docs']=='/docs'
+          with urllib.request.urlopen(url+'/openapi.json',timeout=25) as result:
+              assert json.load(result)['openapi']=='3.1.0'
           token=os.environ['TAL_CREATION_TOKEN']
           d=pathlib.Path(os.environ['TAL_PREVIEW_DIR'])
           def post(path, body, bearer):
-              req=urllib.request.Request(url+path, json.dumps(body).encode(), {'Content-Type':'application/json','Authorization':'Bearer '+bearer})
+              req=urllib.request.Request(url+path, json.dumps(body).encode(), {'Content-Type':'application/json','Authorization':'Bearer '+bearer,'Origin':test_origin})
               with urllib.request.urlopen(req,timeout=25) as r:
+                  assert r.headers.get('Access-Control-Allow-Origin') == '*'
                   return json.load(r)
           g=post('/v1/games', {'human_color':'white'}, token)
           h=post('/v1/games/'+g['id']+'/moves', {'revision':g['revision'],'move':'e2e4'}, g['game_token'])

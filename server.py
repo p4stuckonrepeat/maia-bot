@@ -201,6 +201,8 @@ class Server(ThreadingHTTPServer):
         try: super().process_request_thread(*args)
         finally: self.slots.release()
 
+OPENAPI=json.loads(Path(__file__).with_name('openapi.json').read_text(encoding='utf-8'))
+
 class Handler(BaseHTTPRequestHandler):
     server_version='TalStandalone/1'
     sys_version=''
@@ -212,6 +214,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length',str(len(encoded)))
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Cache-Control','no-store')
+        self.send_header('Access-Control-Allow-Origin','*')
         self.send_header('Connection','close')
         if status in (429,503): self.send_header('Retry-After','2')
         self.end_headers(); self.wfile.write(encoded)
@@ -237,6 +240,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             app=self.server.app
             if len(self.path)>160: raise Issue(404,'not_found')
+            if method=='GET' and self.path=='/':
+                return self.write_json(200,{'service':'Tal v4 standalone','status':'ok','health':'/readyz','docs':'/docs','create_game':'POST /v1/games'})
+            if method=='GET' and self.path in ('/docs','/openapi.json'):
+                return self.write_json(200,OPENAPI)
             if method=='GET' and self.path=='/healthz': return self.write_json(200,{'status':'ok'})
             if method=='GET' and self.path=='/v1/model': return self.write_json(200,{'model':'chessds-dsc-150m-v1','attribution':ATTRIBUTION})
             if method=='GET' and self.path=='/readyz':
@@ -260,6 +267,24 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             LOG.exception('request processing failed')
             self.write_json(500,{'error':'internal_error'})
+    def do_OPTIONS(self):
+        method=self.headers.get('Access-Control-Request-Method','').upper()
+        headers={h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers','').split(',') if h.strip()}
+        match=PLAYER_PATH.fullmatch(self.path) if len(self.path)<=160 else None
+        routes={'/':'GET','/docs':'GET','/openapi.json':'GET','/healthz':'GET','/readyz':'GET','/v1/model':'GET','/v1/games':'POST'}
+        allowed=routes.get(self.path) or (('POST' if match.group(2) else 'GET') if match else None)
+        if allowed is None: return self.write_json(404,{'error':'not_found'})
+        if not self.headers.get('Origin') or method!=allowed or not headers <= {'authorization','content-type'}:
+            return self.write_json(400,{'error':'unsupported_preflight'})
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin','*')
+        self.send_header('Access-Control-Allow-Methods',allowed+', OPTIONS')
+        self.send_header('Access-Control-Allow-Headers','Authorization, Content-Type')
+        self.send_header('Access-Control-Max-Age','120')
+        self.send_header('Vary','Access-Control-Request-Method, Access-Control-Request-Headers')
+        self.send_header('Connection','close')
+        self.end_headers()
+        self.close_connection=True
     def do_GET(self): self.dispatch('GET')
     def do_POST(self): self.dispatch('POST')
 

@@ -6,7 +6,7 @@ WORKDIR /opt/tal
 COPY requirements.txt .
 RUN pip install --no-cache-dir 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu \
     && pip install --no-cache-dir -r requirements.txt
-COPY assets.py server.py container_start.py ./
+COPY assets.py server.py container_start.py openapi.json ./
 RUN python assets.py --fetch /opt/tal/assets \
     && chmod 0444 /opt/tal/assets/dsc-150m-v1.json /opt/tal/assets/dsc-150m-v1.safetensors \
     && groupadd --system --gid 10001 tal \
