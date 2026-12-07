@@ -1,0 +1,92 @@
+name: Tal v4 standalone preview
+on:
+  push:
+    branches: ['tal-v4-tunnel-preview-mxdrp9z6']
+    paths: ['.github/workflows/tal-v4-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the isolated preview branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build the verified ChessDS 150M service
+        run: |
+          sha256sum -c SHA256SUMS
+          docker build --tag tal-v4-preview .
+      - name: Open tunnel and verify a historical-style opponent move
+        run: |
+          umask 077
+          d="$RUNNER_TEMP/tal-preview"
+          mkdir -p "$d/result"
+          export TAL_CREATION_TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$TAL_CREATION_TOKEN"
+          docker run -d --rm --name tal-v4-preview -p 127.0.0.1:8080:8080 -e TAL_CREATION_TOKEN tal-v4-preview
+          ready=false
+          for i in $(seq 1 45); do
+            if curl -fsS --connect-timeout 2 --max-time 3 http://127.0.0.1:8080/readyz | grep -q 'chessds-dsc-150m-v1'; then ready=true; break; fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then docker logs tal-v4-preview; exit 1; fi
+          curl -fsSL --retry 3 -o "$d/cloudflared" https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64
+          echo "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef  $d/cloudflared" | sha256sum -c
+          chmod 700 "$d/cloudflared"
+          nohup "$d/cloudflared" tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8080 >"$d/tunnel.log" 2>&1 </dev/null &
+          url=
+          for i in $(seq 1 35); do
+            url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$d/tunnel.log" | head -n1 || true)"
+            if [[ -n "$url" ]] && curl -fsS --max-time 4 "$url/readyz" | grep -q 'chessds-dsc-150m-v1'; then break; fi
+            url=
+            sleep 2
+          done
+          if [[ -z "$url" ]]; then tail -30 "$d/tunnel.log"; exit 1; fi
+          printf '%s\n' '-----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApOke+07Iy03Bc6yMK+3x
+          UkeRGMEMqJqMwa16rdwDC8siJd5AqmuGkkLekDk0pQJsQP5mnyiPpot1vILGk7F0
+          H3mdb+Kj2XQLvYexa8WHf9zt7ODahoVYxzfyJEsgj4EADjFnWywE/XBore1ELa8x
+          78SxRb+QceWlSyoOL3pNZnjVwmFkB8Ov6ortJOMXwGnVzgkjm58vAkPxOt+Ixl26
+          aLKGc6JCM4PDYyPNBOJ2VXSuRxoBnztA3UJZeOSMch0Shl36P8y/VtszhKUE11vX
+          U8F51Gm54aljcj8oQoktVJlPsJEjXBp8pcrjT4geQ+dijJX6jFCNvZjcazHXoHba
+          dQIDAQAB
+          -----END PUBLIC KEY-----' >"$d/pub.pem"
+          export TAL_PREVIEW_URL="$url" TAL_PREVIEW_DIR="$d"
+          python - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          import base64, json, os, pathlib, subprocess, urllib.request
+          url=os.environ['TAL_PREVIEW_URL']
+          token=os.environ['TAL_CREATION_TOKEN']
+          d=pathlib.Path(os.environ['TAL_PREVIEW_DIR'])
+          def post(path, body, bearer):
+              req=urllib.request.Request(url+path, json.dumps(body).encode(), {'Content-Type':'application/json','Authorization':'Bearer '+bearer})
+              with urllib.request.urlopen(req,timeout=25) as r:
+                  return json.load(r)
+          g=post('/v1/games', {'human_color':'white'}, token)
+          h=post('/v1/games/'+g['id']+'/moves', {'revision':g['revision'],'move':'e2e4'}, g['game_token'])
+          assert h['history'][0]=='e2e4' and len(h['history'])==2 and h['opponent_move']==h['history'][1], 'Model reply missing'
+          cipher=subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey',str(d/'pub.pem'),'-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=token.encode(),capture_output=True,check=True).stdout
+          receipt={'url':url,'model':'chessds-dsc-150m-v1','tested_move':'e2e4','opponent_move':h['opponent_move'],'creation_token_cipher':base64.b64encode(cipher).decode(),'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=18)).isoformat()}
+          (d/'result'/'preview.json').write_text(json.dumps(receipt)+'\n')
+          display={k:v for k,v in receipt.items() if k!='creation_token_cipher'}
+          print('::notice title=Verified Tal v4 preview::'+json.dumps(display))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write('Tal v4 verified: '+url+'\\n')
+          PY
+      - name: Publish the verified preview receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tal-v4-preview-receipt
+          path: ${{ runner.temp }}/tal-preview/result/preview.json
+          retention-days: 1
+      - name: Keep the preview available briefly for testing
+        run: |
+          end=$(( $(date +%s) + 1080 ))
+          until (( $(date +%s) >= end )); do
+            if ! curl -fsS --max-time 5 http://127.0.0.1:8080/readyz >/dev/null; then docker logs tal-v4-preview; exit 1; fi
+            sleep 15
+          done
+      - name: Stop the preview
+        if: always()
+        run: docker rm -f tal-v4-preview >/dev/null 2>&1 || true
