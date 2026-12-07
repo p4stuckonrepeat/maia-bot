@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import chess
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from bot.engine import Maia
 from bot.book import key
@@ -17,6 +18,9 @@ model = Maia("maia3-79m", str(checkpoint))
 book = json.loads(Path("book-tal.json").read_text())
 cfg = {"elo":2600,"oppo_elo":2600,"temperature":0.6,"top_p":1.0}
 app = FastAPI(title="Tal v2 study API", version="2.1")
+# Public, unauthenticated study API; permit browser-based study clients.
+app.add_middleware(CORSMiddleware, allow_origins=["*"],
+                   allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type"])
 
 class StudyPosition(BaseModel):
     model_config = ConfigDict(extra="forbid")

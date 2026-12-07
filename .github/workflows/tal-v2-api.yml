@@ -61,6 +61,9 @@ jobs:
             sleep 5
           done
           if [ "$READY" != 1 ]; then cat tunnel.log; exit 1; fi
+          curl -fsS -G "$URL/analyze" --data-urlencode 'fen=4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' -H 'Origin: https://example.com' -D cors-headers.txt -o cors-body.json
+          grep -Eiq '^access-control-allow-origin: \*' cors-headers.txt
+          python -c 'import json; d=json.load(open("cors-body.json")); assert d["uci"]'
           echo "$URL" > api-url.txt
           echo "API URL: $URL"
           echo "::notice title=Verified Tal v2 API::$URL"
