@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir 'torch==2.8.0+cpu' --index-url https://download.p
     && pip install --no-cache-dir -r requirements.txt
 COPY assets.py server.py container_start.py ./
 RUN python assets.py --fetch /opt/tal/assets \
+    && chmod 0444 /opt/tal/assets/dsc-150m-v1.json /opt/tal/assets/dsc-150m-v1.safetensors \
     && groupadd --system --gid 10001 tal \
     && useradd --system --uid 10001 --gid 10001 --home-dir /opt/tal tal \
     && install -d -o 10001 -g 10001 /data
