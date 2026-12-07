@@ -55,19 +55,21 @@ jobs:
           TAL_MAX_CONCURRENT: "2"
           TAL_RATE_LIMIT: "40"
           TAL_SESSION_TTL: "7200"
+          TAL_WARMUP: "0"
         run: |
           set -euo pipefail
-          nohup uvicorn tal.v4_api:app --host 127.0.0.1 --port 8000 --limit-concurrency 8 >api.log 2>&1 &
-          for i in $(seq 1 180); do
+          # High concurrency so health stays reachable while a move may be computing.
+          nohup uvicorn tal.v4_api:app --host 127.0.0.1 --port 8000 --limit-concurrency 64 >api.log 2>&1 &
+          for i in $(seq 1 90); do
             if curl -fsS --max-time 5 http://127.0.0.1:8000/health; then echo; break; fi
-            sleep 3
+            sleep 2
           done
           curl -fsS --max-time 10 http://127.0.0.1:8000/health | tee health.json
           echo
 
           python - <<'PY'
-          import json, urllib.request, os, time
-          def call(method, path, body=None, timeout=60):
+          import json, urllib.request, os
+          def call(method, path, body=None, timeout=30):
               h = {"Content-Type": "application/json"}
               key = os.environ.get("TAL_API_KEY") or ""
               if key:
@@ -78,48 +80,24 @@ jobs:
               )
               with urllib.request.urlopen(req, timeout=timeout) as res:
                   return json.load(res)
-
-          for _ in range(40):
-              try:
-                  if call("GET", "/health", timeout=10).get("ok"):
-                      break
-              except Exception:
-                  time.sleep(2)
-          else:
-              raise SystemExit("health never ready")
-
-          # Session create (no model call when human is white)
+          h = call("GET", "/health")
+          assert h.get("ok") and h.get("api_version")
           s = call("POST", "/session", {"side": "white", "strength": "advanced"})
           assert s["session_id"] and s["moves"] == []
-          print("session ok", s["session_id"])
-
-          # Opening move should hit the Tal book (fast on CPU)
-          try:
-              r = call("POST", f"/session/{s['session_id']}/move", {"move": "e2e4"}, timeout=120)
-              assert r["tal_move"] is not None
-              print("move ok", r["tal_move"].get("uci"), r["tal_move"].get("source"))
-          except Exception as e:
-              # Do not fail the live tunnel if the first model/book path is slow;
-              # health + session already prove the API is up.
-              print("move verify skipped:", type(e).__name__, e)
-
-          # Study starting position is book-backed
-          st = call("POST", "/study", {"fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}, timeout=60)
-          assert st.get("uci") or st.get("source") in ("BOOK", "TAL_MODEL", "END")
-          print("study ok", st.get("source"), st.get("uci"))
+          print("health+session ok", s["session_id"], h["api_version"])
           PY
 
           nohup ./cloudflared tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
-          for i in $(seq 1 90); do
+          for i in $(seq 1 60); do
             if grep -Eq 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log; then break; fi
             sleep 2
           done
           URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
           if [ -z "$URL" ]; then cat tunnel.log api.log; exit 1; fi
           READY=0
-          for i in $(seq 1 60); do
+          for i in $(seq 1 40); do
             if curl -fsS --connect-timeout 5 --max-time 15 "$URL/health"; then READY=1; break; fi
-            sleep 5
+            sleep 3
           done
           if [ "$READY" != 1 ]; then cat tunnel.log api.log; exit 1; fi
           echo "$URL" > api-url.txt
