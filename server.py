@@ -90,6 +90,27 @@ def view(g):
             'fen':b.fen(),'history':moves,'turn':'white' if b.turn else 'black',
             'legal_moves': sorted(m.uci() for m in b.legal_moves) if g['status']=='active' and b.turn==g['human'] else []}
 
+def completed_review(g):
+    if g['status'] != 'finished':
+        raise Issue(409,'game_not_finished')
+    b=chess.Board()
+    stats={side:{'moves':0,'captures':0,'checks':0,'castles':0,'promotions':0}
+           for side in ('white','black')}
+    for u in json.loads(g['moves']):
+        m=chess.Move.from_uci(u)
+        row=stats['white' if b.turn else 'black']
+        row['moves']+=1
+        row['captures']+=int(b.is_capture(m))
+        row['castles']+=int(b.is_castling(m))
+        row['promotions']+=int(m.promotion is not None)
+        b.push(m)
+        row['checks']+=int(b.is_check())
+    v=view(g)
+    return {'id':g['id'],'result':v['result'],'reason':v['reason'],
+            'plies':len(b.move_stack),'statistics':stats,
+            'history':v['history'],'final_fen':v['fen'],
+            'review_type':'completed_game_statistics'}
+
 class FrozenPolicy:
     def __init__(self,assets,threads):
         import torch
@@ -252,6 +273,12 @@ class Handler(BaseHTTPRequestHandler):
             if method=='POST' and self.path=='/v1/games':
                 app.authorized_create(self.token())
                 return self.write_json(201,app.create(self.body(),self.token()))
+            if self.path=='/analyze':
+                if method!='POST': raise Issue(405,'use_post_completed_game_id')
+                body=self.body()
+                if set(body)!={'game_id'} or not isinstance(body['game_id'],str) or not re.fullmatch(r'[0-9a-f]{32}',body['game_id']):
+                    raise Issue(400,'completed_game_id_required')
+                return self.write_json(200,completed_review(app.store.get(body['game_id'],self.token())))
             match=PLAYER_PATH.fullmatch(self.path)
             if match:
                 key,action=match.groups()
@@ -271,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
         method=self.headers.get('Access-Control-Request-Method','').upper()
         headers={h.strip().lower() for h in self.headers.get('Access-Control-Request-Headers','').split(',') if h.strip()}
         match=PLAYER_PATH.fullmatch(self.path) if len(self.path)<=160 else None
-        routes={'/':'GET','/docs':'GET','/openapi.json':'GET','/healthz':'GET','/readyz':'GET','/v1/model':'GET','/v1/games':'POST'}
+        routes={'/':'GET','/docs':'GET','/openapi.json':'GET','/healthz':'GET','/readyz':'GET','/v1/model':'GET','/v1/games':'POST','/analyze':'POST'}
         allowed=routes.get(self.path) or (('POST' if match.group(2) else 'GET') if match else None)
         if allowed is None: return self.write_json(404,{'error':'not_found'})
         if not self.headers.get('Origin') or method!=allowed or not headers <= {'authorization','content-type'}:

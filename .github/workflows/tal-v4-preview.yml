@@ -77,6 +77,17 @@ jobs:
           g=post('/v1/games', {'human_color':'white'}, token)
           h=post('/v1/games/'+g['id']+'/moves', {'revision':g['revision'],'move':'e2e4'}, g['game_token'])
           assert h['history'][0]=='e2e4' and len(h['history'])==2 and h['opponent_move']==h['history'][1], 'Model reply missing'
+          from urllib.error import HTTPError
+          try:
+              post('/analyze', {'game_id':g['id']}, g['game_token'])
+              raise AssertionError('active-game review unexpectedly accepted')
+          except HTTPError as exc:
+              assert exc.code==409
+          finished=post('/v1/games/'+g['id']+'/resign', {'revision':h['revision']}, g['game_token'])
+          assert finished['status']=='finished'
+          review=post('/analyze', {'game_id':g['id']}, g['game_token'])
+          assert review['plies']==2 and review['result']=='0-1'
+          print('Completed-game analysis verified over public tunnel')
           cipher=subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey',str(d/'pub.pem'),'-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=token.encode(),capture_output=True,check=True).stdout
           receipt={'url':url,'model':'chessds-dsc-150m-v1','tested_move':'e2e4','opponent_move':h['opponent_move'],'creation_token_cipher':base64.b64encode(cipher).decode(),'expires_at':(datetime.now(timezone.utc)+timedelta(minutes=18)).isoformat()}
           (d/'result'/'preview.json').write_text(json.dumps(receipt)+'\n')

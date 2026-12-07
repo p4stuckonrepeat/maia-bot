@@ -59,7 +59,8 @@ def run(root,skip_equivalence):
         try:
             assert request('/readyz')['model']=='chessds-dsc-150m-v1'
             assert request('/v1/model')['attribution']['weights_modified'] is False
-            request('/analyze',{'fen':chess.STARTING_FEN},status=404)
+            request('/analyze',{'fen':chess.STARTING_FEN},status=400)
+            request('/analyze',status=405)
             request('/v1/games',{'human_color':'white'},status=401)
             w=request('/v1/games',{'human_color':'white'},KEY,201)
             assert w['history']==[] and 'e2e4' in w['legal_moves']
@@ -70,6 +71,8 @@ def run(root,skip_equivalence):
             assert len(played['history'])==3 and played['turn']=='black'
             p='/v1/games/'+w['id']; token=w['game_token']
             request(p,status=404); request(p,token=KEY,status=404)
+            request('/analyze',{'game_id':w['id']},token,409)
+            request('/analyze',{'game_id':w['id']},KEY,404)
             request(p+'/moves',{'move':'e2e5','revision':0},token,422)
             assert request(p+'/moves',{'move':'a1a1','revision':0},token,400)['error']=='invalid_uci_move'
             next_=request(p+'/moves',{'move':'e2e4','revision':0},token)
@@ -83,6 +86,9 @@ def run(root,skip_equivalence):
             assert request(p,token=token)['history']==next_['history']
             result=request(p+'/resign',{'revision':1},token)
             assert result['status']=='finished' and result['result']=='0-1'
+            review=request('/analyze',{'game_id':w['id']},token)
+            assert review['plies']==2 and review['result']=='0-1'
+            assert review['statistics']['white']['moves']==1 and review['statistics']['black']['moves']==1
             request(p+'/moves',{'move':'d2d4','revision':2},token,409)
         finally: stop()
     print(json.dumps({'actual_150m_http_smoke':'pass','bitwise_legal_probabilities_checked':0 if expected is None else sum(map(len,expected)),
