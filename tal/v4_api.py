@@ -26,9 +26,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from bot.engine import Maia
 from bot.book import key
 
-# ---------------------------------------------------------------------------
-# Model / book (unchanged)
-# ---------------------------------------------------------------------------
 checkpoint = Path(os.environ.get("TAL_CHECKPOINT", "candidate.pt"))
 if not checkpoint.is_file():
     raise RuntimeError("Tal checkpoint missing (set TAL_CHECKPOINT)")
@@ -36,17 +33,14 @@ model = Maia("maia3-79m", str(checkpoint))
 book = json.loads(Path("book-tal.json").read_text())
 DEFAULT_CFG = {"elo": 2600, "oppo_elo": 2600, "temperature": 0.6, "top_p": 1.0}
 
-# Warm up the model once at import so the first live request is not cold.
+# Warm up once so the first live request is not cold on CPU.
 try:
     _wb = chess.Board()
-    model.choose(_wb, DEFAULT_CFG, candidates=3)
+    model.choose(_wb, DEFAULT_CFG, candidates=2)
     del _wb
 except Exception as _exc:  # noqa: BLE001
     print(f"warmup warning: {_exc}", flush=True)
 
-# ---------------------------------------------------------------------------
-# Auth
-# ---------------------------------------------------------------------------
 API_KEY = os.environ.get("TAL_API_KEY") or os.environ.get("API_KEY") or ""
 
 def require_auth(x_api_key: str | None = Header(default=None, alias="X-API-Key"),
@@ -61,10 +55,7 @@ def require_auth(x_api_key: str | None = Header(default=None, alias="X-API-Key")
     if not token or not secrets.compare_digest(token, API_KEY):
         raise HTTPException(401, "Invalid or missing API key")
 
-# ---------------------------------------------------------------------------
-# Controlled inference
-# ---------------------------------------------------------------------------
-INFERENCE_SEM = threading.Semaphore(int(os.environ.get("TAL_MAX_CONCURRENT", "4")))
+INFERENCE_SEM = threading.Semaphore(int(os.environ.get("TAL_MAX_CONCURRENT", "2")))
 RATE_WINDOW = 60.0
 RATE_LIMIT = int(os.environ.get("TAL_RATE_LIMIT", "30"))
 rate_buckets: dict[str, list[float]] = defaultdict(list)
@@ -79,8 +70,8 @@ def check_rate(session_id: str):
             raise HTTPException(429, "Rate limit exceeded for this session")
         rate_buckets[session_id].append(now)
 
-def choose_move(board: chess.Board, cfg: dict, candidates: int = 6):
-    if not INFERENCE_SEM.acquire(timeout=120):
+def choose_move(board: chess.Board, cfg: dict, candidates: int = 4):
+    if not INFERENCE_SEM.acquire(timeout=180):
         raise HTTPException(503, "Inference capacity reached")
     try:
         sampled, top, _ = model.choose(board, cfg, candidates=candidates)
@@ -88,9 +79,6 @@ def choose_move(board: chess.Board, cfg: dict, candidates: int = 6):
     finally:
         INFERENCE_SEM.release()
 
-# ---------------------------------------------------------------------------
-# Session store
-# ---------------------------------------------------------------------------
 SESSION_TTL = int(os.environ.get("TAL_SESSION_TTL", "7200"))
 SESSION_MAX = int(os.environ.get("TAL_SESSION_MAX", "256"))
 STRENGTH_ELO = {"club": 1800, "advanced": 2200, "master": 2600}
@@ -114,12 +102,9 @@ def get_session(session_id: str) -> dict:
         s["updated"] = time.monotonic()
         return s
 
-# ---------------------------------------------------------------------------
-# App
-# ---------------------------------------------------------------------------
 app = FastAPI(
     title="Tal v4 live API",
-    version="4.0.1",
+    version="4.0.2",
     description=(
         "Stateful session-based Tal API. Authenticated requests, persistent "
         "game history, server-side validation, controlled model inference, "
@@ -173,7 +158,7 @@ def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
         "tal_move": tal_move,
         "done": done,
         "result": result,
-        "api_version": "4.0.1",
+        "api_version": "4.0.2",
     }
 
 def tal_reply(s: dict) -> dict | None:
@@ -186,14 +171,15 @@ def tal_reply(s: dict) -> dict | None:
     entries = book["white" if board.turn else "black"].get(key(board), {})
     legal = {m.uci(): m for m in board.legal_moves}
     recorded = [(legal[u], n) for u, n in entries.items() if u in legal and n > 0]
-    if recorded and s["strength"] == "master" and board.fullmove_number <= 10:
+    # Prefer the Tal opening book early for all strengths (fast + style-faithful).
+    if recorded and board.fullmove_number <= 12:
         move = random.choices([m for m, n in recorded], weights=[n for m, n in recorded])[0]
         source = "BOOK"
         policy = None
     else:
         elo = STRENGTH_ELO[s["strength"]]
-        local_cfg = {"elo": elo, "oppo_elo": elo, "temperature": 0.85, "top_p": 0.95}
-        sampled, top = choose_move(board, local_cfg, candidates=8)
+        local_cfg = {"elo": elo, "oppo_elo": elo, "temperature": 0.8, "top_p": 0.95}
+        sampled, top = choose_move(board, local_cfg, candidates=4)
         if sampled not in board.legal_moves:
             raise HTTPException(503, "Model returned an illegal move")
         move = sampled
@@ -215,7 +201,7 @@ def predict_one(board: chess.Board) -> dict:
     if recorded:
         u, n = max(recorded, key=lambda x: (x[1], x[0]))
         return {"best": board.san(legal[u]), "uci": u, "source": "BOOK", "count": n}
-    _, top = choose_move(board, DEFAULT_CFG, candidates=5)
+    _, top = choose_move(board, DEFAULT_CFG, candidates=4)
     if not top:
         raise HTTPException(503, "No model candidates")
     best = max(top, key=lambda x: x["policy"])
@@ -236,13 +222,13 @@ def health():
         n = len(sessions)
     return {
         "ok": True,
-        "api_version": "4.0.1",
+        "api_version": "4.0.2",
         "architecture": "stateful-session",
         "model": "tal-v2-blocks-2 (unchanged checkpoint)",
         "auth": bool(API_KEY),
         "active_sessions": n,
         "session_ttl_s": SESSION_TTL,
-        "max_concurrent_inference": int(os.environ.get("TAL_MAX_CONCURRENT", "4")),
+        "max_concurrent_inference": int(os.environ.get("TAL_MAX_CONCURRENT", "2")),
         "endpoints": {
             "session": "POST /session, GET /session/{id}, POST /session/{id}/move",
             "study": "POST /study",
