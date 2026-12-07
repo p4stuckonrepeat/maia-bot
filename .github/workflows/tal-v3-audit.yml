@@ -1,0 +1,59 @@
+name: "Tal v3: offline corpus and behavioral audit"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tal-v3-audit.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  corpus:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install research dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+      - name: Audit historical corpus
+        run: python -u -m tal.corpus_v3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tal-v3-corpus
+          path: tal-v3-corpus-report.json
+  behavior:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: tal-v24-causal-history
+          path: history
+          run-id: 47896890756
+          github-token: ${{ github.token }}
+      - name: Install pinned Maia
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          maia3-cache --model maia3-79m
+      - name: Fetch v2.1 reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --pattern tal-v2-79m.pt.sha256
+          sha256sum -c tal-v2-79m.pt.sha256
+      - name: Audit complete standalone rollouts
+        run: python -u -m tal.behavior_v3 --reference tal-v2-79m.pt --history history/causal_history.pt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tal-v3-behavior
+          path: tal-v3-behavior-report.json
