@@ -4,6 +4,7 @@ Authenticated requests, persistent game history, server-side validation,
 controlled model inference, and retrospective analysis.
 
 The underlying model and checkpoint remain unchanged from the Tal v2 line.
+Includes v2-compatible /practice/* and GET /analyze aliases.
 """
 from __future__ import annotations
 
@@ -33,7 +34,6 @@ model = Maia("maia3-79m", str(checkpoint))
 book = json.loads(Path("book-tal.json").read_text())
 DEFAULT_CFG = {"elo": 2600, "oppo_elo": 2600, "temperature": 0.6, "top_p": 1.0}
 
-# Optional warmup (can be slow on CPU; health is available as soon as uvicorn binds).
 _warmup = os.environ.get("TAL_WARMUP", "0") == "1"
 if _warmup:
     try:
@@ -104,11 +104,10 @@ def get_session(session_id: str) -> dict:
 
 app = FastAPI(
     title="Tal v4 live API",
-    version="4.0.3",
+    version="4.0.4",
     description=(
-        "Stateful session-based Tal API. Authenticated requests, persistent "
-        "game history, server-side validation, controlled model inference, "
-        "and retrospective analysis. Model/checkpoint unchanged."
+        "Stateful session-based Tal API with v2 practice aliases. "
+        "Model/checkpoint unchanged."
     ),
 )
 app.add_middleware(
@@ -126,6 +125,11 @@ class SessionCreate(BaseModel):
 
 class MoveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    move: str = Field(min_length=4, max_length=5)
+
+class PracticeMoveBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    game_id: str = Field(min_length=16, max_length=64)
     move: str = Field(min_length=4, max_length=5)
 
 class AnalyzeRequest(BaseModel):
@@ -149,6 +153,7 @@ def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
     )
     return {
         "session_id": sid,
+        "game_id": sid,  # v2 practice clients expect game_id
         "fen": board.fen(),
         "moves": [m.uci() for m in board.move_stack],
         "history": s["history"],
@@ -158,11 +163,10 @@ def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
         "tal_move": tal_move,
         "done": done,
         "result": result,
-        "api_version": "4.0.3",
+        "api_version": "4.0.4",
     }
 
 def _book_or_model_move(board: chess.Board, strength: str) -> tuple[chess.Move, str, float | None]:
-    """Pick Tal's reply. Prefer opening book early; otherwise model."""
     entries = book["white" if board.turn else "black"].get(key(board), {})
     legal = {m.uci(): m for m in board.legal_moves}
     recorded = [(legal[u], n) for u, n in entries.items() if u in legal and n > 0]
@@ -207,7 +211,7 @@ def health():
         n = len(sessions)
     return {
         "ok": True,
-        "api_version": "4.0.3",
+        "api_version": "4.0.4",
         "architecture": "stateful-session",
         "model": "tal-v2-blocks-2 (unchanged checkpoint)",
         "auth": bool(API_KEY),
@@ -216,9 +220,19 @@ def health():
         "max_concurrent_inference": int(os.environ.get("TAL_MAX_CONCURRENT", "2")),
         "endpoints": {
             "session": "POST /session, GET /session/{id}, POST /session/{id}/move",
+            "practice": "POST /practice/new, POST /practice/move (v2 aliases)",
             "study": "POST /study",
-            "analyze": "POST /analyze (session_id or pgn)",
+            "analyze": "GET /analyze?fen=..., POST /analyze",
         },
+    }
+
+@app.get("/session")
+def session_help():
+    """Avoid bare 405 when clients GET /session by mistake."""
+    return {
+        "ok": True,
+        "hint": "Use POST /session or POST /practice/new to start a game",
+        "body": {"side": "white|black", "strength": "club|advanced|master"},
     }
 
 @app.post("/session", dependencies=[Depends(require_auth)])
@@ -248,16 +262,13 @@ def create_session(req: SessionCreate):
 
     tal_move = None
     if not s["human"]:
-        # Tal moves first as white — do inference outside the global lock.
         try:
             with sessions_lock:
                 if s.get("busy"):
                     raise HTTPException(409, "Session busy")
                 s["busy"] = True
             try:
-                if board.is_game_over(claim_draw=True):
-                    tal_move = None
-                else:
+                if not board.is_game_over(claim_draw=True):
                     move, source, policy = _book_or_model_move(board, s["strength"])
                     san = board.san(move)
                     board.push(move)
@@ -317,7 +328,6 @@ def play_move(session_id: str, req: MoveRequest):
                 tal_move = {"san": tsan, "uci": tmove.uci(), "source": source, "policy": policy, "by": "tal"}
                 s["history"].append(tal_move)
     except Exception:
-        # Roll back human move on failure
         with sessions_lock:
             board.pop()
             s["history"].pop()
@@ -331,6 +341,17 @@ def play_move(session_id: str, req: MoveRequest):
 
     return session_view(session_id, s, tal_move)
 
+# ---------------------------------------------------------------------------
+# v2 practice aliases (same session store)
+# ---------------------------------------------------------------------------
+@app.post("/practice/new", dependencies=[Depends(require_auth)])
+def practice_new(req: SessionCreate):
+    return create_session(req)
+
+@app.post("/practice/move", dependencies=[Depends(require_auth)])
+def practice_move(req: PracticeMoveBody):
+    return play_move(req.game_id, MoveRequest(move=req.move))
+
 @app.post("/study", dependencies=[Depends(require_auth)])
 def study(req: StudyRequest):
     try:
@@ -343,8 +364,16 @@ def study(req: StudyRequest):
         raise HTTPException(400, str(e))
     return predict_one(board)
 
+@app.get("/analyze", dependencies=[Depends(require_auth)])
+def analyze_get(fen: str = chess.STARTING_FEN):
+    """v2 legacy single-position analysis."""
+    return study(StudyRequest(fen=fen))
+
 @app.post("/analyze", dependencies=[Depends(require_auth)])
-def analyze(req: AnalyzeRequest):
+def analyze(req: AnalyzeRequest | StudyRequest):
+    if isinstance(req, StudyRequest):
+        return study(req)
+
     if req.session_id:
         s = get_session(req.session_id)
         board = chess.Board()
