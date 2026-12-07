@@ -4,3 +4,5 @@
 !requirements.txt
 !Dockerfile
 !container_start.py
+
+!openapi.json

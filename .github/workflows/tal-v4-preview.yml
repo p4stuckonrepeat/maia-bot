@@ -2,7 +2,7 @@ name: Tal v4 standalone preview
 on:
   push:
     branches: ['tal-v4-browser-preview']
-    paths: ['.github/workflows/tal-v4-preview.yml']
+    paths: ['.github/workflows/tal-v4-preview.yml', 'server.py', 'openapi.json', 'Dockerfile', '.dockerignore', 'SHA256SUMS']
 permissions:
   contents: read
 jobs:
