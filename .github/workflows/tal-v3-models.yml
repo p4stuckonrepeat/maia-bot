@@ -1,0 +1,61 @@
+name: "Tal v3: offline architecture and transfer experiments"
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/tal-v3-models.yml"]
+permissions:
+  contents: read
+jobs:
+  alternatives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [dsc, otter]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install research environment
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          if [ "${{ matrix.model }}" = "dsc" ]; then
+            pip install "git+https://github.com/ChessDS/chessds-dsc.git@v0.1.0"
+          else
+            pip install "git+https://github.com/PeargentLabs/otter-chess.git@3e1e6c92f04010d3352be1625fe780f6f826aa06#subdirectory=package"
+          fi
+      - name: Historical benchmark
+        run: python -u -m tal.alternatives_v3 --model "${{ matrix.model }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tal-v3-${{ matrix.model }}-benchmark
+          path: tal-v3-${{ matrix.model }}-report.json
+  transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned Maia
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          maia3-cache --model maia3-79m
+      - name: Fetch v2.1 reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --pattern tal-v2-79m.pt.sha256
+          sha256sum -c tal-v2-79m.pt.sha256
+      - name: Historical transfer experiment
+        run: python -u -m tal.transfer_v3 --reference tal-v2-79m.pt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tal-v3-transfer-benchmark
+          path: tal-v3-transfer-report.json
