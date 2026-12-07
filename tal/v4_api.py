@@ -20,7 +20,7 @@ from typing import Literal
 
 import chess
 import chess.pgn
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from bot.engine import Maia
@@ -36,6 +36,14 @@ model = Maia("maia3-79m", str(checkpoint))
 book = json.loads(Path("book-tal.json").read_text())
 DEFAULT_CFG = {"elo": 2600, "oppo_elo": 2600, "temperature": 0.6, "top_p": 1.0}
 
+# Warm up the model once at import so the first live request is not cold.
+try:
+    _wb = chess.Board()
+    model.choose(_wb, DEFAULT_CFG, candidates=3)
+    del _wb
+except Exception as _exc:  # noqa: BLE001
+    print(f"warmup warning: {_exc}", flush=True)
+
 # ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------
@@ -44,7 +52,6 @@ API_KEY = os.environ.get("TAL_API_KEY") or os.environ.get("API_KEY") or ""
 def require_auth(x_api_key: str | None = Header(default=None, alias="X-API-Key"),
                  authorization: str | None = Header(default=None)):
     if not API_KEY:
-        # Open mode when no key is configured (convenient for local / demo).
         return
     token = None
     if x_api_key:
@@ -55,11 +62,11 @@ def require_auth(x_api_key: str | None = Header(default=None, alias="X-API-Key")
         raise HTTPException(401, "Invalid or missing API key")
 
 # ---------------------------------------------------------------------------
-# Controlled inference (global concurrency + simple per-session rate limit)
+# Controlled inference
 # ---------------------------------------------------------------------------
 INFERENCE_SEM = threading.Semaphore(int(os.environ.get("TAL_MAX_CONCURRENT", "4")))
 RATE_WINDOW = 60.0
-RATE_LIMIT = int(os.environ.get("TAL_RATE_LIMIT", "30"))  # requests / window / session
+RATE_LIMIT = int(os.environ.get("TAL_RATE_LIMIT", "30"))
 rate_buckets: dict[str, list[float]] = defaultdict(list)
 rate_lock = threading.Lock()
 
@@ -73,8 +80,7 @@ def check_rate(session_id: str):
         rate_buckets[session_id].append(now)
 
 def choose_move(board: chess.Board, cfg: dict, candidates: int = 6):
-    """Run model under the global concurrency limit."""
-    if not INFERENCE_SEM.acquire(timeout=25):
+    if not INFERENCE_SEM.acquire(timeout=120):
         raise HTTPException(503, "Inference capacity reached")
     try:
         sampled, top, _ = model.choose(board, cfg, candidates=candidates)
@@ -83,8 +89,7 @@ def choose_move(board: chess.Board, cfg: dict, candidates: int = 6):
         INFERENCE_SEM.release()
 
 # ---------------------------------------------------------------------------
-# Session store (in-memory, TTL, capacity — lives for the lifetime of the
-# Actions runner / process)
+# Session store
 # ---------------------------------------------------------------------------
 SESSION_TTL = int(os.environ.get("TAL_SESSION_TTL", "7200"))
 SESSION_MAX = int(os.environ.get("TAL_SESSION_MAX", "256"))
@@ -114,7 +119,7 @@ def get_session(session_id: str) -> dict:
 # ---------------------------------------------------------------------------
 app = FastAPI(
     title="Tal v4 live API",
-    version="4.0.0",
+    version="4.0.1",
     description=(
         "Stateful session-based Tal API. Authenticated requests, persistent "
         "game history, server-side validation, controlled model inference, "
@@ -128,9 +133,6 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-API-Key", "Authorization"],
 )
 
-# ---------------------------------------------------------------------------
-# Schemas
-# ---------------------------------------------------------------------------
 class SessionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     side: Literal["white", "black"] = "white"
@@ -152,9 +154,6 @@ class StudyRequest(BaseModel):
     fen: str = Field(default=chess.STARTING_FEN, max_length=150)
     moves: list[str] = Field(default_factory=list, max_length=300)
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
 def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
     board: chess.Board = s["board"]
     done = board.is_game_over(claim_draw=True) or len(board.move_stack) >= 300
@@ -174,7 +173,7 @@ def session_view(sid: str, s: dict, tal_move: dict | None = None) -> dict:
         "tal_move": tal_move,
         "done": done,
         "result": result,
-        "api_version": "4.0.0",
+        "api_version": "4.0.1",
     }
 
 def tal_reply(s: dict) -> dict | None:
@@ -184,7 +183,6 @@ def tal_reply(s: dict) -> dict | None:
     if board.turn == s["human"]:
         raise RuntimeError("Not Tal's turn")
 
-    # Opening book for master strength early
     entries = book["white" if board.turn else "black"].get(key(board), {})
     legal = {m.uci(): m for m in board.legal_moves}
     recorded = [(legal[u], n) for u, n in entries.items() if u in legal and n > 0]
@@ -209,7 +207,6 @@ def tal_reply(s: dict) -> dict | None:
     return entry
 
 def predict_one(board: chess.Board) -> dict:
-    """Single-position prediction (study / analysis)."""
     if board.is_game_over():
         return {"best": None, "uci": None, "source": "END"}
     entries = book["white" if board.turn else "black"].get(key(board), {})
@@ -232,9 +229,6 @@ def predict_one(board: chess.Board) -> dict:
         ],
     }
 
-# ---------------------------------------------------------------------------
-# Routes
-# ---------------------------------------------------------------------------
 @app.get("/")
 @app.get("/health")
 def health():
@@ -242,13 +236,13 @@ def health():
         n = len(sessions)
     return {
         "ok": True,
-        "api_version": "4.0.0",
+        "api_version": "4.0.1",
         "architecture": "stateful-session",
         "model": "tal-v2-blocks-2 (unchanged checkpoint)",
         "auth": bool(API_KEY),
         "active_sessions": n,
         "session_ttl_s": SESSION_TTL,
-        "max_concurrent_inference": INFERENCE_SEM._value,  # type: ignore
+        "max_concurrent_inference": int(os.environ.get("TAL_MAX_CONCURRENT", "4")),
         "endpoints": {
             "session": "POST /session, GET /session/{id}, POST /session/{id}/move",
             "study": "POST /study",
@@ -322,7 +316,6 @@ def play_move(session_id: str, req: MoveRequest):
 
 @app.post("/study", dependencies=[Depends(require_auth)])
 def study(req: StudyRequest):
-    """One-shot position analysis (stateless convenience endpoint)."""
     try:
         board = chess.Board(req.fen)
         if not board.is_valid():
@@ -335,12 +328,10 @@ def study(req: StudyRequest):
 
 @app.post("/analyze", dependencies=[Depends(require_auth)])
 def analyze(req: AnalyzeRequest):
-    """Retrospective analysis of a live session or a completed PGN."""
     if req.session_id:
         s = get_session(req.session_id)
         board = chess.Board()
         moves = list(s["board"].move_stack)
-        # Rebuild from history for analysis
         comparisons = []
         n = min(req.max_positions, len(moves))
         if n == 0:
