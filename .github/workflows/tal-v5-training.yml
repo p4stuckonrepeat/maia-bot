@@ -1,0 +1,51 @@
+name: Tal v5 historical training pilot
+on:
+  push:
+    branches: [tal-v5-strategic-research]
+    paths: ['.github/workflows/tal-v5-training.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    name: Train ${{ matrix.experiment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        experiment: [strategic, planning]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU dependencies
+        run: |
+          python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Verify foundation checkpoint
+        run: python assets.py --fetch ./tal_assets
+      - name: Prepare historical corpus
+        run: python -m research.prepare_pilot --output pilot_data --train-games 64 --dev-games 16
+      - name: Actual historical adaptation training
+        run: |
+          if [ "${{ matrix.experiment }}" = strategic ]; then
+            python -m research.strategic_pilot --assets tal_assets --train-pgn pilot_data/train.pgn --dev-pgn pilot_data/dev.pgn --windows 8 32 --epochs 3 --output results
+          else
+            python -m research.plan_multitask --assets tal_assets --train-pgn pilot_data/train.pgn --dev-pgn pilot_data/dev.pgn --epochs 3 --output results
+          fi
+      - name: Upload experiment outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tal-v5-${{ matrix.experiment }}-${{ github.run_id }}
+          path: |
+            results/
+            pilot_data/manifest.json
+          if-no-files-found: warn
+          retention-days: 30
