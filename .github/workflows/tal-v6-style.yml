@@ -1,0 +1,47 @@
+name: Tal v6 historical style specialization
+on:
+  push:
+    branches: [tal-v6-strategic-cognition]
+    paths: ['.github/workflows/tal-v6-style.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    name: ${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [preference, discriminator]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - run: python -m compileall -q research
+      - run: python -m research.prepare_pilot --output pilot_data --train-games 192 --dev-games 32
+      - if: matrix.kind == 'preference'
+        run: |
+          sudo apt-get update && sudo apt-get install -y stockfish
+          python assets.py --fetch tal_assets
+          python -m research.v6_style --assets tal_assets --train-pgn pilot_data/train.pgn --dev-pgn pilot_data/dev.pgn --stockfish /usr/games/stockfish --nodes 2000 --stride 8 --epochs 4 --output results
+      - if: matrix.kind == 'discriminator'
+        run: python -m research.v6_discriminator --train-pgn pilot_data/train.pgn --dev-pgn pilot_data/dev.pgn --per-player 64 --output results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tal-v6-style-${{ matrix.kind }}-${{ github.run_id }}
+          path: |
+            results/
+            pilot_data/manifest.json
+          if-no-files-found: warn
+          retention-days: 30
