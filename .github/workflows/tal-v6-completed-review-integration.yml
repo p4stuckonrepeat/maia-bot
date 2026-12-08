@@ -18,7 +18,7 @@ jobs:
       - name: Install pinned Maia implementation
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt fastapi git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          pip install -r requirements.txt fastapi httpx git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
           maia3-cache --model maia3-79m
       - name: Retrieve and verify historical inputs
         env:
@@ -36,7 +36,7 @@ jobs:
               assert len(members)==1 and members[0].file_size<50000000
               (root/"historical.pgn").write_text(z.read(members[0]).decode("latin-1"),encoding="utf-8")
           PY
-      - name: Test completed-review integration without starting any server
+      - name: Test completed-review logic and in-process HTTP contract
         env:
           TAL_CHECKPOINT: ${{ runner.temp }}/tal-v2-79m.pt
           TAL_REVIEW_FIXTURE: ${{ runner.temp }}/historical.pgn

@@ -6,6 +6,7 @@ from unittest.mock import patch
 import chess
 import chess.pgn
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from tal import v6_api as api
 
 
@@ -60,6 +61,66 @@ class CompletedReviewTests(unittest.TestCase):
             self.assertEqual(a["review_policy"], "deterministic_completed_game")
             self.assertEqual(a["positions_reviewed"],8)
             self.assertEqual([len(x[1]) for x in first],[i * len(list(g.mainline_moves())) // 8 for i in range(8)])
+
+
+class HTTPContractTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(api.app)
+
+    def test_v4_legacy_paths_and_review_alias_are_registered(self):
+        routes = self.client.get("/openapi.json").json()["paths"]
+        for path, methods in {
+            "/": ("get",), "/health": ("get",),
+            "/healthz": ("get",), "/readyz": ("get",),
+            "/practice/new": ("post",), "/practice/move": ("post",),
+            "/session": ("post",), "/session/{session_id}": ("get",),
+            "/session/{session_id}/move": ("post",), "/study": ("post",),
+            "/analyze": ("get", "post"), "/review": ("post",),
+        }.items():
+            for method in methods:
+                self.assertIn(method, routes[path], (path, method))
+
+    def test_health_aliases(self):
+        self.assertTrue(self.client.get("/health").json()["ok"])
+        self.assertEqual(self.client.get("/healthz").json()["status"], "ok")
+        self.assertEqual(self.client.get("/readyz").json()["status"], "ready")
+
+    def test_review_alias_matches_original_and_checks_auth(self):
+        body = {"pgn": "1. f3 e5 2. g4 Qh4# 0-1", "max_positions": 4}
+        with patch.object(api, "API_KEY", "test-key"), patch.object(
+            api, "predict_one", return_value={"uci": "f2f3", "source": "TEST"}
+        ) as predict:
+            self.assertEqual(self.client.post("/review", json=body).status_code, 401)
+            a = self.client.post("/review", json=body, headers={"X-API-Key": "test-key"})
+            b = self.client.post("/analyze", json=body, headers={"Authorization": "Bearer test-key"})
+            self.assertEqual(a.status_code, 200, a.text)
+            self.assertEqual(b.status_code, 200, b.text)
+            self.assertEqual(a.json(), b.json())
+            self.assertEqual(a.json()["positions_reviewed"], 4)
+            self.assertEqual(a.json()["review_policy"], "deterministic_completed_game")
+            self.assertEqual(predict.call_count, 8)
+
+    def test_review_rejects_unfinished_and_conflicting_results(self):
+        invalid = [
+            "1. e4 e5 *",
+            '[Result "1-0"]\n\n1. e4 e5 0-1',
+            '[Result "1-0"]\n\n1. e4 e5 *',
+        ]
+        with patch.object(api, "API_KEY", ""), patch.object(api, "predict_one") as predict:
+            for pgn in invalid:
+                for path in ("/review", "/analyze"):
+                    response = self.client.post(path, json={"pgn": pgn})
+                    self.assertEqual(response.status_code, 400, response.text)
+            predict.assert_not_called()
+
+    def test_review_browser_preflight(self):
+        response = self.client.options("/review", headers={
+            "Origin": "https://example.com",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("POST", response.headers["access-control-allow-methods"])
 
 
 if __name__ == "__main__":

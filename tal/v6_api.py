@@ -142,7 +142,7 @@ def _purge_expired():
 
 app = FastAPI(
     title="Tal v6 live API",
-    version="6.0.0",
+    version="6.0.1",
     description="Stateful Tal API with v6-style classical+Tal plan reweighting. v2 practice paths.",
 )
 app.add_middleware(
@@ -192,7 +192,7 @@ def practice_state(gid: str, game: dict, reply: dict | None = None) -> dict:
         "human_side": "white" if game["human"] else "black",
         "done": done,
         "result": result,
-        "api_version": "6.0.0",
+        "api_version": "6.0.1",
         "style": "classical+tal_plan",
     }
 
@@ -251,7 +251,7 @@ def health():
         n = len(sessions)
     return {
         "ok": True,
-        "api_version": "6.0.0",
+        "api_version": "6.0.1",
         "architecture": "stateful-session",
         "model": "tal-v2-blocks-2 + classical/tal_plan style (v6 spirit)",
         "auth": bool(API_KEY),
@@ -260,9 +260,21 @@ def health():
         "practice": "POST /practice/new and /practice/move",
         "study": "POST /study",
         "analysis": "GET /analyze?fen=...; POST /analyze",
+        "completed_review": "POST /review (also POST /analyze with PGN)",
         "style_strength": STYLE_STRENGTH,
         "aggression": AGGRESSION,
     }
+
+@app.get("/healthz")
+def liveness():
+    return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readiness():
+    # The checkpoint and opening book are loaded before the app is created.
+    return {"status": "ready", "api_version": "6.0.1"}
+
 
 @app.post("/practice/new", dependencies=[Depends(require_auth)])
 def practice_new(request: PracticeStart):
@@ -384,12 +396,29 @@ def analyze_position(fen: str = chess.STARTING_FEN):
 def analyze(request: CompletedGame | StudyPosition):
     if isinstance(request, StudyPosition):
         return study(request)
-    if not getattr(request, "pgn", None):
-        raise HTTPException(400, "Provide pgn")
+    return review_completed(request)
 
+
+class CompletedPGNBuilder(chess.pgn.GameBuilder):
+    """Keep the mainline result marker separate from the header."""
+    def begin_game(self):
+        super().begin_game()
+        self.movetext_result = None
+
+    def visit_result(self, result):
+        self.movetext_result = result
+        super().visit_result(result)
+
+    def result(self):
+        return super().result(), self.movetext_result
+
+
+@app.post("/review", dependencies=[Depends(require_auth)])
+def review_completed(request: CompletedGame):
     stream = io.StringIO(request.pgn)
     try:
-        game = chess.pgn.read_game(stream)
+        parsed = chess.pgn.read_game(stream, Visitor=CompletedPGNBuilder)
+        game, movetext_result = parsed if parsed is not None else (None, None)
         if game is None or game.errors or chess.pgn.read_game(stream) is not None:
             raise ValueError("Provide one valid PGN game")
         board = game.board()
@@ -399,6 +428,8 @@ def analyze(request: CompletedGame | StudyPosition):
         result = game.headers.get("Result", "*")
         if result not in {"1-0", "0-1", "1/2-1/2"}:
             raise ValueError("A completed game result is required")
+        if movetext_result is not None and movetext_result != result:
+            raise ValueError("PGN header and movetext result disagree")
         final_board = game.end().board()
         outcome = final_board.outcome(claim_draw=False)
         if outcome is not None and outcome.result() != result:
