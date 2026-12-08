@@ -22,6 +22,7 @@ class HistoricalMemory:
     """Contextual motif frequencies, with shrinkage for sparse neighborhoods."""
     def __init__(self,groups,k=64,shrink=16.):
         self.x,self.y,self.mask,self.game=memory_rows(groups)
+        self.discrete=self.x[:,:4].bool()
         self.k=k
         self.shrink=shrink
         self.scale=self.x.std(0,unbiased=False).clamp_min(.15)
@@ -31,8 +32,7 @@ class HistoricalMemory:
         q=r["ctx"]/self.scale
         d=(self.x-q).square().sum(1)
         # Restrict to matching phase/check status if sufficient examples exist.
-        context=self.x[:,:4]*self.scale[:4]
-        eligible=(context==r["ctx"][:4]).all(1)
+        eligible=(self.discrete==r["ctx"][:4].bool()).all(1)
         if eligible.sum()>=8:
             d=d.masked_fill(~eligible,float("inf"))
         n=min(self.k,int(torch.isfinite(d).sum()))

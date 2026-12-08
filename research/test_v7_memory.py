@@ -26,6 +26,11 @@ class MemoryTests(unittest.TestCase):
         before=mem.correction(q,1.)
         q["y"]=1
         self.assertTrue(torch.equal(before,mem.correction(q,1.)))
+    def test_imbalanced_phase_keeps_exact_stratum(self):
+        mem=HistoricalMemory([[row(0,1,i)] for i in range(15)]+
+                             [[row(1,0,i+15)] for i in range(85)],k=64)
+        _,support=mem.rates(row(0,0,100))
+        self.assertAlmostEqual(float(support[0]),15.)
     def test_zero_strength_preserves_reference(self):
         mem=HistoricalMemory([[row(0,1,0)]])
         a=augment([[row(0,0,20)]],mem)[0][0]
