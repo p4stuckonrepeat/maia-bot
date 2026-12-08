@@ -1,0 +1,45 @@
+name: Tal v6 completed review consistency
+on:
+  push:
+    branches: [tal-v6-outcome-refinement]
+    paths: ['.github/workflows/tal-v6-review-consistency.yml','research/v6_completed_review_consistency.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 1d2beee7b55f80cdc1573fa2c3d5fbf7305a50d0
+          path: legacy-v6
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install legacy research dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r legacy-v6/requirements.txt git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          maia3-cache --model maia3-79m
+      - name: Check synthetic controls
+        run: python -m research.v6_completed_review_consistency --smoke
+      - name: Retrieve historical data and published checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --pattern tal-v2-79m.pt.sha256 --dir "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && sha256sum -c tal-v2-79m.pt.sha256)
+          curl --fail --location --retry 3 https://www.pgnmentor.com/players/Tal.zip -o "$RUNNER_TEMP/Tal.zip"
+      - name: Test completed game navigation
+        run: |
+          python -u -m research.v6_completed_review_consistency --legacy legacy-v6 --archive "$RUNNER_TEMP/Tal.zip" --checkpoint "$RUNNER_TEMP/tal-v2-79m.pt" --output "$RUNNER_TEMP/review-audit/report.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-completed-review-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/review-audit/
+          if-no-files-found: warn
