@@ -1,0 +1,50 @@
+name: Tal v6 disjoint checkpoint screen
+on:
+  push:
+    branches: [tal-v6-strategic-cognition]
+    paths: ['.github/workflows/tal-v6-screen.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {label: depth2, kind: internal, run: 48046638518, artifact: tal-v6-depth2-rank8-48046638518}
+          - {label: depth4, kind: internal, run: 48046638518, artifact: tal-v6-depth4-rank16-48046638518}
+          - {label: depth8, kind: internal, run: 48046638518, artifact: tal-v6-depth8-rank8-48046638518}
+          - {label: style, kind: style, run: 48058670784, artifact: tal-v6-style-preference-48058670784}
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: candidate
+      - run: python -m research.prepare_pilot --output screen_data --train-games 224 --dev-games 32
+      - run: python assets.py --fetch tal_assets
+      - run: python -m research.v6_screen --assets tal_assets --excluded-pgn screen_data/train.pgn --screen-pgn screen_data/dev.pgn --artifact candidate --kind ${{ matrix.kind }} --output screen_results/report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v6-screen-${{ matrix.label }}-${{ github.run_id }}
+          path: screen_results/
+          if-no-files-found: warn
+          retention-days: 30
