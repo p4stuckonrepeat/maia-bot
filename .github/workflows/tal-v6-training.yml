@@ -1,0 +1,39 @@
+name: Tal v6 internal transformer pilot
+on:
+  push:
+    branches: [tal-v6-strategic-cognition]
+    paths: ['.github/workflows/tal-v6-training.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  internal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - run: python -m compileall -q research
+      - run: python -m unittest research.test_unseen_benchmark research.test_advanced -v
+      - run: python assets.py --fetch tal_assets
+      - run: python -m research.prepare_pilot --output pilot_data --train-games 64 --dev-games 16
+      - name: Train internal low-rank adapters
+        run: python -m research.v6_internal --assets tal_assets --train-pgn pilot_data/train.pgn --dev-pgn pilot_data/dev.pgn --rank 4 --epochs 2 --batch 8 --output results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tal-v6-internal-${{ github.run_id }}
+          path: |
+            results/
+            pilot_data/manifest.json
+          if-no-files-found: warn
+          retention-days: 30
