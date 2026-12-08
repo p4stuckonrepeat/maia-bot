@@ -212,7 +212,7 @@ def main():
             name=f"history{window}_seq{weight}"
             state,result=train(tg,dg,weight,a.epochs,83)
             report["candidates"][name]=result
-            torch.save({"state":state,"window":window,"sequence_weight":weight,"train_fingerprint":report["train_fingerprint"]},a.output/(name+".pt"))
+            torch.save({"state":state,"window":window,"sequence_weight":weight,"train_fingerprint":report["train_fingerprint"],"dev_fingerprint":report["dev_fingerprint"]},a.output/(name+".pt"))
             (a.output/"development.json").write_text(json.dumps(report,indent=2,allow_nan=False))
 if __name__=="__main__":
     main()
