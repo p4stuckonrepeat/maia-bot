@@ -104,3 +104,5 @@ from the narrow material-risk and preparation criteria. Use
 `collect --partition fit --broader-coach` to a separate cache, then pass
 `--fit-cache` to fit and score with the same dev/screen caches. No grading
 or final threshold was changed in response to the screen.
+
+[See the completed diagnostics and benchmark](benchmarks/tal-v7-preference/report.md).
