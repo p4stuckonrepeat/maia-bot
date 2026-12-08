@@ -78,3 +78,36 @@ endgame performance. Aspirational 65–68% accuracy is not a release guarantee.
 
 Status: initial implementation; model inference, training and reserve results
 are not yet measured. No new model has been deployed.
+
+
+## Advanced experimental modules
+
+- `research.autonomous_games`: baseline and residual candidates play both colors
+  versus controlled styles and optional fixed-node Stockfish. Saves PGNs and
+  trajectories; unfinished capped games remain unfinished. Controlled styles
+  are heuristic opponents, not validated player replicas.
+- `research.plan_multitask`: recurrent causal move memory, observed opponent
+  profiles, 5/10/15-full-move trajectory labels and residual policy/WDL heads.
+  Compare policy-only, no-opponent, no-plan and joint training. Forecasting
+  realized trajectories does not prove internal strategic intent. Candidate
+  selection is development-only; advanced checkpoints do not yet plug into
+  standalone simulation.
+- `research.novelty_audit`: finished-game archive-relative novelty with
+  transposition-aware position keys and compensation proxies, checked at two
+  Stockfish budgets. Requires completed games, not capped PGNs.
+- `research.test_advanced` and branch-scoped CI: synthetic causality, model
+  initialization and deterministic simulation checks.
+
+```sh
+python -m research.plan_multitask --assets ./tal_assets --train-pgn train.pgn \
+  --dev-pgn dev.pgn --output plans
+python -m research.autonomous_games --assets ./tal_assets \
+  --checkpoint pilot/SELECTED.pt --output simulated
+python -m unittest research.test_unseen_benchmark research.test_advanced -v
+```
+
+Pending: real dataset training; independent held-out candidate evaluation;
+integration of the multitask checkpoints into autonomous experiments; learned
+plan revision, opponent adaptation and creativity validation; self-play
+optimization, player/era transfer and internal backbone fine-tuning. No
+historical accuracy, game quality or training improvement is established yet.
