@@ -81,8 +81,8 @@ def side_for(g, player):
         raise ValueError(f"Expected exactly one matching player in {g.headers}")
     return hits[0]
 
-def ranked(policy, board):
-    moves = policy.model.predict(board).moves
+def ranked(policy, board, prediction=None):
+    moves = (prediction if prediction is not None else policy.model.predict(board)).moves
     legal = {m.uci() for m in board.legal_moves}
     if not moves or not set(moves) <= legal:
         raise ValueError("invalid policy output")
@@ -97,7 +97,7 @@ def summary(rows):
     if not rows:
         return {"positions":0}
     out = {"positions":len(rows)}
-    for k in ("top1","top3","nll","confidence","brier","actual_cp_loss","policy_cp_loss"):
+    for k in ("top1","top3","nll","confidence","brier","actual_cp_loss","policy_cp_loss","wdl_nll","wdl_brier","expected_score_error"):
         vals = [r[k] for r in rows if k in r]
         if vals:
             out[k] = statistics.mean(vals)
@@ -149,10 +149,19 @@ def evaluate(games, policy, player=None, engine=None, nodes=10000):
         target=side_for(g,player)
         for ply,m in enumerate(g.mainline_moves()):
             if target is None or b.turn==target:
-                order, probs=ranked(policy,b)
+                prediction=policy.model.predict(b)
+                order, probs=ranked(policy,b,prediction)
                 u=m.uci()
                 p=probs.get(u,0.)
                 r={"game":gi,"side":int(b.turn),"ply":ply,"phase":phase(b),"top1":int(order[0]==u),"top3":int(u in order[:3]),"nll":-math.log(max(p,1e-12)),"confidence":probs[order[0]],"brier":sum(x*x for x in probs.values())-2*p+1}
+                result=g.headers["Result"]
+                outcome=1 if result=="1/2-1/2" else (0 if (result=="1-0")==bool(b.turn) else 2)
+                wdl=[float(prediction.wdl.win),float(prediction.wdl.draw),float(prediction.wdl.loss)]
+                if any(not math.isfinite(x) or x<0 for x in wdl) or abs(sum(wdl)-1)>1e-4:
+                    raise ValueError("invalid WDL prediction")
+                r.update(wdl_nll=-math.log(max(wdl[outcome],1e-12)),
+                         wdl_brier=sum((x-int(i==outcome))**2 for i,x in enumerate(wdl)),
+                         expected_score_error=abs(wdl[0]+.5*wdl[1]-(1-.5*outcome)))
                 if engine:
                     loss=cp_loss(engine,b,[u,order[0]],nodes)
                     r.update(actual_cp_loss=loss[u],policy_cp_loss=loss[order[0]])
@@ -189,7 +198,7 @@ def main():
     finally:
         if engine:
             engine.quit()
-    report.update(model="unmodified DSC-150M v1",games=len(games),reference_games=len(reference),evaluation_fingerprint=fingerprint([key(g) for g in games]),reference_fingerprint=fingerprint(reference),stockfish_nodes=a.nodes if engine else None,notes=["Completed games only; PGN result headers are declarative, not independent proof of provenance.","No overlap with supplied reference archive; foundation pretraining overlap remains unknown.","Historical sequence scores are teacher-forced, not autonomous play. Engine CP loss is an approximate fixed-node proxy, not a proof of objective quality."])
+    report.update(model="unmodified DSC-150M v1",games=len(games),reference_games=len(reference),evaluation_fingerprint=fingerprint([key(g) for g in games]),reference_fingerprint=fingerprint(reference),stockfish_nodes=a.nodes if engine else None,notes=["Completed games only; PGN result headers are declarative, not independent proof of provenance.","No overlap with supplied reference archive; foundation pretraining overlap remains unknown.","Historical sequence scores are teacher-forced, not autonomous play. Engine CP loss is an approximate fixed-node proxy, not a proof of objective quality. WDL metrics compare predicted outcomes with observed game results, not objective position values."])
     a.output.write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps(report,indent=2,allow_nan=False))
 if __name__=="__main__":
