@@ -5,9 +5,14 @@ on:
       hours:
         description: "How long the API stays up (max 5.5)"
         default: "3"
+      backend:
+        description: "Live backend (maia_v2_style is production; dsc_adapter requires approved release)"
+        type: choice
+        options: [maia_v2_style]
+        default: maia_v2_style
   push:
     branches: [live-tal-v6-api]
-    paths: [".github/workflows/tal-v6-api.yml", "tal/v6_api.py"]
+    paths: [".github/workflows/tal-v6-api.yml", "tal/v6_api.py", "tal/V6_INTEGRATION.md"]
 permissions:
   contents: read
   actions: read
@@ -50,6 +55,8 @@ jobs:
 
       - name: Start and verify Tal v6 API
         env:
+          # Production default — do not enable dsc_adapter until V6_INTEGRATION gates pass.
+          TAL_BACKEND: ${{ inputs.backend || 'maia_v2_style' }}
           TAL_CHECKPOINT: candidate.pt
           TAL_API_KEY: ${{ secrets.TAL_API_KEY }}
           TAL_MAX_CONCURRENT: "2"
@@ -81,10 +88,13 @@ jobs:
               with urllib.request.urlopen(req, timeout=timeout) as res:
                   return json.load(res)
           h = call("GET", "/health")
-          assert h.get("ok") and h.get("api_version", "").startswith("6.")
+          assert h.get("ok") and str(h.get("api_version", "")).startswith("6.")
+          assert h.get("backend") == "maia_v2_style", h
+          assert h.get("adapter_loaded") is False, h
+          assert h.get("promotion_status") == "production", h
           s = call("POST", "/practice/new", {"side": "white", "strength": "advanced"})
           assert s["game_id"] and s["moves"] == []
-          print("health+practice ok", s["game_id"], h["api_version"])
+          print("health+practice ok", s["game_id"], h["api_version"], h["backend"], h["model"])
           PY
 
           nohup ./cloudflared tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
@@ -106,6 +116,9 @@ jobs:
           {
             echo "### Tal v6 live API"
             echo "**URL:** $URL"
+            echo "**Backend:** maia_v2_style (default production)"
+            echo ""
+            echo "See tal/V6_INTEGRATION.md — research adapters are not auto-promoted."
             echo ""
             echo "Paths: POST /practice/new, POST /practice/move, POST /study, GET|POST /analyze"
             echo '```bash'
