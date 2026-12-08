@@ -80,7 +80,7 @@ def choose_raw(board: chess.Board, cfg: dict, candidates: int = 8):
     finally:
         INFERENCE_SEM.release()
 
-def style_pick(board: chess.Board, top: list, strength: float = STYLE_STRENGTH) -> tuple[chess.Move, float | None, str]:
+def style_pick(board: chess.Board, top: list, strength: float = STYLE_STRENGTH, *, completed_review: bool = False) -> tuple[chess.Move, float | None, str]:
     """Reweight Maia candidates with classical style + Tal plan pressure (v6 spirit)."""
     if not top:
         raise HTTPException(503, "No model candidates")
@@ -104,8 +104,19 @@ def style_pick(board: chess.Board, top: list, strength: float = STYLE_STRENGTH) 
         weight = p * math.exp(strength * style)
         scored.append((weight, m, p))
     if not scored:
+        if completed_review:
+            raise HTTPException(503, "No legal review candidates")
         best = max(top, key=lambda x: x["policy"])
         return best["move"], float(best["policy"]), "TAL_MODEL"
+    if completed_review:
+        # Preserve the validated historical-review scoring rule and use a
+        # deterministic primary recommendation. Practice sampling is unchanged.
+        if any(not math.isfinite(w) or w <= 0 for w, _, _ in scored):
+            raise HTTPException(503, "Invalid review weights")
+        if len({m.uci() for _, m, _ in scored}) != len(scored):
+            raise HTTPException(503, "Duplicate review candidate")
+        _, m, p = min(scored, key=lambda x: (-x[0], x[1].uci()))
+        return m, p, "TAL_MODEL+STYLE"
     total = sum(w for w, _, _ in scored)
     r = random.random() * total
     acc = 0.0
@@ -213,17 +224,18 @@ def practice_reply(game: dict) -> dict | None:
     game.setdefault("history", []).append(reply)
     return reply
 
-def predict_one(board: chess.Board) -> dict:
+def predict_one(board: chess.Board, *, completed_review: bool = False) -> dict:
     if board.is_game_over():
         return {"best": None, "uci": None, "source": "END"}
     entries = book["white" if board.turn else "black"].get(key(board), {})
     legal = {m.uci(): m for m in board.legal_moves}
-    recorded = [(u, n) for u, n in entries.items() if u in legal]
+    recorded = [(u, n) for u, n in entries.items() if u in legal and (not completed_review or n > 0)]
     if recorded:
-        u, n = max(recorded, key=lambda x: (x[1], x[0]))
+        u, n = (min(recorded, key=lambda x: (-x[1], x[0])) if completed_review
+                else max(recorded, key=lambda x: (x[1], x[0])))
         return {"best": board.san(legal[u]), "uci": u, "source": "BOOK", "count": n}
     _, top = choose_raw(board, DEFAULT_CFG, candidates=STYLE_CANDIDATES)
-    move, policy, src = style_pick(board, top)
+    move, policy, src = style_pick(board, top, completed_review=completed_review)
     return {
         "best": board.san(move),
         "uci": move.uci(),
@@ -384,6 +396,13 @@ def analyze(request: CompletedGame | StudyPosition):
         moves = list(game.mainline_moves())
         if not board.is_valid() or not 1 <= len(moves) <= 400:
             raise ValueError("Invalid game or unsupported game length")
+        result = game.headers.get("Result", "*")
+        if result not in {"1-0", "0-1", "1/2-1/2"}:
+            raise ValueError("A completed game result is required")
+        final_board = game.end().board()
+        outcome = final_board.outcome(claim_draw=False)
+        if outcome is not None and outcome.result() != result:
+            raise ValueError("PGN result contradicts the terminal position")
     except (ValueError, TypeError) as exc:
         raise HTTPException(400, str(exc))
 
@@ -392,7 +411,8 @@ def analyze(request: CompletedGame | StudyPosition):
     comparisons = []
     for i, move in enumerate(moves):
         if i in indices:
-            prediction = predict_one(board)
+            # Full causal board stack reconstructed from the completed PGN.
+            prediction = predict_one(board, completed_review=True)
             comparisons.append({
                 "ply": i + 1,
                 "played": board.san(move),
@@ -405,6 +425,7 @@ def analyze(request: CompletedGame | StudyPosition):
         "result": game.headers.get("Result", "*"),
         "plies": len(moves),
         "positions_reviewed": len(comparisons),
+        "review_policy": "deterministic_completed_game",
         "matches": matches,
         "match_rate": matches / len(comparisons) if comparisons else 0.0,
         "review": comparisons,
