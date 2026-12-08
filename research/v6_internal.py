@@ -28,7 +28,7 @@ class LoRA(nn.Module):
 
 def examples(games):
     for g in games:
-        c=side_for(g,"Tal");b=g.board()
+        c=side_for(g,g.headers.get("ResearchPlayer","Tal"));b=g.board()
         result=1 if g.headers["Result"]=="1/2-1/2" else (2 if (g.headers["Result"]=="1-0")==bool(c) else 0)
         for move in g.mainline_moves():
             if b.turn==c:
