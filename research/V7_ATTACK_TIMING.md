@@ -100,3 +100,5 @@ python -m research.v7_attack_forecast --help
 python -m research.v7_attack_comparables --help
 python -m research.v7_attack_decoding --help
 ```
+
+[Measured attack-timing and decoding results](benchmarks/tal-v7-attack-timing/report.md).
