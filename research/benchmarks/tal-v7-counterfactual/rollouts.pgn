@@ -1,0 +1,1563 @@
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d4 exd4 7. e5 Ne4 8.
+Nxd4 O-O 9. Re1 Nc5 10. Bxc6 dxc6 11. Nc3 Re8 12. Be3 Bf8 13. Qh5 g6 14. Qf3
+Rxe5 15. Rad1 Qh4 16. h3 Bd7 17. Nb3 Rf5 18. Qg4 Qf6 19. Nxc5 Bxc5 20. Rxd7
+Bxe3 21. Rxe3 Rxf2 22. Ne4 Rf1+ 23. Kh2 Qxb2 24. Qe2 Qe5+ 25. Ng3 Qf4 26. Qxf1
+Qxe3 27. Qxf7+ Kh8 28. Qxh7# 1-0
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Qb6 7. Nc3 Nc6 8. O-O c4
+9. b3 Bb4 10. Na4 Qa5 11. a3 Be7 12. Bd2 Qa6 13. Nc5 Bxc5 14. dxc5 Nge7 15. Bc3
+Bg4 16. a4 Rd8 17. b4 d4 18. b5 dxc3 19. bxa6 Rxd1 20. Rfxd1 bxa6 21. Rab1 Ng6
+22. Rd6 Nf4 23. Rxc6 Bf5 24. Rb7 O-O 25. Rbc7 Nd3 26. Rc8 Nb2 27. Rxf8+ Kxf8
+28. Nd4 Bd3 29. Rxa6 f6 30. c6 fxe5 31. c7 Ke7 32. c8=Q exd4 33. Rxe6+ Kf7 34.
+Qe8# 1-0
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 c6 8. Qc2
+Na6 9. a3 c5 10. Rd1 cxd4 11. Nxd4 Nc7 12. Be2 Bd7 13. O-O Rc8 14. Qb3 e5 15.
+Nf3 g5 16. Bg3 e4 17. Ne5 Be6 18. Qxb7 h5 19. Nc6 h4 20. Nxd8 hxg3 21. Nxe6 Bc5
+22. Nxc5 Ng4 23. Bxg4 Nb5 24. Bxc8 Nxc3 25. bxc3 gxh2+ 26. Kh1 Kh7 27. Rxd5 g4
+28. Rh5+ Kg7 29. Ne6+ Kg6 30. Nxf8+ Kxh5 31. Qxf7+ Kh4 32. Qf6+ Kh5 33. Qg6+
+Kh4 34. Qxg4# 1-0
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
+h6 9. d4 d6 10. h3 Na5 11. Bc2 Re8 12. Nbd2 Bf8 13. Nf1 Nc4 14. Ng3 Bd7 15. b3
+Nb6 16. Be3 a5 17. Qd2 c5 18. Rad1 a4 19. Bb1 Rc8 20. Nh2 exd4 21. cxd4 c4 22.
+d5 cxb3 23. axb3 axb3 24. Bd4 Na4 25. f4 Rc4 26. Nf3 Qc7 27. Bxf6 gxf6 28. Nh5
+Bg7 29. f5 Qc5+ 30. Kh1 b2 31. Qf4 Nc3 32. Qg3 Kf8 33. Qxg7+ Ke7 34. Qxf6+ Kf8
+35. Qxh6+ Ke7 36. Qf6+ Kf8 37. Ng5 Re7 38. Qh8# 1-0
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 Nh6 7. Be2 cxd4 8. cxd4
+Nf5 9. Be3 Qxb2 10. Nbd2 Qc3 11. O-O Nxe3 12. fxe3 Qxe3+ 13. Kh1 Be7 14. Bb5
+O-O 15. Nb3 Bd7 16. Bd3 Rac8 17. Ra2 Nb8 18. Nc5 Bxc5 19. Bxh7+ Kxh7 20. Re1
+Qh6 21. dxc5 Rxc5 22. Rb2 b6 23. Rd2 Rfc8 24. Rd4 Rc1 25. Rh4 Rxd1 26. Rxd1
+Qxh4 27. Nxh4 Rc3 28. Rf1 Kg8 29. a4 Bxa4 30. Kg1 Nc6 31. Ra1 b5 32. h3 Nxe5
+33. Nf5 exf5 34. Rxa4 bxa4 35. Kf1 a3 36. Kg1 a2 37. g4 a1=Q+ 38. Kf2 Qb2+ 39.
+Ke1 Rc1# 0-1
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "foundation"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d4 Nxd4 8.
+Nxd4 cxd4 9. Qxd4 d6 10. Qd3 Bf5 11. e4 Bd7 12. Bd2 Ng4 13. b3 Rc8 14. Rac1 Ne5
+15. Qe2 Bg4 16. f3 Be6 17. Nd5 Nc6 18. Kh1 Bd7 19. f4 b6 20. Qd3 a5 21. Be3 Nb4
+22. Nxb4 axb4 23. Bd2 Bb2 24. Rc2 Bg7 25. Bxb4 b5 26. c5 dxc5 27. Rxc5 h5 28.
+Rd5 Rc7 29. Ba5 Qc8 30. Bxc7 Bc6 31. Be5 f6 32. Bb2 f5 33. Bxg7 fxe4 34. Bxe4
+Kxg7 35. Re5 Qb7 36. Bxc6 Qxc6+ 37. Qe4 Rxf4 38. Rxe7+ Kg8 39. Re8+ Kg7 40.
+Re7+ Kg8 41. Re8+ Kg7 1/2-1/2
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "foundation"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O exd4 8. Nxd4
+c6 9. Re1 Re8 10. Bf1 Nfd7 11. Be3 a5 12. Qd2 Nc5 13. f3 a4 14. Rad1 Qa5 15.
+Nde2 Be6 16. Qxd6 Nbd7 17. Qd2 Bxc4 18. Nd4 Ne5 19. Qc2 Bxf1 20. Rxf1 Nc4 21.
+Bf2 a3 22. b3 Nb2 23. Rd2 Rad8 24. Nce2 Bh6 25. f4 Nxe4 26. Nxc6 bxc6 27. Rxd8
+Qxd8 28. Bd4 Bg7 29. Bxg7 Kxg7 30. Qxc6 Re7 31. f5 Re5 32. fxg6 hxg6 33. Qb7
+Nf6 34. Ng3 Qd4+ 35. Kh1 Re6 36. h3 Nd3 37. Kh2 Ne5 38. Kh1 Qd3 39. Kh2 Qd6 40.
+Kh1 Qd3 41. Kh2 Qd4 42. Kh1 1/2-1/2
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 d5 7. Nf3 c5 8.
+dxc5 Ne4 9. Qc2 a5 10. e3 Re8 11. Be2 Nc6 12. O-O Qf6 13. Bd2 a4 14. Rad1 h6
+15. Bb4 Rd8 16. Bd3 Bd7 17. Bxe4 dxe4 18. Bc3 Qf5 19. Nd2 Qxc5 20. Nxe4 Qxc4
+21. Nd6 Qa6 22. Qe4 Be8 23. Qg4 e5 24. Nf5 g6 25. Nxh6+ Kf8 26. Qh4 Kg7 27. Ng4
+Qb6 28. Qf6+ Kg8 29. Bxe5 Nxe5 30. Qxb6 Rd3 31. Rxd3 Nxd3 32. Nf6+ Kf8 33. Qd6+
+Kg7 34. Nxe8+ Rxe8 35. Qxd3 Kg8 36. Qd4 Kf8 37. Qxa4 Re5 38. Qb4+ Kg7 39. Qxb7
+Ra5 40. Qb4 Rg5 41. Qd4+ f6 42. Qd7+ Kf8 43. Rc1 Rxg2+ 44. Kxg2 g5 45. Rc8# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Bd3 Bg4 7. O-O Nc6 8. Be3
+Nd7 9. Be2 Bxf3 10. Bxf3 e5 11. d5 Nd4 12. b4 a5 13. b5 Nc5 14. g3 f5 15. Bg2
+Qf6 16. Kh1 f4 17. Rb1 b6 18. a4 Rf7 19. Rb2 Raf8 20. Bc1 h5 21. Ra2 Bh6 22.
+Bh3 Kh7 23. Ba3 fxg3 24. Bxc5 g2+ 25. Bxg2 dxc5 26. Ne2 Qh4 27. Ng3 Bf4 28. Qd3
+Qg5 29. Ne2 Be3 30. Nxd4 Bxd4 31. Qg3 Qh6 32. h4 Rf4 33. f3 Qg7 34. Bh3 Qf6 35.
+Kg2 Rxh4 36. Ra3 Rf4 37. Rh1 Kg7 38. Be6 h4 39. Qh3 Rxe4 40. Rh2 Qg5+ 41. Qg4
+Rxg4+ 42. fxg4 Rf2+ 43. Kh3 Rxh2+ 44. Kxh2 Qf4+ 45. Kh3 Qf1+ 46. Kxh4 Bf2+ 47.
+Rg3 Qh1+ 48. Kg5 Qh6# 0-1
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "foundation"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8.
+f3 h6 9. Bh4 d5 10. cxd5 exd5 11. e3 Re8 12. Nh3 c5 13. Bb5 Bc6 14. Be2 Qe7 15.
+dxc5 bxc5 16. Bxf6 gxf6 17. e4 dxe4 18. O-O Qe5 19. Rac1 Nd7 20. fxe4 Qxc3 21.
+Rxc3 Bxe4 22. Bb5 Re7 23. Re3 f5 24. Rxf5 Bxf5 25. Rxe7 Kf8 26. Re1 Rb8 27. a4
+a6 28. Bxa6 Rxb2 29. Nf4 Rb4 30. Rf1 Rxa4 31. Bc8 Ra8 32. Nd5 Rxc8 33. Rxf5 c4
+34. Nc3 Ke7 35. Rh5 Rc6 36. Kf2 Nf6 37. Rh4 h5 38. h3 Ke6 39. Ke3 Ke5 40. g3
+Rc8 41. Ke2 Kf5 42. Rd4 Ke5 43. Rf4 Rc6 44. Ke3 Rc7 45. Rxf6 Rd7 46. Rf3 f5 47.
+Kf2 Rd2+ 48. Ne2 Rb2 49. Rf4 c3 50. Ke3 c2 51. Rc4 Rb3+ 52. Kf2 Rb2 53. Kf3
+Rb3+ 54. Kg2 Rb2 55. Kf3 Rb3+ 56. Kg2 Rb2 1/2-1/2
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "1/2-1/2"]
+[Termination "INSUFFICIENT_MATERIAL"]
+[ResearchObjective "foundation"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. O-O Nc6 7. c3 cxd4 8. Nxd4
+Nge7 9. Bg5 Qd7 10. Bb5 a6 11. Ba4 b5 12. Bxe7 Bxe7 13. Nxf5 exf5 14. Bb3 Rd8
+15. Re1 O-O 16. Nd2 d4 17. e6 Qd6 18. exf7+ Kh8 19. Nf3 dxc3 20. bxc3 Qc5 21.
+Qc2 Bf6 22. Rad1 Rxd1 23. Qxd1 g6 24. Re8 Kg7 25. Qd7 Na5 26. Rxf8 Qxf8 27. Bd5
+Nc4 28. Qe6 Nd6 29. g3 Qe7 30. f8=N Qxf8 31. Ne5 Qe7 32. Qxe7+ Bxe7 33. Nd7 Bf6
+34. Nc5 a5 35. Nb7 Nxb7 36. Bxb7 Bxc3 37. Bc6 b4 38. f4 Kf6 39. Ba4 h6 40. h4
+g5 41. hxg5+ hxg5 42. fxg5+ Kxg5 43. Kh2 Kf6 44. Kg2 Ke5 45. Bc2 Be1 46. Kf3
+Bd2 47. Ke2 Bg5 48. Bb3 Kd4 49. Bd1 Kc3 50. Kf3 Kb2 51. Bb3 Ka3 52. Bf7 a4 53.
+Bc4 Kb2 54. Be6 Bh6 55. Ke2 Bf8 56. Ke3 Bd6 57. Kf3 Bc7 58. g4 fxg4+ 59. Kxg4
+b3 60. Bxb3 axb3 61. axb3 Kxb3 1/2-1/2
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "foundation"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Qc7 11. g4 Rc8 12. g5 Nh5 13. Kb1 Nd7 14. Nd5 Bxd5 15.
+exd5 g6 16. Bh3 a5 17. a3 Re8 18. Qd3 Nf4 19. Bxf4 exf4 20. Bxd7 Qxd7 21. h4
+Bf8 22. Qd4 Qf5 23. Qd3 Qe5 24. Nd2 Bg7 25. c3 b5 26. Ne4 b4 27. Rhe1 bxa3 28.
+Nf6+ Bxf6 29. Rxe5 Bxe5 30. bxa3 Rec8 31. Rc1 Rab8+ 32. Ka2 a4 33. Qa6 Rc7 34.
+Qxa4 Bxc3 35. Rc2 Be5 36. Qe4 Rcb7 37. Qe2 Rb6 38. Qd2 Rb1 39. Rc8+ Rxc8 40.
+Kxb1 Rc3 41. a4 Rxf3 42. a5 Ra3 43. Qb4 Ra1+ 44. Kc2 f3 45. Qb6 Ra2+ 46. Kd3 f2
+47. Qb1 Ra1 48. Qxa1 Bxa1 49. Ke2 f1=B+ 50. Kxf1 Bd4 51. Ke2 Ba7 52. Kd3 Kg7
+53. Kc4 Bc5 54. Kb5 f5 55. gxf6+ Kxf6 56. Kc6 Ke5 57. a6 h6 58. Kd7 g5 59. hxg5
+hxg5 60. Kc6 g4 61. a7 Bxa7 62. Kb7 Bf2 63. Kc6 g3 64. Kd7 Ke4 65. Ke6 g2 66.
+Kxd6 Bh4 67. Ke6 g1=Q 68. d6 Qg4+ 69. Kf7 Qh5+ 70. Ke6 Qf5# 0-1
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "foundation"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bf4 c5 8. dxc5
+Bxc5 9. Qc2 Nc6 10. Rd1 Qa5 11. a3 Be7 12. Be2 Ne4 13. cxd5 Nxc3 14. Qxc3 Qxc3+
+15. bxc3 exd5 16. a4 Be6 17. Rb1 b6 18. Bb5 Na5 19. Nd4 Rac8 20. Kd2 Nc4+ 21.
+Ke2 Na3 22. Rbc1 Nxb5 23. axb5 Bd7 24. Ra1 Bf6 25. Kd2 Bxd4 26. cxd4 Bxb5 27.
+Rxa7 Ra8 28. Rha1 Rxa7 29. Rxa7 Bf1 30. g4 Rc8 31. Ra1 Bg2 32. Rc1 Rxc1 33.
+Kxc1 g5 34. Bd6 Bf3 35. Bc7 b5 36. Kc2 Bxg4 37. Kc3 Kg7 38. Kb4 Be2 39. f4 Kg6
+40. fxg5 hxg5 41. Bd8 Kf5 42. Kb3 g4 43. Kc3 Ke4 44. Bg5 Kf3 45. Kb2 Bc4 46.
+Ka3 Ke4 47. Kb4 Kd3 48. Bf4 f6 49. Bh6 Ke4 50. Kc3 Kf3 51. Bf4 Ke2 52. Bh6 Bd3
+53. Bf4 Be4 54. Kb3 Kd3 55. Kb4 Kc2 56. Kxb5 Kd3 57. Ka5 Kc2 58. Kb6 Kd3 59.
+Kc5 Kc2 60. Kc6 Kd3 61. Kd6 Kc2 62. Ke7 f5 63. Kf6 Kd3 64. Ke5 Ke2 65. Bh6 Kf3
+66. Bf4 Kg2 67. Kf6 Kh3 68. Kg6 Kg2 69. Kf6 Kh3 70. Kg5 Kg2 1/2-1/2
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "1/2-1/2"]
+[Termination "STALEMATE"]
+[ResearchObjective "foundation"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. Be2
+Be7 9. a4 O-O 10. a5 Nbd7 11. O-O Rc8 12. Nd2 Qc7 13. h3 Rfd8 14. Nb3 Nc5 15.
+Nxc5 dxc5 16. Bd3 Qc6 17. Qf3 c4 18. Be2 Bb4 19. Bg5 Bxc3 20. bxc3 Qxe4 21.
+Qxe4 Nxe4 22. Bxd8 Rxd8 23. Rfd1 Rc8 24. Ra3 Kf8 25. Bf3 Nc5 26. Re1 f6 27.
+Raa1 Ke7 28. Rab1 Rc7 29. Rb6 Bf5 30. Rb4 Bxc2 31. Rxc4 Kd6 32. Rb4 e4 33. Bd1
+Bd3 34. f3 f5 35. g4 g6 36. Kf2 Ke5 37. Rd4 Bb5 38. Bc2 Ne6 39. gxf5 gxf5 40.
+Rd2 Rxc3 41. fxe4 f4 42. Rd5+ Kf6 43. e5+ Ke7 44. Bf5 Bc6 45. Rd3 Rc2+ 46. Kf1
+Bb5 47. Kg1 Bxd3 48. Bxd3 Rc3 49. Bxh7 Ng5 50. Be4 Rg3+ 51. Kf1 Nxe4 52. Rxe4
+Rxh3 53. Kf2 Ra3 54. Rb4 Rxa5 55. Kf3 Rb5 56. Rxb5 axb5 57. Kxf4 Ke6 58. Ke4 b4
+59. Kd3 Kxe5 60. Kc4 Kd6 61. Kxb4 Kc6 62. Kc4 Kb6 63. Kb4 Ka6 64. Ka4 b6 65.
+Kb4 b5 66. Ka3 Ka5 67. Kb3 b4 68. Kc2 Ka4 69. Kb2 b3 70. Kb1 Ka3 71. Ka1 b2+
+72. Kb1 Kb3 1/2-1/2
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research foundation"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "foundation"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 a6 7. b4 cxd4 8. cxd4 a5
+9. b5 Nb8 10. Nc3 Qc7 11. Na4 Nd7 12. Bd3 Nb6 13. Nxb6 Qxb6 14. O-O a4 15. Bd2
+Bd7 16. Qb1 Nh6 17. Rc1 Nf5 18. Qb2 h6 19. Rc2 Be7 20. Rac1 O-O 21. Bb4 Rfc8
+22. Bc5 Qd8 23. Qb4 b6 24. Bxe7 Rxc2 25. Rxc2 Qxe7 26. Qxe7 Nxe7 27. Rc7 Rd8
+28. Kf1 Kf8 29. Ke2 Ke8 30. Kd2 Ra8 31. Rb7 Nc8 32. Kc3 Ra7 33. Rb8 Rc7+ 34.
+Kb4 Kd8 35. Ra8 Rc1 36. Rxa4 Rd1 37. Kc3 Rxd3+ 38. Kxd3 Bxb5+ 39. Kc3 Bxa4 40.
+Kb4 Be8 41. Ne1 f6 42. f4 fxe5 43. fxe5 Ne7 44. Nd3 Nc6+ 45. Kc3 g6 46. h4 Na7
+47. Nf4 Nb5+ 48. Kd3 Kd7 49. a4 Nc7 50. Kc3 Kc8 51. Kb4 g5 52. hxg5 hxg5 53.
+Nh3 g4 54. Nf2 Na6+ 55. Kb3 g3 56. Nh1 Kb7 57. Nxg3 Nb8 58. Ne2 Nc6 59. Kc3 Bh5
+60. Nf4 Bg4 61. Nd3 Bd1 62. Nf4 Nd8 63. Kb4 Ka6 64. g3 Bg4 65. Ng2 Nc6+ 66. Kc3
+Ka5 67. Ne3 Bf3 68. g4 Kxa4 69. g5 Ne7 70. Nc2 Bh5 71. Nb4 Kb5 72. Nd3 Ng6 73.
+Nb4 Ne7 74. Nd3 Ng6 75. Nb4 1/2-1/2
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research foundation"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "foundation"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d3 d6 8. Rb1
+a6 9. a3 Rb8 10. b4 cxb4 11. axb4 b5 12. Nd2 Bd7 13. cxb5 axb5 14. Re1 Qb6 15.
+Nf3 Rfc8 16. Be3 Qd8 17. Qd2 Ng4 18. Bf4 Nxb4 19. Rec1 Bxc3 20. Rxc3 Rxc3 21.
+Qxc3 Nd5 22. Qd2 Qb6 23. e3 Nxf4 24. gxf4 b4 25. Nd4 Qc5 26. Rc1 Qa5 27. h3 Nf6
+28. Rb1 Qc5 29. Rb2 Ba4 30. Ra2 b3 31. Rb2 e5 32. fxe5 dxe5 33. Nf3 Rc8 34. Bf1
+e4 35. Nd4 Qg5+ 36. Bg2 exd3 37. Qxd3 Rc1+ 38. Kh2 Qe5+ 39. f4 Qd6 40. Qd2 Rc8
+41. Nxb3 Qxd2 42. Nxd2 Rc3 43. Nf1 Bc2 44. Nd2 Kg7 45. Nf3 Be4 46. Re2 Nd5 47.
+Ne1 f5 48. Bxe4 fxe4 49. Ng2 Kf6 50. Rb2 Nxe3 51. Rb6+ Kg7 52. Nxe3 Rxe3 53.
+Rb7+ Kh6 54. Re7 Re1 55. Kg3 e3 56. h4 e2 57. Kg2 Rf1 58. Rxe2 Rxf4 59. Kg3 Rf7
+60. Rb2 Kg7 61. Ra2 Re7 62. Ra3 Kf6 63. Rb3 Kf5 64. Kh3 Kf4 65. Rb4+ Re4 66.
+Rb2 Re3+ 67. Kg2 Kg4 68. Rb4+ Kh5 69. Rb7 h6 70. Rb4 Ra3 71. Rd4 g5 72. hxg5
+hxg5 73. Rd2 Kh4 74. Kf2 Kh3 75. Rd7 Ra2+ 76. Kg1 g4 77. Rd1 g3 78. Kh1 Rh2+
+79. Kg1 Rg2+ 80. Kh1 Rh2+ 81. Kg1 Rg2+ 82. Kh1 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d4 exd4 7. e5 Ne4 8.
+Nxd4 O-O 9. Re1 Nc5 10. Bxc6 dxc6 11. Nc3 Re8 12. Be3 Bf8 13. Qh5 g6 14. Qf3
+Rxe5 15. Rad1 Qh4 16. h3 Bd7 17. Nb3 Rf5 18. Qg4 Qf6 19. Nxc5 Bxc5 20. Rxd7
+Bxe3 21. Rxe3 Rxf2 22. Ne4 Rf1+ 23. Kh2 Qxb2 24. Qe2 Qe5+ 25. Ng3 Qf4 26. Qxf1
+Qxe3 27. Qxf7+ Kh8 28. Qxh7# 1-0
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v6_internal"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Qc7 11. g4 Rc8 12. g5 Nh5 13. Kb1 Nd7 14. Nd5 Bxd5 15.
+exd5 g6 16. Bh3 a5 17. a3 Re8 18. Qd3 Nf4 19. Bxf4 exf4 20. Bxd7 Qxd7 21. h4
+Bf8 22. Qd4 Qf5 23. Nd2 Bg7 24. Qd3 Qxd3 25. cxd3 Re2 26. Rhe1 Rh2 27. Rh1 Re2
+28. Rhe1 Rh2 29. Rh1 1/2-1/2
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v6_internal"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8.
+f3 h6 9. Bh4 d5 10. cxd5 exd5 11. e3 Re8 12. Nh3 c5 13. Bb5 Bc6 14. Be2 Qe7 15.
+dxc5 bxc5 16. Bxf6 gxf6 17. e4 dxe4 18. O-O Nd7 19. fxe4 Qxe4 20. Bf3 Qa4 21.
+b3 Qa6 22. Nf4 Re5 23. Rad1 Bxf3 24. Qxf3 Rd8 25. Nh5 Qe6 26. Nxf6+ Kg7 27.
+Nh5+ Kg8 28. Nf6+ Kg7 29. Nh5+ Kg8 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
+h6 9. d4 d6 10. Nbd2 Na5 11. Bc2 exd4 12. cxd4 c5 13. Nf1 Re8 14. Ng3 cxd4 15.
+Nxd4 Bf8 16. b3 d5 17. e5 Ng4 18. e6 Bxe6 19. Rxe6 Rxe6 20. Nxe6 Qf6 21. Qxg4
+Qxa1 22. Ne2 Ba3 23. Qf5 g6 24. Qxd5 Rc8 25. N6d4 Bb2 26. Qd7 Rf8 27. Ne6 Bxc1
+28. Nxf8 Bd2+ 29. Nc1 Qxc1+ 30. Bd1 Qxd1# 0-1
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 Nh6 7. Be2 cxd4 8. cxd4
+Nf5 9. Be3 Qxb2 10. Nbd2 Qc3 11. O-O Nxe3 12. fxe3 Qxe3+ 13. Kh1 Be7 14. Bb5
+O-O 15. Nb3 Bd7 16. Bd3 Rac8 17. Ra2 Nb8 18. Nc5 Bxc5 19. Bxh7+ Kxh7 20. Re1
+Qh6 21. dxc5 Rxc5 22. Rb2 Rfc8 23. Rxb7 Rc1 24. Rxb8 Rxd1 25. Rxc8 Rxe1+ 26.
+Nxe1 Bxc8 27. h3 Qc1 28. Kh2 Qxe1 29. a4 Qxe5+ 30. g3 Qe2+ 31. Kg1 d4 32. a5 d3
+33. a6 d2 34. g4 d1=Q# 0-1
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Qb6 7. Nc3 Nc6 8. O-O c4
+9. b3 Bb4 10. Na4 Qa5 11. a3 Be7 12. Bd2 Qa6 13. Nc5 Bxc5 14. dxc5 Nge7 15. Bc3
+Bg4 16. a4 Rd8 17. b4 d4 18. b5 dxc3 19. bxa6 Rxd1 20. Rfxd1 bxa6 21. Rab1 Ng6
+22. Rd6 Nf4 23. Rxc6 Bf5 24. Rb7 O-O 25. Rbc7 Nd3 26. Rc8 Nb2 27. Rxf8+ Kxf8
+28. Nd4 Bd3 29. Rxa6 f6 30. c6 fxe5 31. c7 Ke7 32. c8=Q exd4 33. Rxe6+ Kf7 34.
+Qe8# 1-0
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 d5 7. Nf3 c5 8.
+dxc5 Ne4 9. Qc2 a5 10. e3 Re8 11. Be2 Nc6 12. O-O Qf6 13. Rd1 Rd8 14. Bd2 Bd7
+15. Be1 Bc8 16. Rac1 g5 17. b4 axb4 18. axb4 g4 19. Nd4 Nxb4 20. Bxb4 Qxf2+ 21.
+Kh1 Qxe3 22. Be1 dxc4 23. Qxc4 e5 24. Nc2 Nf2+ 25. Bxf2 Rxd1+ 26. Rxd1 Qxf2 27.
+Rf1 Qxf1+ 28. Bxf1 g3 29. hxg3 Bf5 30. Ne3 Be6 31. Qe4 Bd7 32. Qxe5 Bc6 33. Nf5
+Bxg2+ 34. Kxg2 f6 35. Bc4+ Kf8 36. Qe7# 1-0
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. Be2
+Be7 9. a4 O-O 10. a5 Nbd7 11. O-O Rc8 12. Nd2 d5 13. Nxd5 Nxd5 14. exd5 Bxd5
+15. Nf3 Bc6 16. c3 Qc7 17. Nd2 f5 18. b4 Kh8 19. f4 exf4 20. Bxf4 Bd6 21. Bxd6
+Qxd6 22. Nc4 Qg6 23. Rf2 Nf6 24. Ne5 Qg5 25. Qd4 Ne4 26. Rf3 Rcd8 27. Qe3 f4
+28. Qd4 Rxd4 29. cxd4 Bd5 30. b5 axb5 31. Bxb5 Nd6 32. h4 Qxh4 33. Ng6+ hxg6
+34. Rh3 Qxh3 35. gxh3 Nxb5 36. Rb1 Nxd4 37. a6 bxa6 38. Kh2 Re8 39. Rd1 Re2+
+40. Kg1 Nf3+ 41. Kf1 Bc4 42. h4 Rh2+ 43. Rd3 Bxd3# 0-1
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Bd3 Bg4 7. O-O Nc6 8. Be3
+Nd7 9. Be2 e5 10. d5 Bxf3 11. Bxf3 Nd4 12. b4 a5 13. b5 Nc5 14. g3 f5 15. Bg2
+Qf6 16. Kh1 f4 17. Rb1 b6 18. a4 Rf7 19. Rb2 Raf8 20. Bc1 h5 21. Ra2 Bh6 22.
+Bh3 Kh7 23. Ba3 fxg3 24. Bxc5 g2+ 25. Bxg2 dxc5 26. Ne2 Qh4 27. Ng3 Bf4 28. Qd3
+Qg5 29. Ne2 Be3 30. Nxd4 cxd4 31. fxe3 Rxf1+ 32. Bxf1 Rf3 33. Qe2 Rxe3 34. Qg2
+Qh4 35. Re2 Ra3 36. Qf2 Qe7 37. c5 bxc5 38. Rc2 Rxa4 39. Qf3 Ra1 40. b6 cxb6
+41. Rf2 Kg7 42. d6 Qxd6 43. Qf7+ Kh6 44. Rf6 Rxf1+ 45. Rxf1 d3 46. Rf6 Qxf6 47.
+Qxf6 d2 48. Qh8+ Kg5 49. Qxe5+ Kg4 50. Qg3# 1-0
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d3 d6 8. Rb1
+Bd7 9. Bd2 a6 10. a3 Rb8 11. b4 cxb4 12. axb4 b5 13. cxb5 axb5 14. h3 Qb6 15.
+Qe1 Rfc8 16. Kh2 Ra8 17. e4 Ra3 18. Bc1 Rxc3 19. Be3 Qb8 20. Qd2 Ne5 21. Nxe5
+dxe5 22. Bc5 Ra3 23. d4 exd4 24. Ra1 Rxa1 25. Rxa1 Bc6 26. e5 Qxe5 27. f4 Qe3
+28. Qxe3 dxe3 29. Bxc6 Ng4+ 30. hxg4 Bxa1 31. Bxb5 Bc3 32. Kg2 Bxb4 33. Bxb4
+Rb8 34. Bxe7 Rxb5 35. Kf3 Rb3 36. g5 e2+ 37. Kxe2 Rxg3 38. Bf6 Kf8 39. Be5 Ke7
+40. Bg7 Ke6 41. Kf2 Rb3 42. Be5 Kf5 43. Bd6 Kg4 44. Ke2 Rf3 45. Bc7 Rxf4 46.
+Bxf4 Kxf4 47. Ke1 Kxg5 48. Kf2 Kf4 49. Kg2 Ke3 50. Kh2 f5 51. Kh3 f4 52. Kg2
+Ke2 53. Kh3 f3 54. Kh4 f2 55. Kg5 f1=Q 56. Kh6 g5 57. Kxg5 Qf7 58. Kh4 Qg6 59.
+Kh3 Kf3 60. Kh2 Qg2# 0-1
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 a6 7. b4 cxd4 8. cxd4 a5
+9. b5 Nb8 10. Nc3 Qc7 11. Na4 Nd7 12. Bd3 Nb6 13. Nxb6 Qxb6 14. O-O a4 15. Bd2
+Bd7 16. Qb1 Nh6 17. Rc1 Nf5 18. Qb2 h6 19. Rc2 Be7 20. Rac1 O-O 21. Bb4 Rfc8
+22. Rxc8+ Rxc8 23. Rxc8+ Bxc8 24. Bxf5 Bxb4 25. Qxb4 exf5 26. Qxa4 Qc7 27. h3
+Qc1+ 28. Kh2 Qf4+ 29. Kh1 Qc1+ 30. Ng1 f4 31. Qb3 Be6 32. a4 Qd2 33. Nf3 Qxf2
+34. a5 g5 35. a6 Qf1+ 36. Kh2 bxa6 37. b6 Qc4 38. Qb2 Bc8 39. b7 Bxb7 40. Qxb7
+Qb5 41. Qc8+ Kg7 42. e6 fxe6 43. Qxe6 Qb7 44. Ne5 a5 45. Qg6+ Kf8 46. Qxh6+ Qg7
+47. Qd6+ Ke8 48. Qxd5 f3 49. Qa8+ Ke7 50. Qb7+ Kf6 51. Qxf3+ Ke6 52. Qc6+ Ke7
+53. Qd7+ Kf6 54. Ng4+ Kg6 55. Qe6+ Kh7 56. Nf6+ Kh6 57. Ne8+ Qg6 58. Qe5 Qb1
+59. Qg7+ Kh5 60. Nf6+ Kh4 61. Qh6# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O exd4 8. Nxd4
+c6 9. Re1 Re8 10. Bf1 Nfd7 11. Be3 a5 12. Qd2 Nc5 13. f3 a4 14. Rad1 Qa5 15.
+Nde2 Be6 16. Qxd6 Nbd7 17. Qd2 Bxc4 18. Bd4 Ne5 19. Qe3 Ncd3 20. Bxe5 Nxe5 21.
+Nc1 Rad8 22. f4 Ng4 23. Qf3 Qa7+ 24. Kh1 Nf2+ 25. Qxf2 Qxf2 26. Bxc4 Rxd1 27.
+Rxd1 Qxb2 28. N3e2 Bc3 29. Rd7 Rf8 30. e5 b5 31. Bd3 Rb8 32. h4 Bxe5 33. fxe5
+Qxe5 34. Rd4 b4 35. Bc4 Kg7 36. Rd7 Rf8 37. Rd4 h6 38. Rf4 Qe3 39. Kh2 h5 40.
+Rf3 Qe4 41. Rf4 Qe5 42. g3 Qe8 43. Kg2 Qe7 44. Nd4 c5 45. Nf3 Qb7 46. Kf2 f6
+47. Nd3 Qc7 48. Re4 g5 49. Kg2 g4 50. Nd2 Qd6 51. Nf1 Qc6 52. Nf2 f5 53. Ne3
+fxe4 54. Bd5 Qa6 55. Bc4 Rxf2+ 56. Kxf2 Qf6+ 57. Ke1 Qb6 58. Kd2 a3 59. Kc2 Kf8
+60. Nd5 Qd6 61. Nf4 e3 62. Kb3 Qd1# 0-1
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d4 Nxd4 8.
+Nxd4 cxd4 9. Qxd4 d6 10. Qd3 Bf5 11. e4 Bd7 12. Bd2 Ng4 13. b3 Rc8 14. Rac1 Ne5
+15. Qe2 Bg4 16. f3 Be6 17. Be3 Qa5 18. Nd5 Nc6 19. Rfd1 Bxd5 20. exd5 Nb8 21.
+Bh3 Rc7 22. Qf2 b6 23. Re1 Nd7 24. Bxd7 Rxd7 25. a4 Rc7 26. Kg2 e5 27. dxe6
+fxe6 28. Bf4 Rcf7 29. Rxe6 g5 30. Bxd6 Rxf3 31. Qe2 Rf2+ 32. Qxf2 Rxf2+ 33.
+Kxf2 Qf5+ 34. Kg2 Qxe6 35. c5 Qe2+ 36. Kh3 g4+ 37. Kh4 Qxh2+ 38. Kxg4 Qd2 39.
+Rc4 bxc5 40. Bxc5 Qg2 41. Bxa7 h5+ 42. Kxh5 Qh3+ 43. Kg5 Qd7 44. Bc5 Qf7 45.
+Kg4 Qf1 46. a5 Qa1 47. Bb6 Bf8 48. Rf4 Bd6 49. Rf3 Qb1 50. Kh3 Qc2 51. Re3 Qf5+
+52. Kg2 Kf7 53. Rf3 Kg6 54. Rxf5 Bxg3 55. Kxg3 Kxf5 56. a6 Ke6 57. a7 Kf6 58.
+a8=Q Ke7 59. Qc6 Kf7 60. Qd6 Kg7 61. Qe6 Kf8 62. Qd7 Kg8 63. Bd4 Kf8 64. Bf6
+Kg8 65. Qg7# 1-0
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v6_internal"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bf4 c5 8. dxc5
+Bxc5 9. Qc2 Nc6 10. Rd1 Qa5 11. a3 Be7 12. Be2 Ne4 13. cxd5 Nxc3 14. Qxc3 Qxc3+
+15. bxc3 exd5 16. a4 Be6 17. Rb1 b6 18. Bb5 Na5 19. Nd4 Rac8 20. Kd2 Nc4+ 21.
+Ke2 Na3 22. Rbc1 Nxb5 23. axb5 Bd7 24. Ra1 Bf6 25. Kd2 Bxd4 26. cxd4 Bxb5 27.
+Rxa7 Rc6 28. Rb1 Bc4 29. h4 b5 30. g4 Rfc8 31. h5 Rb6 32. Rba1 b4 33. Rc7 Rxc7
+34. Ra8+ Kh7 35. Bxc7 Rc6 36. Bg3 b3 37. Kc3 Be2+ 38. Kxb3 Bxg4 39. Rd8 Bxh5
+40. Rxd5 Bf3 41. Rf5 Be4 42. Re5 Re6 43. Rb5 g5 44. d5 Re7 45. Kc4 h5 46. d6
+Rd7 47. Rxg5 h4 48. Rh5+ Kg6 49. Rxh4 f5 50. Bf4 Ra7 51. Kc5 Ra5+ 52. Kb6 Rd5
+53. Kc7 Rc5+ 54. Kd8 Kf7 55. d7 Bc6 56. Rh7+ Ke6 57. Rh6+ Kf7 58. Bc7 Bb5 59.
+Rb6 Ba4 60. Ra6 Bb5 61. Rd6 Ba4 62. Kc8 Bxd7+ 63. Kxd7 Rc2 64. f3 Rc3 65. Bb6
+f4 66. Bd4 Rd3 67. e4 Rxf3 68. e5 Rb3 69. e6+ Kg8 70. e7 Rb7+ 71. Ke6 Rb8 72.
+Rd8+ Kh7 73. Rxb8 f3 74. Rh8+ Kg6 75. Bf6 f2 76. e8=Q# 1-0
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v6_internal"]
+[Result "1/2-1/2"]
+[Termination "INSUFFICIENT_MATERIAL"]
+[ResearchObjective "v6_internal"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. O-O Nc6 7. c3 cxd4 8. Nxd4
+Nge7 9. Bg5 Qd7 10. Bb5 Bg6 11. Nd2 a6 12. Ba4 b5 13. Bb3 Nxe5 14. a4 b4 15.
+Qe2 N5c6 16. a5 bxc3 17. bxc3 Nxd4 18. cxd4 Nc6 19. Ba4 Bd6 20. Rfc1 Rc8 21.
+Bxc6 Rxc6 22. Nf3 O-O 23. Ne5 Bxe5 24. Rxc6 Bxh2+ 25. Kxh2 Qxc6 26. Bf4 Qc3 27.
+Rc1 Qxd4 28. Bg3 Bd3 29. Qd2 Qe4 30. Bd6 Re8 31. Rc3 Bc4 32. Rg3 f6 33. Qh6 g6
+34. Rh3 g5 35. Qxf6 Qg6 36. Qxg6+ hxg6 37. Be5 Rf8 38. Rh8+ Kf7 39. Kg3 Rxh8
+40. Bxh8 Ke7 41. Kg4 Kd6 42. Bb2 Kc5 43. g3 Kb4 44. Kxg5 Bd3 45. Bh8 Kxa5 46.
+Kf4 Kb4 47. Ke3 Kc4 48. f3 a5 49. f4 a4 50. Ba1 a3 51. Bh8 a2 52. Be5 Bf5 53.
+Bh8 Kb3 54. Kd2 Kc4 55. Ke3 Kc5 56. Ba1 Kd6 57. Bb2 Ke7 58. Bh8 Kf7 59. Ba1 Kg8
+60. Bd4 Kh7 61. Be5 Kh6 62. Bd4 Kh5 63. Be5 Kg4 64. Kf2 Be4 65. Bh8 g5 66. Be5
+gxf4 67. gxf4 d4 68. Bxd4 Kxf4 69. Ke2 e5 70. Bc3 Bf3+ 71. Kd2 e4 72. Kc1 e3
+73. Kb2 Bd5 74. Bf6 e2 75. Bc3 Ke3 76. Be1 Kd3 77. Ba5 a1=Q+ 78. Kxa1 Kc2 79.
+Be1 Kd1 80. Bf2 e1=Q 81. Bxe1 Kxe1 1/2-1/2
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v6_internal"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v6_internal"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 c6 8. Bd3
+Nbd7 9. O-O Ne8 10. Bg3 a5 11. Rc1 Bd6 12. e4 Bxg3 13. hxg3 dxc4 14. Bxc4 Nb6
+15. Bd3 Nd6 16. Qe2 Bd7 17. Rfd1 f5 18. Ne5 Be8 19. Bc2 a4 20. b3 a3 21. b4 Qe7
+22. Bb3 Kh7 23. Re1 Rd8 24. Rcd1 Qg5 25. Bxe6 Bh5 26. g4 fxg4 27. Bxg4 Bxg4 28.
+Qxg4 Qxg4 29. Nxg4 Rfe8 30. f3 Ndc4 31. Ne2 h5 32. Nf2 Nb2 33. Rc1 g5 34. Rc3
+N6c4 35. Rec1 b5 36. Nd3 Kg6 37. Nc5 h4 38. Kf2 Rh8 39. Rh1 Rdf8 40. Ke1 Rh7
+41. Rh3 Rff7 42. Rb3 Rf6 43. e5 Rff7 44. Ne4 Rh6 45. Nf6 Rh8 46. f4 Rxf6 47.
+exf6 g4 48. Rh1 Kf7 49. Kf2 Kxf6 50. d5 cxd5 51. Nd4 g3+ 52. Ke2 Re8+ 53. Kf3
+Nd2+ 54. Kg4 Rg8+ 55. Kh3 Nxb3 56. axb3 Nd3 57. Ra1 Nxf4+ 58. Kxh4 Nxg2+ 59.
+Kh3 Nf4+ 60. Kh4 g2 61. Nf3 Ng6+ 62. Kh3 Nf4+ 63. Kh2 Ne2 64. Rxa3 g1=Q+ 65.
+Nxg1 Nxg1 66. Ra5 Nf3+ 67. Kh3 Nd4 68. Ra7 Re8 69. Kg4 Ke5 70. Ra1 Nc2 71. Rc1
+Rc8 72. Kg3 d4 73. Kf2 d3 74. Rh1 Rf8+ 75. Kg3 Rf6 76. Rh5+ Ke4 77. Rh4+ Ke3
+78. Rh5 Rf3+ 79. Kg4 Rf6 80. Re5+ Kd4 81. Rxb5 Rd6 82. Kf3 Rf6+ 83. Kg4 d2 84.
+Kg5 Rc6 85. Rb8 Rd6 86. b5 Kd3 87. b6 Rd5+ 88. Kf6 Rd7 89. Ke6 Rd4 90. b7 Rb4
+91. Rd8+ Nd4+ 92. Ke5 Rxb7 93. Rxd4+ Kc2 94. Rc4+ Kxb3 95. Rd4 Kc3 96. Rd8 Rb1
+97. Rc8+ Kd3 98. Rd8+ Ke3 99. Kf5 Rf1+ 100. Kg4 Rg1+ 101. Kh3 Rc1 102. Re8+ Kd3
+103. Rd8+ Kc3 104. Rc8+ Kd3 105. Rd8+ Kc3 106. Rc8+ Kd4 107. Rd8+ 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d4 exd4 7. e5 Ne4 8.
+Nxd4 O-O 9. Re1 Nc5 10. Bxc6 dxc6 11. Nc3 Re8 12. Be3 Bf8 13. Qh5 g6 14. Qf3
+Rxe5 15. Rad1 Qh4 16. h3 Bd7 17. Nb3 Rf5 18. Qg4 Qf6 19. Nxc5 Bxc5 20. Rxd7 Re8
+21. Ne4 Qxb2 22. Bxc5 h5 23. Qe2 Re6 24. Rd8+ Kh7 25. Bd4 Qb4 26. Rh8# 1-0
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 c6 8. Qc2
+Na6 9. a3 c5 10. Rd1 cxd4 11. Nxd4 Nc7 12. Be2 Bd7 13. O-O Rc8 14. Qb3 e5 15.
+Nf3 g5 16. Bg3 e4 17. Ne5 Be6 18. Qxb7 h5 19. Nc6 h4 20. Nxd8 hxg3 21. Nxe6 Bc5
+22. Nxc5 Ng4 23. Qxc8 gxf2+ 24. Rxf2 f5 25. Rxf5 Rxc8 26. Bxg4 d4 27. Rxg5+ Kh8
+28. Bxc8 Na6 29. Rxd4 Nxc5 30. Rxc5 Kg8 31. Rd7 Kh8 32. Re5 a5 33. Re8# 1-0
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Qb6 7. Nc3 Nc6 8. O-O c4
+9. b3 Bb4 10. Na4 Qa5 11. a3 Be7 12. Bd2 Qa6 13. Nc5 Bxc5 14. dxc5 Nge7 15. Bc3
+Bg4 16. a4 Rd8 17. b4 d4 18. b5 dxc3 19. bxa6 Rxd1 20. Rfxd1 bxa6 21. Rab1 Ng6
+22. Rd6 Nf4 23. Rxc6 Bf5 24. Rb7 O-O 25. Rbc7 Nd3 26. Rc8 Nb2 27. Rxf8+ Kxf8
+28. Nd4 Bd3 29. Rxa6 f6 30. c6 fxe5 31. c7 Ke7 32. c8=Q exd4 33. Rxe6+ Kf7 34.
+Qe8# 1-0
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
+h6 9. d4 d6 10. h3 Na5 11. Bc2 Re8 12. Nbd2 Bf8 13. Nf1 Nc4 14. Ng3 Bd7 15. b3
+Nb6 16. Be3 a5 17. Qd2 c5 18. Rad1 a4 19. Bb1 Rc8 20. Nh2 exd4 21. cxd4 c4 22.
+d5 cxb3 23. axb3 axb3 24. Bd4 Na4 25. f4 Rc4 26. Nf3 Qc7 27. Bxf6 gxf6 28. Nh5
+Bg7 29. f5 Qc5+ 30. Kh1 b2 31. Qf4 Nc3 32. Qg3 Kf8 33. Qxg7+ Ke7 34. Qxf6+ Kf8
+35. Qxh6+ Ke7 36. Qf6+ Kf8 37. Ng5 Re7 38. Qh8# 1-0
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 Nh6 7. Be2 cxd4 8. cxd4
+Nf5 9. Be3 Qxb2 10. Nbd2 Qc3 11. O-O Nxe3 12. fxe3 Qxe3+ 13. Kh1 Be7 14. Bb5
+O-O 15. Nb3 Bd7 16. Bd3 Rac8 17. Ra2 Nb8 18. Nc5 Bxc5 19. Bxh7+ Kxh7 20. Re1
+Qh6 21. dxc5 Rxc5 22. Rb2 b6 23. Rd2 Rfc8 24. Rd4 Rc1 25. Rh4 Rxd1 26. Rxd1
+Qxh4 27. Nxh4 Rc3 28. Rf1 Kg8 29. a4 Bxa4 30. Kg1 Nc6 31. Ra1 b5 32. h3 Nxe5
+33. Nf5 exf5 34. Rxa4 bxa4 35. Kf1 a3 36. Kg1 a2 37. g4 Rc2 38. h4 a1=Q# 0-1
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v7_pairs"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d4 Nxd4 8.
+Nxd4 cxd4 9. Qxd4 d6 10. Qd3 Bf5 11. e4 Bd7 12. Bd2 Ng4 13. b3 Rc8 14. Rac1 Ne5
+15. Qe2 Bg4 16. f3 Be6 17. Nd5 Nc6 18. Kh1 Bd7 19. f4 b6 20. Qd3 a5 21. Be3 Nb4
+22. Nxb4 axb4 23. Bd2 Bb2 24. Rc2 Bg7 25. Bxb4 b5 26. c5 dxc5 27. Rxc5 h5 28.
+Rd5 Rc7 29. Ba5 Qc8 30. Bxc7 Bc6 31. Be5 f6 32. Bb2 f5 33. Bxg7 fxe4 34. Bxe4
+Kxg7 35. Re5 Qb7 36. Bxc6 Qxc6+ 37. Qe4 Rxf4 38. Rxe7+ Kg8 39. Re8+ Kg7 40.
+Re7+ Kg8 41. Re8+ Kg7 1/2-1/2
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v7_pairs"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O exd4 8. Nxd4
+c6 9. Re1 Re8 10. Bf1 Nfd7 11. Be3 a5 12. Qd2 Nc5 13. f3 a4 14. Rad1 Qa5 15.
+Nde2 Be6 16. Qxd6 Nbd7 17. Qd2 Bxc4 18. Nd4 Ne5 19. Qc2 Bxf1 20. Rxf1 Nc4 21.
+Bf2 a3 22. b3 Nb2 23. Rd2 Rad8 24. Nce2 Bh6 25. f4 Nxe4 26. Nxc6 bxc6 27. Rxd8
+Qxd8 28. Bd4 Bg7 29. Bxg7 Kxg7 30. Qxc6 Re7 31. f5 Re5 32. fxg6 hxg6 33. Qb7
+Nf6 34. Ng3 Qd4+ 35. Kh1 Re6 36. h3 Nd3 37. Kh2 Ne5 38. Kh1 Qd3 39. Kh2 Qd6 40.
+Kh1 Qd3 41. Kh2 Qd4 42. Kh1 1/2-1/2
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 d5 7. Nf3 c5 8.
+dxc5 Ne4 9. Qc2 a5 10. e3 Re8 11. Be2 Nc6 12. O-O Qf6 13. Bd2 a4 14. Rad1 h6
+15. Bb4 Rd8 16. Bd3 Bd7 17. Bxe4 dxe4 18. Bc3 Qf5 19. Nd2 Qxc5 20. Nxe4 Qxc4
+21. Nd6 Qa6 22. Qe4 Be8 23. Qg4 e5 24. Nf5 g6 25. Nxh6+ Kf8 26. Qh4 Kg7 27. Ng4
+Qb6 28. Qf6+ Kg8 29. Bxe5 Nxe5 30. Qxb6 Rd3 31. Rxd3 Nxd3 32. Nf6+ Kf8 33. Qd6+
+Kg7 34. Nxe8+ Rxe8 35. Qxd3 Kg8 36. Qd4 Kf8 37. Qxa4 Re5 38. Qd4 Rxe3 39. fxe3
+Kg8 40. Qf6 Kh7 41. Qxf7+ Kh6 42. Rf6 Kh5 43. Qxg6+ Kh4 44. Rf4# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Bd3 Bg4 7. O-O Nc6 8. Be3
+Nd7 9. Be2 Bxf3 10. Bxf3 e5 11. d5 Nd4 12. b4 a5 13. b5 Nc5 14. g3 f5 15. Bg2
+Qf6 16. Kh1 f4 17. Rb1 b6 18. a4 Rf7 19. Rb2 Raf8 20. Bc1 h5 21. Ra2 Bh6 22.
+Bh3 Kh7 23. Ba3 fxg3 24. Bxc5 g2+ 25. Bxg2 dxc5 26. Ne2 Qh4 27. Ng3 Bf4 28. Qd3
+Qg5 29. Ne2 Be3 30. Nxd4 Bxd4 31. Qg3 Qh6 32. h4 Rf4 33. f3 Qg7 34. Bh3 Qf6 35.
+Kg2 Rxh4 36. Ra3 Rf4 37. Rh1 Kg7 38. Be6 h4 39. Qh3 Rxe4 40. Rh2 Qg5+ 41. Qg4
+Rxg4+ 42. fxg4 Rf2+ 43. Kh3 Rxh2+ 44. Kxh2 Qf4+ 45. Kh3 Qf1+ 46. Kxh4 Bf2+ 47.
+Rg3 Qh1+ 48. Kg5 Qh6# 0-1
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v7_pairs"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8.
+f3 h6 9. Bh4 d5 10. cxd5 exd5 11. e3 Re8 12. Nh3 c5 13. Bb5 Bc6 14. Be2 Qe7 15.
+dxc5 bxc5 16. Bxf6 gxf6 17. e4 dxe4 18. O-O Qe5 19. Rac1 Nd7 20. fxe4 Qxc3 21.
+Rxc3 Bxe4 22. Bb5 Re7 23. Re3 f5 24. Rxf5 Bxf5 25. Rxe7 Kf8 26. Re1 Rb8 27. a4
+a6 28. Bxa6 Rxb2 29. Nf4 Rb4 30. Rf1 Rxa4 31. Bc8 Ra8 32. Nd5 Rxc8 33. Rxf5 c4
+34. Nc3 Ke7 35. Rh5 Rc6 36. Kf2 Nf6 37. Rh4 h5 38. h3 Ke6 39. Ke3 Ke5 40. g3
+Rc8 41. Ke2 Kf5 42. Rd4 Ke5 43. Rf4 Rc6 44. Ke3 Rc7 45. Rxf6 Rd7 46. Rf3 f5 47.
+Kf2 Rd2+ 48. Ne2 Rb2 49. Rf4 c3 50. Ke3 c2 51. Rc4 Rb3+ 52. Kf2 Rb2 53. Kf3
+Rb3+ 54. Kg2 Rb2 55. Kf3 Rb3+ 56. Kg2 Rb2 1/2-1/2
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "1/2-1/2"]
+[Termination "INSUFFICIENT_MATERIAL"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. O-O Nc6 7. c3 cxd4 8. Nxd4
+Nge7 9. Bg5 Qd7 10. Bb5 a6 11. Ba4 b5 12. Bxe7 Bxe7 13. Nxf5 exf5 14. Bb3 Rd8
+15. Re1 O-O 16. Nd2 d4 17. e6 Qd6 18. exf7+ Kh8 19. Nf3 dxc3 20. bxc3 Qc5 21.
+Qc2 Bf6 22. Rad1 Rxd1 23. Qxd1 g6 24. Re8 Kg7 25. Qd7 Na5 26. Rxf8 Qxf8 27. Bd5
+Nc4 28. Qe6 Nd6 29. g3 Qe7 30. f8=N Qxf8 31. Ne5 Qe7 32. Qxe7+ Bxe7 33. Nd7 Bf6
+34. Nc5 a5 35. Nb7 Nxb7 36. Bxb7 Bxc3 37. Bc6 b4 38. f4 Kf6 39. Ba4 h6 40. h4
+g5 41. hxg5+ hxg5 42. fxg5+ Kxg5 43. Kh2 Kf6 44. Kg2 Ke5 45. Bc2 Be1 46. Kf3
+Bd2 47. Ke2 Bg5 48. Bb3 Kd4 49. Bd1 Kc3 50. Kf3 Kb2 51. Bb3 Ka3 52. Bf7 a4 53.
+Bc4 Kb2 54. Be6 Bh6 55. Ke2 Bf8 56. Ke3 Bd6 57. Kf3 Bc7 58. g4 fxg4+ 59. Kxg4
+b3 60. Bxb3 axb3 61. axb3 Kxb3 1/2-1/2
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. Be2
+Be7 9. a4 O-O 10. a5 Nbd7 11. O-O Rc8 12. Nd2 Qc7 13. h3 Rfd8 14. Nb3 Nc5 15.
+Nxc5 dxc5 16. Bd3 Qc6 17. Qf3 c4 18. Be2 Bb4 19. Bg5 Bxc3 20. bxc3 Qxe4 21.
+Qxe4 Nxe4 22. Bxd8 Rxd8 23. Rfd1 Rc8 24. Ra3 Kf8 25. Bf3 Nc5 26. Re1 f6 27.
+Raa1 Ke7 28. Rab1 Rc7 29. Rb6 Bf5 30. Rb4 Bxc2 31. Rxc4 Kd6 32. Rb4 e4 33. Bd1
+Bd3 34. f3 f5 35. g4 g6 36. Kf2 Ke5 37. Rd4 Bb5 38. Bc2 Ne6 39. gxf5 gxf5 40.
+Rd2 Rxc3 41. fxe4 f4 42. Rd5+ Kf6 43. e5+ Ke7 44. Bf5 Ng5 45. Bg4 Rc2+ 46. Be2
+f3 47. h4 Ne6 48. Rxb5 axb5 49. Kxf3 Nd4+ 50. Ke3 Nxe2 51. Rxe2 Rxe2+ 52. Kxe2
+Ke6 53. Kd3 Kxe5 54. Kc3 Kd5 55. Kb4 Kc6 56. h5 h6 57. Ka3 Kc5 58. Kb3 b4 59.
+Ka2 Kb5 60. Kb2 Kxa5 61. Kb3 Kb5 62. Ka2 Kc4 63. Kb2 b3 64. Kb1 Kc3 65. Ka1 b2+
+66. Kb1 b6 67. Ka2 Kc2 68. Ka3 b1=Q 69. Ka4 Qb3# 0-1
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v7_pairs"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bf4 c5 8. dxc5
+Bxc5 9. Qc2 Nc6 10. Rd1 Qa5 11. a3 Be7 12. Be2 Ne4 13. cxd5 Nxc3 14. Qxc3 Qxc3+
+15. bxc3 exd5 16. a4 Be6 17. Rb1 b6 18. Bb5 Na5 19. Nd4 Rac8 20. Kd2 Nc4+ 21.
+Ke2 Na3 22. Rbc1 Nxb5 23. axb5 Bd7 24. Ra1 Bf6 25. Kd2 Bxd4 26. cxd4 Bxb5 27.
+Rxa7 Ra8 28. Rha1 Rxa7 29. Rxa7 Bf1 30. g4 Rc8 31. Ra1 Bg2 32. Rc1 Rxc1 33.
+Kxc1 g5 34. Bd6 Bf3 35. Bc7 b5 36. Kc2 Bxg4 37. Kc3 Kg7 38. Kb4 Be2 39. f4 Kg6
+40. fxg5 hxg5 41. Bd8 Kf5 42. Kb3 g4 43. Kc3 Ke4 44. Bg5 Kf3 45. Kb2 Bc4 46.
+Ka3 Ke4 47. Kb4 Kd3 48. Bf4 f6 49. Bh6 Ke4 50. Kc3 Kf3 51. Bf4 Ke2 52. Bh6 Bd3
+53. Bf4 Be4 54. Kb3 Kd3 55. Kb4 Kc2 56. Kxb5 Kd3 57. Ka5 Kc2 58. Kb6 Kd3 59.
+Kc5 Kc2 60. Kc6 Kd3 61. Kd6 Kc2 62. Ke7 f5 63. Kf6 Kd3 64. Ke5 Ke2 65. Bh6 Kf3
+66. Bf4 Kg2 67. Kf6 Kh3 68. Kg6 Kg2 69. Kf6 Kh3 70. Kg5 Kg2 1/2-1/2
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 a6 7. b4 cxd4 8. cxd4 a5
+9. b5 Nb8 10. Nc3 Qc7 11. Na4 Nd7 12. Bd3 Nb6 13. Nxb6 Qxb6 14. O-O a4 15. Bd2
+Bd7 16. Qb1 Nh6 17. Rc1 Nf5 18. Qb2 h6 19. Rc2 Be7 20. Rac1 O-O 21. Bb4 Rfc8
+22. Bc5 Qd8 23. Qb4 b6 24. Bxe7 Rxc2 25. Rxc2 Qxe7 26. Qxe7 Nxe7 27. Rc7 Rd8
+28. Kf1 Kf8 29. Ke2 Ke8 30. Kd2 Ra8 31. Rb7 Nc8 32. Kc3 Ra7 33. Rb8 Rc7+ 34.
+Kb4 Kd8 35. Ra8 Rc1 36. Rxa4 Rd1 37. Kc3 Rxd3+ 38. Kxd3 Bxb5+ 39. Kc3 Bxa4 40.
+Kb4 Be8 41. Ne1 f6 42. f4 fxe5 43. fxe5 Ne7 44. Nd3 Nc6+ 45. Kc3 g6 46. h4 Na7
+47. Nf4 Nb5+ 48. Kd3 Kd7 49. a4 Nc7 50. Kc3 Kc8 51. Kb4 g5 52. hxg5 hxg5 53.
+Nh3 g4 54. Nf2 Na6+ 55. Kb3 g3 56. Nh1 Kb7 57. Nxg3 Nb8 58. Ne2 Nc6 59. Kc3 Bh5
+60. Nf4 Bg4 61. Nd3 Bd1 62. Nf4 Nd8 63. Kb4 Ka6 64. g3 Bg4 65. Ng2 Nc6+ 66. Kc3
+Ka5 67. Ne3 Bf3 68. g4 Kxa4 69. g5 Ne7 70. Nc2 Bh5 71. Nb4 Kb5 72. Nd3 Ng6 73.
+Nb4 Ne7 74. Nd3 Ng6 75. Nb4 1/2-1/2
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research v7_pairs"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "v7_pairs"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Qc7 11. g4 Rc8 12. g5 Nh5 13. Kb1 Nd7 14. Nd5 Bxd5 15.
+exd5 g6 16. Bh3 a5 17. a3 Re8 18. Qd3 Nf4 19. Bxf4 exf4 20. Bxd7 Qxd7 21. h4
+Bf8 22. Qd4 Qf5 23. Qd3 Qe5 24. Nd2 Bg7 25. c3 b5 26. Ne4 b4 27. Rhe1 bxa3 28.
+Nf6+ Bxf6 29. Rxe5 Bxe5 30. bxa3 Rec8 31. Rc1 Rab8+ 32. Ka2 a4 33. Qa6 Rc7 34.
+Qxa4 Bxc3 35. Rc2 Be5 36. Qe4 Rcb7 37. Qe2 Rb6 38. Qd2 Rb1 39. Rc8+ Rxc8 40.
+Kxb1 Rc3 41. a4 Rxf3 42. a5 Ra3 43. Qb4 Ra1+ 44. Kc2 f3 45. Qb6 Ra2+ 46. Kd3 f2
+47. Qb1 Ra1 48. Qxa1 Bxa1 49. Ke2 f1=B+ 50. Kxf1 Bd4 51. Ke2 Ba7 52. Kd3 Kg7
+53. Kc4 Bc5 54. Kb5 f5 55. gxf6+ Kxf6 56. Kc6 Ke5 57. a6 h6 58. Kd7 g5 59. hxg5
+hxg5 60. Kc6 g4 61. a7 Bxa7 62. Kb7 Bf2 63. Kc6 g3 64. Kd7 Ke4 65. Ke6 g2 66.
+Kxd6 Bh4 67. Ke6 g1=Q 68. d6 Qg4+ 69. Kf7 Qh5+ 70. Kf8 Qh8+ 71. Kf7 Qh5+ 72.
+Kf8 Bg5 73. d7 Bd8 74. Kg7 Qg4+ 75. Kf7 Qxd7+ 76. Kg6 Qe6+ 77. Kh5 Qf7+ 78. Kg4
+Qf3# 0-1
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research v7_pairs"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "v7_pairs"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d3 d6 8. Rb1
+a6 9. a3 Rb8 10. b4 cxb4 11. axb4 b5 12. Nd2 Bd7 13. cxb5 axb5 14. Re1 Qb6 15.
+Nf3 Rfc8 16. Be3 Qd8 17. Qd2 Ng4 18. Bf4 Nxb4 19. Rec1 Bxc3 20. Rxc3 Rxc3 21.
+Qxc3 Nd5 22. Qd2 Qb6 23. e3 Nxf4 24. gxf4 b4 25. Nd4 Qc5 26. Rc1 Qa5 27. h3 Nf6
+28. Rb1 Qc5 29. Rb2 Ba4 30. Ra2 b3 31. Rb2 e5 32. fxe5 dxe5 33. Nf3 Rc8 34. Bf1
+e4 35. Nd4 Qg5+ 36. Bg2 exd3 37. Qxd3 Rc1+ 38. Kh2 Qe5+ 39. f4 Qd6 40. Qd2 Rc8
+41. Nxb3 Qxd2 42. Nxd2 Rc3 43. Nf1 Bc2 44. Nd2 Kg7 45. Nf3 Be4 46. Re2 Nd5 47.
+Ne1 f5 48. Bxe4 fxe4 49. Ng2 Kf6 50. Rb2 Nxe3 51. Rb6+ Kg7 52. Nxe3 Rxe3 53.
+Rb7+ Kh6 54. Re7 Re1 55. Kg3 e3 56. h4 e2 57. Kg2 Rf1 58. Rxe2 Rxf4 59. Kg3 Rf7
+60. Rb2 Kg7 61. Ra2 Re7 62. Ra3 Kf6 63. Rb3 Kf5 64. Kh3 Kf4 65. Rb4+ Re4 66.
+Rb2 Re3+ 67. Kg2 Kg4 68. Rb4+ Kh5 69. Rb7 h6 70. Rb4 Ra3 71. Rd4 g5 72. hxg5
+hxg5 73. Rd2 Kh4 74. Kf2 Kh3 75. Rd7 Ra2+ 76. Kg1 g4 77. Rd1 g3 78. Kh1 Rh2+
+79. Kg1 Rg2+ 80. Kh1 Rf2 81. Kg1 Rf3 82. Rd7 Ra3 83. Rh7+ Kg4 84. Rg7+ Kf3 85.
+Rf7+ Kg4 86. Rg7+ Kf3 87. Rf7+ Kg4 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d4 exd4 7. e5 Ne4 8.
+Nxd4 O-O 9. Re1 Nc5 10. Bxc6 dxc6 11. Nc3 Re8 12. Be3 Bf8 13. Qh5 g6 14. Qf3
+Rxe5 15. Rad1 Qh4 16. h3 Bd7 17. Nb3 Rf5 18. Qg4 Qf6 19. Nxc5 Bxc5 20. Rxd7
+Bxe3 21. Rxe3 Rxf2 22. Ne4 Rf1+ 23. Kh2 Qxb2 24. Qe2 Qe5+ 25. Ng3 Qf4 26. Qxf1
+Qxe3 27. Qxf7+ Kh8 28. Qxh7# 1-0
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "counterfactual"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Qc7 11. g4 Rc8 12. g5 Nh5 13. Kb1 Nd7 14. Nd5 Bxd5 15.
+exd5 g6 16. Bh3 a5 17. a3 Re8 18. Qd3 Nf4 19. Bxf4 exf4 20. Bxd7 Qxd7 21. h4
+Bf8 22. Qd4 Qf5 23. Nd2 Bg7 24. Qd3 Qxd3 25. cxd3 Re2 26. Rhe1 Rh2 27. Rh1 Re2
+28. Rhe1 Rh2 29. Rh1 1/2-1/2
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "counterfactual"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8.
+f3 h6 9. Bh4 d5 10. cxd5 exd5 11. e3 Re8 12. Nh3 c5 13. Bb5 Bc6 14. Be2 Qe7 15.
+dxc5 bxc5 16. Bxf6 gxf6 17. e4 dxe4 18. O-O Nd7 19. fxe4 Qxe4 20. Bf3 Qa4 21.
+b3 Qa6 22. Nf4 Re5 23. Rad1 Bxf3 24. Qxf3 Rd8 25. Nh5 Qe6 26. Nxf6+ Kg7 27.
+Nh5+ Kg8 28. Nf6+ Kg7 29. Nh5+ Kg8 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
+h6 9. d4 d6 10. Nbd2 Na5 11. Bc2 exd4 12. cxd4 c5 13. Nf1 Re8 14. Ng3 cxd4 15.
+Nxd4 Bf8 16. b3 d5 17. e5 Ng4 18. e6 Bxe6 19. Rxe6 Rxe6 20. Nxe6 Qf6 21. Qxg4
+Qxa1 22. Ne2 Ba3 23. Qf5 g6 24. Qxd5 Rc8 25. N6d4 Bb2 26. Qd7 Rf8 27. Ne6 Bxc1
+28. Nxf8 Bd2+ 29. Nc1 Qxc1+ 30. Bd1 Qxd1# 0-1
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 Nh6 7. Be2 cxd4 8. cxd4
+Nf5 9. Be3 Qxb2 10. Nbd2 Qc3 11. O-O Nxe3 12. fxe3 Qxe3+ 13. Kh1 Be7 14. Bb5
+O-O 15. Nb3 Bd7 16. Bd3 Rac8 17. Ra2 Nb8 18. Nc5 Bxc5 19. Bxh7+ Kxh7 20. Re1
+Qh6 21. dxc5 Rxc5 22. Rb2 Rfc8 23. Rxb7 Rc1 24. Rxb8 Rxd1 25. Rxc8 Rxe1+ 26.
+Nxe1 Bxc8 27. h3 Qc1 28. Kh2 Qxe1 29. a4 Qxe5+ 30. g3 Qe2+ 31. Kg1 d4 32. a5 d3
+33. a6 d2 34. g4 d1=Q# 0-1
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Qb6 7. Nc3 Nc6 8. O-O c4
+9. b3 Bb4 10. Na4 Qa5 11. a3 Be7 12. Bd2 Qa6 13. Nc5 Bxc5 14. dxc5 Nge7 15. Bc3
+Bg4 16. a4 Rd8 17. b4 d4 18. b5 dxc3 19. bxa6 Rxd1 20. Rfxd1 bxa6 21. Rab1 Ng6
+22. Rd6 Nf4 23. Rxc6 Bf5 24. Rb7 O-O 25. Rbc7 Nd3 26. Rc8 Nb2 27. Rxf8+ Kxf8
+28. Nd4 Bd3 29. Rxa6 f6 30. c6 fxe5 31. c7 Ke7 32. c8=Q exd4 33. Rxe6+ Kf7 34.
+Qe8# 1-0
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 d5 7. Nf3 c5 8.
+dxc5 Ne4 9. Qc2 a5 10. e3 Re8 11. Be2 Nc6 12. O-O Qf6 13. Rd1 Rd8 14. Bd2 Bd7
+15. Be1 Bc8 16. Rac1 g5 17. b4 axb4 18. axb4 g4 19. Nd4 Nxb4 20. Bxb4 Qxf2+ 21.
+Kh1 Qxe3 22. Be1 dxc4 23. Qxc4 e5 24. Nc2 Nf2+ 25. Bxf2 Rxd1+ 26. Rxd1 Qxf2 27.
+Rf1 Qxf1+ 28. Bxf1 g3 29. hxg3 Bf5 30. Ne3 Be6 31. Qe4 Bd7 32. Qxe5 Bc6 33. Nf5
+Bxg2+ 34. Kxg2 f6 35. Bc4+ Kf8 36. Qe7# 1-0
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. Be2
+Be7 9. a4 O-O 10. a5 Nbd7 11. O-O Rc8 12. Nd2 d5 13. Nxd5 Nxd5 14. exd5 Bxd5
+15. Nf3 Bc6 16. c3 Qc7 17. Nd2 f5 18. b4 Kh8 19. f4 exf4 20. Bxf4 Bd6 21. Bxd6
+Qxd6 22. Nc4 Qg6 23. Rf2 Nf6 24. Ne5 Qg5 25. Qd4 Ne4 26. Rf3 Rcd8 27. Qe3 f4
+28. Qd4 Rxd4 29. cxd4 Bd5 30. b5 axb5 31. Bxb5 Nd6 32. h4 Qxh4 33. Ng6+ hxg6
+34. Rh3 Qxh3 35. gxh3 Nxb5 36. Rb1 Nxd4 37. a6 bxa6 38. Kh2 Re8 39. Rd1 Re2+
+40. Kg1 Nf3+ 41. Kf1 Bc4 42. h4 Rh2+ 43. Rd3 Bxd3# 0-1
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d4 Nxd4 8.
+Nxd4 cxd4 9. Qxd4 d6 10. Qd3 Bf5 11. e4 Bd7 12. Bd2 Ng4 13. b3 Rc8 14. Rac1 Ne5
+15. Qe2 Bg4 16. f3 Be6 17. Be3 Qa5 18. Nd5 Nc6 19. Rfd1 Bxd5 20. exd5 Nb8 21.
+Bh3 Rc7 22. Qd2 Qxd2 23. Rxd2 b6 24. Re2 Na6 25. Rce1 Bf6 26. Bh6 Rb8 27. g4 g5
+28. f4 b5 29. cxb5 Nb4 30. Bxg5 Bd4+ 31. Kh1 f6 32. Bh6 Nd3 33. Rf1 Nc1 34. Re4
+Bb6 35. g5 Nxa2 36. Be6+ Kh8 37. f5 Nc3 38. Rg4 Nxb5 39. g6 hxg6 40. fxg6 Nd4
+41. Bf7 Rg8 42. Rh4 Nxb3 43. Bf8# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Bd3 Bg4 7. O-O Nc6 8. Be3
+Nd7 9. Be2 e5 10. d5 Bxf3 11. Bxf3 Nd4 12. b4 a5 13. b5 Nc5 14. g3 f5 15. Bg2
+Qf6 16. Kh1 f4 17. Rb1 b6 18. a4 Rf7 19. Rb2 Raf8 20. Bc1 h5 21. Ra2 Bh6 22.
+Bh3 Kh7 23. Ba3 fxg3 24. Bxc5 g2+ 25. Bxg2 dxc5 26. Ne2 Qh4 27. Ng3 Bf4 28. Qd3
+Qg5 29. Ne2 Be3 30. Nxd4 cxd4 31. fxe3 Rxf1+ 32. Bxf1 Rf3 33. Qe2 Rxe3 34. Qg2
+Qh4 35. Re2 Ra3 36. Qf2 Qe7 37. c5 bxc5 38. Rc2 Rxa4 39. Qf3 Ra1 40. b6 cxb6
+41. Rf2 Kg7 42. d6 Qxd6 43. Qf7+ Kh6 44. Rf6 Rxf1+ 45. Rxf1 d3 46. Rf6 Qxf6 47.
+Qxf6 d2 48. Qh8+ Kg5 49. Qxe5+ Kg4 50. Qg3# 1-0
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d3 d6 8. Rb1
+Bd7 9. Bd2 a6 10. a3 Rb8 11. b4 cxb4 12. axb4 b5 13. cxb5 axb5 14. h3 Qb6 15.
+Qe1 Rfc8 16. Kh2 Ra8 17. e4 Ra3 18. Bc1 Rxc3 19. Be3 Qb8 20. Qd2 Ne5 21. Nxe5
+dxe5 22. Bc5 Ra3 23. d4 exd4 24. Ra1 Rxa1 25. Rxa1 Bc6 26. e5 Qxe5 27. f4 Qe3
+28. Qxe3 dxe3 29. Bxc6 Ng4+ 30. hxg4 Bxa1 31. Bxb5 Bc3 32. Kg2 Bxb4 33. Bxb4
+Rb8 34. Bxe7 Rxb5 35. Kf3 Rb3 36. g5 e2+ 37. Kxe2 Rxg3 38. Bf6 Kf8 39. Be5 Ke7
+40. Bg7 Ke6 41. Kf2 Rb3 42. Be5 Kf5 43. Bd6 Kg4 44. Ke2 Rf3 45. Bc7 Rxf4 46.
+Bxf4 Kxf4 47. Ke1 Kxg5 48. Kf2 Kf4 49. Kg2 Ke3 50. Kh2 f5 51. Kh3 f4 52. Kg2
+Ke2 53. Kh3 f3 54. Kh4 f2 55. Kg5 f1=Q 56. Kh6 g5 57. Kxg5 Qf7 58. Kh4 Qg6 59.
+Kh3 Kf3 60. Kh2 Qg2# 0-1
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 a6 7. b4 cxd4 8. cxd4 a5
+9. b5 Nb8 10. Nc3 Qc7 11. Na4 Nd7 12. Bd3 Nb6 13. Nxb6 Qxb6 14. O-O a4 15. Bd2
+Bd7 16. Qb1 Nh6 17. Rc1 Nf5 18. Qb2 h6 19. Rc2 Be7 20. Rac1 O-O 21. Bb4 Rfc8
+22. Rxc8+ Rxc8 23. Rxc8+ Bxc8 24. Bxf5 Bxb4 25. Qxb4 exf5 26. Qxa4 Qc7 27. h3
+Qc1+ 28. Kh2 Qf4+ 29. Kh1 Qc1+ 30. Ng1 f4 31. Qb3 Be6 32. a4 Qd2 33. Nf3 Qxf2
+34. a5 g5 35. a6 Qf1+ 36. Kh2 bxa6 37. b6 Qc4 38. Qb2 Bc8 39. b7 Bxb7 40. Qxb7
+Qb5 41. Qc8+ Kg7 42. e6 fxe6 43. Qxe6 Qb7 44. Ne5 a5 45. Qg6+ Kf8 46. Qxh6+ Qg7
+47. Qd6+ Ke8 48. Qxd5 f3 49. Qa8+ Ke7 50. Qb7+ Kf6 51. Qxf3+ Ke6 52. Qc6+ Ke7
+53. Qd7+ Kf6 54. Ng4+ Kg6 55. Qe6+ Kh7 56. Nf6+ Kh6 57. Ne8+ Qg6 58. Qe5 Qb1
+59. Qg7+ Kh5 60. Nf6+ Kh4 61. Qh6# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "counterfactual"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O exd4 8. Nxd4
+c6 9. Re1 Re8 10. Bf1 Nfd7 11. Be3 a5 12. Qd2 Nc5 13. f3 a4 14. Rad1 Qa5 15.
+Nde2 Be6 16. Qxd6 Nbd7 17. Qd2 Bxc4 18. Bd4 Ne5 19. Qe3 Ncd3 20. Bxe5 Nxe5 21.
+Nc1 Rad8 22. Rxd8 Rxd8 23. Rd1 Rxd1 24. Nxd1 Qd8 25. Nf2 b5 26. b3 Be6 27. f4
+Nd7 28. bxa4 bxa4 29. Qa7 Nb6 30. e5 Bf8 31. Qa5 a3 32. Qc3 Nd5 33. Qxc6 Nxf4
+34. g3 Nd5 35. Bc4 Nb4 36. Qe4 Bf5 37. Qf4 h5 38. Ne2 Bc5 39. Kg2 Nd5 40. Bxd5
+Qxd5+ 41. Qf3 Qxa2 42. Ne4 Bxe4 43. Qxe4 Bf8 44. Kf3 Qa1 45. e6 Qh1+ 46. Ke3
+Qxe4+ 47. Kxe4 a2 48. exf7+ Kxf7 49. Kd5 a1=R 50. Nf4 Rd1+ 51. Ke4 Re1+ 52. Kf3
+Kg7 53. Kf2 Rb1 54. Kf3 Rb3+ 55. Ke4 Rb6 56. Nd5 Rb1 57. Nf4 Re1+ 58. Kf3 Re7
+59. Nd5 Rd7 60. Nf4 Re7 61. Nd5 Re1 62. Nf4 1/2-1/2
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "counterfactual"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bf4 c5 8. dxc5
+Bxc5 9. Qc2 Nc6 10. Rd1 Qa5 11. a3 Be7 12. Be2 Ne4 13. cxd5 Nxc3 14. Qxc3 Qxc3+
+15. bxc3 exd5 16. a4 Be6 17. Rb1 b6 18. Bb5 Na5 19. Nd4 Rac8 20. Kd2 Nc4+ 21.
+Ke2 Na3 22. Rbc1 Nxb5 23. axb5 Bd7 24. Ra1 Bf6 25. Kd2 Bxd4 26. cxd4 Bxb5 27.
+Rxa7 Rc6 28. Rb1 Bc4 29. h4 b5 30. g4 Rfc8 31. h5 Rb6 32. Rba1 b4 33. Rc7 Rxc7
+34. Ra8+ Kh7 35. Bxc7 Rc6 36. Bg3 b3 37. Kc3 Be2+ 38. Kxb3 Bxg4 39. Rd8 Bxh5
+40. Rxd5 Bf3 41. Rf5 Be4 42. Re5 Re6 43. Rb5 g5 44. d5 Re7 45. Kc4 h5 46. d6
+Rd7 47. Rxg5 h4 48. Rh5+ Kg6 49. Rxh4 f5 50. Bf4 Ra7 51. Kc5 Ra5+ 52. Kb6 Rd5
+53. Kc7 Rc5+ 54. Kd8 Kf7 55. d7 Bc6 56. Rh7+ Ke6 57. Rh6+ Kf7 58. Bc7 Bb5 59.
+Rb6 Ba4 60. Ra6 Bb5 61. Rd6 Ba4 62. Kc8 Bxd7+ 63. Kxd7 Rc2 64. f3 Rc3 65. Bb6
+f4 66. Bd4 Rd3 67. e4 Rxf3 68. e5 Rb3 69. e6+ Kg8 70. e7 Rb7+ 71. Ke6 Rb8 72.
+Rd8+ Kh7 73. Rxb8 f3 74. Rh8+ Kg6 75. Bf6 f2 76. e8=Q# 1-0
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "counterfactual"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 c6 8. Bd3
+Nbd7 9. O-O Ne8 10. Bg3 a5 11. Rc1 Bd6 12. e4 Bxg3 13. hxg3 dxc4 14. Bxc4 Nb6
+15. Bd3 Nd6 16. Qe2 Bd7 17. Rfd1 f5 18. Ne5 Be8 19. Bc2 a4 20. b3 a3 21. b4 Qe7
+22. Bb3 Kh7 23. Re1 Rd8 24. Rcd1 Qg5 25. Bxe6 Bh5 26. g4 fxg4 27. Bxg4 Bxg4 28.
+Qxg4 Qxg4 29. Nxg4 Rfe8 30. f3 Ndc4 31. Ne2 h5 32. Nf2 Nb2 33. Rc1 g5 34. Rc3
+N6c4 35. Rec1 b5 36. Nd3 Kg6 37. Nc5 h4 38. Kf2 Rh8 39. Rh1 Rdf8 40. Ke1 Rh7
+41. Rh3 Rff7 42. Rb3 Rf6 43. e5 Rff7 44. Ne4 Rh6 45. Nf6 Rh8 46. f4 Rxf6 47.
+exf6 g4 48. Rh1 Kf7 49. Kf2 Kxf6 50. d5 cxd5 51. Nd4 g3+ 52. Ke2 Re8+ 53. Kf3
+Nd2+ 54. Kg4 Rg8+ 55. Kh3 Nxb3 56. axb3 Nd3 57. Ra1 Nxf4+ 58. Kxh4 Nxg2+ 59.
+Kh3 Nf4+ 60. Kh4 g2 61. Nf3 Ng6+ 62. Kh3 Nf4+ 63. Kh2 Ne2 64. Rxa3 g1=Q+ 65.
+Nxg1 Nxg1 66. Ra5 Nf3+ 67. Kh3 Nd4 68. Ra7 Re8 69. Kg4 Ke5 70. Ra1 Nc2 71. Rc1
+Rc8 72. Kg3 d4 73. Kf2 d3 74. Rh1 Rf8+ 75. Kg3 Rf6 76. Rh5+ Ke4 77. Rh4+ Ke3
+78. Rh5 Rf3+ 79. Kg4 Rf6 80. Re5+ Kd4 81. Rxb5 Rd6 82. Kf3 Rf6+ 83. Kg4 d2 84.
+Kg5 Rc6 85. Rb8 Rd6 86. b5 Kd3 87. b6 Rd5+ 88. Kf6 Rd7 89. Ke6 Rd4 90. b7 Rb4
+91. Rd8+ Nd4+ 92. Ke5 Rxb7 93. Rxd4+ Kc2 94. Rc4+ Kxb3 95. Rd4 Kc3 96. Rd8 Rb1
+97. Rc8+ Kd3 98. Rd8+ Ke3 99. Kf5 Rf1+ 100. Kg4 Rg1+ 101. Kh3 Rc1 102. Re8+ Kd3
+103. Rd8+ Kc3 104. Rc8+ Kd3 105. Rd8+ Kc3 106. Rc8+ Kd4 107. Rd8+ 1/2-1/2
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1/2-1/2"]
+[Termination "INSUFFICIENT_MATERIAL"]
+[ResearchObjective "counterfactual"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. O-O Nc6 7. c3 cxd4 8. Nxd4
+Nge7 9. Bg5 Qd7 10. Bb5 Bg6 11. Nd2 a6 12. Ba4 b5 13. Bb3 Nxe5 14. a4 b4 15.
+Qe2 N5c6 16. a5 Nxd4 17. cxd4 Nc6 18. Ba4 Bd6 19. Rfc1 Rc8 20. Bxc6 Rxc6 21.
+Nb3 O-O 22. Rxc6 Qxc6 23. Rc1 Qa4 24. Qxa6 Qxb3 25. Qxd6 h6 26. Bd2 Qxb2 27.
+Qxb4 Qxb4 28. Bxb4 Rb8 29. Bc5 Bd3 30. f3 Rb2 31. Ra1 Ba6 32. g4 g5 33. h3 Kg7
+34. Ba3 Rb3 35. Kg2 Kg6 36. Bf8 h5 37. Be7 Rb2+ 38. Kh1 Rf2 39. Ra3 Rd2 40. Bc5
+Rc2 41. Kg1 e5 42. Rb3 Be2 43. Rb6+ Kh7 44. a6 Ra2 45. dxe5 hxg4 46. hxg4 Rxa6
+47. Rb7 Kg6 48. e6 Rxe6 49. Kg2 Rf6 50. Rb3 Rf4 51. Kf2 Bd1 52. Rd3 Rc4 53. Be3
+Rc2+ 54. Bd2 Rc5 55. Ke1 Ba4 56. Rd4 Bb5 57. f4 gxf4 58. Bxf4 Bd7 59. Bd6 Rb5
+60. Bb4 Be6 61. Bd2 Rb3 62. Kf2 Kf6 63. Rb4 Rd3 64. Bc1 Ke5 65. Bf4+ Kf6 66.
+Ke2 Ra3 67. Be3 Kg6 68. Kf3 Rc3 69. Kf4 Rc2 70. Kg3 Re2 71. Ba7 Kg5 72. Bc5 Rc2
+73. Be3+ Kf6 74. Kf4 Rg2 75. Kf3 Rh2 76. Kg3 Rh1 77. Kg2 Rd1 78. Rd4 Rb1 79.
+Ra4 Rb3 80. Bc1 Ke5 81. Bf4+ Kf6 82. Bc1 Rd3 83. Kf2 Kg6 84. Ra3 Rd1 85. Be3
+Bxg4 86. Ra4 Bf5 87. Rd4 Rxd4 88. Bxd4 Be4 89. Ke3 Kf5 90. Bb2 Kg4 91. Bd4 f5
+92. Kf2 f4 93. Ba1 Kf5 94. Bg7 Ke6 95. Ke1 Kd6 96. Bf8+ Kc6 97. Bh6 f3 98. Be3
+Kb5 99. Kd2 Kc4 100. Bg1 d4 101. Bf2 Kd5 102. Kd1 Ke5 103. Bg1 Bd5 104. Bf2 Ke4
+105. Kc2 Bc4 106. Kc1 Kd3 107. Kd1 Bb3+ 108. Kc1 Ba4 109. Bg1 Kc3 110. Bf2 d3
+111. Be1+ d2+ 112. Bxd2+ Kd3 113. Be1 Ke2 114. Bh4 f2 115. Bxf2 Kxf2 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d4 exd4 7. e5 Ne4 8.
+Nxd4 O-O 9. Re1 Nc5 10. Bxc6 dxc6 11. Nc3 Re8 12. Be3 Bf8 13. Qh5 g6 14. Qf3
+Rxe5 15. Rad1 Qh4 16. h3 Bd7 17. Nb3 Rf5 18. Qg4 Qf6 19. Nxc5 Bxc5 20. Rxd7
+Bxe3 21. Rxe3 Rxf2 22. Ne4 Rf1+ 23. Kh2 Qxb2 24. Qe2 Qe5+ 25. Ng3 Qf4 26. Qxf1
+Qxe3 27. Qxf7+ Kh8 28. Qxh7# 1-0
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Qc7 11. g4 Rc8 12. g5 Nh5 13. Kb1 Nd7 14. Nd5 Bxd5 15.
+exd5 g6 16. Bh3 a5 17. a3 Re8 18. Qd3 Nf4 19. Bxf4 exf4 20. Bxd7 Qxd7 21. h4
+Bf8 22. Qd4 Qf5 23. Nd2 Bg7 24. Qd3 Qxd3 25. cxd3 Re2 26. Rhe1 Rh2 27. Rh1 Re2
+28. Rhe1 Rh2 29. Rh1 1/2-1/2
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "likelihood_only"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8.
+f3 h6 9. Bh4 d5 10. cxd5 exd5 11. e3 Re8 12. Nh3 c5 13. Bb5 Bc6 14. Be2 Qe7 15.
+dxc5 bxc5 16. Bxf6 gxf6 17. e4 dxe4 18. O-O Nd7 19. fxe4 Qxe4 20. Bf3 Qa4 21.
+b3 Qa6 22. Nf4 Re5 23. Rad1 Bxf3 24. Qxf3 Rd8 25. Nh5 Qe6 26. Nxf6+ Kg7 27.
+Nh5+ Kg8 28. Nf6+ Kg7 29. Nh5+ Kg8 1/2-1/2
+
+[Event "Matched offline rollout: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
+h6 9. d4 d6 10. Nbd2 Na5 11. Bc2 exd4 12. cxd4 c5 13. Nf1 Re8 14. Ng3 cxd4 15.
+Nxd4 Bf8 16. b3 d5 17. e5 Ng4 18. e6 Bxe6 19. Rxe6 Rxe6 20. Nxe6 Qf6 21. Qxg4
+Qxa1 22. Ne2 Ba3 23. Qf5 g6 24. Qxd5 Rc8 25. N6d4 Bb2 26. Qd7 Rf8 27. Ne6 Bxc1
+28. Nxf8 Bd2+ 29. Nc1 Qxc1+ 30. Bd1 Qxd1# 0-1
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 Nh6 7. Be2 cxd4 8. cxd4
+Nf5 9. Be3 Qxb2 10. Nbd2 Qc3 11. O-O Nxe3 12. fxe3 Qxe3+ 13. Kh1 Be7 14. Bb5
+O-O 15. Nb3 Bd7 16. Bd3 Rac8 17. Ra2 Nb8 18. Nc5 Bxc5 19. Bxh7+ Kxh7 20. Re1
+Qh6 21. dxc5 Rxc5 22. Rb2 Rfc8 23. Rxb7 Rc1 24. Rxb8 Rxd1 25. Rxc8 Rxe1+ 26.
+Nxe1 Bxc8 27. h3 Qc1 28. Kh2 Qxe1 29. a4 Qxe5+ 30. g3 Qe2+ 31. Kg1 d4 32. a5 d3
+33. a6 d2 34. g4 d1=Q# 0-1
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Qb6 7. Nc3 Nc6 8. O-O c4
+9. b3 Bb4 10. Na4 Qa5 11. a3 Be7 12. Bd2 Qa6 13. Nc5 Bxc5 14. dxc5 Nge7 15. Bc3
+Bg4 16. a4 Rd8 17. b4 d4 18. b5 dxc3 19. bxa6 Rxd1 20. Rfxd1 bxa6 21. Rab1 Ng6
+22. Rd6 Nf4 23. Rxc6 Bf5 24. Rb7 O-O 25. Rbc7 Nd3 26. Rc8 Nb2 27. Rxf8+ Kxf8
+28. Nd4 Bd3 29. Rxa6 f6 30. c6 fxe5 31. c7 Ke7 32. c8=Q exd4 33. Rxe6+ Kf7 34.
+Qe8# 1-0
+
+[Event "Matched offline rollout: nimzo_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 d5 7. Nf3 c5 8.
+dxc5 Ne4 9. Qc2 a5 10. e3 Re8 11. Be2 Nc6 12. O-O Qf6 13. Rd1 Rd8 14. Bd2 Bd7
+15. Be1 Bc8 16. Rac1 g5 17. b4 axb4 18. axb4 g4 19. Nd4 Nxb4 20. Bxb4 Qxf2+ 21.
+Kh1 Qxe3 22. Be1 dxc4 23. Qxc4 e5 24. Nc2 Nf2+ 25. Bxf2 Rxd1+ 26. Rxd1 Qxf2 27.
+Rf1 Qxf1+ 28. Bxf1 g3 29. hxg3 Bf5 30. Ne3 Be6 31. Qe4 Bd7 32. Qxe5 Bc6 33. Nf5
+Bxg2+ 34. Kxg2 f6 35. Bc4+ Kf8 36. Qe7# 1-0
+
+[Event "Matched offline rollout: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. Be2
+Be7 9. a4 O-O 10. a5 Nbd7 11. O-O Rc8 12. Nd2 d5 13. Nxd5 Nxd5 14. exd5 Bxd5
+15. Nf3 Bc6 16. c3 Qc7 17. Nd2 f5 18. b4 Kh8 19. f4 exf4 20. Bxf4 Bd6 21. Bxd6
+Qxd6 22. Nc4 Qg6 23. Rf2 Nf6 24. Ne5 Qg5 25. Qd4 Ne4 26. Rf3 Rcd8 27. Qe3 f4
+28. Qd4 Rxd4 29. cxd4 Bd5 30. b5 axb5 31. Bxb5 Nd6 32. h4 Qxh4 33. Ng6+ hxg6
+34. Rh3 Qxh3 35. gxh3 Nxb5 36. Rb1 Nxd4 37. a6 bxa6 38. Kh2 Re8 39. Rd1 Re2+
+40. Kg1 Nf3+ 41. Kf1 Bc4 42. h4 Rh2+ 43. Rd3 Bxd3# 0-1
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d4 Nxd4 8.
+Nxd4 cxd4 9. Qxd4 d6 10. Qd3 Bf5 11. e4 Bd7 12. Bd2 Ng4 13. b3 Rc8 14. Rac1 Ne5
+15. Qe2 Bg4 16. f3 Be6 17. Be3 Qa5 18. Nd5 Nc6 19. Rfd1 Bxd5 20. exd5 Nb8 21.
+Bh3 Rc7 22. Qd2 Qxd2 23. Rxd2 b6 24. Re2 Na6 25. Rce1 Bf6 26. Bh6 Rb8 27. g4 g5
+28. f4 b5 29. cxb5 Nb4 30. Bxg5 Bd4+ 31. Kh1 f6 32. Bh6 Nd3 33. Rf1 Nc1 34. Re4
+Bb6 35. g5 Nxa2 36. Be6+ Kh8 37. f5 Nc3 38. Rg4 Nxb5 39. g6 hxg6 40. fxg6 Nd4
+41. Bf7 Rg8 42. Rh4 Nxb3 43. Bf8# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Bd3 Bg4 7. O-O Nc6 8. Be3
+Nd7 9. Be2 e5 10. d5 Bxf3 11. Bxf3 Nd4 12. b4 a5 13. b5 Nc5 14. g3 f5 15. Bg2
+Qf6 16. Kh1 f4 17. Rb1 b6 18. a4 Rf7 19. Rb2 Raf8 20. Bc1 h5 21. Ra2 Bh6 22.
+Bh3 Kh7 23. Ba3 fxg3 24. Bxc5 g2+ 25. Bxg2 dxc5 26. Ne2 Qh4 27. Ng3 Bf4 28. Qd3
+Qg5 29. Ne2 Be3 30. Nxd4 cxd4 31. fxe3 Rxf1+ 32. Bxf1 Rf3 33. Qe2 Rxe3 34. Qg2
+Qh4 35. Re2 Ra3 36. Qf2 Qe7 37. c5 bxc5 38. Rc2 Rxa4 39. Qf3 Ra1 40. b6 cxb6
+41. Rf2 Kg7 42. d6 Qxd6 43. Qf7+ Kh6 44. Rf6 Rxf1+ 45. Rxf1 d3 46. Rf6 Qxf6 47.
+Qxf6 d2 48. Qh8+ Kg5 49. Qxe5+ Kg4 50. Qg3# 1-0
+
+[Event "Matched offline rollout: english_symmetrical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. c4 c5 2. Nc3 Nc6 3. g3 g6 4. Bg2 Bg7 5. Nf3 Nf6 6. O-O O-O 7. d3 d6 8. Rb1
+Bd7 9. Bd2 a6 10. a3 Rb8 11. b4 cxb4 12. axb4 b5 13. cxb5 axb5 14. h3 Qb6 15.
+Qe1 Rfc8 16. Kh2 Ra8 17. e4 Ra3 18. Bc1 Rxc3 19. Be3 Qb8 20. Qd2 Ne5 21. Nxe5
+dxe5 22. Bc5 Ra3 23. d4 exd4 24. Ra1 Rxa1 25. Rxa1 Bc6 26. e5 Qxe5 27. f4 Qe3
+28. Qxe3 dxe3 29. Bxc6 Ng4+ 30. hxg4 Bxa1 31. Bxb5 Bc3 32. Kg2 Bxb4 33. Bxb4
+Rb8 34. Bxe7 Rxb5 35. Kf3 Rb3 36. g5 e2+ 37. Kxe2 Rxg3 38. Bf6 Kf8 39. Be5 Ke7
+40. Bg7 Ke6 41. Kf2 Rb3 42. Be5 Kf5 43. Bd6 Kg4 44. Ke2 Rf3 45. Bc7 Rxf4 46.
+Bxf4 Kxf4 47. Ke1 Kxg5 48. Kf2 Kf4 49. Kg2 Ke3 50. Kh2 f5 51. Kh3 f4 52. Kg2
+Ke2 53. Kh3 f3 54. Kh4 f2 55. Kg5 f1=Q 56. Kh6 g5 57. Kxg5 Qf7 58. Kh4 Qg6 59.
+Kh3 Kf3 60. Kh2 Qg2# 0-1
+
+[Event "Matched offline rollout: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 a6 7. b4 cxd4 8. cxd4 a5
+9. b5 Nb8 10. Nc3 Qc7 11. Na4 Nd7 12. Bd3 Nb6 13. Nxb6 Qxb6 14. O-O a4 15. Bd2
+Bd7 16. Qb1 Nh6 17. Rc1 Nf5 18. Qb2 h6 19. Rc2 Be7 20. Rac1 O-O 21. Bb4 Rfc8
+22. Rxc8+ Rxc8 23. Rxc8+ Bxc8 24. Bxf5 Bxb4 25. Qxb4 exf5 26. Qxa4 Qc7 27. h3
+Qc1+ 28. Kh2 Qf4+ 29. Kh1 Qc1+ 30. Ng1 f4 31. Qb3 Be6 32. a4 Qd2 33. Nf3 Qxf2
+34. a5 g5 35. a6 Qf1+ 36. Kh2 bxa6 37. b6 Qc4 38. Qb2 Bc8 39. b7 Bxb7 40. Qxb7
+Qb5 41. Qc8+ Kg7 42. e6 fxe6 43. Qxe6 Qb7 44. Ne5 a5 45. Qg6+ Kf8 46. Qxh6+ Qg7
+47. Qd6+ Ke8 48. Qxd5 f3 49. Qa8+ Ke7 50. Qb7+ Kf6 51. Qxf3+ Ke6 52. Qc6+ Ke7
+53. Qd7+ Kf6 54. Ng4+ Kg6 55. Qe6+ Kh7 56. Nf6+ Kh6 57. Ne8+ Qg6 58. Qe5 Qb1
+59. Qg7+ Kh5 60. Nf6+ Kh4 61. Qh6# 1-0
+
+[Event "Matched offline rollout: kings_indian_classical"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "likelihood_only"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. Be2 e5 7. O-O exd4 8. Nxd4
+c6 9. Re1 Re8 10. Bf1 Nfd7 11. Be3 a5 12. Qd2 Nc5 13. f3 a4 14. Rad1 Qa5 15.
+Nde2 Be6 16. Qxd6 Nbd7 17. Qd2 Bxc4 18. Bd4 Ne5 19. Qe3 Ncd3 20. Bxe5 Nxe5 21.
+Nc1 Rad8 22. Rxd8 Rxd8 23. Rd1 Rxd1 24. Nxd1 Qd8 25. Nf2 b5 26. b3 Be6 27. f4
+Nd7 28. bxa4 bxa4 29. Qa7 Nb6 30. e5 Bf8 31. Qa5 a3 32. Qc3 Nd5 33. Qxc6 Nxf4
+34. g3 Nd5 35. Bc4 Nb4 36. Qe4 Bf5 37. Qf4 h5 38. Ne2 Bc5 39. Kg2 Nd5 40. Bxd5
+Qxd5+ 41. Qf3 Qxa2 42. Ne4 Bxe4 43. Qxe4 Bf8 44. Kf3 Qa1 45. e6 Qh1+ 46. Ke3
+Qxe4+ 47. Kxe4 a2 48. exf7+ Kxf7 49. Kd5 a1=R 50. Nf4 Rd1+ 51. Ke4 Re1+ 52. Kf3
+Kg7 53. Kf2 Rb1 54. Kf3 Rb3+ 55. Ke4 Rb6 56. Nd5 Rb1 57. Nf4 Re1+ 58. Kf3 Re7
+59. Nd5 Rd7 60. Nf4 Re7 61. Nd5 Re1 62. Nf4 1/2-1/2
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+[ResearchObjective "likelihood_only"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bf4 c5 8. dxc5
+Bxc5 9. Qc2 Nc6 10. Rd1 Qa5 11. a3 Be7 12. Be2 Ne4 13. cxd5 Nxc3 14. Qxc3 Qxc3+
+15. bxc3 exd5 16. a4 Be6 17. Rb1 b6 18. Bb5 Na5 19. Nd4 Rac8 20. Kd2 Nc4+ 21.
+Ke2 Na3 22. Rbc1 Nxb5 23. axb5 Bd7 24. Ra1 Bf6 25. Kd2 Bxd4 26. cxd4 Bxb5 27.
+Rxa7 Rc6 28. Rb1 Bc4 29. h4 b5 30. g4 Rfc8 31. h5 Rb6 32. Rba1 b4 33. Rc7 Rxc7
+34. Ra8+ Kh7 35. Bxc7 Rc6 36. Bg3 b3 37. Kc3 Be2+ 38. Kxb3 Bxg4 39. Rd8 Bxh5
+40. Rxd5 Bf3 41. Rf5 Be4 42. Re5 Re6 43. Rb5 g5 44. d5 Re7 45. Kc4 h5 46. d6
+Rd7 47. Rxg5 h4 48. Rh5+ Kg6 49. Rxh4 f5 50. Bf4 Ra7 51. Kc5 Ra5+ 52. Kb6 Rd5
+53. Kc7 Rc5+ 54. Kd8 Kf7 55. d7 Bc6 56. Rh7+ Ke6 57. Rh6+ Kf7 58. Bc7 Bb5 59.
+Rb6 Ba4 60. Ra6 Bb5 61. Rd6 Ba4 62. Kc8 Bxd7+ 63. Kxd7 Rc2 64. f3 Rc3 65. Bb6
+f4 66. Bd4 Rd3 67. e4 Rxf3 68. e5 Rb3 69. e6+ Kg8 70. e7 Rb7+ 71. Ke6 Rb8 72.
+Rd8+ Kh7 73. Rxb8 f3 74. Rh8+ Kg6 75. Bf6 f2 76. e8=Q# 1-0
+
+[Event "Matched offline rollout: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal research counterfactual"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+[ResearchObjective "likelihood_only"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 c6 8. Bd3
+Nbd7 9. O-O Ne8 10. Bg3 a5 11. Rc1 Bd6 12. e4 Bxg3 13. hxg3 dxc4 14. Bxc4 Nb6
+15. Bd3 Nd6 16. Qe2 Bd7 17. Rfd1 f5 18. Ne5 Be8 19. Bc2 a4 20. b3 a3 21. b4 Qe7
+22. Bb3 Kh7 23. Re1 Rd8 24. Rcd1 Qg5 25. Bxe6 Bh5 26. g4 fxg4 27. Bxg4 Bxg4 28.
+Qxg4 Qxg4 29. Nxg4 Rfe8 30. f3 Ndc4 31. Ne2 h5 32. Nf2 Nb2 33. Rc1 g5 34. Rc3
+N6c4 35. Rec1 b5 36. Nd3 Kg6 37. Nc5 h4 38. Kf2 Rh8 39. Rh1 Rdf8 40. Ke1 Rh7
+41. Rh3 Rff7 42. Rb3 Rf6 43. e5 Rff7 44. Ne4 Rh6 45. Nf6 Rh8 46. f4 Rxf6 47.
+exf6 g4 48. Rh1 Kf7 49. Kf2 Kxf6 50. d5 cxd5 51. Nd4 g3+ 52. Ke2 Re8+ 53. Kf3
+Nd2+ 54. Kg4 Rg8+ 55. Kh3 Nxb3 56. axb3 Nd3 57. Ra1 Nxf4+ 58. Kxh4 Nxg2+ 59.
+Kh3 Nf4+ 60. Kh4 g2 61. Nf3 Ng6+ 62. Kh3 Nf4+ 63. Kh2 Ne2 64. Rxa3 g1=Q+ 65.
+Nxg1 Nxg1 66. Ra5 Nf3+ 67. Kh3 Nd4 68. Ra7 Re8 69. Kg4 Ke5 70. Ra1 Nc2 71. Rc1
+Rc8 72. Kg3 d4 73. Kf2 d3 74. Rh1 Rf8+ 75. Kg3 Rf6 76. Rh5+ Ke4 77. Rh4+ Ke3
+78. Rh5 Rf3+ 79. Kg4 Rf6 80. Re5+ Kd4 81. Rxb5 Rd6 82. Kf3 Rf6+ 83. Kg4 d2 84.
+Kg5 Rc6 85. Rb8 Rd6 86. b5 Kd3 87. b6 Rd5+ 88. Kf6 Rd7 89. Ke6 Rd4 90. b7 Rb4
+91. Rd8+ Nd4+ 92. Ke5 Rxb7 93. Rxd4+ Kc2 94. Rc4+ Kxb3 95. Rd4 Kc3 96. Rd8 Rb1
+97. Rc8+ Kd3 98. Rd8+ Ke3 99. Kf5 Rf1+ 100. Kg4 Rg1+ 101. Kh3 Rc1 102. Re8+ Kd3
+103. Rd8+ Kc3 104. Rc8+ Kd3 105. Rd8+ Kc3 106. Rc8+ Kd4 107. Rd8+ 1/2-1/2
+
+[Event "Matched offline rollout: caro_kann_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal research counterfactual"]
+[Result "1/2-1/2"]
+[Termination "INSUFFICIENT_MATERIAL"]
+[ResearchObjective "likelihood_only"]
+
+1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. O-O Nc6 7. c3 cxd4 8. Nxd4
+Nge7 9. Bg5 Qd7 10. Bb5 Bg6 11. Nd2 a6 12. Ba4 b5 13. Bb3 Nxe5 14. a4 b4 15.
+Qe2 N5c6 16. a5 Nxd4 17. cxd4 Nc6 18. Ba4 Bd6 19. Rfc1 Rc8 20. Bxc6 Rxc6 21.
+Nb3 O-O 22. Rxc6 Qxc6 23. Rc1 Qa4 24. Qxa6 Qxb3 25. Qxd6 h6 26. Bd2 Qxb2 27.
+Qxb4 Qxb4 28. Bxb4 Rb8 29. Bc5 Bd3 30. f3 Rb2 31. Ra1 Ba6 32. g4 g5 33. h3 Kg7
+34. Ba3 Rb3 35. Kg2 Kg6 36. Bf8 h5 37. Be7 Rb2+ 38. Kh1 Rf2 39. Ra3 Rd2 40. Bc5
+Rc2 41. Kg1 e5 42. Rb3 Be2 43. Rb6+ Kh7 44. a6 Ra2 45. dxe5 hxg4 46. hxg4 Rxa6
+47. Rb7 Kg6 48. e6 Rxe6 49. Kg2 Rf6 50. Rb3 Rf4 51. Kf2 Bd1 52. Rd3 Rc4 53. Be3
+Rc2+ 54. Bd2 Rc5 55. Ke1 Ba4 56. Rd4 Bb5 57. f4 gxf4 58. Bxf4 Bd7 59. Bd6 Rb5
+60. Bb4 Be6 61. Bd2 Rb3 62. Kf2 Kf6 63. Rb4 Rd3 64. Bc1 Ke5 65. Bf4+ Kf6 66.
+Ke2 Ra3 67. Be3 Kg6 68. Kf3 Rc3 69. Kf4 Rc2 70. Kg3 Re2 71. Ba7 Kg5 72. Bc5 Rc2
+73. Be3+ Kf6 74. Kf4 Rg2 75. Kf3 Rh2 76. Kg3 Rh1 77. Kg2 Rd1 78. Rd4 Rb1 79.
+Ra4 Rb3 80. Bc1 Ke5 81. Bf4+ Kf6 82. Bc1 Rd3 83. Kf2 Kg6 84. Ra3 Rd1 85. Be3
+Bxg4 86. Ra4 Bf5 87. Rd4 Rxd4 88. Bxd4 Be4 89. Ke3 Kf5 90. Bb2 Kg4 91. Bd4 f5
+92. Kf2 f4 93. Ba1 Kf5 94. Bg7 Ke6 95. Ke1 Kd6 96. Bf8+ Kc6 97. Bh6 f3 98. Be3
+Kb5 99. Kd2 Kc4 100. Bg1 d4 101. Bf2 Kd5 102. Kd1 Ke5 103. Bg1 Bd5 104. Bf2 Ke4
+105. Kc2 Bc4 106. Kc1 Kd3 107. Kd1 Bb3+ 108. Kc1 Ba4 109. Bg1 Kc3 110. Bf2 d3
+111. Be1+ d2+ 112. Bxd2+ Kd3 113. Be1 Ke2 114. Bh4 f2 115. Bxf2 Kxf2 1/2-1/2
+

@@ -78,3 +78,11 @@ Unknown upstream pretraining and prior untracked account experiments cannot
 be excluded. Frozen fit settings, source hashes and whole-game bootstrap
 intervals are part of the results. The standalone opening-cluster sample is
 separate and uses only actual play, not the historical reply.
+
+For the explicit four-ply counterfactual sensitivity check, run
+`python -m research.v7_counterfactual_preparation --help`. It traces
+four plies after each candidate along defenses that are plausible at
+both 1,200 and 4,800 nodes, independent of stored principal-variation
+length. This exploratory fit-pool check does not change model weights.
+
+[Read the measured follow-up results](benchmarks/tal-v7-counterfactual/report.md).
