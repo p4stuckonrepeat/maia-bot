@@ -77,6 +77,7 @@ def main():
     a=argparse.ArgumentParser(description=__doc__)
     for n in ("assets","history-model","historical-pgn","stockfish","output"):
         a.add_argument("--"+n,type=Path,required=True)
+    a.add_argument("--history-only",action="store_true",help="run just the supplied residual against the fixed opponents")
     a.add_argument("--v6-calibration",type=Path)
     a.add_argument("--v6-internal",type=Path)
     a.add_argument("--nodes",type=int,default=600)
@@ -90,6 +91,7 @@ def main():
         c.load_state_dict(torch.load(args.v6_calibration,weights_only=True,map_location="cpu")["state"],strict=True)
         models["v6_calibration"]=c.eval()
     if args.v6_internal: models["v6_internal"]=None
+    if args.history_only: models={"v7_history":models["v7_history"]}
     args.output.mkdir(parents=True,exist_ok=False)
     gmetrics={}
     gamesets={}

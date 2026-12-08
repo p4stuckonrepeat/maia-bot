@@ -1,0 +1,398 @@
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "1/2-1/2"]
+[ResearchPolicy "foundation_and_v6_serving"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Nh5 14. Ng3 Nf4 15.
+h4 a5 16. Kb1 a4 17. Nd4 exd4 18. Bxf4 Qa5 19. Nf5 Bxf5 20. exf5 Qxf5 21. Bh3
+Qb5 22. Bxd7 Qxd7 23. Qxb4 a3 24. b3 Qf5 25. Qxd4 Rfe8 26. Rhe1 Bf8 27. Re4 g6
+28. Qd5 Rac8 29. Qxf5 gxf5 30. Rxe8 Rxe8 31. Bc1 d5 32. c3 Rc8 33. Rd3 d4 34.
+cxd4 f6 35. d5 Bd6 36. gxf6 Kf7 37. Rd4 Rc3 38. Bf4 Bxf4 39. Rxf4 Kxf6 40. Rd4
+Ke7 41. d6+ Kd7 42. f4 Rf3 43. Kc2 Rf2+ 44. Rd2 Rxf4 45. h5 Rb4 46. Kc3 Rh4 47.
+b4 Rxh5 48. b5 Rh1 49. Kb4 Rb1+ 50. Kc5 Rb2 51. Rd3 Rxa2 52. b6 Rc2+ 53. Kd5 a2
+54. Ra3 Rd2+ 55. Kc5 Rc2+ 56. Kd5 Rd2+ 57. Kc5 Rc2+ 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "0-1"]
+[ResearchPolicy "foundation_and_v6_serving"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qe2 e5 7. Nb3 Be7 8. Bg5
+Be6 9. O-O-O Nbd7 10. f4 Bg4 11. Qf2 Bxd1 12. Bxf6 Nxf6 13. g3 Bg4 14. Bc4 Be6
+15. Bxe6 fxe6 16. fxe5 dxe5 17. Nc5 Bxc5 18. Qxc5 Qd4 19. Qa3 O-O-O 20. Nb5
+axb5 21. Rf1 Kb8 22. c3 Qd2+ 23. Kb1 Qd3+ 24. Kc1 Qxf1+ 25. Kc2 Qd1# 0-1
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "*"]
+[ResearchPolicy "foundation_and_v6_serving"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 c6 6. Nf3 h6 7. Bh4 Nbd7 8. Qc2
+O-O 9. Rd1 a6 10. a3 b5 11. c5 a5 12. b4 axb4 13. axb4 Nh5 14. Bxe7 Qxe7 15.
+Be2 Nhf6 16. O-O e5 17. dxe5 Nxe5 18. Nd4 Bd7 19. Ra1 Nc4 20. Bxc4 dxc4 21. h3
+Qe5 22. Rfd1 Rfd8 23. Qb2 Re8 24. Rxa8 Rxa8 25. Ra1 Qe8 26. Ra3 Kf8 27. Qa1
+Rxa3 28. Qxa3 g6 29. Qa7 Qe5 30. Qb7 h5 31. Nce2 Kg7 32. Nc3 g5 33. Nce2 h4 34.
+Nc3 Kh7 35. Nce2 Qe4 36. Qc7 Kg7 37. Nc3 Qe8 38. Qd6 Nh5 39. Nf3 f6 40. Nd4 Kg6
+41. Kf1 Ng7 42. e4 Kf7 43. f4 Qe7 44. Qxe7+ Kxe7 45. f5 Be8 46. Kf2 Nh5 47.
+Nce2 Ng7 48. Ke3 Kd7 49. Nf3 Bh5 50. Ned4 Bxf3 51. Nxf3 Kd8 52. Nd4 Kd7 53. Nf3
+Kc7 54. Nd4 Nh5 55. Ne2 Ng3 56. Nc3 Kd7 57. Kf3 Ke7 58. Ke3 Nf1+ 59. Ke2 Ng3+
+60. Kf3 Kf7 61. Ke3 Nh5 62. Ne2 Ke7 63. Kf3 Nf4 64. Nxf4 gxf4 65. Kxf4 Kf8 66.
+Ke3 Kg7 67. Kd4 Kh6 68. Ke3 Kg5 69. Kf3 Kh6 70. Kf4 c3 71. Ke3 Kg5 72. Kd3 Kf4
+73. Kxc3 Kxe4 74. Kd2 Kd5 75. Kd3 Ke5 76. Ke3 Kxf5 77. Kf3 Ke5 78. Kg4 Kd4 79.
+Kxh4 Kc4 80. Kg4 Kxb4 81. h4 Kxc5 82. h5 b4 83. h6 b3 84. h7 b2 85. h8=Q b1=Q
+86. Qxf6 Kb5 87. Qe5+ Kc4 88. Qe6+ Kb5 89. Qe5+ Ka6 90. Qe2+ Kb6 91. Qe3+ c5
+92. Qe6+ Kb7 93. Qd7+ Kb8 94. Qd6+ Kb7 95. Qxc5 Qg6+ 96. Qg5 Qe4+ 97. Kh3 Kc6
+98. Qf6+ Kd5 99. Qf7+ Kc6 100. Qf3 Qxf3+ *
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "1/2-1/2"]
+[ResearchPolicy "foundation_and_v6_serving"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. h4 c5 7. dxc5 dxc4 8. Qxd8
+Rxd8 9. Bxc4 Nbd7 10. O-O-O Nxc5 11. Nf3 Bd7 12. b4 Na4 13. Bxf6 gxf6 14. Nxa4
+Bxa4 15. Bb3 Bxb3 16. axb3 Bxb4 17. Rxd8+ Rxd8 18. h5 f5 19. h6 Be7 20. Ne5 f6
+21. Nf3 Kf7 22. Kb2 Bf8 23. g3 a6 24. Rc1 Rd7 25. Nd4 Bxh6 26. Rh1 Bg7 27. Rxh7
+Kg6 28. Rh1 e5 29. Nf3 Kf7 30. Kc3 Ke6 31. Rh7 a5 32. Nh4 b5 33. Ng6 Rc7+ 34.
+Kb2 Rd7 35. f4 Kf7 36. Nh4 Rd2+ 37. Kc3 Rh2 38. Rh5 Bf8 39. Rxf5 Bb4+ 40. Kd3
+Ke6 41. fxe5 fxe5 42. Ke4 Bc3 43. Rh5 Rb2 44. g4 Rxb3 45. Rh6+ Kd7 46. g5 Rb1
+47. Nf5 Rg1 48. Kd5 Rxg5 49. Rh7+ Ke8 50. Nd6+ Kf8 51. Ne4 Rg1 52. Ke6 Rg6+ 53.
+Nf6 Rxf6+ 54. Kxf6 e4+ 55. Kg6 a4 56. Ra7 Bb2 57. Rb7 a3 58. Rxb5 a2 59. Ra5
+a1=Q 60. Rxa1 Bxa1 61. Kf5 Ke7 62. Kxe4 Ke6 63. Kf3 Ke5 64. Kg2 Ke4 65. Kh3
+Kxe3 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v6_calibration"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Nh5 14. Ng3 Nf4 15.
+h4 a5 16. Kb1 a4 17. Nd4 exd4 18. Bxf4 Qa5 19. Nf5 Bxf5 20. exf5 Qxf5 21. Bh3
+Qb5 22. Bxd7 Qxd7 23. Qxb4 a3 24. b3 Qf5 25. Qxd4 Rfe8 26. Rhe1 Bf8 27. Re4 g6
+28. Qd5 Rac8 29. Qxf5 gxf5 30. Rxe8 Rxe8 31. Bc1 d5 32. c3 Rc8 33. Rd3 d4 34.
+cxd4 f6 35. d5 Bd6 36. gxf6 Kf7 37. Rd4 Rc3 38. Bf4 Bxf4 39. Rxf4 Kxf6 40. Rd4
+Ke7 41. d6+ Kd7 42. f4 Rf3 43. Kc2 Rf2+ 44. Rd2 Rxf4 45. h5 Rb4 46. Kc3 Rh4 47.
+b4 Rxh5 48. b5 Rh1 49. Kb4 Rb1+ 50. Kc5 Rb2 51. Rd3 Rxa2 52. b6 Rc2+ 53. Kd5 a2
+54. Ra3 Rd2+ 55. Kc5 Rc2+ 56. Kd5 Rd2+ 57. Kc5 Rc2+ 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "0-1"]
+[ResearchPolicy "v6_calibration"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qe2 e5 7. Nb3 Be7 8. Bg5
+Be6 9. O-O-O Nbd7 10. f4 Bg4 11. Qf2 Bxd1 12. Bxf6 Nxf6 13. g3 Bg4 14. Bc4 Be6
+15. Bxe6 fxe6 16. fxe5 dxe5 17. Nc5 Bxc5 18. Qxc5 Qd4 19. Qa3 O-O-O 20. Nb5
+axb5 21. Rf1 Kb8 22. c3 Qd2+ 23. Kb1 Qd3+ 24. Kc1 Qxf1+ 25. Kc2 Qd1# 0-1
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "*"]
+[ResearchPolicy "v6_calibration"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 c6 6. Nf3 h6 7. Bh4 Nbd7 8. Qc2
+O-O 9. Rd1 a6 10. a3 b5 11. c5 a5 12. b4 axb4 13. axb4 Nh5 14. Bxe7 Qxe7 15.
+Be2 Nhf6 16. O-O e5 17. dxe5 Nxe5 18. Nd4 Bd7 19. Ra1 Nc4 20. Bxc4 dxc4 21. h3
+Qe5 22. Rfd1 Rfd8 23. Qb2 Re8 24. Rxa8 Rxa8 25. Ra1 Qe8 26. Ra3 Kf8 27. Qa1
+Rxa3 28. Qxa3 g6 29. Qa7 Qe5 30. Qb7 h5 31. Nce2 Kg7 32. Nc3 g5 33. Nce2 h4 34.
+Nc3 Kh7 35. Nce2 Qe4 36. Qc7 Kg7 37. Nc3 Qe8 38. Qd6 Nh5 39. Nf3 f6 40. Nd4 Kg6
+41. Kf1 Ng7 42. e4 Kf7 43. f4 Qe7 44. Qxe7+ Kxe7 45. f5 Be8 46. Kf2 Nh5 47.
+Nce2 Ng7 48. Ke3 Kd7 49. Nf3 Bh5 50. Ned4 Bxf3 51. Nxf3 Kd8 52. Nd4 Kd7 53. Nf3
+Kc7 54. Nd4 Nh5 55. Ne2 Ng3 56. Nc3 Kd7 57. Kf3 Ke7 58. Ke3 Nf1+ 59. Ke2 Ng3+
+60. Kf3 Kf7 61. Ke3 Nh5 62. Ne2 Ke7 63. Kf3 Nf4 64. Nxf4 gxf4 65. Kxf4 Kf8 66.
+Ke3 Kg7 67. Kd4 Kh6 68. Ke3 Kg5 69. Kf3 Kh6 70. Kf4 c3 71. Ke3 Kg5 72. Kd3 Kf4
+73. Kxc3 Kxe4 74. Kd2 Kd5 75. Kd3 Ke5 76. Ke3 Kxf5 77. Kf3 Ke5 78. Kg4 Kd4 79.
+Kxh4 Kc4 80. Kg4 Kxb4 81. h4 Kxc5 82. h5 b4 83. h6 b3 84. h7 b2 85. h8=Q b1=Q
+86. Qxf6 Kb5 87. Qe5+ Kc4 88. Qe6+ Kb5 89. Qe5+ Ka6 90. Qe2+ Kb6 91. Qe3+ c5
+92. Qe6+ Kb7 93. Qd7+ Kb8 94. Qd6+ Kb7 95. Qxc5 Qg6+ 96. Qg5 Qe4+ 97. Kh3 Kc6
+98. Qf6+ Kd5 99. Qf7+ Kc6 100. Qf3 Qxf3+ *
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v6_calibration"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. h4 c5 7. dxc5 dxc4 8. Qxd8
+Rxd8 9. Bxc4 Nbd7 10. O-O-O Nxc5 11. Nf3 Bd7 12. b4 Na4 13. Bxf6 gxf6 14. Nxa4
+Bxa4 15. Bb3 Bxb3 16. axb3 Bxb4 17. Rxd8+ Rxd8 18. h5 f5 19. h6 Be7 20. Ne5 f6
+21. Nf3 Kf7 22. Kb2 Bf8 23. g3 a6 24. Rc1 Rd7 25. Nd4 Bxh6 26. Rh1 Bg7 27. Rxh7
+Kg6 28. Rh1 e5 29. Nf3 Kf7 30. Kc3 Ke6 31. Rh7 a5 32. Nh4 b5 33. Ng6 Kf7 34.
+Nh4 Ke6 35. f3 e4 36. Rh5 Rd3+ 37. Kc2 Rxe3 38. Nxf5 Re2+ 39. Kd1 exf3 40.
+Nxg7+ Kf7 41. Nf5 Re5 42. Nd6+ Ke6 43. Rxe5+ fxe5 44. Nxb5 Kf5 45. Ke1 Ke4 46.
+Kd2 Kf5 47. Ke3 Kg4 48. Kf2 e4 49. Nd4 e3+ 50. Kxe3 Kxg3 51. Nxf3 Kg4 52. Ke4
+Kg3 53. Ne5 Kf2 54. Kd3 Ke1 55. Kc3 Kd1 56. Nd3 Ke2 57. Nb2 Ke3 58. Nc4+ Ke4
+59. Nxa5 Kd5 60. b4 Kd6 61. Kd4 Kc7 62. Kc5 Kb8 63. Kb5 Ka7 64. Nb3 Kb7 65. Kc5
+Kc7 66. Na5 Kb8 67. Nc4 Kc7 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "1-0"]
+[ResearchPolicy "v6_internal"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Nh5 14. Ng3 Nf4 15.
+h4 a5 16. Kb1 a4 17. Nd4 exd4 18. Bxf4 Qa5 19. Nf5 Bxf5 20. exf5 Qxf5 21. Bh3
+Qb5 22. Bxd7 Qxd7 23. Qxb4 a3 24. b3 Qf5 25. Qxd4 Rfe8 26. Rhe1 Bf8 27. Re4 g6
+28. Qd5 Rac8 29. Qxf5 gxf5 30. Rxe8 Rxe8 31. Bc1 d5 32. Rxd5 h5 33. gxh6 Re1
+34. Rd8 Rg1 35. h7+ Kxh7 36. Rxf8 Rh1 37. Rxf7+ Kg6 38. Ra7 Kh5 39. Rxa3 Kxh4
+40. Ra4+ Kg3 41. Rf4 Rxc1+ 42. Kxc1 Kxf4 43. a4 Kxf3 44. a5 Kg3 45. a6 f4 46.
+a7 f3 47. a8=Q f2 48. Qh1 Kf4 49. Qf1 Ke3 50. b4 Kf3 51. b5 Kg4 52. b6 Kf3 53.
+b7 Ke3 54. b8=Q Kf3 55. Qf8+ Ke4 56. Qe2+ Kd5 57. Qd8+ Kc5 58. Qe5+ Kb4 59.
+Qdd4+ Ka3 60. Qa5# 1-0
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v6_internal"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qe2 e5 7. Nb3 Be7 8. Bg5
+Be6 9. O-O-O Nbd7 10. f4 Rc8 11. Kb1 b5 12. Bxf6 Nxf6 13. fxe5 Bg4 14. Qe1 Bxd1
+15. exf6 Bxc2+ 16. Kxc2 Bxf6 17. Kb1 Bxc3 18. bxc3 Qf6 19. Nd4 O-O 20. Bd3 b4
+21. Rf1 Qe5 22. Rf5 Qxh2 23. cxb4 Qxg2 24. Bxa6 Rce8 25. Bd3 g6 26. Rd5 f5 27.
+Rxd6 fxe4 28. Bb5 Rc8 29. Nc6 Rc7 30. Bc4+ Kg7 31. Qc3+ Kh6 32. Qc1+ Kg7 33.
+Qc3+ Kh6 34. Qe3+ Kg7 1/2-1/2
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "0-1"]
+[ResearchPolicy "v6_internal"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 c6 6. Nf3 h6 7. Bh4 Nbd7 8. Qc2
+O-O 9. Rd1 a6 10. a3 b5 11. c5 a5 12. b4 axb4 13. axb4 Nh5 14. Bxe7 Qxe7 15.
+Be2 Nhf6 16. O-O e5 17. dxe5 Nxe5 18. Nd4 Bd7 19. Ra1 Nc4 20. Ra2 Rxa2 21. Qxa2
+Nxe3 22. Re1 Nf5 23. Nf3 Ne4 24. Bd3 Nxc3 25. Rxe7 Nxa2 26. Rxd7 g6 27. Bxf5
+gxf5 28. Nd4 Nxb4 29. Nxf5 Kh7 30. Rd6 h5 31. Rh6+ Kg8 32. Rxh5 Re8 33. g4 Nd3
+34. Rh6 Ne5 35. f4 Ng6 36. Nd4 b4 37. Rh3 Re1+ 38. Kf2 Re4 39. Nxc6 Rxf4+ 40.
+Rf3 Rxf3+ 41. Kxf3 b3 42. Nb4 b2 43. c6 b1=Q 44. c7 Qb3+ 45. Kf2 Qb2+ 46. Kf3
+Qc3+ 47. Kf2 Qxc7 48. Nxd5 Qxh2+ 49. Ke3 Qb2 50. Ke4 Qe2+ 51. Ne3 Kf8 52. Kd4
+Qd2+ 53. Ke4 Qf2 54. Nd5 Qe2+ 55. Ne3 f6 56. Kd4 Ke8 57. Ke4 Nh4 58. Kd4 Nf3+
+59. Ke4 Ng5+ 60. Kd4 Qd2+ 61. Kc4 Qxe3 62. Kd5 Nf3 63. Kd6 Qd4+ 64. Kc6 Ne5+
+65. Kb5 Nf3 66. Kc6 Qxg4 67. Kd5 Qh5+ 68. Ke4 Qe5+ 69. Kxf3 Qb8 70. Kg4 Qc8+
+71. Kh5 Qf5+ 72. Kh6 Ke7 73. Kg7 Qg4+ 74. Kh8 Ke8 75. Kh7 Kf7 76. Kh8 Qh3# 0-1
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "1-0"]
+[ResearchPolicy "v6_internal"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. h4 c5 7. dxc5 Qa5 8. cxd5
+Nxd5 9. Bxe7 Nxe7 10. Nf3 Qxc5 11. Qd2 Nbc6 12. Rd1 e5 13. Na4 Qb4 14. Qxb4
+Nxb4 15. Nxe5 Be6 16. a3 Bb3 17. axb4 Bxa4 18. Ra1 Bb3 19. Be2 Rfc8 20. Bf3 Bd5
+21. Kd2 Bxf3 22. gxf3 Rd8+ 23. Ke2 Rd5 24. f4 f6 25. Nd3 Nc6 26. Rhc1 Rad8 27.
+Rc3 a6 28. Rg1 Kf7 29. Ra1 Kg6 30. Nc5 Rd2+ 31. Kf3 Rxb2 32. Nxb7 Rb8 33. Nd6
+Nxb4 34. Rg1+ Kh5 35. Rc5+ g5 36. hxg5 Rxf2+ 37. Ke4 Kg6 38. f5+ Kg7 39. Rc7+
+Kf8 40. Rf7+ Kg8 41. gxf6+ Kh8 42. Rh1 Rg2 43. Rfxh7+ Kg8 44. Rh8# 1-0
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v7_history"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Nh5 14. Ng3 Nf4 15.
+h4 a5 16. Kb1 a4 17. Nd4 exd4 18. Bxf4 Qa5 19. Nf5 Bxf5 20. exf5 Qxf5 21. Bh3
+Qb5 22. Bxd7 Qxd7 23. Qxb4 a3 24. b3 Qf5 25. Qxd4 Rfe8 26. Rhe1 Bf8 27. Rxe8
+Rxe8 28. Bc1 Re2 29. Qd3 Qxd3 30. Rxd3 Re1 31. b4 f6 32. b5 d5 33. b6 Bd6 34.
+b7 fxg5 35. hxg5 Bf4 36. Rxa3 Rxc1+ 37. Kb2 Rf1 38. Ra8+ Kf7 39. b8=Q Bxb8 40.
+Rxb8 h5 41. gxh6 gxh6 42. a4 Rxf3 43. a5 Rf4 44. Kb3 Rf1 45. Rb4 Ra1 46. Ra4
+Rb1+ 47. Kc3 Rb8 48. a6 Ke7 49. a7 Ra8 50. Kd4 Kd6 51. Ra6+ Kc7 52. Kxd5 Kb7
+53. Rxh6 Rc8 54. Rh7+ Ka8 55. c4 Rf8 56. Kc6 Rg8 57. c5 Rg6+ 58. Kb5 Rg1 59. c6
+Rb1+ 60. Kc5 Rb5+ 61. Kd6 Rd5+ 62. Kc7 Rg5 63. Kb6 Rb5+ 64. Kc7 Rf5 65. Kd6 Rf8
+66. Rd7 Rf6+ 67. Kd5 Rf5+ 68. Ke6 Re5+ 69. Kf7 Rf5+ 70. Ke8 Rf8+ 71. Ke7 Re8+
+72. Kd6 Rg8 73. Re7 Rg6+ 74. Re6 Rg8 75. Kd7 Kxa7 76. c7 Kb7 77. Re7 Rc8 78.
+Kd6 Rh8 79. Kd7 Rg8 80. Rh7 Rc8 81. Kd6 Rg8 82. Kd7 Rc8 83. Kd6 Rg8 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "0-1"]
+[ResearchPolicy "v7_history"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qe2 e5 7. Nb3 Be7 8. Bg5
+Be6 9. O-O-O Nbd7 10. f4 Bg4 11. Qf2 Bxd1 12. Bxf6 Nxf6 13. g3 Bg4 14. Bc4 Be6
+15. Bxe6 fxe6 16. fxe5 dxe5 17. Nc5 Bxc5 18. Qxc5 Qd4 19. Qa3 O-O-O 20. Nb5
+axb5 21. Rf1 Kb8 22. c3 Qd2+ 23. Kb1 Qd3+ 24. Kc1 Qxf1+ 25. Kc2 Qd1# 0-1
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "*"]
+[ResearchPolicy "v7_history"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 c6 6. Nf3 h6 7. Bh4 Nbd7 8. Qc2
+O-O 9. Rd1 a6 10. a3 b5 11. c5 a5 12. b4 axb4 13. axb4 Nh5 14. Bxe7 Qxe7 15.
+Be2 Nhf6 16. O-O e5 17. dxe5 Nxe5 18. Nd4 Bd7 19. Ra1 Nc4 20. Bxc4 dxc4 21. h3
+Qe5 22. Rfd1 Rfd8 23. Qb2 Re8 24. Rxa8 Rxa8 25. Ra1 Qe8 26. Ra3 Kf8 27. Qa1
+Rxa3 28. Qxa3 g6 29. Qa7 Qe5 30. Qb7 h5 31. Nce2 Kg7 32. Nc3 g5 33. Nce2 h4 34.
+Nc3 Kh7 35. Nce2 Qe4 36. Qc7 Kg7 37. Nc3 Qe8 38. Qd6 Nh5 39. Nf3 f6 40. Nd4 Kg6
+41. Kf1 Ng7 42. e4 Kf7 43. f4 Qe7 44. Qxe7+ Kxe7 45. f5 Be8 46. Kf2 Nh5 47.
+Nce2 Ng7 48. Ke3 Kd7 49. Nf3 Bh5 50. Ned4 Bxf3 51. Nxf3 Kd8 52. Nd4 Kd7 53. Nf3
+Kc7 54. Nd4 Nh5 55. Ne2 Ng3 56. Nc3 Kd7 57. Kf3 Ke7 58. Ke3 Nf1+ 59. Ke2 Ng3+
+60. Kf3 Kf7 61. Ke3 Nh5 62. Ne2 Ke7 63. Kf3 Nf4 64. Nxf4 gxf4 65. Kxf4 Kf8 66.
+Ke3 Kg7 67. Kd4 Kh6 68. Ke3 Kg5 69. Kf3 Kh6 70. Kf4 c3 71. Ke3 Kg5 72. Kd3 Kf4
+73. Kxc3 Kxe4 74. Kd2 Kd5 75. Kd3 Ke5 76. Ke3 Kxf5 77. Kf3 Ke5 78. Kg4 Kd4 79.
+Kxh4 Kc4 80. Kg4 Kxb4 81. h4 Kxc5 82. h5 b4 83. h6 b3 84. h7 b2 85. h8=Q b1=Q
+86. Qxf6 Kb5 87. Qe5+ Kc4 88. Qe6+ Kb5 89. Qe5+ Ka6 90. Qe2+ Kb6 91. Qe3+ c5
+92. Qe6+ Kb7 93. Qd7+ Kb8 94. Qd6+ Kb7 95. Qxc5 Qg6+ 96. Qg5 Qe4+ 97. Kh3 Kc6
+98. Qf6+ Kd5 99. Qf7+ Kc6 100. Qf3 Qxf3+ *
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v7_history"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. h4 c5 7. dxc5 dxc4 8. Qxd8
+Rxd8 9. Bxc4 Nbd7 10. O-O-O Nxc5 11. Nf3 Bd7 12. b4 Na4 13. Bxf6 gxf6 14. Nxa4
+Bxa4 15. Bb3 Bxb3 16. axb3 Bxb4 17. Rxd8+ Rxd8 18. h5 f5 19. h6 Be7 20. Ne5 f6
+21. Nf3 Kf7 22. Kb2 Bf8 23. g3 a6 24. Rc1 Rd7 25. Nd4 Bxh6 26. Rh1 Bg7 27. Rxh7
+Kg6 28. Rh1 e5 29. Nf3 Kf7 30. Kc3 Ke6 31. Rh7 a5 32. Nh4 b5 33. Ng6 Rc7+ 34.
+Kb2 Rd7 35. f4 Kf7 36. Nh4 Rd2+ 37. Kc3 Rh2 38. Rh5 Bf8 39. Rxf5 Bb4+ 40. Kd3
+Ke6 41. fxe5 fxe5 42. Ke4 Bc3 43. Rh5 Rb2 44. g4 Rxb3 45. Rh6+ Kd7 46. g5 Rb1
+47. Nf5 Rg1 48. Kd5 Rxg5 49. Rh7+ Ke8 50. Nd6+ Kf8 51. Ne4 Rg1 52. Ke6 Rg6+ 53.
+Nf6 Rxf6+ 54. Kxf6 e4+ 55. Kg6 a4 56. Ra7 Bb2 57. Rb7 a3 58. Rxb5 a2 59. Ra5
+a1=Q 60. Rxa1 Bxa1 61. Kf5 Bd4 62. Kxe4 Bxe3 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v7_history_pairs"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3
+Be7 9. Qd2 O-O 10. O-O-O Nbd7 11. g4 b5 12. g5 b4 13. Ne2 Nh5 14. Ng3 Nf4 15.
+h4 a5 16. Kb1 a4 17. Nd4 exd4 18. Bxf4 Qa5 19. Nf5 Bxf5 20. exf5 Qxf5 21. Bh3
+Qb5 22. Bxd7 Qxd7 23. Qxb4 a3 24. b3 Qf5 25. Qxd4 Rfe8 26. Rhe1 Bf8 27. Re4 g6
+28. Qd5 Rac8 29. Qxf5 gxf5 30. Rxe8 Rxe8 31. Bc1 d5 32. c3 Rc8 33. Rd3 d4 34.
+cxd4 f6 35. d5 Bd6 36. gxf6 Kf7 37. Rd4 Rc3 38. Bf4 Bxf4 39. Rxf4 Kxf6 40. Rd4
+Ke7 41. d6+ Kd7 42. f4 Rf3 43. Kc2 Rf2+ 44. Rd2 Rxf4 45. h5 Rb4 46. Kc3 Rh4 47.
+b4 Rxh5 48. b5 Rh1 49. Kb4 Rb1+ 50. Kc5 Rb2 51. Rd3 Rxa2 52. b6 Rc2+ 53. Kd5 a2
+54. Ra3 Rd2+ 55. Kc5 Rc2+ 56. Kd5 Rd2+ 57. Kc5 Rc2+ 1/2-1/2
+
+[Event "Offline Tal style audit: sicilian"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "0-1"]
+[ResearchPolicy "v7_history_pairs"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Qe2 e5 7. Nb3 Be7 8. Bg5
+Be6 9. O-O-O Nbd7 10. f4 Bg4 11. Qf2 Bxd1 12. Bxf6 Nxf6 13. g3 Bg4 14. Bc4 Be6
+15. Bxe6 fxe6 16. fxe5 dxe5 17. Nc5 Bxc5 18. Qxc5 Qd4 19. Qa3 O-O-O 20. Nb5
+axb5 21. Rf1 Kb8 22. c3 Qd2+ 23. Kb1 Qd3+ 24. Kc1 Qxf1+ 25. Kc2 Qd1# 0-1
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-candidate"]
+[Black "Stockfish"]
+[Result "*"]
+[ResearchPolicy "v7_history_pairs"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 c6 6. Nf3 h6 7. Bh4 Nbd7 8. Qc2
+O-O 9. Rd1 a6 10. a3 b5 11. c5 a5 12. b4 axb4 13. axb4 Nh5 14. Bxe7 Qxe7 15.
+Be2 Nhf6 16. O-O e5 17. dxe5 Nxe5 18. Nd4 Bd7 19. Ra1 Nc4 20. Bxc4 dxc4 21. h3
+Qe5 22. Rfd1 Rfd8 23. Qb2 Re8 24. Rxa8 Rxa8 25. Ra1 Qe8 26. Ra3 Kf8 27. Qa1
+Rxa3 28. Qxa3 g6 29. Qa7 Qe5 30. Qb7 h5 31. Nce2 Kg7 32. Nc3 g5 33. Nce2 h4 34.
+Nc3 Kh7 35. Nce2 Qe4 36. Qc7 Kg7 37. Nc3 Qe8 38. Qd6 Nh5 39. Nf3 f6 40. Nd4 Kg6
+41. Kf1 Ng7 42. e4 Kf7 43. f4 Qe7 44. Qxe7+ Kxe7 45. f5 Be8 46. Kf2 Nh5 47.
+Nce2 Ng7 48. Ke3 Kd7 49. Nf3 Bh5 50. Ned4 Bxf3 51. Nxf3 Kd8 52. Nd4 Kd7 53. Nf3
+Kc7 54. Nd4 Nh5 55. Ne2 Ng3 56. Nc3 Kd7 57. Kf3 Ke7 58. Ke3 Nf1+ 59. Ke2 Ng3+
+60. Kf3 Kf7 61. Ke3 Nh5 62. Ne2 Ke7 63. Kf3 Nf4 64. Nxf4 gxf4 65. Kxf4 Kf8 66.
+Ke3 Kg7 67. Kd4 Kh6 68. Ke3 Kg5 69. Kf3 Kh6 70. Kf4 c3 71. Ke3 Kg5 72. Kd3 Kf4
+73. Kxc3 Kxe4 74. Kd2 Kd5 75. Kd3 Ke5 76. Ke3 Kxf5 77. Kf3 Ke5 78. Kg4 Kd4 79.
+Kxh4 Kc4 80. Kg4 Kxb4 81. h4 Kxc5 82. h5 b4 83. h6 b3 84. h7 b2 85. h8=Q b1=Q
+86. Qxf6 Kb5 87. Qe5+ Kc4 88. Qe6+ Kb5 89. Qe5+ Ka6 90. Qe2+ Kb6 91. Qe3+ c5
+92. Qe6+ Kb7 93. Qd7+ Kb8 94. Qd6+ Kb7 95. Qxc5 Qg6+ 96. Qg5 Qe4+ 97. Kh3 Kc6
+98. Qf6+ Kd5 99. Qf7+ Kc6 100. Qf3 Qxf3+ *
+
+[Event "Offline Tal style audit: queens_gambit"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish"]
+[Black "Tal-candidate"]
+[Result "1/2-1/2"]
+[ResearchPolicy "v7_history_pairs"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. h4 c5 7. dxc5 dxc4 8. Qxd8
+Rxd8 9. Bxc4 Nbd7 10. O-O-O Nxc5 11. Nf3 Bd7 12. b4 Na4 13. Bxf6 gxf6 14. Nxa4
+Bxa4 15. Bb3 Bxb3 16. axb3 Bxb4 17. Rxd8+ Rxd8 18. h5 f5 19. h6 Be7 20. Ne5 f6
+21. Nf3 Kf7 22. Kb2 Bf8 23. g3 a6 24. Rc1 Rd7 25. Nd4 Bxh6 26. Rh1 Bg7 27. Rxh7
+Kg6 28. Rh1 e5 29. Nf3 Kf7 30. Kc3 Ke6 31. Rh7 a5 32. Nh4 b5 33. Ng6 Kf7 34.
+Nh4 Ke6 35. f3 e4 36. Rh5 Rd3+ 37. Kc2 Rxe3 38. Nxf5 Re2+ 39. Kd1 exf3 40.
+Nxg7+ Kf7 41. Nf5 Re5 42. Nd6+ Ke6 43. Rxe5+ fxe5 44. Nxb5 Kf5 45. Ke1 Ke4 46.
+Kd2 Kf5 47. Ke3 Kg4 48. Kf2 e4 49. Nd4 e3+ 50. Kxe3 Kxg3 51. Nxf3 Kg4 52. Ke4
+Kg3 53. Ne5 Kf2 54. Kd3 Ke1 55. Kc3 Kd1 56. Nd3 Ke2 57. Nb2 Ke3 58. Nc4+ Ke4
+59. Nxa5 Kd5 60. b4 Kd6 61. Kd4 Kc7 62. Kc5 Kb8 63. Kb5 Ka7 64. Nb3 Kb7 65. Kc5
+Kc7 66. Na5 Kb8 67. Nc4 Kc7 1/2-1/2
+
