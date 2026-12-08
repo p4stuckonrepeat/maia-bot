@@ -20,7 +20,7 @@ SEED = 620851
 V6_SHA = "9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774"
 CAP = .6
 MARGIN = 2 * CAP
-ACTIONS = 4096
+ACTIONS = 8192  # accommodates native promotion indices beyond the 64x64 board
 
 
 def sha(path):
@@ -76,13 +76,14 @@ def loss_for(model, row):
     lp, prior = z.log_softmax(0), base.log_softmax(0)
     ce = -lp[target]
     kl = (prior.exp() * (prior-lp)).sum()
-    pair = ce * 0
     evidence = row.get("evidence", {})
     if evidence.get("positive") and target != int(base.argmax()):
-        # Only promote a move that Tal actually played when matched
-        # native-policy continuations support that choice.
+        # Only positively supported disagreements receive outcome gradients.
         pair = F.softplus(z[int(base.argmax())] - z[target])
-    return ce + .5 * kl + .75 * pair
+        return ce + .5 * kl + .75 * pair
+    # Distill the existing policy elsewhere; do not train on an unsupported
+    # disagreement merely because it was historically played.
+    return kl + (0.25 * ce if target == int(base.argmax()) else 0.)
 
 
 def fit(rows, seed=SEED, epochs=8):
@@ -203,6 +204,22 @@ def rollout(ref, board, tal_move, base_move, replicates, cap, batch, seed):
     return advantage(a,b), record
 
 
+def verify_rollout(root, records, cap):
+    for record in records:
+        b = root.copy(stack=True)
+        for u in record["moves"]:
+            if b.outcome(claim_draw=True) or b.ply() >= cap:
+                raise ValueError("record continues beyond termination")
+            b.push_uci(u)
+        end = b.outcome(claim_draw=True)
+        reason = end.termination.name if end else "cap_unfinished"
+        score = None if end is None else .5 if end.winner is None else float(end.winner == root.turn)
+        if record["reason"] != reason or record["score"] != score or (end is None and b.ply() != cap):
+            raise ValueError("recorded outcome does not match replay")
+        if record["reason"] == "cap_unfinished" and record["score"] is not None:
+            raise ValueError("capped game counted as completed")
+
+
 def run(a):
     from server import FrozenPolicy
     from research.v7_causal_benchmark import load_v6_adapter
@@ -229,6 +246,21 @@ def run(a):
     load_v6_adapter(ref, a.v6)
     ref.model.model.requires_grad_(False)
     rows = {p:extract(ref.model, [[x] for x in part], a.batch) for p,part in anchors.items()}
+    # Independently confirm that the extracted native logits and official
+    # policy probabilities describe exactly the same reference.
+    from chessds_dsc import PositionInput
+    from research.unseen_benchmark import ranked
+    for p, rr in rows.items():
+        for start in range(0,len(rr),a.batch):
+            mini = anchors[p][start:start+a.batch]
+            predictions = ref.model.predict_batch([PositionInput(x[2]) for x in mini])
+            for row, x, pred in zip(rr[start:start+a.batch],mini,predictions,strict=True):
+                _, probs = ranked(ref,x[2],pred)
+                if set(probs) != set(row["moves"]):
+                    raise ValueError("native reference legal support mismatch")
+                expected = torch.tensor([probs[m] for m in row["moves"]])
+                if not torch.allclose(row["base"].softmax(0),expected,atol=2e-6,rtol=2e-5):
+                    raise ValueError("native reference distribution mismatch")
     with (a.out/"rollouts.jsonl").open("x", buffering=1) as log:
         for p, rr in rows.items():
             for r, x in zip(rr, anchors[p], strict=True):
@@ -238,7 +270,10 @@ def run(a):
                         and float(z[best]-z[y]) <= MARGIN):
                     ev, records = rollout(ref, x[2], r["moves"][y], r["moves"][best],
                                           a.replicates, a.cap, a.batch, f"{SEED}:{x[0]}")
+                    # Replay each branch independently before accepting labels.
+                    verify_rollout(x[2], records, a.cap)
                     r["evidence"] = ev
+                    print(p, x[0][:12], ev, flush=True)
                     log.write(json.dumps(dict(partition=p, game=x[0], root_fen=x[2].fen(),
                         root_history=[m.uci() for m in x[2].move_stack], evidence=ev,
                         branches=records), allow_nan=False)+"\n")
@@ -277,6 +312,17 @@ def smoke():
     assert float((fitted(r)-r["base"]).abs().max()) <= CAP+1e-6
     assert fitted(r)[2] == r["base"][2]
     assert torch.isfinite(loss_for(fitted,r))
+    unsupported = dict(r, evidence={"positive":False})
+    zero = Residual(16)
+    assert abs(float(loss_for(zero,unsupported))) < 1e-6
+    from tempfile import TemporaryDirectory
+    from safetensors.torch import save_file, load_file
+    with TemporaryDirectory() as d:
+        path = str(Path(d)/"test.safetensors")
+        save_file({k:v.detach().contiguous() for k,v in fitted.state_dict().items()},path)
+        restored = Residual(16)
+        restored.load_state_dict(load_file(path),strict=True)
+        assert torch.equal(restored(r),fitted(r))
     print("synthetic controls passed; no actual chess evaluation")
 
 
