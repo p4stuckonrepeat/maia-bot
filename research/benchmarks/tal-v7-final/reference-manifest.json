@@ -1,0 +1,247 @@
+{
+  "selected": {
+    "provider": "ChessDS (Albert W. Hamood)",
+    "weights_license": "CC BY 4.0",
+    "inference_code_license": "GPL-3.0-or-later",
+    "inference_code_commit": "229ef4291c38c088a9fd3a410e4c0e926a20cea1",
+    "weights_bytes": 603663000,
+    "released_weights": {
+      "dsc-150m-v1.safetensors": [
+        "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+        603663000
+      ],
+      "dsc-150m-v1.json": [
+        "6916d0ed2b33a4f41c71e704bd23f3ebd6676759d70d5e3b009a6a39d3315e42",
+        null
+      ]
+    },
+    "upstream_files": "https://huggingface.co/ChessDS/DSC-150M/tree/v1",
+    "decoding": "native deterministic greedy; raw normalized legal policy for likelihood",
+    "service_status": "not deployed in this cycle"
+  },
+  "compared": {
+    "dsc79": {
+      "weights": "883d7ec3b90c210ad9e2aa1b415db117955c8dded3e63ec45e464e8f89dfd233",
+      "config": "79a34c15dbc3cea6b3ca3dcca4a84a041d0cf2d6a80593900a76dde6fb883f6f",
+      "url": "https://huggingface.co/ChessDS/DSC-79M/tree/v1",
+      "weights_license": "CC BY 4.0",
+      "weights_bytes": 308231280
+    },
+    "v6_internal": {
+      "checkpoint": "policy_distill.pt",
+      "sha256": "9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774",
+      "artifact": "https://github.com/p4stuckonrepeat/maia-bot/actions/runs/48046638518/artifacts/16165382331",
+      "artifact_zip_sha256": "f9db9fe4302ec8fb27964452f7a4b157ee420ab587de0d79fe9b023343dc3773"
+    },
+    "prior_v7_pairs": {
+      "path": "../tal-v7-counterfactual/prior-v7.json",
+      "sha256": "a7799e89d2682ba1def4d494d7c2051fc771896422595e908026f2ed48b85cd6"
+    },
+    "maia3_23m": {
+      "url": "https://huggingface.co/UofTCSSLab/Maia3-23M/tree/51a0145a8178046f7de23119160b136672deeb2b",
+      "filename": "maia3-23m.pt",
+      "bytes": 91799307,
+      "sha256": "bce6cd1af5f0399ac7eed33fabb7a6a2ef6193662c2740f262bf93af7bfb3569",
+      "code": "https://github.com/CSSLab/maia3/tree/1e13597c42d4858b7cfd7cfdae01e297263364b2",
+      "code_license": "AGPL-3.0",
+      "note": "Use upstream artifact and check its terms; the paper and code license statements do not grant assumptions about checkpoint redistribution.",
+      "scored": true
+    }
+  },
+  "source_historical": {
+    "tal_download": "https://www.pgnmentor.com/players/Tal.zip",
+    "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+    "verified_completed_distinct_scores": 2399,
+    "annotation_policy": "Only factual legal completed main-line game scores. No commentary, engine text, side variations, or annotation supervision used.",
+    "partitions": {
+      "reserve": {
+        "games": 230,
+        "fingerprint": "09a5d87b982c1ce4e6028d27a29476f957772c423e8108bf178e25def6f1e336",
+        "event_site_year_groups": 26,
+        "pgn_sha256": "cf987c2edf9996e5bea77083b9d43ef57bc27fc0c40070e9b0e3fa0e54284acd"
+      },
+      "screen": {
+        "games": 126,
+        "fingerprint": "5a39e4e0889a67a7030343c918b2651f358f4a2106493be63e48e27dc5d5129a",
+        "event_site_year_groups": 15,
+        "pgn_sha256": "ea86b4bbe1254da6924a516409ba6d9575e331c5f6725e136ca82d0b0ec654e7"
+      },
+      "dev": {
+        "games": 180,
+        "fingerprint": "bce06998c655e34b4334ed55362ae0e9933cf4129d9840abee21666413ede7ae",
+        "event_site_year_groups": 21,
+        "pgn_sha256": "bef6fc08fc72b03885cb6103733af3fc646be0d07ab72cea96bd25f0310c2fc3"
+      },
+      "train": {
+        "games": 1391,
+        "fingerprint": "4f14cff00bdb1c4e8513a8667e38eaa6167589cc6da5b8553daf7a1decabce73",
+        "event_site_year_groups": 155,
+        "pgn_sha256": "1db05b51ea79716c2b6a864b979433f825a333107dc2aa899c47361853ad2235"
+      }
+    },
+    "reserve_release_state": "sealed; checksums only from earlier published provenance, not read or evaluated in the final cycle",
+    "purge": {
+      "removed": {
+        "invalid_or_out_of_scope": 29,
+        "truncated": 3
+      },
+      "prior_score_games_excluded": 464,
+      "quarantined_total": 472,
+      "curator_games": 9
+    },
+    "nested_four_player_sha256": {
+      "Tal_train": "1db05b51ea79716c2b6a864b979433f825a333107dc2aa899c47361853ad2235",
+      "Tal_dev": "bef6fc08fc72b03885cb6103733af3fc646be0d07ab72cea96bd25f0310c2fc3",
+      "Tal_screen": "ea86b4bbe1254da6924a516409ba6d9575e331c5f6725e136ca82d0b0ec654e7",
+      "Bronstein": "3a723d7692666d1c4e11d0c336b0f931bcc86b7298f0591acf747c77f960439d",
+      "Petrosian": "008b1dbf7c15212acad4dfb25ce722b14a22d0683e42923473e1ce20c7c318f5",
+      "Karpov": "af2c6867107905e99e26f45e228dc6d8f8b9b24b642bc681dc520f6467f8c8cb"
+    },
+    "peer_source_archives": {
+      "Bronstein": {
+        "url": "https://www.pgnmentor.com/players/Bronstein.zip",
+        "sha256": "5dcf17209b50426987076853e113527182cf4faeb30441e47f1e10aee1413c90"
+      },
+      "Alekhine": {
+        "url": "https://www.pgnmentor.com/players/Alekhine.zip",
+        "sha256": "59f4c4e46a8bc2d9b4c7798e75a91b6a1676c30ebbc71ab04959fb86fed35b3f"
+      },
+      "Shirov": {
+        "url": "https://www.pgnmentor.com/players/Shirov.zip",
+        "sha256": "b2d9883ee1489c06f4aa0f7743b4f1f30674d4e76e3742715a2f5a62d19831b4"
+      },
+      "Petrosian": {
+        "url": "https://www.pgnmentor.com/players/Petrosian.zip",
+        "sha256": "3da58cdf8d2370d0d38b1a1d091101d8f321137519ced2fe4cabb1b199f83926"
+      },
+      "Karpov": {
+        "url": "https://www.pgnmentor.com/players/Karpov.zip",
+        "sha256": "4d26460db840c7e749c85f30fceb17783956fe396941465f18b68009e3c722cd"
+      }
+    },
+    "nested_materialized": {
+      "train": {
+        "source_sha256": "4f110846f0f14cdfa9eb41bc4d10e253c90fee3ae7f3f204219c7a42e403a94f",
+        "feature_sha256": "502e8bdafd878daf3a90ce18c54b9b174c594ac6dc26d08bc717ba9ce02e6600",
+        "source_games": 280,
+        "event_groups": 29,
+        "rows": 2526
+      },
+      "dev": {
+        "source_sha256": "6ed9447e6cf005c50741512d701f9ca745740cd79a1c3c285ca818f5b8377c02",
+        "feature_sha256": "0ca5bd0694d3965a2307303fe48b227742d09c74a25bfeb4f8759d8d0125ce01",
+        "source_games": 64,
+        "event_groups": 8,
+        "rows": 502
+      },
+      "screen": {
+        "source_sha256": "9f1fcf1270571243adc9091384e449df339622d5addc35f75e194133337d2319",
+        "feature_sha256": "288fdc18fd45a3e71295fbb90707232a1d63d245d159859a0b6cf0cc8784a060",
+        "source_games": 68,
+        "event_groups": 9,
+        "rows": 525
+      }
+    }
+  },
+  "computed_scope": {
+    "historical_screen": {
+      "games": 48,
+      "positions": 1770,
+      "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+      "partition": "screen",
+      "partition_pgn_sha256": "ea86b4bbe1254da6924a516409ba6d9575e331c5f6725e136ca82d0b0ec654e7",
+      "prefix_fingerprint": "a44cff1d051bdb5a258046aec9f43da648abd0d3ce370a011f62844052d593e5",
+      "sha256": "39fe4413ba7f0a67e585e2e995cd7beb189805895f3ecd67e3d98516694d3881",
+      "seconds": 93.63468862600007,
+      "assets": {
+        "dsc-150m-v1.safetensors": [
+          "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+          603663000
+        ],
+        "dsc-150m-v1.json": [
+          "6916d0ed2b33a4f41c71e704bd23f3ebd6676759d70d5e3b009a6a39d3315e42",
+          null
+        ]
+      },
+      "v6_sha256": "9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774",
+      "v7_pairs_sha256": "a7799e89d2682ba1def4d494d7c2051fc771896422595e908026f2ed48b85cd6",
+      "dsc79_sha256": "883d7ec3b90c210ad9e2aa1b415db117955c8dded3e63ec45e464e8f89dfd233",
+      "dsc79_config_sha256": "79a34c15dbc3cea6b3ca3dcca4a84a041d0cf2d6a80593900a76dde6fb883f6f",
+      "format": "aligned legal UCI log probabilities. Exact v6 FP32 reference uses shared recalculation of identical CPU prefix; v7 pairs uses prior frozen candidate with 1e-12 flooring and historical strength selected 0.0, so no v7 archive prior."
+    },
+    "pool_fit_development": {
+      "games": 20,
+      "positions": 760,
+      "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+      "partition": "dev",
+      "partition_pgn_sha256": "bef6fc08fc72b03885cb6103733af3fc646be0d07ab72cea96bd25f0310c2fc3",
+      "prefix_fingerprint": "8006c3aefe91c87854a6e2fa81fbe385c773984e5dc5e9eb3448de3c6e9e9800",
+      "sha256": "5fb78d7c0fc33ca1a3e3a8a44bcf1c7aa31306448713b897083c08e138a77891",
+      "seconds": 34.157310053999936,
+      "assets": {
+        "dsc-150m-v1.safetensors": [
+          "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+          603663000
+        ],
+        "dsc-150m-v1.json": [
+          "6916d0ed2b33a4f41c71e704bd23f3ebd6676759d70d5e3b009a6a39d3315e42",
+          null
+        ]
+      },
+      "v6_sha256": "9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774",
+      "v7_pairs_sha256": "a7799e89d2682ba1def4d494d7c2051fc771896422595e908026f2ed48b85cd6",
+      "dsc79_sha256": "883d7ec3b90c210ad9e2aa1b415db117955c8dded3e63ec45e464e8f89dfd233",
+      "dsc79_config_sha256": "79a34c15dbc3cea6b3ca3dcca4a84a041d0cf2d6a80593900a76dde6fb883f6f",
+      "format": "aligned legal UCI log probabilities. Exact v6 FP32 reference uses shared recalculation of identical CPU prefix; v7 pairs uses prior frozen candidate with 1e-12 flooring and historical strength selected 0.0, so no v7 archive prior."
+    },
+    "maia_screen": {
+      "games": 48,
+      "positions": 1770,
+      "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+      "partition": "screen",
+      "partition_pgn_sha256": "ea86b4bbe1254da6924a516409ba6d9575e331c5f6725e136ca82d0b0ec654e7",
+      "prefix_fingerprint": "a44cff1d051bdb5a258046aec9f43da648abd0d3ce370a011f62844052d593e5",
+      "sha256": "5971125307c85b5d865f6cc91ab740a67e411701634405e5b321d84305f5d6ef",
+      "seconds": 93.63468862600007,
+      "assets": {
+        "dsc-150m-v1.safetensors": [
+          "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+          603663000
+        ],
+        "dsc-150m-v1.json": [
+          "6916d0ed2b33a4f41c71e704bd23f3ebd6676759d70d5e3b009a6a39d3315e42",
+          null
+        ]
+      },
+      "v6_sha256": "9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774",
+      "v7_pairs_sha256": "a7799e89d2682ba1def4d494d7c2051fc771896422595e908026f2ed48b85cd6",
+      "dsc79_sha256": "883d7ec3b90c210ad9e2aa1b415db117955c8dded3e63ec45e464e8f89dfd233",
+      "dsc79_config_sha256": "79a34c15dbc3cea6b3ca3dcca4a84a041d0cf2d6a80593900a76dde6fb883f6f",
+      "format": "aligned legal UCI log probabilities. Exact v6 FP32 reference uses shared recalculation of identical CPU prefix; v7 pairs uses prior frozen candidate with 1e-12 flooring and historical strength selected 0.0, so no v7 archive prior.",
+      "maia3_source": "https://huggingface.co/UofTCSSLab/Maia3-23M/tree/51a0145a8178046f7de23119160b136672deeb2b",
+      "maia3_sha256": "bce6cd1af5f0399ac7eed33fabb7a6a2ef6193662c2740f262bf93af7bfb3569",
+      "maia3_code_commit": "1e13597c42d4858b7cfd7cfdae01e297263364b2",
+      "maia3_elo_each": 2578,
+      "maia3_notes": "Official 23M cross-family control, no search; identical historical boards and legal support. Numeric Elo matched; Maia3 learned Lichess Elo, not the same rating-system semantics as DSC FIDE."
+    },
+    "sequence_report_sha256": "a04a2b33924045e4ab60365f78a5894465672d0ae2e7490b4e6595e47f4cf8e5",
+    "pool_fit_sha256": "8653932cb8fad44b6ce3ef038e0bf48c1dec6300a39586e8ad26a6f73f643ceb",
+    "standalone_pgn_sha256": "3bfbe6c6fd900e37447e4b5fcf2975a2bb6b30356d58b0010d6f92a0feca0a38",
+    "standalone_engine": {
+      "name": "Stockfish 17.1",
+      "source": "https://github.com/official-stockfish/Stockfish/releases/tag/sf_17.1",
+      "sha256": "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3",
+      "threads": 1,
+      "nodes": 600,
+      "cap_plies": 240
+    }
+  },
+  "experimental_adapters": {
+    "single-851": "64f5283b800b3d5c0bfa2537c552ff968759806450acc60f624eb8b9519c910b",
+    "sequence-851": "bfb6f1b9e10d2e47735bb8be0c0c0df08c5ae3eedbe974dc97e01d4d5d594385",
+    "worst-851": "1f983b7496611b598f5addc7b5cb89ef039a5495ebb22058b263c05a1c04fe3c",
+    "single-991": "f8c464d93f493890f3270e8213fc01f00245197064d7185421d58a97c7bf6e6d",
+    "sequence-991": "6553f576dfbb99a189d3aa1f8a33a80729c03105905ec5c81a86b094d14be59a"
+  },
+  "research_not_release": "Experimental adapter hashes document tested snapshots; no unvalidated weights distributed. Recreate with code, pins and hyperparameters. No API changes."
+}
