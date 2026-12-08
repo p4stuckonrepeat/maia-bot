@@ -1,0 +1,68 @@
+name: Tal v6 offline outcome refinement
+on:
+  push:
+    branches: [tal-v6-outcome-refinement]
+    paths: ['.github/workflows/tal-v6-outcome-refinement.yml','research/v6_outcome_refinement.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: tal-v6-offline-outcome-refinement
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned research dependencies
+        run: |
+          python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: Test synthetic controls
+        run: |
+          python -m compileall -q research/v6_outcome_refinement.py
+          python -m research.v6_outcome_refinement --smoke
+      - name: Retrieve verified base and historical scores
+        run: |
+          python assets.py "$RUNNER_TEMP/tal-assets" --fetch
+          curl --fail --location --retry 3 https://www.pgnmentor.com/players/Tal.zip -o "$RUNNER_TEMP/Tal.zip"
+          echo "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd  $RUNNER_TEMP/Tal.zip" | sha256sum -c
+          python -m research.v7_attack_corpus --archive "$RUNNER_TEMP/Tal.zip" --output "$RUNNER_TEMP/split-build"
+          mkdir "$RUNNER_TEMP/tal-scores"
+          cp "$RUNNER_TEMP/split-build/"{train.pgn,dev.pgn,manifest.json} "$RUNNER_TEMP/tal-scores/"
+          rm -rf "$RUNNER_TEMP/split-build" "$RUNNER_TEMP/Tal.zip"
+      - name: Retrieve original v6 research adapter
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16165382331/zip > "$RUNNER_TEMP/v6.zip"
+          echo "f9db9fe4302ec8fb27964452f7a4b157ee420ab587de0d79fe9b023343dc3773  $RUNNER_TEMP/v6.zip" | sha256sum -c
+          python - <<'PY'
+          import hashlib, os, pathlib, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(root/"v6.zip") as z:
+              members=[x for x in z.namelist() if pathlib.PurePosixPath(x).name=="policy_distill.pt"]
+              assert len(members)==1
+              data=z.read(members[0])
+              assert hashlib.sha256(data).hexdigest()=="9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774"
+              (root/"policy_distill.pt").write_bytes(data)
+          PY
+      - name: Run bounded offline pilot
+        run: |
+          python -u -m research.v6_outcome_refinement --assets "$RUNNER_TEMP/tal-assets" --data "$RUNNER_TEMP/tal-scores" --v6 "$RUNNER_TEMP/policy_distill.pt" --out "$RUNNER_TEMP/tal-pilot" --games 32 --replicates 4 --cap 240 --batch 8 --threads 2
+      - name: Publish research evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tal-v6-offline-pilot-${{ github.run_id }}
+          path: ${{ runner.temp }}/tal-pilot/
+          if-no-files-found: warn
+          retention-days: 30
