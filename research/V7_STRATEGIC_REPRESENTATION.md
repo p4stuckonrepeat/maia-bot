@@ -90,3 +90,5 @@ python -m research.v7_repr_external --features features --models models \
 python -m research.v7_repr_chessds --help
 python -m research.v7_repr_sensitivity --help
 ```
+
+[Measured representation results and label sensitivity](benchmarks/tal-v7-strategic-representation/report.md).
