@@ -87,3 +87,17 @@ retaining the existing event-separated corpus, no reserve access, both seeds
 and matched controls. This is expanded development, not independent final
 validation. Aggregate candidate metrics are emitted to the job log as well as
 full per-game artifacts. No changes to the running deployment.
+
+## Expanded pilot disposition and failure-discovery redesign
+Run 48338603755: 1649 training and 1300 development positions. The baseline
+matched 786 historical decisions; tactical seeds matched 762 and 756, and
+both worsened likelihood. Every variant avoided immediate mate in all 53
+relevant development positions. Reject both tactical checkpoints. The new
+experiment audits verified completed v6 standalone losses and historical
+policy disagreements with exhaustive two-move mating certificates, including
+quiet moves, and records native WDL disagreements separately. It checks
+whether a tested alternative escapes the short horizon; this is not proof
+of general soundness. Previously scored losses and development records are
+failure-discovery material only, never a new independent test set. No model
+or service changes are promoted. The audit is a prerequisite to choosing
+harder supervision; no new candidate quality is claimed.
