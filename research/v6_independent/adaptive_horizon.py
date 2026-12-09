@@ -23,7 +23,7 @@ def extend_allowed(root,q,lines,preds):
     if len(pair)<2 or q[pair[1]]<=0 or q[pair[0]]>CLOSE_RATIO*q[pair[1]]:
         return False
     relevant=[(x,pred) for x,pred in zip(lines,preds,strict=True) if x.root in pair]
-    if not relevant or any(x.covered_mass<REPLY_COVERAGE for x,_ in relevant):
+    if {x.root for x,_ in relevant}!=set(pair) or any(x.covered_mass<REPLY_COVERAGE for x,_ in relevant):
         return False
     return (any(forcing(root,u) for u in pair)
             or any(pred is not None and forcing(x.board,ranked(legal_distribution(x.board,pred),1)[0])
