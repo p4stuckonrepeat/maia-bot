@@ -1,0 +1,122 @@
+name: Tal three-way frozen foundation comparison
+on:
+  push:
+    branches: [tal-foundation-comparison]
+    paths: ['research/v6_independent/foundation_*.py','.github/workflows/tal-foundation-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  historical-tactical:
+    if: github.ref == 'refs/heads/tal-foundation-comparison'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m compileall -q research/v6_independent/foundation*.py
+      - name: Retrieve all pinned assets
+        run: |
+          bash research/v6_independent/foundation-assets.sh all
+          curl --fail --location --retry 3 https://www.pgnmentor.com/players/Tal.zip -o "$RUNNER_TEMP/Tal.zip"
+          gh api repos/${{ github.repository }}/actions/artifacts/16312963459/zip > "$RUNNER_TEMP/dev.zip"
+          echo "630c173544eff34ae6d7a950a21ce816c45cc91bcddf5ff26e860d9a49af302b  $RUNNER_TEMP/dev.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/dev.zip" -d "$RUNNER_TEMP/expanded"
+          cat research/v6_tactical_dataset/development/development-fixtures-*.jsonl > "$RUNNER_TEMP/public.jsonl"
+      - name: Freeze all three model predictions, then evaluate
+        run: |
+          M=research.v6_independent.foundation_comparison
+          python -u -m "$M" prepare --archive "$RUNNER_TEMP/Tal.zip" --public "$RUNNER_TEMP/public.jsonl" --expanded "$RUNNER_TEMP/expanded/expanded-development.jsonl" --out "$RUNNER_TEMP/panel"
+          mkdir "$RUNNER_TEMP/scores"
+          for arm in maia-tal-79m dsc-150m dsc-150m-tal-adapter; do
+            checkpoint="$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors"
+            if [ "$arm" = maia-tal-79m ]; then checkpoint="$RUNNER_TEMP/tal-v2-79m.pt"; fi
+            python -u -m "$M" score --history "$RUNNER_TEMP/panel/history.jsonl" --arm "$arm" --checkpoint "$checkpoint" --adapter "$RUNNER_TEMP/policy_distill.pt" --out "$RUNNER_TEMP/scores/$arm.jsonl"
+          done
+          python -u -m "$M" judge --history "$RUNNER_TEMP/panel/history.jsonl" --scores "$RUNNER_TEMP/scores" --stockfish "$SF" --out "$RUNNER_TEMP/comparison.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-tactical-aggregate
+          path: ${{ runner.temp }}/comparison.json
+  arena:
+    if: github.ref == 'refs/heads/tal-foundation-comparison'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [maia-tal-79m, dsc-150m, dsc-150m-tal-adapter]
+        nodes: [600, 2400, 9600]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+      ARM: ${{ matrix.arm }}
+      NODES: ${{ matrix.nodes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+      - name: Retrieve exact frozen assets
+        run: bash research/v6_independent/foundation-assets.sh "$ARM"
+      - name: Independent standalone arena, same starts and opponents
+        run: |
+          checkpoint="$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors"
+          expected=66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24
+          if [ "$ARM" = maia-tal-79m ]; then
+            checkpoint="$RUNNER_TEMP/tal-v2-79m.pt"
+            expected=6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62
+          fi
+          CFG=$(python -c 'import json,sys; print(json.dumps(dict(checkpoint_path=sys.argv[1],arm=sys.argv[2],adapter_path=sys.argv[3],threads=2,mode="practice",style=False,book=False)))' "$checkpoint" "$ARM" "$RUNNER_TEMP/policy_distill.pt")
+          python -u -m research.v6_independent.arena run --factory research.v6_independent.foundation_loader:load --factory-config "$CFG" --checkpoint-sha256 "$expected" --stockfish "$SF" --nodes "$NODES" --cap 200 --policy-seed 19191 --label "$ARM" --output "$RUNNER_TEMP/arena" --decode-greedy
+          python -m research.v6_independent.arena verify --input "$RUNNER_TEMP/arena"
+          python -m research.v6_independent.arena_summary --input "$RUNNER_TEMP/arena" --out "$RUNNER_TEMP/arena/summary.json"
+          cat "$RUNNER_TEMP/arena/summary.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-${{ matrix.arm }}-${{ matrix.nodes }}
+          path: ${{ runner.temp }}/arena
+  paired:
+    needs: arena
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install chess==1.11.2 numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: arena-*
+          path: arenas
+      - name: Matched opening comparisons
+        run: |
+          mkdir paired
+          for n in 600 2400 9600; do
+            for arm in dsc-150m dsc-150m-tal-adapter; do
+              python -m research.v6_independent.arena compare --reference "arenas/arena-maia-tal-79m-$n" --challenger "arenas/arena-$arm-$n" --output "paired/$arm-$n.json"
+              python -m research.v6_independent.arena_summary --input "arenas/arena-maia-tal-79m-$n" --compare "arenas/arena-$arm-$n" --out "paired/$arm-$n-bounds.json"
+            done
+          done
+          cat paired/*-bounds.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-foundation-results
+          path: paired
