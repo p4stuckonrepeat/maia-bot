@@ -1,0 +1,82 @@
+{
+  "procedure": "Phase5 screen \u2229 original v2 test minus published benchmark subset, matched/excluded alias checks",
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "screen_sha256": "ea86b4bbe1254da6924a516409ba6d9575e331c5f6725e136ca82d0b0ec654e7",
+  "v2_split_fingerprint": "2ababcd1cb4cc722f652397cbc958137a27dbd3b2c24e3675acce035b8cd6d99",
+  "split_game_counts": [
+    1928,
+    263,
+    239
+  ],
+  "published_test_games_excluded": 59,
+  "eligible_games": 7,
+  "excluded": {
+    "not_completed": 0,
+    "not_unscored_v2_test": 119,
+    "score_or_alias": 0
+  },
+  "historical_test_pgn_sha256": "9912147e8d1e4e27ef0a91875b92073c5f2a96698a4705f86a6949eca9b1b527",
+  "game_provenance": [
+    {
+      "id": "88735893e2dcb9fb853c7e4da0940c3ea2ab51827f4f1c35df93f465b29ed7a0",
+      "phase5_screen_index": 4,
+      "shares_12ply_training_prefix": false,
+      "year": "1990",
+      "event": "Tel Aviv",
+      "site": "Tel Aviv"
+    },
+    {
+      "id": "89bfff9721245af1cfdf9770d9d3e62e78a1da8ac6e801edaddfaf81d04d2b25",
+      "phase5_screen_index": 19,
+      "shares_12ply_training_prefix": false,
+      "year": "1992",
+      "event": "Bundesliga 9192",
+      "site": "Germany"
+    },
+    {
+      "id": "8416b083a84efc8c51cada75864f2412e1cb2ccebec7b40feb0d765622a5761c",
+      "phase5_screen_index": 24,
+      "shares_12ply_training_prefix": false,
+      "year": "1968",
+      "event": "Candidats qf2",
+      "site": "Belgrade"
+    },
+    {
+      "id": "d1e6074f24085126dac75a20b59a3fee66df646816b403cfcbe6461b525d9c5c",
+      "phase5_screen_index": 66,
+      "shares_12ply_training_prefix": true,
+      "year": "1956",
+      "event": "URS-ch23",
+      "site": "Leningrad"
+    },
+    {
+      "id": "dacc92bfbbf162378b512d979db57715b2264859f0986279744a4d098015bc8e",
+      "phase5_screen_index": 76,
+      "shares_12ply_training_prefix": false,
+      "year": "1956",
+      "event": "URS-ch23",
+      "site": "Leningrad"
+    },
+    {
+      "id": "0c102473c89d06d4664a7d19ab315bb71c508b603f836bd34bd6e9480bbbeddf",
+      "phase5_screen_index": 91,
+      "shares_12ply_training_prefix": true,
+      "year": "1991",
+      "event": "Buenos Aires Najdorf",
+      "site": "Buenos Aires"
+    },
+    {
+      "id": "4a3239786069b7fdfde3e46512c672178390c49d57b6b79396fecc54681c323d",
+      "phase5_screen_index": 101,
+      "shares_12ply_training_prefix": false,
+      "year": "1986",
+      "event": "Berlin op",
+      "site": "Berlin-West"
+    }
+  ],
+  "limits": [
+    "No explicit reserve partition or game records were opened for scoring.",
+    "The original public archive is read solely to reconstruct the known training/development/test split.",
+    "Does not establish upstream Maia pretraining absence, book provenance or absence of reuse in all earlier studies."
+  ]
+}

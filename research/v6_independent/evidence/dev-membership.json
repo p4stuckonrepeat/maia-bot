@@ -1,0 +1,162 @@
+{
+  "procedure": "Phase5 dev \u2229 original v2 test minus published benchmark subset, matched/excluded alias checks",
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "source_role": "dev",
+  "source_sha256": "bef6fc08fc72b03885cb6103733af3fc646be0d07ab72cea96bd25f0310c2fc3",
+  "v2_split_fingerprint": "2ababcd1cb4cc722f652397cbc958137a27dbd3b2c24e3675acce035b8cd6d99",
+  "split_game_counts": [
+    1928,
+    263,
+    239
+  ],
+  "published_test_games_excluded": 59,
+  "eligible_games": 15,
+  "excluded": {
+    "not_completed": 0,
+    "not_unscored_v2_test": 165,
+    "score_or_alias": 0
+  },
+  "historical_test_pgn_sha256": "23a8da148b84ee898effe50b824ed886898e3d85433ffe20ede8b36e0c5b4b2d",
+  "game_provenance": [
+    {
+      "id": "b38dd7d9795730652a86f22048255b9300957b4b4d90f58397b591d6ca5e359a",
+      "phase5_source_index": 1,
+      "shares_12ply_training_prefix": true,
+      "result": "1/2-1/2",
+      "year": "1983",
+      "event": "Moscow tt",
+      "site": "Moscow"
+    },
+    {
+      "id": "7e4b1dfc229382502f29c8ecda37bd83f92a9731c6d4657ccbd35298932202d9",
+      "phase5_source_index": 2,
+      "shares_12ply_training_prefix": true,
+      "result": "0-1",
+      "year": "1975",
+      "event": "Moscow",
+      "site": "Moscow"
+    },
+    {
+      "id": "1c5ebedb5441e327e8e715177bce93b0e7a595db121f29e6c02f4a6181664836",
+      "phase5_source_index": 20,
+      "shares_12ply_training_prefix": true,
+      "result": "1/2-1/2",
+      "year": "1968",
+      "event": "URS-ch36",
+      "site": "URS"
+    },
+    {
+      "id": "d248f0c703952ca5441f9b248a3c5b442cd3fa0a0106c25b988de3857769a67e",
+      "phase5_source_index": 23,
+      "shares_12ply_training_prefix": true,
+      "result": "0-1",
+      "year": "1968",
+      "event": "URS-ch36",
+      "site": "URS"
+    },
+    {
+      "id": "65fdb2c65cad411a403a04ce5a641b4ed958aba762c8f97933641f02d51fcead",
+      "phase5_source_index": 25,
+      "shares_12ply_training_prefix": false,
+      "result": "1/2-1/2",
+      "year": "1968",
+      "event": "URS-ch36",
+      "site": "URS"
+    },
+    {
+      "id": "03831ef8bc944fab671d2913b82403f6e6023f5a33a22c0e575ea0e7e46bf9d7",
+      "phase5_source_index": 47,
+      "shares_12ply_training_prefix": true,
+      "result": "1/2-1/2",
+      "year": "1989",
+      "event": "World Cup",
+      "site": "Skelleftea"
+    },
+    {
+      "id": "24a14ab75404b3c71bad331f6ab594f476680b8b5f1499043585a3de23218b77",
+      "phase5_source_index": 68,
+      "shares_12ply_training_prefix": true,
+      "result": "0-1",
+      "year": "1985",
+      "event": "Taxco Interzonal",
+      "site": "Taxco"
+    },
+    {
+      "id": "db5e4e24619546699ae84d702adba6f40056789406567407926853246997484d",
+      "phase5_source_index": 98,
+      "shares_12ply_training_prefix": false,
+      "result": "0-1",
+      "year": "1977",
+      "event": "Tallinn",
+      "site": "Tallinn"
+    },
+    {
+      "id": "948554eebe09aa3827cc86ead9e3166f95422f9d08d94ed28005dbadbf8a0f38",
+      "phase5_source_index": 127,
+      "shares_12ply_training_prefix": true,
+      "result": "0-1",
+      "year": "1984",
+      "event": "Bugojno",
+      "site": "Bugojno"
+    },
+    {
+      "id": "b459501fa7a4defa6683abcf5fb8ee6676021c424317dddd46e187b22190fcae",
+      "phase5_source_index": 130,
+      "shares_12ply_training_prefix": true,
+      "result": "1/2-1/2",
+      "year": "1984",
+      "event": "Bugojno",
+      "site": "Bugojno"
+    },
+    {
+      "id": "2b2cb74db3e66f94c90d0180fc9f94adf124dde425de66b18926a578edd889ac",
+      "phase5_source_index": 135,
+      "shares_12ply_training_prefix": false,
+      "result": "1-0",
+      "year": "1984",
+      "event": "Bugojno",
+      "site": "Bugojno"
+    },
+    {
+      "id": "9cf4271d3531ea317636d3dc513e6df463b9a1406b2541ca256a516143da020b",
+      "phase5_source_index": 138,
+      "shares_12ply_training_prefix": false,
+      "result": "1-0",
+      "year": "1973",
+      "event": "Leningrad Interzonal",
+      "site": "Leningrad"
+    },
+    {
+      "id": "9616a2e4cc7a6b061d5b0a261f323e064483b6cd658329d5124b5d499210b1a5",
+      "phase5_source_index": 140,
+      "shares_12ply_training_prefix": true,
+      "result": "1-0",
+      "year": "1973",
+      "event": "Leningrad Interzonal",
+      "site": "Leningrad"
+    },
+    {
+      "id": "7ff3a09cdc72c86fc571295e410e2da202a9caeb7b63ff43e905c8dce3f3716d",
+      "phase5_source_index": 150,
+      "shares_12ply_training_prefix": true,
+      "result": "0-1",
+      "year": "1954",
+      "event": "Tallinn m",
+      "site": "Tallinn"
+    },
+    {
+      "id": "8aebec6b086d0a7c2779c63e648ec77e4aed77e2cc0e193acc883aba1e7f36df",
+      "phase5_source_index": 161,
+      "shares_12ply_training_prefix": true,
+      "result": "1-0",
+      "year": "1974",
+      "event": "URS-ch42",
+      "site": "Leningrad"
+    }
+  ],
+  "limits": [
+    "No explicit reserve partition or game records were opened for scoring.",
+    "The original public archive is read solely to reconstruct the known training/development/test split.",
+    "Does not establish upstream Maia pretraining absence, book provenance or absence of reuse in all earlier studies."
+  ]
+}

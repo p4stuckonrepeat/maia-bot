@@ -1,0 +1,718 @@
+{
+  "source_sha256": "9912147e8d1e4e27ef0a91875b92073c5f2a96698a4705f86a6949eca9b1b527",
+  "seed": 63289,
+  "paired_draws_per_anchor": 32,
+  "anchor_tal_turn_zero_based": [
+    0,
+    12,
+    23,
+    35
+  ],
+  "summary": {
+    "all": {
+      "anchors": 22,
+      "games": 7,
+      "max_review_tv": 0.0,
+      "max_practice_tv": 0.0,
+      "means": {
+        "review_changed": 0.0,
+        "review_weight_tv": 0.0,
+        "practice_weight_tv": 0.0,
+        "same_seed_disagreement": 0.0,
+        "new_seed_disagreement_fraction": 0.4772727272727273,
+        "new_seed_disagreement_expected": 0.5065526592983715,
+        "history_removed_raw_tv": 0.09313090592792395,
+        "history_removed_raw_top1_changed": 0.09090909090909091,
+        "study_weight_tv": 0.0,
+        "study_same_seed_disagreement": 0.0,
+        "study_new_seed_disagreement_expected": 0.21975651449403263,
+        "study_new_seed_disagreement_fraction": 0.21306818181818182
+      },
+      "game_bootstrap95": {
+        "review_changed": [
+          0.0,
+          0.0
+        ],
+        "review_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "practice_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "new_seed_disagreement_fraction": [
+          0.3575,
+          0.5967261904761905
+        ],
+        "new_seed_disagreement_expected": [
+          0.40798855315171706,
+          0.61079559423135
+        ],
+        "history_removed_raw_tv": [
+          0.060651510736124556,
+          0.12173680377925304
+        ],
+        "history_removed_raw_top1_changed": [
+          0.0,
+          0.18518518518518517
+        ],
+        "study_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "study_same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "study_new_seed_disagreement_expected": [
+          0.14641539545052415,
+          0.2956149527330535
+        ],
+        "study_new_seed_disagreement_fraction": [
+          0.13499038461538462,
+          0.29078351449275375
+        ]
+      }
+    },
+    "out_of_practice_book": {
+      "anchors": 15,
+      "games": 6,
+      "max_review_tv": 0.0,
+      "max_practice_tv": 0.0,
+      "means": {
+        "review_changed": 0.0,
+        "review_weight_tv": 0.0,
+        "practice_weight_tv": 0.0,
+        "same_seed_disagreement": 0.0,
+        "new_seed_disagreement_fraction": 0.4791666666666667,
+        "new_seed_disagreement_expected": 0.500730586552812,
+        "history_removed_raw_tv": 0.11335950609133058,
+        "history_removed_raw_top1_changed": 0.06666666666666667,
+        "study_weight_tv": 0.0,
+        "study_same_seed_disagreement": 0.0,
+        "study_new_seed_disagreement_expected": 0.3223095545912479,
+        "study_new_seed_disagreement_fraction": 0.3125
+      },
+      "game_bootstrap95": {
+        "review_changed": [
+          0.0,
+          0.0
+        ],
+        "review_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "practice_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "new_seed_disagreement_fraction": [
+          0.32079861111111113,
+          0.6466346153846154
+        ],
+        "new_seed_disagreement_expected": [
+          0.36609039833223433,
+          0.6550195169386565
+        ],
+        "history_removed_raw_tv": [
+          0.08276745656206513,
+          0.1452995258034713
+        ],
+        "history_removed_raw_top1_changed": [
+          0.0,
+          0.1875
+        ],
+        "study_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "study_same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "study_new_seed_disagreement_expected": [
+          0.21884422845680504,
+          0.4386461321607194
+        ],
+        "study_new_seed_disagreement_fraction": [
+          0.20213120404411766,
+          0.4330357142857143
+        ]
+      }
+    },
+    "out_of_review_book": {
+      "anchors": 9,
+      "games": 6,
+      "max_review_tv": 0.0,
+      "max_practice_tv": 0.0,
+      "means": {
+        "review_changed": 0.0,
+        "review_weight_tv": 0.0,
+        "practice_weight_tv": 0.0,
+        "same_seed_disagreement": 0.0,
+        "new_seed_disagreement_fraction": 0.5208333333333334,
+        "new_seed_disagreement_expected": 0.5371825909854131,
+        "history_removed_raw_tv": 0.09172481531673017,
+        "history_removed_raw_top1_changed": 0.0,
+        "study_weight_tv": 0.0,
+        "study_same_seed_disagreement": 0.0,
+        "study_new_seed_disagreement_expected": 0.5371825909854131,
+        "study_new_seed_disagreement_fraction": 0.5208333333333334
+      },
+      "game_bootstrap95": {
+        "review_changed": [
+          0.0,
+          0.0
+        ],
+        "review_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "practice_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "new_seed_disagreement_fraction": [
+          0.31875,
+          0.7589285714285714
+        ],
+        "new_seed_disagreement_expected": [
+          0.3493043765494136,
+          0.7684917574699325
+        ],
+        "history_removed_raw_tv": [
+          0.051034003542955245,
+          0.14258833003394883
+        ],
+        "history_removed_raw_top1_changed": [
+          0.0,
+          0.0
+        ],
+        "study_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "study_same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "study_new_seed_disagreement_expected": [
+          0.3493043765494136,
+          0.7684917574699325
+        ],
+        "study_new_seed_disagreement_fraction": [
+          0.31875,
+          0.7589285714285714
+        ]
+      }
+    },
+    "out_of_study_book": {
+      "anchors": 9,
+      "games": 6,
+      "max_review_tv": 0.0,
+      "max_practice_tv": 0.0,
+      "means": {
+        "review_changed": 0.0,
+        "review_weight_tv": 0.0,
+        "practice_weight_tv": 0.0,
+        "same_seed_disagreement": 0.0,
+        "new_seed_disagreement_fraction": 0.5208333333333334,
+        "new_seed_disagreement_expected": 0.5371825909854131,
+        "history_removed_raw_tv": 0.09172481531673017,
+        "history_removed_raw_top1_changed": 0.0,
+        "study_weight_tv": 0.0,
+        "study_same_seed_disagreement": 0.0,
+        "study_new_seed_disagreement_expected": 0.5371825909854131,
+        "study_new_seed_disagreement_fraction": 0.5208333333333334
+      },
+      "game_bootstrap95": {
+        "review_changed": [
+          0.0,
+          0.0
+        ],
+        "review_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "practice_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "new_seed_disagreement_fraction": [
+          0.31875,
+          0.7589285714285714
+        ],
+        "new_seed_disagreement_expected": [
+          0.3493043765494136,
+          0.7684917574699325
+        ],
+        "history_removed_raw_tv": [
+          0.051034003542955245,
+          0.14258833003394883
+        ],
+        "history_removed_raw_top1_changed": [
+          0.0,
+          0.0
+        ],
+        "study_weight_tv": [
+          0.0,
+          0.0
+        ],
+        "study_same_seed_disagreement": [
+          0.0,
+          0.0
+        ],
+        "study_new_seed_disagreement_expected": [
+          0.3493043765494136,
+          0.7684917574699325
+        ],
+        "study_new_seed_disagreement_fraction": [
+          0.31875,
+          0.7589285714285714
+        ]
+      }
+    }
+  },
+  "rows": [
+    {
+      "game": "88735893e2dcb9fb853c7e4da0940c3ea2ab51827f4f1c35df93f465b29ed7a0",
+      "ply": 0,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.53125,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.5775704487765154,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.0,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "88735893e2dcb9fb853c7e4da0940c3ea2ab51827f4f1c35df93f465b29ed7a0",
+      "ply": 24,
+      "review_book": true,
+      "practice_book": false,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.3125,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.22461600444713758,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.16107651358850106,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "88735893e2dcb9fb853c7e4da0940c3ea2ab51827f4f1c35df93f465b29ed7a0",
+      "ply": 46,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.8125,
+      "study_new_seed_disagreement_fraction": 0.8125,
+      "new_seed_disagreement_expected": 0.7459412027543317,
+      "study_new_seed_disagreement_expected": 0.7459412027543317,
+      "history_removed_raw_tv": 0.159900421978179,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "89bfff9721245af1cfdf9770d9d3e62e78a1da8ac6e801edaddfaf81d04d2b25",
+      "ply": 1,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.375,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.46041914573383114,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.09129126416519284,
+      "history_removed_raw_top1_changed": true
+    },
+    {
+      "game": "89bfff9721245af1cfdf9770d9d3e62e78a1da8ac6e801edaddfaf81d04d2b25",
+      "ply": 25,
+      "review_book": true,
+      "practice_book": false,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.1875,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.26812034171716326,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.16712993227199568,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "89bfff9721245af1cfdf9770d9d3e62e78a1da8ac6e801edaddfaf81d04d2b25",
+      "ply": 47,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.375,
+      "study_new_seed_disagreement_fraction": 0.375,
+      "new_seed_disagreement_expected": 0.5580040460346658,
+      "study_new_seed_disagreement_expected": 0.5580040460346658,
+      "history_removed_raw_tv": 0.05849013513633139,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "89bfff9721245af1cfdf9770d9d3e62e78a1da8ac6e801edaddfaf81d04d2b25",
+      "ply": 71,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.0,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.0,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.0,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "8416b083a84efc8c51cada75864f2412e1cb2ccebec7b40feb0d765622a5761c",
+      "ply": 0,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.5,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.5775704487765154,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.0,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "d1e6074f24085126dac75a20b59a3fee66df646816b403cfcbe6461b525d9c5c",
+      "ply": 0,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.5,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.5775704487765154,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.0,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "d1e6074f24085126dac75a20b59a3fee66df646816b403cfcbe6461b525d9c5c",
+      "ply": 24,
+      "review_book": true,
+      "practice_book": false,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.0,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.009182080592040842,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.05589664288325486,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "d1e6074f24085126dac75a20b59a3fee66df646816b403cfcbe6461b525d9c5c",
+      "ply": 46,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.6875,
+      "study_new_seed_disagreement_fraction": 0.6875,
+      "new_seed_disagreement_expected": 0.8170369716558278,
+      "study_new_seed_disagreement_expected": 0.8170369716558278,
+      "history_removed_raw_tv": 0.07465428090251658,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "dacc92bfbbf162378b512d979db57715b2264859f0986279744a4d098015bc8e",
+      "ply": 1,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.40625,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.4312493827160494,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.12859803743958764,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "dacc92bfbbf162378b512d979db57715b2264859f0986279744a4d098015bc8e",
+      "ply": 25,
+      "review_book": true,
+      "practice_book": false,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.71875,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.7704842789177814,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.17752952290734925,
+      "history_removed_raw_top1_changed": true
+    },
+    {
+      "game": "dacc92bfbbf162378b512d979db57715b2264859f0986279744a4d098015bc8e",
+      "ply": 47,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.78125,
+      "study_new_seed_disagreement_fraction": 0.78125,
+      "new_seed_disagreement_expected": 0.7101344759794446,
+      "study_new_seed_disagreement_expected": 0.7101344759794446,
+      "history_removed_raw_tv": 0.21457835349643517,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "dacc92bfbbf162378b512d979db57715b2264859f0986279744a4d098015bc8e",
+      "ply": 71,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.71875,
+      "study_new_seed_disagreement_fraction": 0.71875,
+      "new_seed_disagreement_expected": 0.8058741645501768,
+      "study_new_seed_disagreement_expected": 0.8058741645501768,
+      "history_removed_raw_tv": 0.11323663579264576,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "0c102473c89d06d4664a7d19ab315bb71c508b603f836bd34bd6e9480bbbeddf",
+      "ply": 1,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.34375,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.4312493827160494,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.12859803743958764,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "0c102473c89d06d4664a7d19ab315bb71c508b603f836bd34bd6e9480bbbeddf",
+      "ply": 25,
+      "review_book": true,
+      "practice_book": false,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.71875,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.7440355242266916,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.1919266875925132,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "0c102473c89d06d4664a7d19ab315bb71c508b603f836bd34bd6e9480bbbeddf",
+      "ply": 47,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.0,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.0001577573796721632,
+      "study_new_seed_disagreement_expected": 0.0001577573796721632,
+      "history_removed_raw_tv": 0.00010246038716132944,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "0c102473c89d06d4664a7d19ab315bb71c508b603f836bd34bd6e9480bbbeddf",
+      "ply": 71,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.5625,
+      "study_new_seed_disagreement_fraction": 0.5625,
+      "new_seed_disagreement_expected": 0.460017387575013,
+      "study_new_seed_disagreement_expected": 0.460017387575013,
+      "history_removed_raw_tv": 0.1139395133227481,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "4a3239786069b7fdfde3e46512c672178390c49d57b6b79396fecc54681c323d",
+      "ply": 0,
+      "review_book": true,
+      "practice_book": true,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.65625,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.5775704487765154,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.0,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "4a3239786069b7fdfde3e46512c672178390c49d57b6b79396fecc54681c323d",
+      "ply": 24,
+      "review_book": true,
+      "practice_book": false,
+      "study_book": true,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.5625,
+      "study_new_seed_disagreement_fraction": 0.0,
+      "new_seed_disagreement_expected": 0.6598772495226464,
+      "study_new_seed_disagreement_expected": 0.0,
+      "history_removed_raw_tv": 0.12130995427577318,
+      "history_removed_raw_top1_changed": false
+    },
+    {
+      "game": "4a3239786069b7fdfde3e46512c672178390c49d57b6b79396fecc54681c323d",
+      "ply": 46,
+      "review_book": false,
+      "practice_book": false,
+      "study_book": false,
+      "review_changed": false,
+      "review_weight_tv": 0.0,
+      "practice_weight_tv": 0.0,
+      "study_weight_tv": 0.0,
+      "same_seed_disagreement": 0,
+      "study_same_seed_disagreement": 0,
+      "new_seed_disagreement_fraction": 0.75,
+      "study_new_seed_disagreement_fraction": 0.75,
+      "new_seed_disagreement_expected": 0.7374773129395868,
+      "study_new_seed_disagreement_expected": 0.7374773129395868,
+      "history_removed_raw_tv": 0.0906215368345542,
+      "history_removed_raw_top1_changed": false
+    }
+  ],
+  "limits": [
+    "Offline API-rule replica; not a browser or client replay test.",
+    "Categorical draws from the exact policy mass estimate sampling variation, not a mistake rate. Same seed plus same full history tests execution repeatability.",
+    "Stripping history deliberately changes inputs. This estimates sensitivity, not which move is stronger."
+  ]
+}

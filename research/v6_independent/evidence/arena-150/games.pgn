@@ -1,0 +1,88 @@
+[Event "Offline v6 arena: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-v6-master-practice"]
+[Black "Stockfish 17.1"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 Bd7 7. b4 cxd4 8. cxd4 a5 9. bxa5 Nxa5 10. Nc3 Nb3 11. Rb1 Nxc1 12. Rxb6 Bxa3 13. Bb5 Bxb5 14. Nxb5 Bb4+ 15. Kf1 Ra1 16. Rxb7 Nb3 17. Qxa1 Nxa1 18. Ke2 Nc2 19. Rc1 Nxd4+ 20. Nbxd4 Nf6 21. Rc8# 1-0
+
+[Event "Offline v6 arena: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal-v6-master-practice"]
+[Result "1/2-1/2"]
+[Termination "THREEFOLD_REPETITION"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bf4 c5 8. dxc5 Bxc5 9. cxd5 exd5 10. Be2 Nc6 11. O-O Be6 12. Na4 Be7 13. Rc1 Rc8 14. h3 Qa5 15. a3 d4 16. exd4 Nd5 17. Bh2 Rfd8 18. b4 Ndxb4 19. axb4 Qxb4 20. Rb1 Qa3 21. Rxb7 Bf8 22. Rb1 Ba2 23. Ra1 Bb4 24. Bb5 Na5 25. Be5 Nb3 26. Rxa2 Qxa2 27. Qd3 Nc1 28. Qe4 Qd5 29. Qg4 Bf8 30. Nc5 Nb3 31. Ba6 Rc6 32. Rb1 Nxc5 33. Bb5 Rb6 34. dxc5 Qxc5 35. Qa4 Rd5 36. Bd4 Rxb5 37. Bxc5 Rxb1+ 38. Kh2 Rxc5 39. Qxa7 Rc2 40. Ne5 Bd6 41. Qxf7+ Kh8 42. f4 Rbb2 43. Qe8+ Kh7 44. Qg6+ Kg8 45. Qe8+ Bf8 46. Qf7+ Kh7 47. Qf5+ Kg8 48. Qf7+ Kh7 49. Qf5+ Kg8 1/2-1/2
+
+[Event "Offline v6 arena: french_advance"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal-v6-master-practice"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. Be2 Nh6 7. O-O cxd4 8. cxd4 Nf5 9. Be3 Qxb2 10. Nbd2 Be7 11. Rb1 Qa3 12. Rb3 Qa5 13. Bd3 Qc7 14. Bxf5 exf5 15. Nb1 Be6 16. Nc3 Qd7 17. Qb1 b6 18. Ne2 h6 19. Rc1 Na5 20. Rbc3 Nc4 21. Nf4 Rd8 22. Nh5 O-O 23. Bxh6 f4 24. Bxg7 Bf5 25. Qb3 Na5 26. Qd1 Nc4 27. Nf6+ Bxf6 28. Bxf6 Rc8 29. Nh4 Bg6 30. Rh3 Nb2 31. Qf1 Qg4 32. Nxg6 fxg6 33. Re1 Rc2 34. Qb5 f3 35. Rh8+ Kf7 36. e6+ Kxf6 37. Rxf8+ Kg5 38. Rxf3 Rc8 39. Qxb2 Re8 40. Qd2+ Kh5 41. Rg3 Qh4 42. Qd1+ Kh6 43. Rh3 Qxh3 44. gxh3 Rxe6 45. Qc1+ Kg7 46. Qc7+ Kf6 47. Qd8+ Kf7 48. Qd7+ Kf8 49. Qd8+ Kg7 50. Qc7+ Kf8 51. Rxe6 Kg8 52. Re8# 1-0
+
+[Event "Offline v6 arena: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-v6-master-practice"]
+[Black "Stockfish 17.1"]
+[Result "1/2-1/2"]
+[Termination "STALEMATE"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. f4 e5 7. Nf3 Nc6 8. Bc4 Be7 9. O-O Qb6+ 10. Kh1 O-O 11. f5 Na5 12. Nd5 Qd8 13. Nxe7+ Qxe7 14. Bd5 Bd7 15. Bg5 Bb5 16. Bxf6 Qxf6 17. Rf2 Rac8 18. Qe1 Nc6 19. a4 Bxa4 20. Rxa4 Ne7 21. Bxb7 Rc7 22. Bxa6 Ra8 23. Bb5 Rac8 24. c3 h6 25. Rd2 Nc6 26. h3 Qd8 27. Ra6 Nb4 28. Raxd6 Qxd6 29. Rxd6 Nc2 30. Qd2 Ra7 31. Qxc2 Ra1+ 32. Kh2 Rc5 33. f6 Rxb5 34. Rd8+ Kh7 35. Qf2 Rxb2 36. Ng5+ hxg5 37. Qxb2 Rf1 38. Rh8+ Kxh8 39. Qb5 Rxf6 40. Qxe5 Rg6 41. c4 f6 42. Qe8+ Kh7 43. c5 g4 44. Qxg6+ Kxg6 45. c6 Kf7 46. c7 Ke7 47. c8=Q gxh3 48. Kxh3 g5 49. Qf5 Kf7 50. e5 Kf8 51. Qxf6+ Ke8 52. e6 g4+ 53. Kxg4 1/2-1/2
+
+[Event "Offline v6 arena: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal-v6-master-practice"]
+[Result "1-0"]
+[Termination "CHECKMATE"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. d3 b5 7. Bb3 O-O 8. Nc3 d6 9. Nd5 Na5 10. Nxe7+ Qxe7 11. Bg5 h6 12. Bxf6 Qxf6 13. Bd5 c6 14. Bb3 Bg4 15. c3 Rfd8 16. Bc2 d5 17. h3 Bxf3 18. Qxf3 Qxf3 19. gxf3 d4 20. a4 b4 21. cxb4 Nb7 22. Rfc1 Rab8 23. a5 Nd6 24. Ba4 Rdc8 25. f4 exf4 26. e5 Nf5 27. Rc4 Nh4 28. Bxc6 Ng6 29. Re1 Kf8 30. Re4 Ne7 31. Bd7 Rd8 32. e6 fxe6 33. Rxf4+ Nf5 34. Bxe6 g6 35. Kg2 Rb5 36. Bxf5 Rxf5 37. Rxf5+ gxf5 38. Kf3 Kf7 39. Rc7+ Kg6 40. Rc6+ Kg5 41. Rxa6 Rc8 42. Re6 Rc2 43. b3 Rc3 44. h4+ Kxh4 45. Kf4 h5 46. Rd6 Rxd3 47. a6 Rd2 48. Kxf5 Rxf2+ 49. Ke4 d3 50. Kxd3 Ra2 51. Rd4+ Kg3 52. b5 h4 53. Ra4 Rf2 54. a7 Rf8 55. b6 h3 56. b7 h2 57. b8=Q+ Rxb8 58. axb8=Q+ Kg2 59. Qa8+ Kf2 60. Rf4+ Kg3 61. Qf3# 1-0
+
+[Event "Offline v6 arena: queens_gambit_declined"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-v6-master-practice"]
+[Black "Stockfish 17.1"]
+[Result "0-1"]
+[Termination "CHECKMATE"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Rc1 c5 7. cxd5 cxd4 8. Qxd4 exd5 9. Nf3 Nc6 10. Qa4 Re8 11. Be2 d4 12. Nxd4 Nxd4 13. Qxd4 Qxd4 14. exd4 Be6 15. O-O Rad8 16. Bf3 Rxd4 17. Be3 Rb4 18. b3 b6 19. Rfd1 h5 20. h3 Bc5 21. Bxc5 bxc5 22. Na4 c4 23. Nc5 cxb3 24. axb3 Bf5 25. Rc3 Rc8 26. Ra1 Rb5 27. b4 Rxb4 28. Bb7 Rxb7 29. Nxb7 Rxc3 30. Nd6 Bd7 31. Rxa7 g6 32. Ra8+ Kg7 33. Rb8 Rc6 34. Nb5 h4 35. Nd4 Rc4 36. Nf3 Ra4 37. Rb6 Ne4 38. Rb2 g5 39. Ne5 Ra1+ 40. Kh2 Be6 41. Nf3 Bd5 42. Nd4 Rf1 43. Nf5+ Kh7 44. Ne3 Rxf2 45. Rxf2 Nxf2 46. Nxd5 Ne4 47. Ne3 Ng3 48. Nc4 f5 49. Nd6 Nf1+ 50. Kg1 Ng3 51. Nc4 Ne4 52. Ne5 Nc3 53. Kf2 Nb5 54. Nc6 Nc3 55. Ke3 Nd5+ 56. Kf3 Nc3 57. Ne5 Nd1 58. g3 g4+ 59. Kg2 Ne3+ 60. Kf2 gxh3 61. gxh4 Ng4+ 62. Nxg4 fxg4 63. Kg3 Kg6 64. Kh2 Kh6 65. Kg3 Kh5 66. Kh2 Kxh4 67. Kh1 g3 68. Kg1 Kg4 69. Kf1 Kf3 70. Ke1 Ke3 71. Kd1 g2 72. Kc2 g1=Q 73. Kc3 Kf2 74. Kc4 Kg3 75. Kd5 h2 76. Kc6 Kg2 77. Kd6 Qe1 78. Kc7 Kg1 79. Kd6 Qh4 80. Kc6 h1=Q+ 81. Kd7 Qb7+ 82. Kd6 Qhe7# 0-1
+
+[Event "Offline v6 arena: sicilian_najdorf"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1"]
+[Black "Tal-v6-master-practice"]
+[Result "*"]
+[Termination "cap_unfinished"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e6 7. Bg5 Be7 8. Qd2 h6 9. Be3 Nc6 10. f4 Bd7 11. O-O-O Nxd4 12. Bxd4 Bc6 13. Rhe1 Qc7 14. f5 O-O 15. h4 Nxe4 16. Nxe4 Bxe4 17. f6 Rfc8 18. fxe7 Qxc2+ 19. Qxc2 Rxc2+ 20. Kb1 Rxe2+ 21. Kc1 Rc2+ 22. Kb1 Bg6 23. h5 Rc7+ 24. hxg6 Rxe7 25. Bb6 Rd7 26. gxf7+ Kxf7 27. Rf1+ Kg6 28. Rd3 d5 29. Re3 Re8 30. Bd4 Rc7 31. a4 Kh7 32. Rfe1 Rc4 33. Bc3 d4 34. Re4 Rxa4 35. Bxd4 Rb4 36. Rg4 g5 37. Rge4 Rd8 38. Bc3 Rxe4 39. Rxe4 Re8 40. Kc2 Kg6 41. g4 h5 42. gxh5+ Kxh5 43. Kd3 Rd8+ 44. Ke3 Rd6 45. Ke2 Kg6 46. Kf3 Rd3+ 47. Kg4 Rd6 48. Re5 Rc6 49. Rxg5+ Kf7 50. Rg7+ Ke8 51. Rxb7 Rc4+ 52. Kf3 a5 53. Bxa5 Rh4 54. Be1 Rh1 55. Bf2 Rb1 56. Bd4 Re1 57. Bf2 Rb1 58. Bd4 Rf1+ 59. Ke3 e5 60. Bc3 Kd8 61. Ra7 Kc8 62. Ra5 Kb7 63. Ra4 Rh1 64. Kd2 Rg1 65. Kc2 Rh1 66. Ra5 e4 67. Kb3 e3 68. Rg5 Kc6 69. Re5 Rh3 70. Ka3 Kd6 71. Ka4 Rh4+ 72. Ka3 Rh3 73. Ka4 Rh4+ 74. b4 Rh3 75. Kb3 Rg3 76. Kc4 Kc6 77. Re6+ Kb7 78. Kb3 e2 79. Kc4 e1=Q 80. Rxe1 Rg4+ 81. Bd4 Kc6 82. Rf1 Kb7 83. Rf5 Rh4 84. b5 Rh7 85. Kc5 Rc7+ 86. Kd6 Rc8 87. Rf7+ Kb8 88. Bc5 Rh8 89. Kd5 Rh5+ 90. Kc6 Rh8 91. Rf8+ Rxf8 92. Bxf8 Ka7 93. Bc5+ Ka8 94. Kd6 Kb7 95. Bd4 Kb8 96. Bf2 Kb7 97. Bc5 Kb8 98. Kc6 Ka8 99. Kd5 Kb7 100. Kd6 Kb8 *
+
+[Event "Offline v6 arena: ruy_lopez_closed"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Tal-v6-master-practice"]
+[Black "Stockfish 17.1"]
+[Result "*"]
+[Termination "cap_unfinished"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 d6 7. c3 Bg4 8. d3 Nd7 9. Nbd2 O-O 10. Nf1 Bf6 11. h3 Be6 12. d4 Ne7 13. Ng3 c6 14. Bc2 Ng6 15. b3 Re8 16. Ba3 Qa5 17. Bb4 Qc7 18. c4 exd4 19. Nh5 c5 20. Bd2 Be7 21. Qe2 Nde5 22. Ng5 Bd7 23. f4 Bxg5 24. fxg5 b5 25. Rf1 bxc4 26. bxc4 Be6 27. Bb3 a5 28. a3 Reb8 29. Ba2 Rb2 30. Rfc1 Rab8 31. Qd1 a4 32. Be1 Qc6 33. Ng3 Nf4 34. Bd2 Nfd3 35. Rcb1 Bxc4 36. g6 hxg6 37. Bg5 d5 38. exd5 Rxg2+ 39. Kxg2 Bxd5+ 40. Kf1 Rxb1 41. Qxb1 Qc8 42. Bxd5 Qxh3+ 43. Bg2 Qxg3 44. Ra2 Ng4 45. Re2 Nf4 46. Re8+ Kh7 47. Rh8+ Kxh8 48. Qb8+ Kh7 49. Qxf4 Ne3+ 50. Ke2 Qxg2+ 51. Ke1 Ng4 52. Qxf7 Qh1+ 53. Kd2 Qh3 54. Qf4 Ne3 55. Qh4+ Qxh4 56. Bxh4 Nc4+ 57. Kc2 Kh6 58. Be7 Nxa3+ 59. Kd3 Nb5 60. Bxc5 Kh7 61. Kc4 d3 62. Kxd3 a3 63. Be3 a2 64. Bc1 a1=R 65. Bb2 Re1 66. Kd2 Re7 67. Kd3 g5 68. Bc1 g4 69. Bf4 Na7 70. Kd4 Rf7 71. Ke3 Rf5 72. Ke4 Kg6 73. Be3 Nc8 74. Bd4 Nd6+ 75. Ke3 g3 76. Ke2 Nb5 77. Bb6 Kf6 78. Ke3 Nd6 79. Ke2 g2 80. Bd8+ Ke6 81. Bb6 g1=R 82. Bxg1 Rh5 83. Bd4 g5 84. Kf3 Nb5 85. Bc5 Ke5 86. Kg4 Rh7 87. Bg1 Rh1 88. Bb6 Rh8 89. Ba5 Rg8 90. Bb4 Nd4 91. Bd2 Ke4 92. Bc3 Nc2 93. Bf6 Ne3+ 94. Kg3 g4 95. Kh2 Kf3 96. Bh4 Rb8 97. Kg1 Rb1+ 98. Kh2 Nf1+ 99. Kg1 Ne3+ 100. Be1 Rxe1+ *
+

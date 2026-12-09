@@ -1,0 +1,204 @@
+{
+  "method": "model choices fixed before this audit; only actual recorded continuation evaluated",
+  "pgn_sha256": "bda8680648b2912ef9e5fc435574314e956c29010f95b6b8ba7706f7b4a40da9",
+  "prediction_rows_sha256": "7ae94896fb718ffc62facfd113de28687a0feac812ee209aa77e4f5278608dd9",
+  "cohort_nonbook_noncheck_middlegame": 75,
+  "games": 16,
+  "by_horizon_ply_including_tal_move": {
+    "2": {
+      "eligible": 74,
+      "right_censored": 1,
+      "tags": {
+        "durable_initiative": {
+          "positive": 5,
+          "games_with_positive": 5,
+          "exact_matches": {
+            "policy_raw_maia": 5,
+            "policy_no_book": 5
+          },
+          "styled_minus_raw_game_ci95": [
+            0.0,
+            0.0
+          ],
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 11,
+          "games_with_positive": 8,
+          "exact_matches": {
+            "policy_raw_maia": 8,
+            "policy_no_book": 6
+          },
+          "styled_minus_raw_game_ci95": [
+            -0.5,
+            0.0
+          ],
+          "support": "exploratory"
+        },
+        "pressure_while_deficit": {
+          "positive": 1,
+          "games_with_positive": 1,
+          "exact_matches": {
+            "policy_raw_maia": 1,
+            "policy_no_book": 1
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    },
+    "4": {
+      "eligible": 71,
+      "right_censored": 4,
+      "tags": {
+        "durable_initiative": {
+          "positive": 4,
+          "games_with_positive": 4,
+          "exact_matches": {
+            "policy_raw_maia": 4,
+            "policy_no_book": 4
+          },
+          "styled_minus_raw_game_ci95": [
+            0.0,
+            0.0
+          ],
+          "support": "insufficient"
+        },
+        "quiet_delayed_preparation": {
+          "positive": 6,
+          "games_with_positive": 4,
+          "exact_matches": {
+            "policy_raw_maia": 6,
+            "policy_no_book": 5
+          },
+          "styled_minus_raw_game_ci95": [
+            -0.6,
+            0.0
+          ],
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 5,
+          "games_with_positive": 4,
+          "exact_matches": {
+            "policy_raw_maia": 3,
+            "policy_no_book": 3
+          },
+          "styled_minus_raw_game_ci95": [
+            0.0,
+            0.0
+          ],
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    },
+    "8": {
+      "eligible": 61,
+      "right_censored": 14,
+      "tags": {
+        "durable_initiative": {
+          "positive": 2,
+          "games_with_positive": 2,
+          "exact_matches": {
+            "policy_raw_maia": 2,
+            "policy_no_book": 2
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "quiet_delayed_preparation": {
+          "positive": 2,
+          "games_with_positive": 2,
+          "exact_matches": {
+            "policy_raw_maia": 2,
+            "policy_no_book": 1
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 3,
+          "games_with_positive": 2,
+          "exact_matches": {
+            "policy_raw_maia": 2,
+            "policy_no_book": 2
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    },
+    "16": {
+      "eligible": 47,
+      "right_censored": 28,
+      "tags": {
+        "durable_initiative": {
+          "positive": 1,
+          "games_with_positive": 1,
+          "exact_matches": {
+            "policy_raw_maia": 1,
+            "policy_no_book": 1
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "quiet_delayed_preparation": {
+          "positive": 1,
+          "games_with_positive": 1,
+          "exact_matches": {
+            "policy_raw_maia": 1,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 3,
+          "games_with_positive": 2,
+          "exact_matches": {
+            "policy_raw_maia": 2,
+            "policy_no_book": 2
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    }
+  },
+  "thresholds": "pressure >=2 extra attack links in opponent king ring; deficit >=2 material points below pre-move balance; all required sampled hops through horizon.",
+  "limits": [
+    "Nature of exposure not inferred; this does not evaluate counterfactual lines, soundness or causal tactical intent.",
+    "Quiet delayed preparation excludes immediate pressure gain, uses h=4 onward and requires a quiet lead.",
+    "Short games are right-censored, never negative. Rate requires explicit observed eligible denominator."
+  ]
+}

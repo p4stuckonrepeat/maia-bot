@@ -1,0 +1,254 @@
+{
+  "protocol": "tal-v6-independent-arena-v1",
+  "policy": "Tal-v6-master-practice-greedy",
+  "factory": "research.v6_independent.model:load",
+  "checkpoint_sha256": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+  "factory_source_sha256": "003b7ba55fa850aa5cb26c3d9c34ff0660579847ce611728e36bbb9301e43884",
+  "policy_settings": {
+    "threads": 2,
+    "mode": "practice",
+    "strength": "master",
+    "style": true,
+    "book": true
+  },
+  "policy_seed": 6083,
+  "decode_mode": "argmax_practice_weights",
+  "opponent": "Stockfish 17.1",
+  "opponent_sha256": "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3",
+  "nodes": 150,
+  "cap": 200,
+  "opponent_threads": 1,
+  "hash_mib": 32,
+  "pgn_sha256": "33781838dd81ee9c2ada14fa0b1504f4481d4f7d10ba15006ac6a90394ad79e5",
+  "games": [
+    {
+      "opening": "french_advance",
+      "color": "white",
+      "plies": 33,
+      "start": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "e4e5",
+        "c7c5",
+        "c2c3",
+        "b8c6",
+        "g1f3",
+        "d8b6"
+      ],
+      "result": "1-0",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 12,
+        "check": 2,
+        "capture": 5,
+        "quiet_ring_growth": 0,
+        "king_ring_growth": 1,
+        "later_turns": 2
+      },
+      "uci_sha256": "d087a89921d0cf2bd209c204e902a437c5c1d7ca1c250ed9c534e2ac28374161"
+    },
+    {
+      "opening": "sicilian_najdorf",
+      "color": "white",
+      "plies": 55,
+      "start": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g8f6",
+        "b1c3",
+        "a7a6"
+      ],
+      "result": "1-0",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 23,
+        "check": 5,
+        "capture": 5,
+        "quiet_ring_growth": 1,
+        "king_ring_growth": 6,
+        "later_turns": 13
+      },
+      "uci_sha256": "a6a1dc364e61e5b6b21fee002bb27b132a66530203f93d3a82fec90e53143a48"
+    },
+    {
+      "opening": "queens_gambit_declined",
+      "color": "black",
+      "plies": 58,
+      "start": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "g8f6",
+        "c1g5",
+        "f8e7",
+        "e2e3",
+        "e8g8"
+      ],
+      "result": "0-1",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 24,
+        "check": 2,
+        "capture": 12,
+        "quiet_ring_growth": 0,
+        "king_ring_growth": 5,
+        "later_turns": 14
+      },
+      "uci_sha256": "0598a2f972fe61bd8dc1ad0ccdfd506af686b8ef893a94566f27e16a5b84b825"
+    },
+    {
+      "opening": "ruy_lopez_closed",
+      "color": "black",
+      "plies": 66,
+      "start": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "a7a6",
+        "b5a4",
+        "g8f6",
+        "e1g1",
+        "f8e7"
+      ],
+      "result": "0-1",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 28,
+        "check": 2,
+        "capture": 11,
+        "quiet_ring_growth": 0,
+        "king_ring_growth": 3,
+        "later_turns": 18
+      },
+      "uci_sha256": "1a7be7d953b7f87a27cf553edb492ff2c768a7c7dfa818aeb384384e6b97ebb0"
+    },
+    {
+      "opening": "ruy_lopez_closed",
+      "color": "white",
+      "plies": 69,
+      "start": [
+        "e2e4",
+        "e7e5",
+        "g1f3",
+        "b8c6",
+        "f1b5",
+        "a7a6",
+        "b5a4",
+        "g8f6",
+        "e1g1",
+        "f8e7"
+      ],
+      "result": "1-0",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 30,
+        "check": 3,
+        "capture": 8,
+        "quiet_ring_growth": 1,
+        "king_ring_growth": 5,
+        "later_turns": 20
+      },
+      "uci_sha256": "8f9987349ae8222865e7c9f5b1e91ddcb5dada9a6740e10555f0fc551359f4b8"
+    },
+    {
+      "opening": "sicilian_najdorf",
+      "color": "black",
+      "plies": 80,
+      "start": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "d7d6",
+        "d2d4",
+        "c5d4",
+        "f3d4",
+        "g8f6",
+        "b1c3",
+        "a7a6"
+      ],
+      "result": "0-1",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 35,
+        "check": 10,
+        "capture": 11,
+        "quiet_ring_growth": 1,
+        "king_ring_growth": 8,
+        "later_turns": 25
+      },
+      "uci_sha256": "72fcd6c9f0885caf321d2e629031e74d77d8c747b5ec509b9b9a9f3e924f5859"
+    },
+    {
+      "opening": "queens_gambit_declined",
+      "color": "white",
+      "plies": 105,
+      "start": [
+        "d2d4",
+        "d7d5",
+        "c2c4",
+        "e7e6",
+        "b1c3",
+        "g8f6",
+        "c1g5",
+        "f8e7",
+        "e2e3",
+        "e8g8"
+      ],
+      "result": "1-0",
+      "reason": "CHECKMATE",
+      "policy_counts": {
+        "turns": 48,
+        "check": 2,
+        "capture": 14,
+        "quiet_ring_growth": 4,
+        "king_ring_growth": 10,
+        "later_turns": 38
+      },
+      "uci_sha256": "5594766890b7ea909e804397e14665406fc519305ebf9588e20813ad9d21aa61"
+    },
+    {
+      "opening": "french_advance",
+      "color": "black",
+      "plies": 174,
+      "start": [
+        "e2e4",
+        "e7e6",
+        "d2d4",
+        "d7d5",
+        "e4e5",
+        "c7c5",
+        "c2c3",
+        "b8c6",
+        "g1f3",
+        "d8b6"
+      ],
+      "result": "1/2-1/2",
+      "reason": "THREEFOLD_REPETITION",
+      "policy_counts": {
+        "turns": 82,
+        "check": 1,
+        "capture": 14,
+        "quiet_ring_growth": 4,
+        "king_ring_growth": 8,
+        "later_turns": 72
+      },
+      "uci_sha256": "08bdd1c5aa6cff3e797de05addefe778b86af7c60e5d0b36d5e45d26bbf9bfcf"
+    }
+  ],
+  "notes": [
+    "Only local isolated boards. No server, site, network service, or arbitrary live game input.",
+    "Stockfish is only the referee/opponent; node count has no Elo interpretation.",
+    "A fresh UCI game object resets the referee each decision; allowed claimable draws end immediately."
+  ]
+}

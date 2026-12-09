@@ -1,0 +1,37 @@
+{
+  "policy": "Tal-v6-master-practice-greedy",
+  "opponent": "Stockfish 17.1",
+  "opponent_nodes": 150,
+  "opening_pairs": 4,
+  "summaries": {
+    "games": 8,
+    "wins": 7,
+    "draws": 1,
+    "losses": 0,
+    "capped": 0,
+    "game_score_bounds": [
+      0.9375,
+      0.9375
+    ],
+    "complete_game_score": 0.9375
+  },
+  "point_bootstrap": {
+    "observed": [
+      0.9375,
+      0.9375
+    ],
+    "lower_endpoint_95": [
+      0.8125,
+      1.0
+    ],
+    "upper_endpoint_95": [
+      0.8125,
+      1.0
+    ],
+    "envelope_95": [
+      0.8125,
+      1.0
+    ]
+  },
+  "interpretation": "Descriptive opening-cluster resampling; the endpoint interval envelope is not a calibrated Elo estimate. A cap is unobserved, [0,1] game points."
+}

@@ -1,0 +1,73 @@
+{
+  "checkpoint": {
+    "file": "tal-v2-79m.pt",
+    "architecture": "Maia3-79M Tal fine-tuned",
+    "bytes": 315652491,
+    "release": "https://github.com/p4stuckonrepeat/maia-bot/releases/tag/tal-v2-model",
+    "sha256": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+    "runtime": "https://github.com/CSSLab/maia3/tree/1e13597c42d4858b7cfd7cfdae01e297263364b2",
+    "book_sha256": "ec8664918f3302c9c47cda7789b71f233578ff2c63a3c614a0536ec32e2f5a1b",
+    "sources": [
+      "95d191560f30cdc5102c0cea7775adf5281c19e7",
+      "70734995953ee3f04c868ddb83adc362c857c179"
+    ]
+  },
+  "archives": {
+    "pgn_mentor": {
+      "url": "https://www.pgnmentor.com/players/Tal.zip",
+      "sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd"
+    },
+    "classic_chess": {
+      "url": "https://classicchess.com/api/v1/public/games/export/?archive_player=mikhail-tal",
+      "sha256": "0769d2f5684ee6487a7709a48aa133ae9bd86d5f4c8d61cbc6150013f71a4012"
+    },
+    "reserve_read_or_scored": false,
+    "upstream_pretraining_overlap": "unknown"
+  },
+  "local_referee_and_opponent": {
+    "release": "https://github.com/official-stockfish/Stockfish/releases/tag/sf_17.1",
+    "binary": "stockfish-ubuntu-x86-64-avx2",
+    "sha256": "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3",
+    "tal_uses_referee_for_picks": false
+  },
+  "published_evidence": {
+    "anchor-calibration/bootstrap.json": "c3831d7a5217e05ec058177c8346568db38ef6fd6aa067a9cf0429a64f92d19c",
+    "anchor-calibration/games.json": "8bc9ceac6d8cef402182369a1a206df0d9bea41dde66514136efb408f9dfb95c",
+    "anchor-calibration/games.pgn": "7d7dfd0b5c55f130a7b9989a68ba05d30206c5e3f3552acb5ae9a5c8345d23ca",
+    "anchor-calibration/summary.json": "b3fe77bbbbb1e25187f3c07d80f23cd649ae682b10dca961949978cbfd1c9a7e",
+    "anchor-comparison.json": "d2905cd6df3af462a99bc2518640f3ec1bb81aa7a4dc55cf7b803f0e69f14799",
+    "arena-150/bootstrap.json": "cecc4a8b6f1d20bca412d0aa0ef36ce103285fa8abd1ad3a2520358a4941b4c5",
+    "arena-150/games.json": "de1ef910ba0cf218c0bd03230dd14ba0062aa7f83a735b8c31601adcba9f2c15",
+    "arena-150/games.pgn": "1491197a04f696d467991f25b29e23d8615cf32242bdc4ac6e9171fcfb761203",
+    "arena-150-greedy/bootstrap.json": "264aad10ce93cb0e2cc75e1c28b7718c66433174177805390589c8260ae2470d",
+    "arena-150-greedy/games.json": "c4e62993d2f43f0a31fcb1d772c9be62531449234421b10ffa91592c13d3f428",
+    "arena-150-greedy/games.pgn": "33781838dd81ee9c2ada14fa0b1504f4481d4f7d10ba15006ac6a90394ad79e5",
+    "arena-150-resample/bootstrap.json": "396311eacd933121f1a7a8edc2bc69657b47f328b219cefe3de28796dbc1f4d8",
+    "arena-150-resample/games.json": "772e97ba81578dbafaae668050e5db8c2a927927a28e2214d64fb4421f2b6d03",
+    "arena-150-resample/games.pgn": "2207f1d259a0def1e3616b0d6cf913b8dccdae63d361adc42842cd86377e399a",
+    "arena-600/bootstrap.json": "7f96825d66bc55c749eb6d2c0626eb0276c375d804ecaaa053c321f213e450a1",
+    "arena-600/games.json": "f110e239c0eae4a4067d5fdc1448e95f3fc3d74c7e10f04b5bd36fc9aed48100",
+    "arena-600/games.pgn": "c242e852677d44e8cada247a4febac85a75d99693898d78874f846732f6aa051",
+    "arena-600-greedy/bootstrap.json": "5228258012ca88d2012caf66798e07219f017039a9cc2d2eb7c7d1df5689faad",
+    "arena-600-greedy/games.json": "f1195b7a4a680769a332ffc65c2d366c3901450b32da056cf58cc4bfd65e8254",
+    "arena-600-greedy/games.pgn": "e79f1ef1911ce9fd678b846e3d21a9b6c3e80d7d8051dcfdbdd55a88d973e949",
+    "continuation-dev.json": "e4f0619f18ac1ddd2b2942dd7a6be21e24ebcd634c0e568f37310e1be34157a8",
+    "continuation-external.json": "050e842ba310bda482f152dc95b92eab7d0d3b29089837161ef68fee1488d53e",
+    "continuation-screen.json": "5b330b24f4ab489ade55340f5f164e3b3ff0670f0309fd82c713aaa14ef2ae0d",
+    "decision-audit-150.json": "ee1ec1e39f2ccffd73d413d407e5fdf692f11fea8402df8e3251f9aa2ed2f339",
+    "decision-audit-600.json": "2a637265a6d44f060b562fde48a2bbe8d6d60025aead20b928d65c698554cc3f",
+    "decision-repeatability.json": "8e20e7c0335151409e5b62957fcfa105efe8964c4c78347f194696a5c2ae077b",
+    "dev-membership.json": "39781ad8cd8199939d74781e6cd1a8e38bfa9e9ef32beb0c368848ad0bbc9d4e",
+    "external-membership.json": "7f9969ba349586e9395583d56d84a7bf3af7b48d044d8ed94fbb551ab20342f9",
+    "historical-dev-report.json": "5f103c67e0f186e81e7572f393979c8440a5334ca994f4ca0331fd276d8c252d",
+    "historical-external-report.json": "6c7295924fb4dda596134786a20d31dc44810a00e6bf479146234d2316e5a866",
+    "historical-test-report.json": "fca4d2b7d0d432187d7e270d3c50afab629d042356446d8f487ddefd7bc2f5d3",
+    "paired-decoding-150.json": "48add68be8972efce49a07e4e2d61c8bb4714db9217d35b4afa4adf1935b7e74",
+    "paired-decoding-600.json": "8d5b2c1522f053f809ef3fe2b76de16cf2b0407bb5c42bb36df82a4999954b57",
+    "sampled-vs-greedy-n600.json": "3d47400773b6d121b3f6f9184c39da6b7a48b287a39cb91119ec9cdc15dd49fa",
+    "sampled-vs-greedy.json": "0f57e37e40b4e8a8cdb4b6a4277cd159785c10b25c49b75a021bd006fb839cc1",
+    "screen-membership.json": "5e0fa2e820451b7f9d9e719f29ac5c4129721d88fa005623ff6c17d04233a9e1",
+    "tactical_authenticated.json": "a40b5f840e9ff7eb780e3b4d274323cb7c9a4864480b9654aae6819b24d77aef",
+    "tactical_external.json": "c773f3b4b26087ecc4948a619e97610b867d70f18221a4fcb4f99fafe823a74d"
+  }
+}

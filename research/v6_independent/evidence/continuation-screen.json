@@ -1,0 +1,192 @@
+{
+  "method": "model choices fixed before this audit; only actual recorded continuation evaluated",
+  "pgn_sha256": "9912147e8d1e4e27ef0a91875b92073c5f2a96698a4705f86a6949eca9b1b527",
+  "prediction_rows_sha256": "823d7bb4cbe25f69430a0b271ca1307e9e59279afffbc3cb72e0b5741bb41f4d",
+  "cohort_nonbook_noncheck_middlegame": 29,
+  "games": 6,
+  "by_horizon_ply_including_tal_move": {
+    "2": {
+      "eligible": 29,
+      "right_censored": 0,
+      "tags": {
+        "durable_initiative": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 8,
+          "games_with_positive": 4,
+          "exact_matches": {
+            "policy_raw_maia": 3,
+            "policy_no_book": 3
+          },
+          "styled_minus_raw_game_ci95": [
+            -0.25,
+            0.5
+          ],
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    },
+    "4": {
+      "eligible": 29,
+      "right_censored": 0,
+      "tags": {
+        "durable_initiative": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "quiet_delayed_preparation": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 4,
+          "games_with_positive": 3,
+          "exact_matches": {
+            "policy_raw_maia": 1,
+            "policy_no_book": 1
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    },
+    "8": {
+      "eligible": 29,
+      "right_censored": 0,
+      "tags": {
+        "durable_initiative": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "quiet_delayed_preparation": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 4,
+          "games_with_positive": 3,
+          "exact_matches": {
+            "policy_raw_maia": 1,
+            "policy_no_book": 1
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    },
+    "16": {
+      "eligible": 27,
+      "right_censored": 2,
+      "tags": {
+        "durable_initiative": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "quiet_delayed_preparation": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "persistent_deficit": {
+          "positive": 4,
+          "games_with_positive": 3,
+          "exact_matches": {
+            "policy_raw_maia": 1,
+            "policy_no_book": 1
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        },
+        "pressure_while_deficit": {
+          "positive": 0,
+          "games_with_positive": 0,
+          "exact_matches": {
+            "policy_raw_maia": 0,
+            "policy_no_book": 0
+          },
+          "styled_minus_raw_game_ci95": null,
+          "support": "insufficient"
+        }
+      }
+    }
+  },
+  "thresholds": "pressure >=2 extra attack links in opponent king ring; deficit >=2 material points below pre-move balance; all required sampled hops through horizon.",
+  "limits": [
+    "Nature of exposure not inferred; this does not evaluate counterfactual lines, soundness or causal tactical intent.",
+    "Quiet delayed preparation excludes immediate pressure gain, uses h=4 onward and requires a quiet lead.",
+    "Short games are right-censored, never negative. Rate requires explicit observed eligible denominator."
+  ]
+}

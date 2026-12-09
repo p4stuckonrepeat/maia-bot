@@ -1,0 +1,37 @@
+{
+  "policy": "Tal-v6-master-practice",
+  "opponent": "Stockfish 17.1",
+  "opponent_nodes": 150,
+  "opening_pairs": 4,
+  "summaries": {
+    "games": 8,
+    "wins": 1,
+    "draws": 2,
+    "losses": 3,
+    "capped": 2,
+    "game_score_bounds": [
+      0.25,
+      0.5
+    ],
+    "complete_game_score": 0.3333333333333333
+  },
+  "point_bootstrap": {
+    "observed": [
+      0.25,
+      0.5
+    ],
+    "lower_endpoint_95": [
+      0.0625,
+      0.4375
+    ],
+    "upper_endpoint_95": [
+      0.3125,
+      0.6875
+    ],
+    "envelope_95": [
+      0.0625,
+      0.6875
+    ]
+  },
+  "interpretation": "Descriptive opening-cluster resampling; the endpoint interval envelope is not a calibrated Elo estimate. A cap is unobserved, [0,1] game points."
+}

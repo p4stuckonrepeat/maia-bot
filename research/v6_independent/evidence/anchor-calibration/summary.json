@@ -1,0 +1,12 @@
+{
+  "games": 8,
+  "wins": 5,
+  "draws": 0,
+  "losses": 1,
+  "capped": 2,
+  "game_score_bounds": [
+    0.625,
+    0.875
+  ],
+  "complete_game_score": 0.8333333333333334
+}

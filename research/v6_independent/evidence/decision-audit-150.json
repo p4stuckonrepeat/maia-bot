@@ -1,0 +1,159 @@
+{
+  "pgn_sha256": "1491197a04f696d467991f25b29e23d8615cf32242bdc4ac6e9171fcfb761203",
+  "opponent_nodes": 150,
+  "anchor_plies": [
+    30,
+    60
+  ],
+  "nodes": 15000,
+  "reconstructed_same_seed_picks": 11,
+  "estimates": {
+    "all": {
+      "positions": 11,
+      "opening_clusters": 4,
+      "greedy_better": 5,
+      "sampled_better": 2,
+      "mean_cp": 51.90909090909091,
+      "cluster_ci95": [
+        -3.3333333333333335,
+        118.2
+      ]
+    },
+    "different": {
+      "positions": 7,
+      "opening_clusters": 4,
+      "greedy_better": 5,
+      "sampled_better": 2,
+      "mean_cp": 81.57142857142857,
+      "cluster_ci95": [
+        -5.0,
+        206.0
+      ]
+    },
+    "different_unbounded": {
+      "positions": 2,
+      "opening_clusters": 2,
+      "greedy_better": 1,
+      "sampled_better": 1,
+      "mean_cp": 96.0,
+      "cluster_ci95": null
+    }
+  },
+  "rows": [
+    {
+      "opening": "french_advance",
+      "color": "white",
+      "ply": 30,
+      "different": false,
+      "greedy_minus_sampled_cp": 0,
+      "bounded": false,
+      "sampled_probability": 0.5347621974302,
+      "greedy_probability": 0.5347621974302
+    },
+    {
+      "opening": "queens_gambit_declined",
+      "color": "white",
+      "ply": 31,
+      "different": true,
+      "greedy_minus_sampled_cp": 80,
+      "bounded": true,
+      "sampled_probability": 0.29577586725322524,
+      "greedy_probability": 0.5954909025153285
+    },
+    {
+      "opening": "queens_gambit_declined",
+      "color": "white",
+      "ply": 61,
+      "different": true,
+      "greedy_minus_sampled_cp": -102,
+      "bounded": false,
+      "sampled_probability": 0.1362102391385156,
+      "greedy_probability": 0.5297022147372659
+    },
+    {
+      "opening": "french_advance",
+      "color": "white",
+      "ply": 31,
+      "different": true,
+      "greedy_minus_sampled_cp": 22,
+      "bounded": true,
+      "sampled_probability": 0.24015844519871557,
+      "greedy_probability": 0.34871934622248807
+    },
+    {
+      "opening": "french_advance",
+      "color": "white",
+      "ply": 61,
+      "different": true,
+      "greedy_minus_sampled_cp": 294,
+      "bounded": false,
+      "sampled_probability": 0.08117963049174662,
+      "greedy_probability": 0.27560687885167995
+    },
+    {
+      "opening": "sicilian_najdorf",
+      "color": "white",
+      "ply": 30,
+      "different": true,
+      "greedy_minus_sampled_cp": -1,
+      "bounded": true,
+      "sampled_probability": 0.010867493997801377,
+      "greedy_probability": 0.349412038798634
+    },
+    {
+      "opening": "sicilian_najdorf",
+      "color": "white",
+      "ply": 60,
+      "different": false,
+      "greedy_minus_sampled_cp": 0,
+      "bounded": false,
+      "sampled_probability": 0.5440765480881549,
+      "greedy_probability": 0.5440765480881549
+    },
+    {
+      "opening": "ruy_lopez_closed",
+      "color": "white",
+      "ply": 31,
+      "different": false,
+      "greedy_minus_sampled_cp": 0,
+      "bounded": false,
+      "sampled_probability": 0.6975065644208183,
+      "greedy_probability": 0.6975065644208183
+    },
+    {
+      "opening": "ruy_lopez_closed",
+      "color": "white",
+      "ply": 61,
+      "different": true,
+      "greedy_minus_sampled_cp": 275,
+      "bounded": true,
+      "sampled_probability": 0.20301235237128934,
+      "greedy_probability": 0.7954875029699864
+    },
+    {
+      "opening": "queens_gambit_declined",
+      "color": "white",
+      "ply": 30,
+      "different": true,
+      "greedy_minus_sampled_cp": 3,
+      "bounded": true,
+      "sampled_probability": 0.20743066219155856,
+      "greedy_probability": 0.6101724757797339
+    },
+    {
+      "opening": "queens_gambit_declined",
+      "color": "white",
+      "ply": 60,
+      "different": false,
+      "greedy_minus_sampled_cp": 0,
+      "bounded": false,
+      "sampled_probability": 0.9895726866471658,
+      "greedy_probability": 0.9895726866471658
+    }
+  ],
+  "limitations": [
+    "Retrospective fixed anchors in completed sampled trajectories only.",
+    "Greedy and sampled choices frozen before isolated engine inspection. This does not describe counterfactual full games or historical similarity.",
+    "Both scores are bounded search estimates, with cap on mate centipawn scores."
+  ]
+}

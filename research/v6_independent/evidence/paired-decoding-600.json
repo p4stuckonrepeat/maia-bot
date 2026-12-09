@@ -1,0 +1,61 @@
+{
+  "policy": "Tal-v6-master-practice",
+  "opponent": "Stockfish 17.1",
+  "opponent_nodes": 600,
+  "opening_pairs": 6,
+  "summaries": {
+    "games": 12,
+    "wins": 0,
+    "draws": 3,
+    "losses": 8,
+    "capped": 1,
+    "game_score_bounds": [
+      0.125,
+      0.20833333333333334
+    ],
+    "complete_game_score": 0.13636363636363635
+  },
+  "point_bootstrap": {
+    "observed": [
+      0.125,
+      0.20833333333333334
+    ],
+    "lower_endpoint_95": [
+      0.041666666666666664,
+      0.20833333333333334
+    ],
+    "upper_endpoint_95": [
+      0.08333333333333333,
+      0.3333333333333333
+    ],
+    "envelope_95": [
+      0.041666666666666664,
+      0.3333333333333333
+    ]
+  },
+  "interpretation": "Descriptive opening-cluster resampling; the endpoint interval envelope is not a calibrated Elo estimate. A cap is unobserved, [0,1] game points.",
+  "compared": {
+    "policy": "Tal-v6-master-practice-greedy",
+    "opponent": "Stockfish 17.1",
+    "opponent_nodes": 600,
+    "shared_opening_pairs": 6,
+    "score_delta_bootstrap": {
+      "observed": [
+        0.16666666666666666,
+        0.3333333333333333
+      ],
+      "lower_endpoint_95": [
+        -0.16666666666666666,
+        0.5
+      ],
+      "upper_endpoint_95": [
+        0.08333333333333333,
+        0.625
+      ],
+      "envelope_95": [
+        -0.16666666666666666,
+        0.625
+      ]
+    }
+  }
+}

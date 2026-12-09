@@ -1,0 +1,48 @@
+{
+  "reference": "Tal-v6-master-practice",
+  "challenger": "Tal-v6-master-practice-greedy",
+  "reference_hash": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+  "challenger_hash": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+  "opening_pairs": 4,
+  "reference_nodes": 150,
+  "challenger_nodes": 150,
+  "exact_full_trajectory_matches": 0,
+  "fully_completed_pairs": 2,
+  "reference_results": {
+    "games": 8,
+    "wins": 1,
+    "draws": 2,
+    "losses": 3,
+    "capped": 2,
+    "game_score_bounds": [
+      0.25,
+      0.5
+    ],
+    "complete_game_score": 0.3333333333333333
+  },
+  "challenger_results": {
+    "games": 8,
+    "wins": 7,
+    "draws": 1,
+    "losses": 0,
+    "capped": 0,
+    "game_score_bounds": [
+      0.9375,
+      0.9375
+    ],
+    "complete_game_score": 0.9375
+  },
+  "score_delta_bounds": [
+    0.4375,
+    0.6875
+  ],
+  "complete_pair_delta": 0.5,
+  "complete_pair_95ci": null,
+  "bootstrap_seed": 6083,
+  "bootstrap_reps": 2000,
+  "notes": [
+    "Bootstrap clusters are openings with both colors held together; descriptive with only six families.",
+    "Fully completed subsets exclude caps; bounds over all fixtures treat a capped result as unknown.",
+    "Results are tied to this pinned computational opponent, not Chess.com/Lichess/over-the-board Elo."
+  ]
+}

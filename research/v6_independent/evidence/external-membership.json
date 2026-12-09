@@ -1,0 +1,165 @@
+{
+  "procedure": "min fixed hash among distinct completed alternate-archive scores after pinned known-archive exclusion",
+  "external_url": "https://classicchess.com/api/v1/public/games/export/?archive_player=mikhail-tal",
+  "external_sha256": "0769d2f5684ee6487a7709a48aa133ae9bd86d5f4c8d61cbc6150013f71a4012",
+  "excluded_against_archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "available": 95,
+  "eligible_games": 16,
+  "exclusions": {
+    "exact_score_or_shared_24ply": 203,
+    "ineligible": 1,
+    "probable_alias": 1
+  },
+  "historical_test_pgn_sha256": "bda8680648b2912ef9e5fc435574314e956c29010f95b6b8ba7706f7b4a40da9",
+  "game_provenance": [
+    {
+      "id": "26b30de92b3a349eb9002a99a96c89bd080cb747c0bb269267751f642c643bdb",
+      "archive_index": 32,
+      "year": "1951",
+      "event": "URS U20 Team-ch",
+      "site": "Leningrad",
+      "color": "black",
+      "result": "0-1"
+    },
+    {
+      "id": "7faff4292ce9ad4d8e464123eae06177cc77bae3c808147d62d4af9841403cb7",
+      "archive_index": 147,
+      "year": "1956",
+      "event": "LAT Mass-Tournament",
+      "site": "Riga",
+      "color": "black",
+      "result": "0-1"
+    },
+    {
+      "id": "9441499cf44dd462a8fc2b9b197e044955a35f1711056aff7e98c52308977889",
+      "archive_index": 55,
+      "year": "1953",
+      "event": "LAT-ch10 Final",
+      "site": "Riga",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "cb05742624514def9a25cc40e913770d2745c1ebab7ee43d15bfdda33f9e201b",
+      "archive_index": 67,
+      "year": "1953",
+      "event": "URS U20 Team-ch Final Group2",
+      "site": "Kharkov",
+      "color": "black",
+      "result": "0-1"
+    },
+    {
+      "id": "e6c7500a31b4e0d2fa54992f3fb521271f5ee10f6e6110a8b110f45d6b830444",
+      "archive_index": 122,
+      "year": "1955",
+      "event": "URS-chT Republics 04th sf 1",
+      "site": "Voroshilovgrad",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "78349843031878de31a95f95c52548b90df422f2721ce4970537e2899b9b0bc9",
+      "archive_index": 71,
+      "year": "1953",
+      "event": "Riga-ch",
+      "site": "Riga",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "1f3885b58fe4c01792c7eda7f4c3fcfe088cf77627613aefe8faa8a9bc1e7090",
+      "archive_index": 177,
+      "year": "1957",
+      "event": "Match/City Rome-Riga",
+      "site": "Rome",
+      "color": "black",
+      "result": "0-1"
+    },
+    {
+      "id": "478f66d8642db7da9bc8eb8839b263c81f4293c53ce428abf9f14a693524c9aa",
+      "archive_index": 119,
+      "year": "1955",
+      "event": "Match/Republics LAT-RSFSR 54,5-66,5",
+      "site": "Riga",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "aa949b7ea9dcb3c07b8cca7868aa88621c68e54531eda0056cd742e1845688da",
+      "archive_index": 48,
+      "year": "1952",
+      "event": "LAT U20-ch",
+      "site": "Riga",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "6cc419eb1b2e83abd22c8bf60fbd4975b6c4b89e7345b173c9cd7e3c05ff6cd8",
+      "archive_index": 1,
+      "year": "1949",
+      "event": "Riga Junior-ch Semifinal",
+      "site": "Riga",
+      "color": "black",
+      "result": "0-1"
+    },
+    {
+      "id": "39e0e60492f3d0cf81d972a413ae3feeb2fa2e2f32428b345d73f22b4eaaac01",
+      "archive_index": 241,
+      "year": "1959",
+      "event": "Latvian olympiad",
+      "site": "Riga",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "621103d04c5560fac1ca36879d9665e6111bea8a189365f1d8d772f1b52c6214",
+      "archive_index": 21,
+      "year": "1951",
+      "event": "Riga-ch Final",
+      "site": "Riga",
+      "color": "black",
+      "result": "0-1"
+    },
+    {
+      "id": "3a0ee4a23554c95a2c3772dcd2eb648b9c9215f052f5b7e902f66afcec8d3617",
+      "archive_index": 70,
+      "year": "1953",
+      "event": "Riga-ch",
+      "site": "Riga",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "f300695c07768a1862e38fcf326f8dd0d34ec2237ec9221fe7248dfc607f3511",
+      "archive_index": 144,
+      "year": "1956",
+      "event": "WchT Students 03th final A",
+      "site": "Uppsala",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "eb15cfb9c9e58c1658783c9b9aa5e7cce2d828e66cdc3cfd0a95d487253825ab",
+      "archive_index": 200,
+      "year": "1958",
+      "event": "WchT Students 05th Group1",
+      "site": "Varna",
+      "color": "white",
+      "result": "1-0"
+    },
+    {
+      "id": "a6c63bdbb4e4634efa3c02a60f559efacd399a875e5f97127d4088b9037b50ca",
+      "archive_index": 113,
+      "year": "1955",
+      "event": "URS-ch23 Quarterfinal",
+      "site": "Vilnius",
+      "color": "black",
+      "result": "0-1"
+    }
+  ],
+  "limits": [
+    "Distinct score/prefix screening does not prove upstream independence; metadata may vary.",
+    "The curated source is not representative of the career; report separately from PGN Mentor.",
+    "No evaluation is run on a Phase5 reserve, training archive, or a live game."
+  ]
+}

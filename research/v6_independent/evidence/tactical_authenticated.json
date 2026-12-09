@@ -1,0 +1,774 @@
+{
+  "method": "two independent bounded Stockfish calls per fixed move, plus unrestricted comparator at each budget; never used by selector",
+  "regret": "best restricted root cp among frozen moves, actual Tal and unrestricted engine candidate; cap \u00b11500cp incl mates. Not oracle error.",
+  "compensation": "material loss >=200cp from pre-move at 2+4 (and 6) PV plies under both budgets, with both regrets <=60cp; heuristic, not Tal intent",
+  "sample": "deterministic 1 nonforced Tal decision per phase per complete game with ply>=24; separate check/retrospective recapture enrichment",
+  "seed": 3731,
+  "source_sha256": "9912147e8d1e4e27ef0a91875b92073c5f2a96698a4705f86a6949eca9b1b527",
+  "case_sha256": "baa45fc5f28c80a5c12c3937c98fd18615ba2a30669944d532fc9709adadfd36",
+  "policy_sha256": "48ca3dcc2345a67c9707b81fb41e57f5d329553e5eae370aa64fc884fa2a629b",
+  "stockfish_sha256": "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3",
+  "cohort": "authenticated v2 test intersection",
+  "engine": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "budgets": [
+    {
+      "name": "low",
+      "nodes": 3000,
+      "maxdepth": 10
+    },
+    {
+      "name": "high",
+      "nodes": 15000,
+      "maxdepth": 14
+    }
+  ],
+  "reference": "v6_review",
+  "groups": {
+    "main": {
+      "n": 10,
+      "games": 6,
+      "support": "insufficient",
+      "policies": {
+        "raw_maia": {
+          "exact": 5,
+          "both_ge_150": 1,
+          "both_le_60": 1,
+          "engine_bound_rows": 8,
+          "mean_regret_high": 80.9,
+          "defensive_reply_agreement": 4,
+          "pv_support_at_four": 2,
+          "pv_support_at_six": 2,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 16.2,
+            "game_bootstrap95": [
+              -20.181818181818183,
+              64.36363636363636
+            ]
+          }
+        },
+        "v6_style_bookfree": {
+          "exact": 5,
+          "both_ge_150": 1,
+          "both_le_60": 1,
+          "engine_bound_rows": 8,
+          "mean_regret_high": 59.0,
+          "defensive_reply_agreement": 3,
+          "pv_support_at_four": 2,
+          "pv_support_at_six": 2,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": -5.7,
+            "game_bootstrap95": [
+              -20.5,
+              4.636363636363637
+            ]
+          }
+        },
+        "v6_review": {
+          "exact": 7,
+          "both_ge_150": 1,
+          "both_le_60": 1,
+          "engine_bound_rows": 8,
+          "mean_regret_high": 64.7,
+          "defensive_reply_agreement": 3,
+          "pv_support_at_four": 2,
+          "pv_support_at_six": 2,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "historical_tal": {
+          "exact": 10,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 9,
+          "mean_regret_high": 18.1,
+          "defensive_reply_agreement": 4,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": -46.6,
+            "game_bootstrap95": [
+              -139.8,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "middlegame": {
+      "n": 6,
+      "games": 6,
+      "support": "insufficient",
+      "policies": {
+        "raw_maia": {
+          "exact": 3,
+          "both_ge_150": 1,
+          "both_le_60": 0,
+          "engine_bound_rows": 5,
+          "mean_regret_high": 134.83333333333334,
+          "defensive_reply_agreement": 3,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 27.0,
+            "game_bootstrap95": [
+              -37.0,
+              118.0
+            ]
+          }
+        },
+        "v6_style_bookfree": {
+          "exact": 3,
+          "both_ge_150": 1,
+          "both_le_60": 0,
+          "engine_bound_rows": 5,
+          "mean_regret_high": 98.33333333333333,
+          "defensive_reply_agreement": 2,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": -9.5,
+            "game_bootstrap95": [
+              -37.0,
+              8.5
+            ]
+          }
+        },
+        "v6_review": {
+          "exact": 5,
+          "both_ge_150": 1,
+          "both_le_60": 0,
+          "engine_bound_rows": 5,
+          "mean_regret_high": 107.83333333333333,
+          "defensive_reply_agreement": 2,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "historical_tal": {
+          "exact": 6,
+          "both_ge_150": 0,
+          "both_le_60": 0,
+          "engine_bound_rows": 6,
+          "mean_regret_high": 29.333333333333332,
+          "defensive_reply_agreement": 2,
+          "pv_support_at_four": 0,
+          "pv_support_at_six": 0,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": -78.5,
+            "game_bootstrap95": [
+              -235.5,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "endgame": {
+      "n": 4,
+      "games": 4,
+      "support": "insufficient",
+      "policies": {
+        "raw_maia": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 3,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v6_style_bookfree": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 3,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v6_review": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 3,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "historical_tal": {
+          "exact": 4,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 3,
+          "mean_regret_high": 1.25,
+          "defensive_reply_agreement": 2,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 1.25,
+            "game_bootstrap95": [
+              0.0,
+              3.75
+            ]
+          }
+        }
+      }
+    },
+    "defensive": {
+      "n": 10,
+      "games": 5,
+      "support": "insufficient",
+      "policies": {
+        "raw_maia": {
+          "exact": 8,
+          "both_ge_150": 0,
+          "both_le_60": 4,
+          "engine_bound_rows": 6,
+          "mean_regret_high": 11.3,
+          "defensive_reply_agreement": 6,
+          "pv_support_at_four": 4,
+          "pv_support_at_six": 4,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v6_style_bookfree": {
+          "exact": 8,
+          "both_ge_150": 0,
+          "both_le_60": 4,
+          "engine_bound_rows": 6,
+          "mean_regret_high": 11.3,
+          "defensive_reply_agreement": 6,
+          "pv_support_at_four": 4,
+          "pv_support_at_six": 4,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v6_review": {
+          "exact": 8,
+          "both_ge_150": 0,
+          "both_le_60": 4,
+          "engine_bound_rows": 6,
+          "mean_regret_high": 11.3,
+          "defensive_reply_agreement": 6,
+          "pv_support_at_four": 4,
+          "pv_support_at_six": 4,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "historical_tal": {
+          "exact": 10,
+          "both_ge_150": 0,
+          "both_le_60": 4,
+          "engine_bound_rows": 6,
+          "mean_regret_high": 12.1,
+          "defensive_reply_agreement": 5,
+          "pv_support_at_four": 4,
+          "pv_support_at_six": 4,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.8,
+            "game_bootstrap95": [
+              0.0,
+              1.7777777777777777
+            ]
+          }
+        }
+      }
+    },
+    "in_check": {
+      "n": 7,
+      "games": 5,
+      "support": "insufficient",
+      "policies": {
+        "raw_maia": {
+          "exact": 5,
+          "both_ge_150": 0,
+          "both_le_60": 3,
+          "engine_bound_rows": 4,
+          "mean_regret_high": 16.142857142857142,
+          "defensive_reply_agreement": 5,
+          "pv_support_at_four": 3,
+          "pv_support_at_six": 3,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v6_style_bookfree": {
+          "exact": 5,
+          "both_ge_150": 0,
+          "both_le_60": 3,
+          "engine_bound_rows": 4,
+          "mean_regret_high": 16.142857142857142,
+          "defensive_reply_agreement": 5,
+          "pv_support_at_four": 3,
+          "pv_support_at_six": 3,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "v6_review": {
+          "exact": 5,
+          "both_ge_150": 0,
+          "both_le_60": 3,
+          "engine_bound_rows": 4,
+          "mean_regret_high": 16.142857142857142,
+          "defensive_reply_agreement": 5,
+          "pv_support_at_four": 3,
+          "pv_support_at_six": 3,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "historical_tal": {
+          "exact": 7,
+          "both_ge_150": 0,
+          "both_le_60": 3,
+          "engine_bound_rows": 4,
+          "mean_regret_high": 17.285714285714285,
+          "defensive_reply_agreement": 4,
+          "pv_support_at_four": 3,
+          "pv_support_at_six": 3,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0,
+          "paired_regret_delta": {
+            "mean": 1.1428571428571428,
+            "game_bootstrap95": [
+              0.0,
+              2.3333333333333335
+            ]
+          }
+        }
+      }
+    },
+    "zwischenzug_proxy": {
+      "n": 2,
+      "games": 2,
+      "support": "insufficient",
+      "policies": {
+        "raw_maia": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 1,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "v6_style_bookfree": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 1,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "v6_review": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 1,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        },
+        "historical_tal": {
+          "exact": 2,
+          "both_ge_150": 0,
+          "both_le_60": 1,
+          "engine_bound_rows": 1,
+          "mean_regret_high": 0.0,
+          "defensive_reply_agreement": 1,
+          "pv_support_at_four": 1,
+          "pv_support_at_six": 1,
+          "stable_loss_h4": 0,
+          "stable_loss_h6": 0,
+          "compensation_h4": 0,
+          "compensation_h6": 0
+        }
+      }
+    }
+  },
+  "verdict_sha256": "898ca4c74749934bc08d5f6f495d438bff4290e51fad6d04180eb46b01be7618",
+  "manifest_sha256": "5e0fa2e820451b7f9d9e719f29ac5c4129721d88fa005623ff6c17d04233a9e1",
+  "published_fixture_fields": "bounded move label and committed choice only; no PGN, history, FEN, raw legal list or engine PV",
+  "fixtures": [
+    {
+      "game_id": "12f72c5a0c991d1becf5c0b912ef99e4df7f6e4b32247d7b2f041f73793d029b",
+      "ply": 26,
+      "phase": "middlegame",
+      "panel": "main",
+      "actual": "c3a4",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "c3d5",
+        "v6_style_bookfree": "d1d2",
+        "v6_review": "c3a4"
+      }
+    },
+    {
+      "game_id": "12f72c5a0c991d1becf5c0b912ef99e4df7f6e4b32247d7b2f041f73793d029b",
+      "ply": 64,
+      "phase": "endgame",
+      "panel": "main",
+      "actual": "b7a7",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "f1e2",
+        "v6_style_bookfree": "f1e2",
+        "v6_review": "f1e2"
+      }
+    },
+    {
+      "game_id": "e86ca4b7b22da15c17bf2b377b27c07b1c7a208460f5c3e284284896bbcac267",
+      "ply": 49,
+      "phase": "middlegame",
+      "panel": "main",
+      "actual": "g7g5",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "f8g8",
+        "v6_style_bookfree": "f8g8",
+        "v6_review": "f8g8"
+      }
+    },
+    {
+      "game_id": "e86ca4b7b22da15c17bf2b377b27c07b1c7a208460f5c3e284284896bbcac267",
+      "ply": 65,
+      "phase": "endgame",
+      "panel": "main",
+      "actual": "h7h8",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "e5g7",
+        "v6_style_bookfree": "e5g7",
+        "v6_review": "e5g7"
+      }
+    },
+    {
+      "game_id": "8e125108fd52fa37225839c1f9141c66db5776f2fec686aaa4a6e8a5d3ed5007",
+      "ply": 48,
+      "phase": "middlegame",
+      "panel": "main",
+      "actual": "d7e5",
+      "check": false,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "d7e5",
+        "v6_style_bookfree": "d7e5",
+        "v6_review": "d7e5"
+      }
+    },
+    {
+      "game_id": "17be951ffbfb816c1e31f332170439ffeaee7af5ed85aaa616bd33714d68ece0",
+      "ply": 25,
+      "phase": "middlegame",
+      "panel": "main",
+      "actual": "c7c5",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "c8d7",
+        "v6_style_bookfree": "c8d7",
+        "v6_review": "c7c5"
+      }
+    },
+    {
+      "game_id": "17be951ffbfb816c1e31f332170439ffeaee7af5ed85aaa616bd33714d68ece0",
+      "ply": 63,
+      "phase": "endgame",
+      "panel": "main",
+      "actual": "f8g8",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "f8g8",
+        "v6_style_bookfree": "f8g8",
+        "v6_review": "f8g8"
+      }
+    },
+    {
+      "game_id": "f7babe079743d2d486d779b1543480ee3adef44e7d2418af0ab6e151da4b896c",
+      "ply": 29,
+      "phase": "middlegame",
+      "panel": "main",
+      "actual": "b7e4",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "b7e4",
+        "v6_style_bookfree": "b7e4",
+        "v6_review": "b7e4"
+      }
+    },
+    {
+      "game_id": "f7babe079743d2d486d779b1543480ee3adef44e7d2418af0ab6e151da4b896c",
+      "ply": 71,
+      "phase": "endgame",
+      "panel": "main",
+      "actual": "h4f3",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "h4f3",
+        "v6_style_bookfree": "h4f3",
+        "v6_review": "h4f3"
+      }
+    },
+    {
+      "game_id": "3face19fac642189d14cafd2fc9de7df387b4c620ecc736152418960313758ee",
+      "ply": 38,
+      "phase": "middlegame",
+      "panel": "main",
+      "actual": "e4g5",
+      "check": false,
+      "defensive_proxy": false,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "e4g5",
+        "v6_style_bookfree": "e4g5",
+        "v6_review": "e4g5"
+      }
+    },
+    {
+      "game_id": "8e125108fd52fa37225839c1f9141c66db5776f2fec686aaa4a6e8a5d3ed5007",
+      "ply": 52,
+      "phase": "middlegame",
+      "panel": "enriched",
+      "actual": "d5b7",
+      "check": false,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": true,
+      "picks": {
+        "raw_maia": "d5b7",
+        "v6_style_bookfree": "d5b7",
+        "v6_review": "d5b7"
+      }
+    },
+    {
+      "game_id": "f7babe079743d2d486d779b1543480ee3adef44e7d2418af0ab6e151da4b896c",
+      "ply": 45,
+      "phase": "middlegame",
+      "panel": "enriched",
+      "actual": "e5f3",
+      "check": false,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": true,
+      "picks": {
+        "raw_maia": "e5f3",
+        "v6_style_bookfree": "e5f3",
+        "v6_review": "e5f3"
+      }
+    },
+    {
+      "game_id": "e86ca4b7b22da15c17bf2b377b27c07b1c7a208460f5c3e284284896bbcac267",
+      "ply": 69,
+      "phase": "endgame",
+      "panel": "enriched",
+      "actual": "h7h8",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "h7h8",
+        "v6_style_bookfree": "h7h8",
+        "v6_review": "h7h8"
+      }
+    },
+    {
+      "game_id": "8e125108fd52fa37225839c1f9141c66db5776f2fec686aaa4a6e8a5d3ed5007",
+      "ply": 26,
+      "phase": "middlegame",
+      "panel": "enriched",
+      "actual": "e1f2",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "e1f2",
+        "v6_style_bookfree": "e1f2",
+        "v6_review": "e1f2"
+      }
+    },
+    {
+      "game_id": "f7babe079743d2d486d779b1543480ee3adef44e7d2418af0ab6e151da4b896c",
+      "ply": 61,
+      "phase": "endgame",
+      "panel": "enriched",
+      "actual": "f7g8",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "f7f8",
+        "v6_style_bookfree": "f7f8",
+        "v6_review": "f7f8"
+      }
+    },
+    {
+      "game_id": "17be951ffbfb816c1e31f332170439ffeaee7af5ed85aaa616bd33714d68ece0",
+      "ply": 61,
+      "phase": "endgame",
+      "panel": "enriched",
+      "actual": "g8f8",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "g8f8",
+        "v6_style_bookfree": "g8f8",
+        "v6_review": "g8f8"
+      }
+    },
+    {
+      "game_id": "3face19fac642189d14cafd2fc9de7df387b4c620ecc736152418960313758ee",
+      "ply": 50,
+      "phase": "middlegame",
+      "panel": "enriched",
+      "actual": "a1e1",
+      "check": true,
+      "defensive_proxy": true,
+      "historical_intermediate_recapture_proxy": false,
+      "picks": {
+        "raw_maia": "a1e1",
+        "v6_style_bookfree": "a1e1",
+        "v6_review": "a1e1"
+      }
+    }
+  ]
+}
