@@ -1,0 +1,60 @@
+# Tal v6 tactical cognition — exploratory research
+
+## Purpose
+Improve tactical recognition while preserving the original Tal-style policy.
+This experiment is intentionally distinct from the earlier historical
+imitation, generic style weighting and self-play outcome residuals. It uses
+counterfactual chess-rule certificates as supervision, not engine move
+preferences, material-only penalties or Stockfish evaluation.
+
+## Implemented
+- Freeze the published depth-8/rank-8 v6 research adapter; verify its SHA-256.
+- Collect post-opening Tal decisions from disjoint completed historical PGNs.
+- Enumerate legal moves and label immediate mating moves, moves permitting
+  immediate mate, and checking mate-in-two certificates covering all replies.
+- Train a bounded neural logit residual on native features, with historical
+  imitation and KL anchoring to the frozen v6 reference. Matched imitation-only
+  controls use the same samples and two fixed seeds.
+- Keep unknown moves unknown: speculative sacrifices are not labeled bad
+  based on lost material. There is no runtime tactical search in this probe.
+- Report historical top-1 and NLL, non-tactical exact matches, avoidable
+  mate blunders, mating opportunities, and per-game counts.
+
+## Reproduce in the existing offline research environment
+Run the regression tests:
+```sh
+python -m pytest research/test_v6_tactical_cognition.py -q
+```
+Then, with the verified v6 adapter, official ChessDS assets, and authorized
+non-reserve train/development PGNs already available:
+```sh
+python -m research.v6_tactical_cognition --assets /path/to/assets \
+  --v6 /path/to/verified-v6.pt --train /path/to/train.pgn \
+  --dev /path/to/dev.pgn --out /path/to/new-output
+```
+The script refuses overlapping game splits, excludes matching 12-ply
+opening prefixes and board positions from development, checks extraction
+against official policy probabilities, and never opens a reserve path.
+It records PGN hashes and writes separate safetensors checkpoints.
+If there are no informative training examples, expand the authorized
+training corpus; do not lower the evidence requirement.
+
+## Validation gates before any promotion
+1. Run regression fixtures and independently replay all mating certificates.
+2. Confirm enough tactical examples and game-level uncertainty; compare both
+   seeds against the frozen v6 and matched controls, not just against one seed.
+3. Require fewer avoidable mating blunders and noninferiority in Tal
+   historical likelihood and non-tactical decisions. Pre-register numerical
+   gates once sample sizes are known; no claims based on tiny counts.
+4. Extend supervision to multi-move forced combinations, defensive resources,
+   intermediate moves and compensation, using independently verified
+   completed-game evidence. The first experiment only covers short mates.
+5. Evaluate complete standalone games in isolated environments for authentic
+   attack construction, tactical soundness, and calibrated playing strength.
+   No live deployment changes and no release without independent validation.
+
+## Status
+Source and regression fixtures added. Training and model-quality validation
+have not been performed in this session: the model assets and chess runtime
+are not available in the local execution environment. This is not a new
+validated checkpoint, an Elo estimate or a change to the running API.
