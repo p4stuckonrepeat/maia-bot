@@ -1,0 +1,79 @@
+{
+  "figures": {
+    "fixtures": 8,
+    "games": 6,
+    "designated_moves": 24
+  },
+  "fixture_sha256": "05f3a87eaeedcf6e215142e72ab09ede999cfdc68d9e845cab87057e57598e6c",
+  "stockfish_sha256": "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3",
+  "adjudication_sha256": "87407fa479008abfa8fd417cb630ca310a8492b266b1a85871a4513626cf131f",
+  "engine": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "budgets": [
+    {
+      "name": "low",
+      "requested_nodes": 12000,
+      "max_depth": 10,
+      "threads": 1,
+      "hash_mb": 16
+    },
+    {
+      "name": "high",
+      "requested_nodes": 60000,
+      "max_depth": 14,
+      "threads": 1,
+      "hash_mb": 16
+    }
+  ],
+  "definitions": {
+    "root_pool": "prespecified legal candidate moves plus the distinct low/high unrestricted preferred roots, re-searched individually at both budgets",
+    "risk": "current-to-PV material drops >=200cp at 2+4 plies under both budgets",
+    "viable": "all regret upper bounds <=60 engine cp",
+    "refuted": "all regret lower bounds >=150 engine cp",
+    "stable_defense": "same first reply or both material trajectories differ by no more than 100cp at plies 2+4",
+    "confidence": "within evaluated candidate/root pool only; finite-depth chess-engine bounds not proof or true statistical confidence"
+  },
+  "labels": {
+    "uncertain": 12,
+    "not_material_risk": 9,
+    "refuted_material_risk": 3
+  },
+  "quality": {
+    "uncertain": 12,
+    "viable": 4,
+    "refuted": 8
+  },
+  "censoring": {
+    "short_pv_h4": 7,
+    "short_pv_h6": 9,
+    "one_sided_regret": 10,
+    "quality_interval_inconclusive": 12,
+    "material_disagrees_across_budgets": 5,
+    "defensive_lines_disagree": 4
+  },
+  "by_split": {
+    "development": {
+      "uncertain": 12,
+      "not_material_risk": 9,
+      "refuted_material_risk": 3
+    }
+  },
+  "by_kind": {
+    "historical": {
+      "uncertain": 4,
+      "not_material_risk": 4
+    },
+    "credible_exposure": {
+      "not_material_risk": 1,
+      "refuted_material_risk": 2,
+      "uncertain": 5
+    },
+    "quiet_alternative": {
+      "not_material_risk": 4,
+      "uncertain": 3,
+      "refuted_material_risk": 1
+    }
+  }
+}

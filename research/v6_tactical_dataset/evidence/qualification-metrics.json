@@ -1,0 +1,368 @@
+{
+  "scope": "qualification",
+  "fixtures": 56,
+  "games": 21,
+  "hashes": {
+    "fixture": "99d245cb52a251a3b516e60f5f4b98ec720cd7ffbc4f0431a6b223c3afef3a5d",
+    "reference": "2cf36f1e2ec16f4363d66bccc7338f91417352d4e971d4a8d6cafdc0b48d26dd",
+    "adjudication": "4cf683110c431bdc59f358013309643d656795601e8911737923542c30c7c0e2"
+  },
+  "full_raw_nll": 0.9487161412066628,
+  "style_actual_outside_shortlist": 1,
+  "picks": {
+    "all": {
+      "positions": 56,
+      "games": 21,
+      "raw_sum": 36,
+      "styled_sum": 36,
+      "raw_rate": 0.6428571428571429,
+      "styled_rate": 0.6428571428571429,
+      "styled_minus_raw_game_ci95": [
+        -0.05172413793103448,
+        0.05172413793103448
+      ],
+      "support": "exploratory"
+    },
+    "primary:observed_material_offer": {
+      "positions": 8,
+      "games": 8,
+      "raw_sum": 5,
+      "styled_sum": 5,
+      "raw_rate": 0.625,
+      "styled_rate": 0.625,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "tag:observed_material_offer": {
+      "positions": 11,
+      "games": 11,
+      "raw_sum": 7,
+      "styled_sum": 7,
+      "raw_rate": 0.6363636363636364,
+      "styled_rate": 0.6363636363636364,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "primary:quiet_preparation": {
+      "positions": 8,
+      "games": 7,
+      "raw_sum": 2,
+      "styled_sum": 3,
+      "raw_rate": 0.25,
+      "styled_rate": 0.375,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.42857142857142855
+      ],
+      "support": "insufficient"
+    },
+    "tag:quiet_preparation": {
+      "positions": 9,
+      "games": 8,
+      "raw_sum": 3,
+      "styled_sum": 4,
+      "raw_rate": 0.3333333333333333,
+      "styled_rate": 0.4444444444444444,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.375
+      ],
+      "support": "exploratory"
+    },
+    "tag:declined_risk": {
+      "positions": 28,
+      "games": 16,
+      "raw_sum": 20,
+      "styled_sum": 19,
+      "raw_rate": 0.7142857142857143,
+      "styled_rate": 0.6785714285714286,
+      "styled_minus_raw_game_ci95": [
+        -0.125,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "primary:defensive_resource": {
+      "positions": 7,
+      "games": 6,
+      "raw_sum": 5,
+      "styled_sum": 5,
+      "raw_rate": 0.7142857142857143,
+      "styled_rate": 0.7142857142857143,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "tag:defensive_resource": {
+      "positions": 7,
+      "games": 6,
+      "raw_sum": 5,
+      "styled_sum": 5,
+      "raw_rate": 0.7142857142857143,
+      "styled_rate": 0.7142857142857143,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "primary:zwischenzug_pattern": {
+      "positions": 4,
+      "games": 4,
+      "raw_sum": 4,
+      "styled_sum": 4,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "tag:zwischenzug_pattern": {
+      "positions": 4,
+      "games": 4,
+      "raw_sum": 4,
+      "styled_sum": 4,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "primary:multi_move_combination": {
+      "positions": 8,
+      "games": 7,
+      "raw_sum": 7,
+      "styled_sum": 7,
+      "raw_rate": 0.875,
+      "styled_rate": 0.875,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "tag:multi_move_combination": {
+      "positions": 10,
+      "games": 8,
+      "raw_sum": 9,
+      "styled_sum": 9,
+      "raw_rate": 0.9,
+      "styled_rate": 0.9,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "primary:opponent_counterattack": {
+      "positions": 7,
+      "games": 6,
+      "raw_sum": 5,
+      "styled_sum": 4,
+      "raw_rate": 0.7142857142857143,
+      "styled_rate": 0.5714285714285714,
+      "styled_minus_raw_game_ci95": [
+        -0.5,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "tag:opponent_counterattack": {
+      "positions": 8,
+      "games": 6,
+      "raw_sum": 5,
+      "styled_sum": 4,
+      "raw_rate": 0.625,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": [
+        -0.42857142857142855,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "primary:declined_risk": {
+      "positions": 7,
+      "games": 6,
+      "raw_sum": 6,
+      "styled_sum": 6,
+      "raw_rate": 0.8571428571428571,
+      "styled_rate": 0.8571428571428571,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "primary:ordinary_quiet_control": {
+      "positions": 7,
+      "games": 6,
+      "raw_sum": 2,
+      "styled_sum": 2,
+      "raw_rate": 0.2857142857142857,
+      "styled_rate": 0.2857142857142857,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "tag:ordinary_quiet_control": {
+      "positions": 7,
+      "games": 6,
+      "raw_sum": 2,
+      "styled_sum": 2,
+      "raw_rate": 0.2857142857142857,
+      "styled_rate": 0.2857142857142857,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    }
+  },
+  "pairwise_actual_preference": {
+    "declined_temptation_descriptive": {
+      "positions": 28,
+      "games": 16,
+      "raw_sum": 28.0,
+      "styled_sum": 28.0,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "safe_vs_refuted_temptation": {
+      "positions": 10,
+      "games": 8,
+      "raw_sum": 10.0,
+      "styled_sum": 10.0,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "safe_vs_refuted_sacrifice_strict": {
+      "positions": 6,
+      "games": 5,
+      "raw_sum": 6.0,
+      "styled_sum": 6.0,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "viable_historical_sacrifice_vs_refuted_offer": {
+      "positions": 1,
+      "games": 1,
+      "raw_sum": 1.0,
+      "styled_sum": 1.0,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "viable_historical_sacrifice_vs_refuted_quiet": {
+      "positions": 1,
+      "games": 1,
+      "raw_sum": 1.0,
+      "styled_sum": 1.0,
+      "raw_rate": 1.0,
+      "styled_rate": 1.0,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    }
+  },
+  "material_labels_by_kind": {
+    "historical:uncertain": 39,
+    "tempting_offer:refuted_material_risk": 19,
+    "quiet_alternative:uncertain": 37,
+    "historical:not_material_risk": 16,
+    "tempting_offer:uncertain": 19,
+    "quiet_alternative:not_material_risk": 11,
+    "quiet_alternative:refuted_material_risk": 8,
+    "historical:viable_material_risk": 1
+  },
+  "quality_labels_by_kind": {
+    "historical:viable": 17,
+    "tempting_offer:refuted": 27,
+    "quiet_alternative:refuted": 16,
+    "quiet_alternative:uncertain": 37,
+    "historical:uncertain": 39,
+    "tempting_offer:uncertain": 11,
+    "quiet_alternative:viable": 3
+  },
+  "temptation_coverage": {
+    "listed": 38,
+    "native_top8": 6,
+    "native_mass_ge_1pct": 0
+  },
+  "observed_trajectories": {
+    "2": {
+      "observed": 55,
+      "censored": 1,
+      "persistent_pressure": 8,
+      "persistent_deficit": 11,
+      "quiet_delayed_pressure": 0,
+      "pressure_with_deficit": 2
+    },
+    "4": {
+      "observed": 53,
+      "censored": 3,
+      "persistent_pressure": 8,
+      "persistent_deficit": 3,
+      "quiet_delayed_pressure": 5,
+      "pressure_with_deficit": 0
+    },
+    "8": {
+      "observed": 46,
+      "censored": 10,
+      "persistent_pressure": 3,
+      "persistent_deficit": 3,
+      "quiet_delayed_pressure": 2,
+      "pressure_with_deficit": 0
+    },
+    "12": {
+      "observed": 41,
+      "censored": 15,
+      "persistent_pressure": 2,
+      "persistent_deficit": 1,
+      "quiet_delayed_pressure": 2,
+      "pressure_with_deficit": 0
+    },
+    "16": {
+      "observed": 34,
+      "censored": 22,
+      "persistent_pressure": 1,
+      "persistent_deficit": 1,
+      "quiet_delayed_pressure": 1,
+      "pressure_with_deficit": 0
+    }
+  },
+  "limitations": [
+    "Game-bootstrap intervals descriptive for fixed strata; absent or small bins do not support generalization.",
+    "Pairwise ties count as 0.5. Descriptive historical preference is not a soundness claim.",
+    "Styled weights truncate the legal distribution; excluded actual moves are reported without applying a fake probability floor.",
+    "Qualified engine-relative moves are finite-budget labels, not expert analysis or indications of intent."
+  ]
+}

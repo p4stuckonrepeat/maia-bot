@@ -1,0 +1,112 @@
+{
+  "archive_url": "https://www.pgnmentor.com/players/Tal.zip",
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "phase5_source_role": "train",
+  "phase5_source_sha256": "1db05b51ea79716c2b6a864b979433f825a333107dc2aa899c47361853ad2235",
+  "v2_split_fingerprint": "2ababcd1cb4cc722f652397cbc958137a27dbd3b2c24e3675acce035b8cd6d99",
+  "v2_split_sizes": [
+    1928,
+    263,
+    239
+  ],
+  "prior_published_test_games_excluded": 59,
+  "prior_fixtures": {
+    "screen-membership.json": {
+      "sha256": "5e0fa2e820451b7f9d9e719f29ac5c4129721d88fa005623ff6c17d04233a9e1",
+      "game_ids": 7
+    },
+    "dev-membership.json": {
+      "sha256": "39781ad8cd8199939d74781e6cd1a8e38bfa9e9ef32beb0c368848ad0bbc9d4e",
+      "game_ids": 15
+    },
+    "external-membership.json": {
+      "sha256": "7f9969ba349586e9395583d56d84a7bf3af7b48d044d8ed94fbb551ab20342f9",
+      "game_ids": 16
+    },
+    "tactical_authenticated.json": {
+      "sha256": "a40b5f840e9ff7eb780e3b4d274323cb7c9a4864480b9654aae6819b24d77aef",
+      "game_ids": 6
+    },
+    "tactical_external.json": {
+      "sha256": "c773f3b4b26087ecc4948a619e97610b867d70f18221a4fcb4f99fafe823a74d",
+      "game_ids": 16
+    }
+  },
+  "eligible_games": 90,
+  "requested_games_per_role": 24,
+  "exclusions": {
+    "not_fresh_v2_test": 1283,
+    "under_40_plies": 18
+  },
+  "matched_cells_decade_outcome_color": {
+    "(195, 'win', 'black')": 2,
+    "(195, 'win', 'white')": 2,
+    "(196, 'draw', 'black')": 1,
+    "(196, 'draw', 'white')": 2,
+    "(196, 'loss', 'black')": 2,
+    "(196, 'loss', 'white')": 1,
+    "(196, 'win', 'black')": 2,
+    "(196, 'win', 'white')": 2,
+    "(197, 'draw', 'black')": 2,
+    "(197, 'draw', 'white')": 1,
+    "(197, 'win', 'black')": 1,
+    "(197, 'win', 'white')": 1,
+    "(198, 'draw', 'black')": 1,
+    "(198, 'loss', 'black')": 1,
+    "(198, 'win', 'black')": 1,
+    "(198, 'win', 'white')": 1,
+    "(199, 'loss', 'black')": 1
+  },
+  "parts": {
+    "development": {
+      "file": "development.pgn",
+      "sha256": "8aca2e5af0bf39dc2f3ff3ff76b4c41925a37f862022960ad19601ab2f8325a2",
+      "games": 24,
+      "event_groups": 16,
+      "site_year_groups": 16,
+      "year_range": [
+        1958,
+        1990
+      ],
+      "outcomes": {
+        "win": 12,
+        "draw": 7,
+        "loss": 5
+      },
+      "colors": {
+        "white": 10,
+        "black": 14
+      },
+      "known_v2_training_12ply_prefix": 9
+    },
+    "evaluation": {
+      "file": "evaluation.pgn",
+      "sha256": "e1a01912d5a863e39bd8e19786221405c0f45db983a529a95c0e5ee4c8b738b8",
+      "games": 24,
+      "event_groups": 17,
+      "site_year_groups": 17,
+      "year_range": [
+        1954,
+        1991
+      ],
+      "outcomes": {
+        "win": 12,
+        "loss": 5,
+        "draw": 7
+      },
+      "colors": {
+        "black": 14,
+        "white": 10
+      },
+      "known_v2_training_12ply_prefix": 7
+    }
+  },
+  "method": "Only pinned Phase5 train scores; exact original v2 test minus published benchmark subset and prior v6 fixtures. Phase5 reserve never read or in routed input. Partition once with fixed metadata-only balance: site-year and first 24 UCI plies cannot split across roles. Match decade, Tal result and color counts exactly. No outputs or scores used to choose games.",
+  "limits": [
+    "Earlier Phase5 training or diagnostic use does not imply untouched by prior v7 studies.",
+    "Pretraining exposure outside known original v2 fine-tuning archive cannot be certified.",
+    "Book JSON may contain exact/transposed FEN keys, irrespective of game split; report them separately.",
+    "No random inference, prose annotations, model choices or final-reserve scores in corpus creation.",
+    "Public manifest gives aggregates and hashes only; freeze locally kept membership before development."
+  ]
+}

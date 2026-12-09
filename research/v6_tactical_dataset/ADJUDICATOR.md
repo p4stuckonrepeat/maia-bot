@@ -1,0 +1,13 @@
+# Independent tactical adjudication
+
+Freeze the fixture JSONL and its SHA-256 before use. The adjudicator accepts a standard initial board, a legal move prefix, the historical decision (first), and one to three designated legal alternatives. Never send outputs to a move chooser or fit a selector on screened labels. Reserve rows are rejected. Motif tags, retrospective continuation and model probabilities are ignored.
+
+Run: python -m research.v6_tactical_dataset.adjudicate --fixtures fixtures.jsonl --fixture-sha256 FROZEN_SHA256 --stockfish /path/to/stockfish-17.1 --out /temporary/output
+
+The Stockfish 17.1 x86-64 AVX2 binary is SHA-256 pinned. Defaults: one thread, fresh game per root search, 16 MiB hash, 3,000 nodes with depth cap 10 and 15,000 nodes with depth cap 14. At each budget an unrestricted search contributes its best move; the union of those roots and prespecified alternatives is re-searched, one legal root at a time, at both budgets. The best **tested** root is not necessarily the best chess move. Recorded node counts are measurements, not guaranteed exact limits.
+
+A fail-low supplies only an upper score endpoint, a fail-high only a lower endpoint. Unknown endpoints are JSON null. Candidate regret intervals compare against the best tested root at the same budget; the comparative direction must agree at both budgets for a viable (upper regret ≤60) or refuted (lower regret ≥150) quality judgment. A finite-depth search score/bound is not a game-theoretic proof or a statistical interval. Signed mates are mapped to 4,500 score units minus distance, while the mate indicator is retained separately.
+
+Material risk requires at least 200 actor-relative material units ceded from the decision to both 2 and 4 plies, at each budget. Stable defense requires a shared immediate opponent reply or materially similar 2- and 4-ply lines (no more than 100 units apart). A candidate is a viable material risk only when that condition and bounded viability hold; a tempting risk is declared refuted only when both budgets also independently establish refutation. Sustained six-ply loss/compensation is separately reported. Short PVs, inconsistent material, one-sided scores, and disagreements are not silently promoted to positives or negatives. No detected material loss is not a quality endorsement, and probabilities are never assigned to the human author's intentions. Low-support labels are dataset observations, not population conclusions.
+
+adjudications.jsonl has one record per fixed fixture; report.json carries fingerprints, requested budgets and label/censoring counts. Temporary raw records include PV search summaries but no source PGN text.

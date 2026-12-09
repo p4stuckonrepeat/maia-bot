@@ -1,0 +1,73 @@
+{
+  "manifest_sha256": "110a42764f29f476bab2f7156e7aa7326d04f1889af9aa4e0ae3b6b7929d030b",
+  "roles": {
+    "development": {
+      "source_sha256": "8aca2e5af0bf39dc2f3ff3ff76b4c41925a37f862022960ad19601ab2f8325a2",
+      "source_games": 24,
+      "cases": 56,
+      "fixture_games": 22,
+      "book_positions_excluded": 72,
+      "eligible_motif_positions": 614,
+      "primary_strata": {
+        "observed_material_offer": 8,
+        "quiet_preparation": 8,
+        "defensive_resource": 8,
+        "zwischenzug_pattern": 2,
+        "multi_move_combination": 8,
+        "opponent_counterattack": 6,
+        "declined_risk": 8,
+        "ordinary_quiet_control": 8
+      },
+      "multi_label_counts": {
+        "observed_material_offer": 8,
+        "multi_move_combination": 11,
+        "quiet_preparation": 9,
+        "declined_risk": 29,
+        "defensive_resource": 10,
+        "zwischenzug_pattern": 2,
+        "opponent_counterattack": 7,
+        "ordinary_quiet_control": 8
+      },
+      "alternate_kinds": {
+        "historical": 56,
+        "tempting_offer": 35,
+        "quiet_alternative": 56
+      },
+      "sha256": "f5aa32979105d1cb2a2f5526dca16dc7e62c4cb97ef10bab4f9642548e1df634"
+    },
+    "qualification": {
+      "source_sha256": "e1a01912d5a863e39bd8e19786221405c0f45db983a529a95c0e5ee4c8b738b8",
+      "source_games": 24,
+      "cases": 56,
+      "fixture_games": 21,
+      "book_positions_excluded": 72,
+      "eligible_motif_positions": 502,
+      "primary_strata": {
+        "observed_material_offer": 8,
+        "quiet_preparation": 8,
+        "defensive_resource": 7,
+        "zwischenzug_pattern": 4,
+        "multi_move_combination": 8,
+        "opponent_counterattack": 7,
+        "declined_risk": 7,
+        "ordinary_quiet_control": 7
+      },
+      "multi_label_counts": {
+        "observed_material_offer": 11,
+        "quiet_preparation": 9,
+        "declined_risk": 28,
+        "defensive_resource": 7,
+        "zwischenzug_pattern": 4,
+        "multi_move_combination": 10,
+        "opponent_counterattack": 8,
+        "ordinary_quiet_control": 7
+      },
+      "alternate_kinds": {
+        "historical": 56,
+        "tempting_offer": 38,
+        "quiet_alternative": 56
+      },
+      "sha256": "99d245cb52a251a3b516e60f5f4b98ec720cd7ffbc4f0431a6b223c3afef3a5d"
+    }
+  }
+}

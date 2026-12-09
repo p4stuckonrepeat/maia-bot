@@ -1,0 +1,29 @@
+{
+  "audit": "side-to-move FEN first four fields, post-ply-24 Tal turns only; no evaluation or filtering by outcomes",
+  "scanned_anchor_counts": {
+    "v2_train": 46003,
+    "v2_validation": 5888,
+    "published_v2_test": 1332
+  },
+  "parts": {
+    "development": {
+      "fixtures": 56,
+      "sha256": "f5aa32979105d1cb2a2f5526dca16dc7e62c4cb97ef10bab4f9642548e1df634",
+      "exact_overlap": {
+        "v2_train": 0,
+        "v2_validation": 0,
+        "published_v2_test": 0
+      }
+    },
+    "qualification": {
+      "fixtures": 56,
+      "sha256": "99d245cb52a251a3b516e60f5f4b98ec720cd7ffbc4f0431a6b223c3afef3a5d",
+      "exact_overlap": {
+        "v2_train": 0,
+        "v2_validation": 0,
+        "published_v2_test": 0
+      }
+    }
+  },
+  "limits": "Cannot disprove exposure via all upstream pretraining, other identical score versions, or different historical archives."
+}

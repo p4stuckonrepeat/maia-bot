@@ -1,0 +1,81 @@
+{
+  "figures": {
+    "fixtures": 56,
+    "games": 21,
+    "designated_moves": 150
+  },
+  "fixture_sha256": "99d245cb52a251a3b516e60f5f4b98ec720cd7ffbc4f0431a6b223c3afef3a5d",
+  "stockfish_sha256": "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3",
+  "adjudication_sha256": "4cf683110c431bdc59f358013309643d656795601e8911737923542c30c7c0e2",
+  "engine": {
+    "name": "Stockfish 17.1",
+    "author": "the Stockfish developers (see AUTHORS file)"
+  },
+  "budgets": [
+    {
+      "name": "low",
+      "requested_nodes": 3000,
+      "max_depth": 10,
+      "threads": 1,
+      "hash_mb": 16
+    },
+    {
+      "name": "high",
+      "requested_nodes": 15000,
+      "max_depth": 14,
+      "threads": 1,
+      "hash_mb": 16
+    }
+  ],
+  "definitions": {
+    "root_pool": "prespecified legal candidate moves plus the distinct low/high unrestricted preferred roots, re-searched individually at both budgets",
+    "risk": "current-to-PV material drops >=200cp at 2+4 plies under both budgets",
+    "viable": "all regret upper bounds <=60 engine cp",
+    "refuted": "all regret lower bounds >=150 engine cp",
+    "stable_defense": "same first reply or both material trajectories differ by no more than 100cp at plies 2+4",
+    "confidence": "within evaluated candidate/root pool only; finite-depth chess-engine bounds not proof or true statistical confidence"
+  },
+  "labels": {
+    "uncertain": 95,
+    "refuted_material_risk": 27,
+    "not_material_risk": 27,
+    "viable_material_risk": 1
+  },
+  "quality": {
+    "viable": 20,
+    "refuted": 43,
+    "uncertain": 87
+  },
+  "censoring": {
+    "short_pv_h6": 71,
+    "short_pv_h4": 66,
+    "one_sided_regret": 87,
+    "defensive_lines_disagree": 29,
+    "quality_interval_inconclusive": 87,
+    "material_disagrees_across_budgets": 9
+  },
+  "by_split": {
+    "qualification": {
+      "uncertain": 95,
+      "refuted_material_risk": 27,
+      "not_material_risk": 27,
+      "viable_material_risk": 1
+    }
+  },
+  "by_kind": {
+    "historical": {
+      "uncertain": 39,
+      "not_material_risk": 16,
+      "viable_material_risk": 1
+    },
+    "tempting_offer": {
+      "refuted_material_risk": 19,
+      "uncertain": 19
+    },
+    "quiet_alternative": {
+      "uncertain": 37,
+      "not_material_risk": 11,
+      "refuted_material_risk": 8
+    }
+  }
+}

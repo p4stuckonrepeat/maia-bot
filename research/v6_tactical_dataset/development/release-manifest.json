@@ -1,0 +1,31 @@
+{
+  "development_fixture_sha256": "f5aa32979105d1cb2a2f5526dca16dc7e62c4cb97ef10bab4f9642548e1df634",
+  "deep_label_transitions": {
+    "uncertain -> refuted_material_risk": 18,
+    "uncertain -> uncertain": 57,
+    "not_material_risk -> not_material_risk": 22,
+    "uncertain -> not_material_risk": 23,
+    "refuted_material_risk -> refuted_material_risk": 24,
+    "uncertain -> viable_material_risk": 2,
+    "viable_material_risk -> viable_material_risk": 1
+  },
+  "hard_diagnostic": {
+    "cases": 8,
+    "hard_refuted": 5,
+    "historical_viable_and_hard_refuted": 4,
+    "historical_viable_and_hard_refuted_material_risk": 1
+  },
+  "development_games": 22,
+  "registered_adjudication_sha256": "206c5b222d02a647a0f6a09be9ae8b10227a547a29c9207009d41e195e659299",
+  "deeper_adjudication_sha256": "a05aec1da10f84a1e8e5472aaaa9abb6592649b206df333cb5326d9a8e436c2a",
+  "hard_adjudication_sha256": "87407fa479008abfa8fd417cb630ca310a8492b266b1a85871a4513626cf131f",
+  "files": {
+    "development-deeper-annotations.jsonl": "9192cde0bee3fea3189d35d7d90c4a6e33f18fea84dfd9362784c4aa942c243a",
+    "development-fixtures-01.jsonl": "e690279bb519cf62a8d1640c2e869dbc3a4501f610362ca2765ab00a01aa289b",
+    "development-fixtures-02.jsonl": "d9d2e6b7eb44de6eb019948ad4090cfbd5dab590df2d1aca03f3820af99b66d1",
+    "development-fixtures-03.jsonl": "7df7dc1e9ff39136126dbe3478cd928946e46b93eb7e5eae90b26a49ab7b5e82",
+    "development-fixtures-04.jsonl": "35002788b9f988c16e8c81df43da487dcc5d6af82559bfdabf9d90183496a5d8",
+    "development-hard-negatives.jsonl": "0eabb33c9ffbb6d4f83451460f53e39de276f8eff2398821261a0c00966bf4ca",
+    "development-machine-annotations.jsonl": "33f436272c1932eaa96e0eb94f71c616cd713926a4797b96239c1bec681a14c2"
+  }
+}
