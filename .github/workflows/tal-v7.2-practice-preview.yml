@@ -104,10 +104,11 @@ jobs:
               sleep 2
             done
             if [ -n "$URL" ]; then
-              for i in $(seq 1 20); do
+              for i in $(seq 1 75); do
+                # Allow time for newly provisioned DNS records to propagate.
                 if curl -fsS --connect-timeout 5 --max-time 10 "$URL/health" >health.json && python -c 'import json; d=json.load(open("health.json")); assert d["ok"] and d["api_version"].startswith("7.2") and d["external_game_analysis"] is False and d["auth"] is True'; then READY=1; break; fi
                 if ! kill -0 "$PID" 2>/dev/null; then break; fi
-                sleep 3
+                sleep 4
               done
             fi
             if [ "$READY" = 1 ]; then break; fi
@@ -115,9 +116,10 @@ jobs:
             tail -n 60 "$LOG" || true
             kill "$PID" 2>/dev/null || true
             wait "$PID" 2>/dev/null || true
-            sleep 5
+            # Avoid immediately requesting another quick tunnel after a provisioning failure.
+            if [ "$attempt" -lt 3 ]; then sleep "$((30 * attempt))"; fi
           done
-          if [ "$READY" != 1 ]; then echo "No verified tunnel after three attempts"; exit 1; fi
+          if [ "$READY" != 1 ]; then echo "No verified tunnel after three attempts; check DNS and Cloudflare provisioning availability"; exit 1; fi
           echo "$URL" >api-url.txt
           echo "Verified Tal v7.2 experimental practice URL: $URL"
           printf '### Tal v7.2 experimental practice\n**URL:** %s\n\nAuthenticated standalone sessions and aggregate completed-game review. Temporary preview, not a strength-qualified release.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
