@@ -90,19 +90,34 @@ jobs:
       - name: Start Cloudflare preview and verify public health
         run: |
           set -euo pipefail
-          nohup "$RUNNER_TEMP/cloudflared" tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
-          for i in $(seq 1 60); do
-            if grep -Eq 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log; then break; fi
-            sleep 2
-          done
-          URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
-          if [ -z "$URL" ]; then echo "No tunnel URL issued"; exit 1; fi
           READY=0
-          for i in $(seq 1 40); do
-            if curl -fsS --connect-timeout 5 --max-time 10 "$URL/health" >health.json && python -c 'import json; d=json.load(open("health.json")); assert d["ok"] and d["api_version"].startswith("7.2") and d["reasoning_plies"]==2 and d["maximum_reasoning_plies"]==6 and d["auth"] is True'; then READY=1; break; fi
-            sleep 3
+          URL=""
+          for attempt in 1 2 3; do
+            LOG="tunnel-${attempt}.log"
+            nohup "$RUNNER_TEMP/cloudflared" tunnel --protocol http2 --url http://127.0.0.1:8000 >"$LOG" 2>&1 &
+            PID=$!
+            URL=""
+            for i in $(seq 1 45); do
+              URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOG" | head -1 || true)
+              if [ -n "$URL" ]; then break; fi
+              if ! kill -0 "$PID" 2>/dev/null; then break; fi
+              sleep 2
+            done
+            if [ -n "$URL" ]; then
+              for i in $(seq 1 20); do
+                if curl -fsS --connect-timeout 5 --max-time 10 "$URL/health" >health.json && python -c 'import json; d=json.load(open("health.json")); assert d["ok"] and d["api_version"].startswith("7.2") and d["external_game_analysis"] is False and d["auth"] is True'; then READY=1; break; fi
+                if ! kill -0 "$PID" 2>/dev/null; then break; fi
+                sleep 3
+              done
+            fi
+            if [ "$READY" = 1 ]; then break; fi
+            echo "Tunnel attempt $attempt failed"
+            tail -n 60 "$LOG" || true
+            kill "$PID" 2>/dev/null || true
+            wait "$PID" 2>/dev/null || true
+            sleep 5
           done
-          test "$READY" = 1
+          if [ "$READY" != 1 ]; then echo "No verified tunnel after three attempts"; exit 1; fi
           echo "$URL" >api-url.txt
           echo "Verified Tal v7.2 experimental practice URL: $URL"
           printf '### Tal v7.2 experimental practice\n**URL:** %s\n\nAuthenticated standalone sessions and aggregate completed-game review. Temporary preview, not a strength-qualified release.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
@@ -116,4 +131,4 @@ jobs:
         run: sleep 10800
       - name: Diagnostics
         if: failure()
-        run: tail -80 api.log tunnel.log 2>/dev/null || true
+        run: tail -n 80 api.log tunnel-*.log 2>/dev/null || true
