@@ -50,7 +50,7 @@ jobs:
           name: historical-tactical-aggregate
           path: ${{ runner.temp }}/comparison.json
   arena:
-    if: github.ref == 'refs/heads/tal-foundation-comparison'
+    if: github.ref == 'refs/heads/tal-foundation-comparison' && !contains(github.event.head_commit.message, '[historical-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:

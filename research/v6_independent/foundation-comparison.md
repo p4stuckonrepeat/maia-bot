@@ -33,3 +33,18 @@ Long-term compensation remains underpowered. Require fresh sealed
 qualification before any final promotion. Previously exposed games
 are not an independent test; no original reserve or qualification
 data is opened, no model weights, live API or deployment changed.
+
+## First run 48366995454
+All 108 standalone trajectories verified (106 terminated, 2 capped).
+600 nodes: Maia 7/2/3/0, DSC 4/6/2/0, adapted DSC 3/3/5/1.
+2400 nodes: Maia 2/5/5/0, DSC 2/5/5/0, adapted DSC 0/4/7/1.
+9600 nodes: Maia 0/0/12/0, DSC 0/2/10/0, adapted DSC 1/0/11/0.
+Entries W/D/L/cap. No winner, no calibrated Elo. Historical panel prepared
+720 positions (388 tactical cases) but failed the legal-probability gate
+in Maia scoring after 200 rows. Repair historical-only scoring to use the
+same native unbooked Maia distribution rather than its practice wrapper,
+which returns no moves on optional draw claims; preserve legality checks
+and add diagnostic details. Do not rerun the already completed arena.
+The newer 701-case Work development expansion includes known training
+exposure and Maia-conditioned hard negatives: useful for future development,
+not an unbiased cross-architecture qualification cohort.

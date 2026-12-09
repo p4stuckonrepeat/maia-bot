@@ -68,8 +68,11 @@ def score(a):
     rows=read(a.history)
     with a.out.open("x") as f:
         for i,r in enumerate(rows):
-            b=board(r);probs=p.weights(b)
-            if set(probs)!={m.uci() for m in b.legal_moves} or abs(sum(probs.values())-1)>2e-6 or any(not math.isfinite(v) or v<0 for v in probs.values()):raise ValueError("invalid legal distribution")
+            b=board(r)
+            # Historical scores may legally continue after a claimable draw.
+            # The practice wrapper terminates early on optional draw claims.
+            probs=p.raw_probs(b) if a.arm==ARMS[0] else p.weights(b)
+            if set(probs)!={m.uci() for m in b.legal_moves} or abs(sum(probs.values())-1)>2e-6 or any(not math.isfinite(v) or v<0 for v in probs.values()):raise ValueError(f"invalid legal distribution at row {i}: arm={a.arm}, support={len(probs)}, legal={b.legal_moves.count()}, mass={sum(probs.values())}, claimable_draw={b.can_claim_draw()}")
             order=sorted(probs,key=lambda u:(-probs[u],u));u=r["actual"]
             f.write(json.dumps(dict(game=r["game"],ply=r["ply"],pick=order[0],exact=int(order[0]==u),top8=int(u in order[:8]),nll=-math.log(max(probs[u],1e-37)),registered={x["move"]:probs[x["move"]] for x in r["fixture"]["alternatives"]} if r["fixture"] else {}),allow_nan=False)+"\n")
             if (i+1)%100==0:print(a.arm,i+1,len(rows),flush=True)
