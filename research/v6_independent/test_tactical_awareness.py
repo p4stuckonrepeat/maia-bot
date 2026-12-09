@@ -10,7 +10,7 @@ class AwarenessTests(unittest.TestCase):
         self.assertEqual(b.fen(),before)
         self.assertFalse(b.move_stack)
     def test_quiet_two(self):
-        b=chess.Board("7k/8/5K2/8/6Q1/8/8/8 w - - 0 1")
+        b=chess.Board("7k/8/5K2/8/5Q2/8/8/8 w - - 0 1")
         self.assertEqual(mate_horizon(b),2)
     def test_no_mate(self):
         self.assertEqual(mate_horizon(chess.Board()),0)
