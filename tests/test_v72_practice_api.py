@@ -15,6 +15,26 @@ class Tests(unittest.TestCase):
         self.h={"X-API-Key":self.key}
     def start(self,side="white"):
         return self.client.post("/practice/new",headers=self.h,json={"side":side,"strength":"advanced"})
+    def test_cors(self):
+        c=TestClient(create_app(lambda b: "e2e4",self.key,cors_origins=["https://www.chess.com"]))
+        origin={"Origin":"https://www.chess.com"}
+        r=c.get("/health",headers=origin)
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.headers.get("access-control-allow-origin"),origin["Origin"])
+        r=c.options("/practice/new",headers={**origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type,x-api-key"})
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.headers.get("access-control-allow-origin"),origin["Origin"])
+        r=c.post("/practice/new",headers=origin,json={})
+        self.assertEqual(r.status_code,401)
+        self.assertEqual(r.headers.get("access-control-allow-origin"),origin["Origin"])
+        r=c.get("/analyze",headers=origin,params={"fen":chess.STARTING_FEN})
+        self.assertEqual(r.status_code,401)
+        self.assertEqual(r.headers.get("access-control-allow-origin"),origin["Origin"])
+        r=c.get("/analyze",headers={**origin,**self.h},params={"fen":chess.STARTING_FEN})
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.headers.get("access-control-allow-origin"),origin["Origin"])
+        self.assertNotIn("access-control-allow-origin",c.get("/health",headers={"Origin":"https://unapproved.example"}).headers)
+        with self.assertRaises(RuntimeError):create_app(lambda b: "e2e4",self.key,cors_origins=["*"])
     def test_auth(self):
         self.assertEqual(self.client.post("/practice/new",json={}).status_code,401)
         self.assertEqual(self.client.post("/practice/new",headers={"Authorization":"Bearer "+self.key},json={}).status_code,200)
@@ -36,11 +56,36 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(s["moves"]),1)
         self.assertEqual(s["tal_move"]["by"],"tal")
     def test_no_external_position(self):
-        self.assertEqual(self.client.get("/analyze?fen="+chess.STARTING_FEN,headers=self.h).status_code,405)
         self.assertEqual(self.client.post("/analyze",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,422)
         self.assertEqual(self.client.post("/study",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,404)
         self.assertEqual(self.client.post("/practice/new",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,422)
         self.assertEqual(self.calls,0)
+    def test_fen_study(self):
+        params={"fen":chess.STARTING_FEN}
+        self.assertEqual(self.client.get("/analyze",params=params).status_code,401)
+        r=self.client.get("/analyze",headers=self.h,params=params)
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json()["fen"],chess.STARTING_FEN)
+        self.assertEqual(r.json()["mode"],"position_study")
+        self.assertFalse(r.json()["move_recommendations"])
+        self.assertEqual(r.headers.get("cache-control"),"no-store")
+        for k in ("best","uci","moves","eval","candidates","tal_move"):
+            self.assertNotIn(k,r.json())
+        self.assertEqual(self.client.get("/analyze",headers=self.h,params={"fen":"invalid"}).status_code,400)
+        self.assertEqual(self.client.get("/analyze",headers=self.h,params={"fen":"8/8/8/8/8/8/8/8 w - - 0 1"}).status_code,400)
+        self.assertEqual(self.client.get("/analyze",headers=self.h,params={**params,"pgn":"1. e4 *"}).status_code,422)
+        self.assertEqual(self.client.get("/analyze",headers=self.h).status_code,422)
+        self.assertEqual(self.calls,0)
+    def test_get_completed_review(self):
+        params={"pgn":"1. f3 e5 2. g4 Qh4# 0-1","max_positions":1}
+        self.assertEqual(self.client.get("/analyze",params=params).status_code,401)
+        r=self.client.get("/analyze",headers=self.h,params=params)
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.headers.get("cache-control"),"no-store")
+        post=self.client.post("/analyze",headers=self.h,json=params)
+        self.assertEqual(r.json(),post.json())
+        self.assertEqual(self.client.get("/analyze",headers=self.h,params={"pgn":"1. e4 *"}).status_code,400)
+        self.assertEqual(self.client.get("/analyze",headers=self.h,params={**params,"max_positions":9}).status_code,422)
     def test_completed_aggregate_only(self):
         r=self.client.post("/review",headers=self.h,json={"pgn":"1. f3 e5 2. g4 Qh4# 0-1","max_positions":1})
         self.assertEqual(r.status_code,200)

@@ -1,6 +1,7 @@
-"""Tal v7 adaptive experimental opponent, standalone sessions and completed review.
+"""Tal v7.2 adaptive experimental opponent, standalone sessions and completed review.
 
-No arbitrary-position analysis, external board imports, or live game integration.
+FEN study validates and describes positions without model inference.
+No external-position move recommendations or live game integration.
 """
 from __future__ import annotations
 from collections import deque
@@ -10,7 +11,8 @@ from pathlib import Path
 from typing import Literal
 import chess
 import chess.pgn
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from research.v6_independent.adaptive_research_v72 import ResearchPolicy, DiverseBook
 from research.v6_independent import foundation_loader as foundation
@@ -103,12 +105,23 @@ def completed_game(pgn):
         raise ValueError("Result contradicts the terminal position")
     return moves,result
 
-def create_app(policy,api_key):
+def create_app(policy,api_key,cors_origins=None):
     if not api_key or len(api_key)<16:
         raise RuntimeError("Set TAL_API_KEY (at least 16 characters)")
     app=FastAPI(title="Tal v7.2 Experimental Practice",version=VERSION,
                 description="Private standalone opponent and aggregate completed-game review",
                 docs_url=None,redoc_url=None,openapi_url=None)
+    # Browser access for approved origins; authentication and route contracts remain unchanged.
+    if cors_origins is None:
+        cors_origins=[origin.strip() for origin in os.environ.get(
+            "TAL_CORS_ORIGINS", "https://www.chess.com,https://chess.com,http://localhost:3000,http://127.0.0.1:3000"
+        ).split(",") if origin.strip()]
+    if "*" in cors_origins:
+        raise RuntimeError("TAL_CORS_ORIGINS must contain explicit origins, not '*'")
+    app.add_middleware(CORSMiddleware,allow_origins=cors_origins,
+                       allow_methods=["GET","POST","OPTIONS"],
+                       allow_headers=["Content-Type","Authorization","X-API-Key"],
+                       allow_credentials=False,max_age=600)
     sessions={}
     state_lock=threading.RLock()
     infer_lock=threading.Lock()
@@ -171,7 +184,8 @@ def create_app(policy,api_key):
         return {"ok":True,"api_version":VERSION,"architecture":"stateful-session",
                 "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
                 "practice":"POST /practice/new and /practice/move",
-                "completed_review":"POST /review (also POST /analyze with PGN)",
+                "completed_review":"POST /review or GET/POST /analyze with completed PGN",
+                "position_study":"GET /analyze with FEN (validation and board metadata only)",
                 "reasoning_plies":2,"maximum_reasoning_plies":6,"opening_book":"historical Tal, first 12 moves","qualification":"experimental",
                 "fixed_strength":True,"external_game_analysis":False}
 
@@ -259,6 +273,27 @@ def create_app(policy,api_key):
                 "review_policy":"deterministic_completed_game_aggregate",
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
+    @app.get("/analyze",dependencies=[Depends(auth)])
+    def analyze_get(response:Response,pgn:str|None=Query(default=None,min_length=1,max_length=40000),
+                    fen:str|None=Query(default=None,min_length=1,max_length=160),
+                    max_positions:int=Query(default=4,ge=1,le=8)):
+        response.headers["Cache-Control"]="no-store"
+        if (pgn is None)==(fen is None):
+            raise HTTPException(422,"Provide exactly one of pgn or fen")
+        if pgn is not None:
+            return review(Review(pgn=pgn,max_positions=max_positions))
+        limit()
+        try:
+            if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
+            board=chess.Board(fen)
+            if not board.is_valid():raise ValueError("Invalid standard chess position")
+        except ValueError as exc:
+            raise HTTPException(400,"Invalid standard chess FEN") from exc
+        # Study metadata only: do not call the opponent policy for supplied positions.
+        return {"ok":True,"mode":"position_study","fen":board.fen(),
+                "side_to_move":"white" if board.turn else "black",
+                "fullmove_number":board.fullmove_number,"halfmove_clock":board.halfmove_clock,
+                "api_version":VERSION,"move_recommendations":False}
     return app
 
 def build():
