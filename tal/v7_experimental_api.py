@@ -1,4 +1,4 @@
-"""Tal v7 six-ply experimental opponent, standalone sessions and completed review.
+"""Tal v7 adaptive experimental opponent, standalone sessions and completed review.
 
 No arbitrary-position analysis, external board imports, or live game integration.
 """
@@ -12,10 +12,10 @@ import chess
 import chess.pgn
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from research.v6_independent.long_horizon import load
+from research.v6_independent.adaptive_horizon import load_practice
 
-VERSION="7.0.0-experimental"
-MODEL="ChessDS DSC-150M v1 / native six-ply continuation"
+VERSION="7.1.0-adaptive-experimental"
+MODEL="ChessDS DSC-150M v1 / Tal historical book + adaptive 2/4/6-ply"
 TTL=7200
 MAX_SESSIONS=16
 MAX_PLIES=300
@@ -118,8 +118,8 @@ def create_app(policy,api_key):
                 "moves":[m.uci() for m in b.move_stack],"history":list(s.history),
                 "tal_move":reply,"strength":"advanced","human_side":"white" if s.human else "black",
                 "done":end is not None or b.ply()>=MAX_PLIES,
-                "result":end.result() if end is not None else "*",
-                "api_version":VERSION,"style":"native-six-ply"}
+                "result":end.result() if end is not None else ("1/2-1/2" if b.ply()>=MAX_PLIES else "*"),
+                "api_version":VERSION,"style":"tal-book-adaptive"}
 
     def choose(b):
         if not infer_lock.acquire(timeout=180):raise HTTPException(503,"Inference busy")
@@ -127,7 +127,7 @@ def create_app(policy,api_key):
             u=policy(b)
             m=b.parse_uci(u)
             if m not in b.legal_moves:raise ValueError("illegal opponent move")
-            return m
+            return m,getattr(policy,"last_source","DSC_ADAPTIVE")
         except Exception as exc:
             raise HTTPException(503,"Experimental opponent could not complete its turn") from exc
         finally:infer_lock.release()
@@ -135,8 +135,8 @@ def create_app(policy,api_key):
     def reply(b,human,history):
         if b.is_game_over(claim_draw=True) or b.ply()>=MAX_PLIES:return None
         if b.turn==human:raise HTTPException(409,"Not the opponent's turn")
-        m=choose(b)
-        row={"san":b.san(m),"uci":m.uci(),"source":"DSC_NATIVE_6PLY","by":"tal"}
+        m,source=choose(b)
+        row={"san":b.san(m),"uci":m.uci(),"source":source,"by":"tal"}
         b.push(m);history.append(row)
         return row
 
@@ -150,7 +150,7 @@ def create_app(policy,api_key):
                 "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
                 "practice":"POST /practice/new and /practice/move",
                 "completed_review":"POST /review (also POST /analyze with PGN)",
-                "reasoning_plies":6,"qualification":"experimental",
+                "reasoning_plies":2,"maximum_reasoning_plies":6,"opening_book":"historical Tal, first 12 moves","qualification":"experimental",
                 "fixed_strength":True,"external_game_analysis":False}
 
     @app.get("/healthz")
@@ -231,7 +231,7 @@ def create_app(policy,api_key):
         matches=0;reviewed=0
         for i,m in enumerate(moves):
             if i in indices and not b.is_game_over(claim_draw=True):
-                matches+=int(choose(b)==m);reviewed+=1
+                matches+=int(choose(b)[0]==m);reviewed+=1
             b.push(m)
         return {"result":result,"plies":len(moves),"positions_reviewed":reviewed,
                 "review_policy":"deterministic_completed_game_aggregate",
@@ -243,4 +243,4 @@ def build():
     key=os.environ.get("TAL_API_KEY","")
     if len(key)<16:raise RuntimeError("Configure TAL_API_KEY before starting")
     checkpoint=Path(os.environ.get("TAL_CHECKPOINT","dsc/dsc-150m-v1.safetensors"))
-    return create_app(load(checkpoint,horizon=6,threads=2),key)
+    return create_app(load_practice(checkpoint,threads=2),key)
