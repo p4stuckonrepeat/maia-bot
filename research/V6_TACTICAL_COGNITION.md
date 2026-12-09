@@ -101,3 +101,17 @@ of general soundness. Previously scored losses and development records are
 failure-discovery material only, never a new independent test set. No model
 or service changes are promoted. The audit is a prerequisite to choosing
 harder supervision; no new candidate quality is claimed.
+
+## Completed failure audit
+Corrected run 48346718054 completed successfully, with nine regression tests
+passing. The historical discovery sample covered 356 positions in 62 games:
+no selected move allowed a certified opponent mate within two, and five
+native WDL disagreements exceeded the diagnostic threshold. The standalone
+loss sample covered 127 positions across six completed v6_internal losses;
+seven selected moves permitted certified opponent mates and five had a tested
+alternative escaping that horizon. There were two native value disagreements
+and zero recorded/greedy mismatches. These are selected previously scored
+losses, not independent validation or training data. Short-horizon escapes
+are not proof of overall soundness. Results support auditing off-trajectory
+failures rather than assuming ordinary historical scores provide adequate
+tactical supervision. Keep the original checkpoint; no promotion.
