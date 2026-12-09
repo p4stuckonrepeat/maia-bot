@@ -45,4 +45,12 @@ class TestHorizon(unittest.TestCase):
         self.assertEqual(r["d"],p["d"])
         self.assertAlmostEqual(sum(r.values()),1.)
         self.assertGreater(r["b"],r["a"])
+    def test_float32_boundary(self):
+        p={"a":.4,"b":.3,"c":.2,"d":.1}
+        a=corrected(p,{"a":1+1e-7,"b":-1e-7,"c":.5})
+        b=corrected(p,{"a":1.,"b":0.,"c":.5})
+        self.assertEqual(a,b)
+        with self.assertRaises(ValueError):corrected(p,{"a":1.001,"b":0.,"c":.5})
+        with self.assertRaises(ValueError):corrected(p,{"a":float("nan"),"b":0.,"c":.5})
+        with self.assertRaises(ValueError):corrected(p,{"a":1.,"b":0.,"d":.5})
 if __name__=="__main__":unittest.main()

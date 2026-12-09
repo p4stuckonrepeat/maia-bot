@@ -1,4 +1,4 @@
-name: Tal DSC long horizon standalone experiment
+name: Tal DSC six-ply numerical repair
 on:
   push:
     branches: [tal-dsc-long-horizon]
@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        horizon: [2, 6]
-        nodes: [2400, 9600]
+        horizon: [6]
+        nodes: [2400]
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -45,40 +45,3 @@ jobs:
         with:
           name: horizon-${{ matrix.horizon }}-${{ matrix.nodes }}
           path: ${{ runner.temp }}/arena
-  paired:
-    needs: arena
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install chess==1.11.2 numpy==2.3.5
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: horizon-*
-          path: arenas
-      - name: Replay and compare all controls
-        run: |
-          mkdir -p arenas/native-2400 arenas/native-9600 arenas/latent-2400 arenas/latent-9600 paired
-          for pair in 'native-2400 16317070119 2908deee96de8cb9c3f6b4b318572c7d3d8740da48758fd5e615cd30ad1eb47c' 'native-9600 16315402806 1bdfc940092ffcc08aa82ea61526785002dd1819231a4dedfbefa2da27863ca7' 'latent-2400 16318518974 1fc6e34c4cdf77234e8c562b93d103f3ef28557c80064b2755e96170765ba89b' 'latent-9600 16317778882 13b27bc0f2f85ad4bb3fbc5f0cd82dc988532fdef6783423041e419a22676194'; do
-            read -r label id sha <<< "$pair"
-            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$label.zip"
-            echo "$sha  $RUNNER_TEMP/$label.zip" | sha256sum -c
-            unzip -q "$RUNNER_TEMP/$label.zip" -d "arenas/$label"
-          done
-          for n in 2400 9600; do
-            for ref in native latent; do
-              for h in 2 6; do
-                python -m research.v6_independent.arena compare --reference "arenas/$ref-$n" --challenger "arenas/horizon-$h-$n" --output "paired/$ref-vs-$h-$n.json"
-              done
-            done
-            python -m research.v6_independent.arena compare --reference "arenas/horizon-2-$n" --challenger "arenas/horizon-6-$n" --output "paired/2-vs-6-$n.json"
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: paired-long-horizon-results
-          path: paired

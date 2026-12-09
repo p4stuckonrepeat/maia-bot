@@ -30,3 +30,6 @@ authenticity and independent compensation/defense validation remain
 required. Do not mix the learned readout into this ablation; it would
 confound the horizon effect. No existing local practice build, original
 weights, reserve, APIs or deployments changed.
+
+## Numerical repair
+The first 6-ply / 2400-node run stopped on invalid continuation evidence after four completed losses. The exact offending value was not logged; floating-point overshoot of top-two probability mass is a plausible cause, not a confirmed diagnosis. Preserve strict candidate support and finite/range checks, allow at most 2e-6 boundary overshoot, and clamp coverage separately from the reply normalization denominator. Add boundary/NaN/support regression tests and diagnostic context. Only rerun 6-ply/2400; original two-ply verified artifacts and still-running six-ply/9600 remain unchanged. No promotion or full paired claim until the remaining evidence is reconciled. The revised branch workflow intentionally runs only the affected job.
