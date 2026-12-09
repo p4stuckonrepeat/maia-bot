@@ -1,0 +1,67 @@
+name: Tal v7.2 offline research benchmark
+on:
+  push:
+    branches: [tal-v7.2-offline-research]
+    paths:
+      - 'research/v6_independent/adaptive_research_v72.py'
+      - 'research/v6_independent/test_adaptive_research_v72.py'
+      - '.github/workflows/tal-v72-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  arena:
+    if: github.ref == 'refs/heads/tal-v7.2-offline-research'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned dependencies and run regression tests
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m unittest research.v6_independent.test_long_horizon research.v6_independent.test_adaptive_horizon research.v6_independent.test_adaptive_research_v72 -v
+      - name: Measure historical opening variety independently
+        run: |
+          python - <<'PY'
+          import chess, random, json
+          from collections import Counter
+          from research.v6_independent.adaptive_research_v72 import DiverseBook
+          book=DiverseBook()
+          for first in (None,"e2e4","d2d4","c2c4","g1f3"):
+              b=chess.Board()
+              if first:b.push_uci(first)
+              c=Counter(book.pick(b,random.Random(i)) for i in range(256))
+              print(json.dumps({"position":first or "start","choices":dict(c)},sort_keys=True))
+          PY
+      - name: Verify weights and offline opponent
+        run: bash research/v6_independent/foundation-assets.sh dsc-150m
+      - name: Matched 12-game no-book arena with telemetry
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/arena"
+          CFG=$(python -c 'import json,sys; print(json.dumps(dict(checkpoint_path=sys.argv[1],threads=2,mode="practice",style=False,book=False)))' "$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors")
+          python -u -m research.v6_independent.arena run --factory research.v6_independent.adaptive_research_v72:load --factory-config "$CFG" --checkpoint-sha256 66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24 --stockfish "$SF" --nodes 2400 --cap 200 --policy-seed 19191 --label dsc-adaptive-v72 --output "$RUNNER_TEMP/arena" --decode-greedy | tee "$RUNNER_TEMP/arena/telemetry.log"
+          python -m research.v6_independent.arena verify --input "$RUNNER_TEMP/arena"
+          python -m research.v6_independent.arena_summary --input "$RUNNER_TEMP/arena" --out "$RUNNER_TEMP/arena/summary.json"
+          cat "$RUNNER_TEMP/arena/summary.json"
+      - name: Compare exact matched v7.1 adaptive control
+        run: |
+          gh api "repos/${{ github.repository }}/actions/artifacts/16328426522/zip" > "$RUNNER_TEMP/control.zip"
+          echo "da5ba40599eb3e5a0e87538ea0f99f4d05aab2260ddde933fe799693e93f8f01  $RUNNER_TEMP/control.zip" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/control"
+          unzip -q "$RUNNER_TEMP/control.zip" -d "$RUNNER_TEMP/control"
+          python -m research.v6_independent.arena compare --reference "$RUNNER_TEMP/control" --challenger "$RUNNER_TEMP/arena" --output "$RUNNER_TEMP/arena/paired.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tal-v72-offline-results
+          path: ${{ runner.temp }}/arena
