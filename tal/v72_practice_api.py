@@ -64,6 +64,14 @@ class Review(BaseModel):
     pgn:str=Field(min_length=1,max_length=40000)
     max_positions:int=Field(default=4,ge=1,le=8)
 
+class CompletedGame(Review):
+    max_positions:int=Field(default=8,ge=1,le=8)
+
+class StudyPosition(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    fen:str=Field(default=chess.STARTING_FEN,min_length=1,max_length=160)
+    moves:list[str]=Field(default_factory=list,max_length=300)
+
 @dataclass
 class Session:
     board:chess.Board=field(default_factory=chess.Board)
@@ -130,7 +138,7 @@ def create_app(policy,api_key,cors_origins=None):
 
     def auth(x_api_key:str|None=Header(default=None,alias="X-API-Key"),
              authorization:str|None=Header(default=None)):
-        token=x_api_key or (authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else "")
+        token=(x_api_key or "").strip() or (authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else "")
         if not token or not secrets.compare_digest(token,api_key):
             raise HTTPException(401,"Invalid or missing API key")
 
@@ -151,7 +159,7 @@ def create_app(policy,api_key,cors_origins=None):
         end=b.outcome(claim_draw=True)
         return {"game_id":gid,"session_id":gid,"fen":b.fen(),
                 "moves":[m.uci() for m in b.move_stack],"history":list(s.history),
-                "tal_move":reply,"strength":"advanced","human_side":"white" if s.human else "black",
+                "tal_move":reply,"strength":"advanced","conditioning_elo":None,"human_side":"white" if s.human else "black",
                 "done":end is not None or b.ply()>=MAX_PLIES,
                 "result":end.result() if end is not None else ("1/2-1/2" if b.ply()>=MAX_PLIES else "*"),
                 "api_version":VERSION,"style":"tal-book-adaptive"}
@@ -171,7 +179,7 @@ def create_app(policy,api_key,cors_origins=None):
         if b.is_game_over(claim_draw=True) or b.ply()>=MAX_PLIES:return None
         if b.turn==human:raise HTTPException(409,"Not the opponent's turn")
         m,source=choose(b,seed)
-        row={"san":b.san(m),"uci":m.uci(),"source":source,"by":"tal"}
+        row={"san":b.san(m),"uci":m.uci(),"source":source,"policy":None,"by":"tal"}
         b.push(m);history.append(row)
         return row
 
@@ -185,6 +193,8 @@ def create_app(policy,api_key,cors_origins=None):
                 "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
                 "practice":"POST /practice/new and /practice/move",
                 "completed_review":"POST /review or GET/POST /analyze with completed PGN",
+                "study":"POST /study (position metadata only)",
+                "analysis":"GET /analyze?fen=...; POST /analyze (fen or completed PGN)",
                 "position_study":"GET /analyze with FEN (validation and board metadata only)",
                 "reasoning_plies":2,"maximum_reasoning_plies":6,"opening_book":"historical Tal, first 12 moves","qualification":"experimental",
                 "fixed_strength":True,"external_game_analysis":False}
@@ -256,7 +266,6 @@ def create_app(policy,api_key,cors_origins=None):
             return snapshot(session_id,s)
 
     @app.post("/review",dependencies=[Depends(auth)])
-    @app.post("/analyze",dependencies=[Depends(auth)])
     def review(req:Review):
         limit()
         try:moves,result=completed_game(req.pgn)
@@ -273,6 +282,37 @@ def create_app(policy,api_key,cors_origins=None):
                 "review_policy":"deterministic_completed_game_aggregate",
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
+    def describe_position(fen, moves):
+        limit()
+        try:
+            if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
+            board=chess.Board(fen)
+            if not board.is_valid():raise ValueError("Invalid standard chess position")
+            for uci in moves:
+                if board.is_game_over(claim_draw=False):
+                    raise ValueError("Moves after terminal position")
+                move=board.parse_uci(uci)
+                if move not in board.legal_moves:raise ValueError("Illegal study move")
+                board.push(move)
+        except (ValueError,TypeError) as exc:
+            raise HTTPException(400,"Invalid standard chess FEN or move history") from exc
+        return {"ok":True,"mode":"position_study","fen":board.fen(),
+                "side_to_move":"white" if board.turn else "black",
+                "fullmove_number":board.fullmove_number,"halfmove_clock":board.halfmove_clock,
+                "api_version":VERSION,"move_recommendations":False}
+
+    @app.post("/study",dependencies=[Depends(auth)])
+    def study(position:StudyPosition,response:Response):
+        response.headers["Cache-Control"]="no-store"
+        return describe_position(position.fen,position.moves)
+
+    @app.post("/analyze",dependencies=[Depends(auth)])
+    def analyze_post(body:CompletedGame|StudyPosition,response:Response):
+        response.headers["Cache-Control"]="no-store"
+        if isinstance(body,StudyPosition):
+            return study(body,response)
+        return review(body)
+
     @app.get("/analyze",dependencies=[Depends(auth)])
     def analyze_get(response:Response,pgn:str|None=Query(default=None,min_length=1,max_length=40000),
                     fen:str|None=Query(default=None,min_length=1,max_length=160),
@@ -282,22 +322,11 @@ def create_app(policy,api_key,cors_origins=None):
             raise HTTPException(422,"Provide exactly one of pgn or fen")
         if pgn is not None:
             return review(Review(pgn=pgn,max_positions=max_positions))
-        limit()
-        try:
-            if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
-            board=chess.Board(fen)
-            if not board.is_valid():raise ValueError("Invalid standard chess position")
-        except ValueError as exc:
-            raise HTTPException(400,"Invalid standard chess FEN") from exc
-        # Study metadata only: do not call the opponent policy for supplied positions.
-        return {"ok":True,"mode":"position_study","fen":board.fen(),
-                "side_to_move":"white" if board.turn else "black",
-                "fullmove_number":board.fullmove_number,"halfmove_clock":board.halfmove_clock,
-                "api_version":VERSION,"move_recommendations":False}
+        return describe_position(fen,[])
     return app
 
 def build():
-    key=os.environ.get("TAL_API_KEY","")
+    key=os.environ.get("TAL_API_KEY") or os.environ.get("API_KEY") or ""
     if len(key)<16:raise RuntimeError("Configure TAL_API_KEY before starting")
     checkpoint=Path(os.environ.get("TAL_CHECKPOINT","dsc/dsc-150m-v1.safetensors"))
     return create_app(load_practice(checkpoint,threads=2),key)
