@@ -56,10 +56,33 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(s["moves"]),1)
         self.assertEqual(s["tal_move"]["by"],"tal")
     def test_no_external_position(self):
-        self.assertEqual(self.client.post("/analyze",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,422)
-        self.assertEqual(self.client.post("/study",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,404)
+        for route in ("/analyze","/study"):
+            payload={"fen":chess.STARTING_FEN,"moves":["e2e4","e7e5"]}
+            self.assertEqual(self.client.post(route,json=payload).status_code,401)
+            r=self.client.post(route,headers=self.h,json=payload)
+            self.assertEqual(r.status_code,200)
+            board=chess.Board()
+            for u in payload["moves"]:board.push_uci(u)
+            self.assertEqual(r.json()["fen"],board.fen())
+            self.assertFalse(r.json()["move_recommendations"])
+            self.assertEqual(r.headers.get("cache-control"),"no-store")
+            for k in ("best","uci","candidates","tal_move"):
+                self.assertNotIn(k,r.json())
+            self.assertEqual(self.client.post(route,headers=self.h,json={"fen":"invalid"}).status_code,400)
+            self.assertEqual(self.client.post(route,headers=self.h,json={"moves":["e2e5"]}).status_code,400)
+        self.assertEqual(self.client.post("/analyze",headers=self.h,json={"fen":chess.STARTING_FEN,"pgn":"1. e4 *"}).status_code,422)
         self.assertEqual(self.client.post("/practice/new",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,422)
         self.assertEqual(self.calls,0)
+    def test_compatibility_fields(self):
+        data=self.start("black").json()
+        self.assertIn("conditioning_elo",data)
+        self.assertIsNone(data["conditioning_elo"])
+        self.assertIn("policy",data["tal_move"])
+        self.assertIsNone(data["tal_move"]["policy"])
+        health=self.client.get("/health").json()
+        self.assertIn("study",health)
+        self.assertIn("analysis",health)
+        self.assertFalse(health["external_game_analysis"])
     def test_fen_study(self):
         params={"fen":chess.STARTING_FEN}
         self.assertEqual(self.client.get("/analyze",params=params).status_code,401)
