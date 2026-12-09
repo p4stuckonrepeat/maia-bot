@@ -43,6 +43,11 @@ class Review(BaseModel):
     max_positions: int = Field(default=4, ge=1, le=8)
 
 
+class CompletedGame(Review):
+    """v4-style analyze request; retain the bounded v7.1 review budget."""
+    max_positions: int = Field(default=8, ge=1, le=8)
+
+
 class StudyPosition(BaseModel):
     model_config = ConfigDict(extra="forbid")
     fen: str = Field(default=chess.STARTING_FEN, max_length=150)
@@ -123,7 +128,7 @@ def create_app(policy, api_key):
         x_api_key: str | None = Header(default=None, alias="X-API-Key"),
         authorization: str | None = Header(default=None),
     ):
-        token = x_api_key or (
+        token = (x_api_key or "").strip() or (
             authorization[7:].strip()
             if authorization and authorization.lower().startswith("bearer ")
             else ""
@@ -157,6 +162,7 @@ def create_app(policy, api_key):
             "history": list(s.history),
             "tal_move": reply,
             "strength": "advanced",
+            "conditioning_elo": None,  # fixed-strength DSC has no Maia Elo conditioning
             "human_side": "white" if s.human else "black",
             "done": end is not None or b.ply() >= MAX_PLIES,
             "result": end.result() if end is not None else ("1/2-1/2" if b.ply() >= MAX_PLIES else "*"),
@@ -184,7 +190,7 @@ def create_app(policy, api_key):
         if b.turn == human:
             raise HTTPException(409, "Not the opponent's turn")
         m, source = choose(b)
-        row = {"san": b.san(m), "uci": m.uci(), "source": source, "by": "tal"}
+        row = {"san": b.san(m), "uci": m.uci(), "source": source, "policy": None, "by": "tal"}
         b.push(m)
         history.append(row)
         return row
@@ -198,7 +204,7 @@ def create_app(policy, api_key):
                 board.push_uci(uci)
         except (ValueError, TypeError) as exc:
             raise HTTPException(400, str(exc)) from exc
-        if board.is_game_over():
+        if board.is_game_over(claim_draw=True):
             return {"best": None, "uci": None, "source": "END", "api_version": VERSION}
         m, source = choose(board)
         return {
@@ -224,6 +230,7 @@ def create_app(policy, api_key):
             "active_sessions": count,
             "session_ttl_s": TTL,
             "practice": "POST /practice/new and /practice/move",
+            "study": "POST /study",
             "analysis": "GET /analyze?fen=...; POST /analyze (fen or PGN)",
             "completed_review": "POST /review (also POST /analyze with PGN)",
             "reasoning_plies": 2,
@@ -327,8 +334,7 @@ def create_app(policy, api_key):
         limit()
         return predict_position(position.fen, position.moves)
 
-    @app.post("/review", dependencies=[Depends(auth)])
-    def review_only(req: Review):
+    def review_game(req: Review, *, include_comparisons=False):
         limit()
         try:
             moves, result = completed_game(req.pgn)
@@ -339,12 +345,18 @@ def create_app(policy, api_key):
         indices = {i * len(moves) // count for i in range(count)}
         matches = 0
         reviewed = 0
+        comparisons = []
         for i, m in enumerate(moves):
             if i in indices and not b.is_game_over(claim_draw=True):
-                matches += int(choose(b)[0] == m)
+                predicted, source = choose(b)
+                matched = predicted == m
+                matches += int(matched)
                 reviewed += 1
+                if include_comparisons:
+                    comparisons.append({"ply": i + 1, "played": b.san(m),
+                                        "matches_tal": matched, "source": source})
             b.push(m)
-        return {
+        response = {
             "result": result,
             "plies": len(moves),
             "positions_reviewed": reviewed,
@@ -354,27 +366,26 @@ def create_app(policy, api_key):
             "api_version": VERSION,
         }
 
+        if include_comparisons:
+            response["review"] = comparisons
+        return response
+
+    @app.post("/review", dependencies=[Depends(auth)])
+    def review_only(req: Review):
+        return review_game(req)
+
     @app.post("/analyze", dependencies=[Depends(auth)])
-    def analyze_post(body: dict):
-        """Accept either a completed PGN review or a study position {fen, moves}."""
-        limit()
-        if isinstance(body, dict) and "pgn" in body:
-            payload = {"pgn": body["pgn"]}
-            if "max_positions" in body:
-                payload["max_positions"] = body["max_positions"]
-            return review_only(Review(**payload))
-        if isinstance(body, dict) and ("fen" in body or "moves" in body):
-            return predict_position(
-                body.get("fen", chess.STARTING_FEN),
-                body.get("moves") or [],
-            )
-        raise HTTPException(400, "Provide pgn for review or fen/moves for position analysis")
+    def analyze_post(body: CompletedGame | StudyPosition):
+        """Use v4 typed request routing, with strict completed-game validation."""
+        if isinstance(body, StudyPosition):
+            return study(body)
+        return review_game(body, include_comparisons=True)
 
     return app
 
 
 def build():
-    key = os.environ.get("TAL_API_KEY", "")
+    key = os.environ.get("TAL_API_KEY") or os.environ.get("API_KEY") or ""
     if len(key) < 16:
         raise RuntimeError("Configure TAL_API_KEY before starting")
     checkpoint = Path(os.environ.get("TAL_CHECKPOINT", "dsc/dsc-150m-v1.safetensors"))
