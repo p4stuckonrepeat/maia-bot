@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Literal
 import chess
 import chess.pgn
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from research.v6_independent.adaptive_horizon import load_practice
@@ -161,7 +161,7 @@ def create_app(policy,api_key,cors_origins=None):
         return {"ok":True,"api_version":VERSION,"architecture":"stateful-session",
                 "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
                 "practice":"POST /practice/new and /practice/move",
-                "completed_review":"POST /review (also POST /analyze with PGN)",
+                "completed_review":"POST /review or GET/POST /analyze with completed PGN",
                 "reasoning_plies":2,"maximum_reasoning_plies":6,"opening_book":"historical Tal, first 12 moves","qualification":"experimental",
                 "fixed_strength":True,"external_game_analysis":False}
 
@@ -249,6 +249,11 @@ def create_app(policy,api_key,cors_origins=None):
                 "review_policy":"deterministic_completed_game_aggregate",
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
+    @app.get("/analyze",dependencies=[Depends(auth)])
+    def analyze_get(response:Response,pgn:str=Query(min_length=1,max_length=40000),
+                    max_positions:int=Query(default=4,ge=1,le=8)):
+        response.headers["Cache-Control"]="no-store"
+        return review(Review(pgn=pgn,max_positions=max_positions))
     return app
 
 def build():
