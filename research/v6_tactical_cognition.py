@@ -301,6 +301,10 @@ def run(args):
                   baseline=metrics(rows["dev"]), candidates={},
                   train_informative=sum(informative(r) for r in rows["train"]),
                   dev_informative=sum(informative(r) for r in rows["dev"]),
+                  train_positions=len(rows["train"]),
+                  dev_positions=len(rows["dev"]),
+                  train_games=len({r["game"] for r in rows["train"]}),
+                  dev_games=len({r["game"] for r in rows["dev"]}),
                   status="exploratory; no release or Elo claim")
     print("informative train/dev", report["train_informative"], report["dev_informative"], flush=True)
     # Same anchors, seeds and optimizer for imitation-only control and
@@ -313,7 +317,13 @@ def run(args):
             save_file(model.state_dict(),args.out/f"{name}.safetensors",
                       metadata={"v6_sha256":V6_SHA,"experiment":"offline-tactical","action_count":str(action_count)})
     (args.out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
-    print(json.dumps({k:v for k,v in report.items() if k!="candidates"},default=str))
+    # Emit concise aggregate metrics for both seeds and matched controls.
+    # Per-game evidence remains in the uploaded report.
+    summary = {k:v for k,v in report.items() if k not in ("baseline","candidates")}
+    summary["baseline"] = {k:v for k,v in report["baseline"].items() if k!="by_game"}
+    summary["candidates"] = {name:{k:v for k,v in result.items() if k!="by_game"}
+                             for name,result in report["candidates"].items()}
+    print(json.dumps(summary,allow_nan=False),flush=True)
 
 
 def main():

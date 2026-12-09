@@ -75,3 +75,15 @@ The correction derives the embedding size from the native policy output
 width, validates every legal index and records the dimension in checkpoints.
 A synthetic regression exercises IDs above 8191 and rejects an out-of-range
 index. No model improvement is claimed until the corrected run is evaluated.
+
+## Expanded sample
+The first successful pilot (run 48331935238) passed six tests and verified
+16384 native actions. It contained 123 train and 104 development positions,
+only seven and four of which had informative tactical contrasts. The baseline
+already avoided mate in all four development threat positions. This is too
+small to establish tactical improvement. The next fixed pilot samples up to
+160 games and 12 decisions per game per split (up to 1920 each before filtering),
+retaining the existing event-separated corpus, no reserve access, both seeds
+and matched controls. This is expanded development, not independent final
+validation. Aggregate candidate metrics are emitted to the job log as well as
+full per-game artifacts. No changes to the running deployment.

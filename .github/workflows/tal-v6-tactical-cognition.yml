@@ -14,7 +14,7 @@ jobs:
   pilot:
     if: github.ref == 'refs/heads/tal-v6-tactical-cognition'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       OMP_NUM_THREADS: '2'
       MKL_NUM_THREADS: '2'
@@ -65,7 +65,7 @@ jobs:
           PY
       - name: Run matched offline pilot
         run: |
-          python -u -m research.v6_tactical_cognition --assets "$RUNNER_TEMP/tal-assets" --train "$RUNNER_TEMP/tal-scores/train.pgn" --dev "$RUNNER_TEMP/tal-scores/dev.pgn" --v6 "$RUNNER_TEMP/policy_distill.pt" --out "$RUNNER_TEMP/tactical-pilot" --games 32 --per-game 4 --batch 8 --threads 2
+          python -u -m research.v6_tactical_cognition --assets "$RUNNER_TEMP/tal-assets" --train "$RUNNER_TEMP/tal-scores/train.pgn" --dev "$RUNNER_TEMP/tal-scores/dev.pgn" --v6 "$RUNNER_TEMP/policy_distill.pt" --out "$RUNNER_TEMP/tactical-pilot" --games 160 --per-game 12 --batch 8 --threads 2
       - name: Upload exploratory evidence only
         if: always()
         uses: actions/upload-artifact@v4
