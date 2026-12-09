@@ -1,0 +1,51 @@
+name: Tal offline tactical learning pilot
+on:
+  push:
+    branches: [tal-tactical-learning-pilot]
+    paths: ['research/v6_independent/tactical_learning.py','research/v6_independent/test_tactical_learning.py','.github/workflows/tal-tactical-learning-pilot.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readout:
+    if: github.ref == 'refs/heads/tal-tactical-learning-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [maia-tal-79m, dsc-150m, dsc-150m-tal-adapter]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+      ARM: ${{ matrix.arm }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU dependencies and tests
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m unittest research.v6_independent.test_tactical_learning -v
+      - name: Import verified public development release only
+        run: |
+          git fetch --depth 1 origin 54e04b8b466d8d717f623fead37d443dbc803089
+          mkdir "$RUNNER_TEMP/work-data"
+          git archive FETCH_HEAD research/v6_tactical_dataset/expansion/data | tar -xf - -C "$RUNNER_TEMP/work-data"
+      - name: Verify frozen model assets
+        run: |
+          # Reuse the pinned offline asset fetcher; no engine is invoked here.
+          bash research/v6_independent/foundation-assets.sh "$ARM"
+      - name: Train grouped tactical readouts and publish aggregate evidence
+        run: |
+          checkpoint="$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors"
+          if [ "$ARM" = maia-tal-79m ]; then checkpoint="$RUNNER_TEMP/tal-v2-79m.pt"; fi
+          python -u -m research.v6_independent.tactical_learning --arm "$ARM" --data "$RUNNER_TEMP/work-data/research/v6_tactical_dataset/expansion/data" --checkpoint "$checkpoint" --adapter "$RUNNER_TEMP/policy_distill.pt" --out "$RUNNER_TEMP/tactical-learning.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-learning-${{ matrix.arm }}
+          path: ${{ runner.temp }}/tactical-learning.json
