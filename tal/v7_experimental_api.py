@@ -1,6 +1,7 @@
 """Tal v7 adaptive experimental opponent, standalone sessions and completed review.
 
-No arbitrary-position analysis, external board imports, or live game integration.
+FEN study validates and describes positions without model inference.
+No external-position move recommendations or live game integration.
 """
 from __future__ import annotations
 from collections import deque
@@ -162,6 +163,7 @@ def create_app(policy,api_key,cors_origins=None):
                 "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
                 "practice":"POST /practice/new and /practice/move",
                 "completed_review":"POST /review or GET/POST /analyze with completed PGN",
+                "position_study":"GET /analyze with FEN (validation and board metadata only)",
                 "reasoning_plies":2,"maximum_reasoning_plies":6,"opening_book":"historical Tal, first 12 moves","qualification":"experimental",
                 "fixed_strength":True,"external_game_analysis":False}
 
@@ -250,10 +252,26 @@ def create_app(policy,api_key,cors_origins=None):
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
     @app.get("/analyze",dependencies=[Depends(auth)])
-    def analyze_get(response:Response,pgn:str=Query(min_length=1,max_length=40000),
+    def analyze_get(response:Response,pgn:str|None=Query(default=None,min_length=1,max_length=40000),
+                    fen:str|None=Query(default=None,min_length=1,max_length=160),
                     max_positions:int=Query(default=4,ge=1,le=8)):
         response.headers["Cache-Control"]="no-store"
-        return review(Review(pgn=pgn,max_positions=max_positions))
+        if (pgn is None)==(fen is None):
+            raise HTTPException(422,"Provide exactly one of pgn or fen")
+        if pgn is not None:
+            return review(Review(pgn=pgn,max_positions=max_positions))
+        limit()
+        try:
+            if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
+            board=chess.Board(fen)
+            if not board.is_valid():raise ValueError("Invalid standard chess position")
+        except ValueError as exc:
+            raise HTTPException(400,"Invalid standard chess FEN") from exc
+        # Study metadata only: do not call the opponent policy for supplied positions.
+        return {"ok":True,"mode":"position_study","fen":board.fen(),
+                "side_to_move":"white" if board.turn else "black",
+                "fullmove_number":board.fullmove_number,"halfmove_clock":board.halfmove_clock,
+                "api_version":VERSION,"move_recommendations":False}
     return app
 
 def build():
