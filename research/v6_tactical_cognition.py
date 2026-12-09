@@ -38,11 +38,11 @@ def mate_one(board):
     return sorted(wins)
 
 
-def checking_mate_two(board, move):
-    """Certificate: checking move, every legal defense, a mating answer.
-    None is inconclusive, not proof that a sacrifice is bad.
+def forced_mate_two(board, move):
+    """Certificate: every legal defense has a mating answer.
+    A quiet first move is allowed; None is inconclusive, not a bad move.
     """
-    if move not in board.legal_moves or not board.gives_check(move):
+    if move not in board.legal_moves:
         return None
     b = board.copy(stack=True)
     b.push(move)
@@ -64,6 +64,12 @@ def checking_mate_two(board, move):
     return proof
 
 
+def checking_mate_two(board, move):
+    if move not in board.legal_moves or not board.gives_check(move):
+        return None
+    return forced_mate_two(board, move)
+
+
 def tactical_labels(board):
     """Only proven short mating facts. No assumption that material is value."""
     labels = {}
@@ -71,10 +77,13 @@ def tactical_labels(board):
         b = board.copy(stack=True)
         b.push(move)
         immediate = b.is_checkmate()
-        refutation = [] if b.is_game_over(claim_draw=True) else mate_one(b)
-        proof = None if immediate or refutation else checking_mate_two(board, move)
+        # A claimable draw does not prevent an opponent from choosing mate.
+        refutation = [] if b.is_game_over(claim_draw=False) else mate_one(b)
+        proof = None if immediate or refutation else forced_mate_two(board, move)
+        checking = board.gives_check(move)
         labels[move.uci()] = dict(mate_now=immediate, opponent_mates=refutation,
-                                  checking_mate_two=proof)
+                                  checking_mate_two=proof if checking else None,
+                                  quiet_mate_two=proof if not checking else None)
     return labels
 
 
@@ -126,8 +135,8 @@ def masks(row):
     labels = row["labels"]
     if set(labels) != set(row["moves"]):
         raise ValueError("label/legal support mismatch")
-    get = lambda key: torch.tensor([bool(labels[m][key]) for m in row["moves"]])
-    return get("mate_now"), get("opponent_mates"), get("checking_mate_two")
+    get = lambda key: torch.tensor([bool(labels[m].get(key)) for m in row["moves"]])
+    return get("mate_now"), get("opponent_mates"), (get("checking_mate_two") | get("quiet_mate_two"))
 
 
 def pair_loss(z, good, bad):
@@ -150,13 +159,18 @@ def objective(model, row, tactical=True):
     if tactical:
         loss = loss + 2.0 * pair_loss(z, ~loses, loses)
         loss = loss + 1.5 * pair_loss(z, mate, ~mate)
-        loss = loss + .75 * pair_loss(z, two, loses)
+        # Prefer a certified two-move combination over an unproven line,
+        # only when there is no immediate mate. This is a soft training
+        # target, not a runtime veto on longer or speculative combinations.
+        if not mate.any():
+            loss = loss + .75 * pair_loss(z, two, ~two)
     return loss
 
 
 def informative(row):
-    mate, loses, _ = masks(row)
-    return bool((mate.any() and (~mate).any()) or (loses.any() and (~loses).any()))
+    mate, loses, two = masks(row)
+    return bool((mate.any() and (~mate).any()) or (loses.any() and (~loses).any())
+                or (not mate.any() and two.any() and (~two).any()))
 
 
 def fit(rows, seed, tactical, epochs=8):
@@ -187,6 +201,7 @@ def metrics(rows, model=None):
     out = dict(positions=len(rows), exact=0, nll=0., changed=0,
                mate_opportunities=0, mate_found=0, avoidable_mate_positions=0,
                avoidable_mate_blunders=0, certified_mate_two_selected=0,
+               quiet_mate_two_opportunities=0, quiet_mate_two_selected=0,
                nontactical_positions=0, nontactical_exact=0)
     by_game = {}
     for r in rows:
@@ -203,6 +218,8 @@ def metrics(rows, model=None):
                     avoidable_mate_positions=int(loses.any() and (~loses).any()),
                     avoidable_mate_blunders=int(loses[pick] and (~loses).any()),
                     certified_mate_two_selected=int(two[pick]),
+                    quiet_mate_two_opportunities=int(any(x.get("quiet_mate_two") for x in r["labels"].values())),
+                    quiet_mate_two_selected=int(bool(r["labels"][r["moves"][pick]].get("quiet_mate_two"))),
                     nontactical_positions=int(not informative(r)),
                     nontactical_exact=int(not informative(r) and pick==y))
         for k,v in vals.items():
