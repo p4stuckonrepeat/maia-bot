@@ -1,0 +1,119 @@
+name: Tal v7.2 adaptive standalone practice preview
+on:
+  push:
+    branches: [tal-v7.2-practice-preview]
+    paths: ['tal/v72_practice_api.py','tests/test_v72_practice_api.py','research/v6_independent/adaptive_horizon.py','research/v6_independent/test_adaptive_horizon.py','.github/workflows/tal-v7.2-practice-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+concurrency:
+  group: tal-v7.2-practice-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/tal-v7.2-practice-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      TAL_API_KEY: ${{ secrets.TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require existing repository authentication secret
+        run: |
+          if [ "${#TAL_API_KEY}" -lt 16 ]; then
+            echo "Configure a strong TAL_API_KEY repository Actions secret (at least 16 characters)."
+            exit 1
+          fi
+      - name: Install pinned inference dependencies and run tests
+        run: |
+          python -m pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml fastapi uvicorn httpx git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m unittest research.v6_independent.test_long_horizon research.v6_independent.test_adaptive_horizon research.v6_independent.test_adaptive_research_v72 -v
+          python -m unittest discover -s tests -p test_v72_practice_api.py -v
+          python -m research.v6_independent.foundation_assets "$RUNNER_TEMP/dsc" --fetch
+          curl --fail --location --retry 3 https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o "$RUNNER_TEMP/cloudflared"
+          chmod +x "$RUNNER_TEMP/cloudflared"
+      - name: Verify actual adaptive practice and review locally
+        env:
+          TAL_CHECKPOINT: ${{ runner.temp }}/dsc/dsc-150m-v1.safetensors
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os,chess
+          from tal.v72_practice_api import load_practice
+          p=load_practice(os.environ["TAL_CHECKPOINT"])
+          b=chess.Board()
+          for san in ("a3","h6","a4","h5","b3","g6","c3","g5"):
+              b.push_san(san)
+          assert p.book.pick(b) is None
+          u=p(b)
+          assert chess.Move.from_uci(u) in b.legal_moves
+          assert p.last_source.startswith("DSC_ADAPTIVE_")
+          print("Actual neural adaptive continuation passed",p.last_source)
+          PY
+          nohup uvicorn tal.v72_practice_api:build --factory --host 127.0.0.1 --port 8000 --limit-concurrency 16 --no-access-log >api.log 2>&1 &
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8000/readyz; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/health
+          python - <<'PY'
+          import json,os,urllib.request,urllib.error,chess
+          def call(method,path,body=None,auth=True):
+              h={"Content-Type":"application/json"}
+              if auth:h["X-API-Key"]=os.environ["TAL_API_KEY"]
+              req=urllib.request.Request("http://127.0.0.1:8000"+path,headers=h,method=method,data=json.dumps(body).encode() if body is not None else None)
+              with urllib.request.urlopen(req,timeout=180) as r:return json.load(r)
+          assert call("GET","/health")["api_version"].startswith("7.2")
+          assert call("GET","/health")["reasoning_plies"]==2
+          assert call("GET","/health")["maximum_reasoning_plies"]==6
+          try:call("POST","/practice/new",{},False)
+          except urllib.error.HTTPError as e:assert e.code==401
+          else:raise AssertionError("auth missing")
+          s=call("POST","/practice/new",{"side":"white","strength":"advanced"})
+          r=call("POST","/practice/move",{"game_id":s["game_id"],"move":"e2e4"})
+          assert len(r["moves"])==2 and r["tal_move"]["by"]=="tal"
+          assert r["tal_move"]["source"]=="BOOK_TAL_HISTORICAL"
+          b=chess.Board()
+          for u in r["moves"]:b.push_uci(u)
+          assert b.fen()==r["fen"]
+          g=call("POST","/review",{"pgn":"1. f3 e5 2. g4 Qh4# 0-1","max_positions":1})
+          assert g["positions_reviewed"]==1 and "uci" not in g and "review" not in g
+          print("Actual model: authenticated practice and aggregate review passed")
+          PY
+      - name: Start Cloudflare preview and verify public health
+        run: |
+          set -euo pipefail
+          nohup "$RUNNER_TEMP/cloudflared" tunnel --url http://127.0.0.1:8000 >tunnel.log 2>&1 &
+          for i in $(seq 1 60); do
+            if grep -Eq 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log; then break; fi
+            sleep 2
+          done
+          URL=$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
+          if [ -z "$URL" ]; then echo "No tunnel URL issued"; exit 1; fi
+          READY=0
+          for i in $(seq 1 40); do
+            if curl -fsS --connect-timeout 5 --max-time 10 "$URL/health" >health.json && python -c 'import json; d=json.load(open("health.json")); assert d["ok"] and d["api_version"].startswith("7.2") and d["reasoning_plies"]==2 and d["maximum_reasoning_plies"]==6 and d["auth"] is True'; then READY=1; break; fi
+            sleep 3
+          done
+          test "$READY" = 1
+          echo "$URL" >api-url.txt
+          echo "Verified Tal v7.2 experimental practice URL: $URL"
+          printf '### Tal v7.2 experimental practice\n**URL:** %s\n\nAuthenticated standalone sessions and aggregate completed-game review. Temporary preview, not a strength-qualified release.\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish verified URL as commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          URL=$(cat api-url.txt)
+          gh api repos/${{ github.repository }}/statuses/${{ github.sha }} -f state=success -f context=tal-v7.2-practice-preview-url -f description="$URL" -f target_url="$URL"
+      - name: Serve temporary private practice preview
+        run: sleep 10800
+      - name: Diagnostics
+        if: failure()
+        run: tail -80 api.log tunnel.log 2>/dev/null || true
