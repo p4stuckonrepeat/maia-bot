@@ -1,0 +1,52 @@
+name: Tal v6 offline compensation evidence
+on:
+  push:
+    branches: [tal-v6-decoding-audit]
+    paths: ['research/v6_compensation_evidence.py','tests/test_v6_compensation_evidence.py','.github/workflows/tal-v6-compensation-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/tal-v6-decoding-audit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Maia implementation
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt fastapi httpx git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          maia3-cache --model maia3-79m
+      - name: Retrieve and verify historical inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --dir "$RUNNER_TEMP"
+          echo "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62  $RUNNER_TEMP/tal-v2-79m.pt" | sha256sum -c
+          curl --fail --location --retry 3 https://www.pgnmentor.com/players/Tal.zip -o "$RUNNER_TEMP/Tal.zip"
+          echo "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd  $RUNNER_TEMP/Tal.zip" | sha256sum -c
+          python - <<'PY'
+          import zipfile, pathlib, os
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(root/"Tal.zip") as z:
+              members=[x for x in z.infolist() if x.filename.lower().endswith(".pgn")]
+              assert len(members)==1 and members[0].file_size<50000000
+              (root/"historical.pgn").write_text(z.read(members[0]).decode("latin-1"),encoding="utf-8")
+          PY
+      - name: Run completed-score compensation ablation
+        env:
+          TAL_CHECKPOINT: ${{ runner.temp }}/tal-v2-79m.pt
+          TAL_REVIEW_FIXTURE: ${{ runner.temp }}/historical.pgn
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+        run: |
+          python -m unittest discover -s tests -p test_v6_compensation_evidence.py -v
+          python -u -m research.v6_compensation_evidence --pgn "$TAL_REVIEW_FIXTURE" --out "$RUNNER_TEMP/compensation-evidence.json" --games 128
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-compensation-evidence
+          path: ${{ runner.temp }}/compensation-evidence.json

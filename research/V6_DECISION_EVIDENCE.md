@@ -72,3 +72,17 @@ game and event cluster levels to count as replication. Report coverage and
 repeat consistency. This gate establishes historical imitation only, not
 Elo, tactics, independent upstream holdout, or deployment identity.
 No individual recommendations, weights or service changes exported.
+
+## Compensation evidence ablation
+The first reply-evidence probe did not improve exact historical accuracy.
+The next bounded study separates expected material exposure, attack pressure,
+opponent pressure, and exposure/pressure interactions across the same four
+probable replies. Compare native, fitted style, native value, reply evidence,
+and added compensation evidence on a fixed candidate shortlist, with event-
+separated fit/development and paired game/event bootstrap effects. Only the
+non-reserve legacy subset is eligible; prior Maia diagnostic selections are
+excluded. The replication and new study can share legacy games; neither is
+an independent final holdout. Require at least 25 exposed development positions
+before interpreting that subgroup. Pressure counts and WDL are uncertain
+proxies, not proof of tactical compensation. Do not promote anything based on
+this diagnostic alone. Export only aggregate results, no weights or moves.
