@@ -160,10 +160,18 @@ def audit(ref, anchors, partition, batch):
             pending.append((row,child,after(b,compare)))
         # Native evaluation after each candidate is not an engine score.
         boards = [b for _,a,c in pending for b in (a,c)]
-        evaluations = ref.model.predict_batch([PositionInput(b) for b in boards])
+        # Terminal boards have exact outcomes and no policy distribution.
+        # Avoid sending a zero-legal-action board into the model.
+        nonterminal = [b for b in boards if not b.is_game_over(claim_draw=False)]
+        evaluations = iter(ref.model.predict_batch([PositionInput(b) for b in nonterminal])) if nonterminal else iter(())
+        scores = []
+        for b in boards:
+            end = b.outcome(claim_draw=False)
+            scores.append((.5 if end.winner is None else float(end.winner != b.turn))
+                          if end else 1-wdl_score(next(evaluations)))
         for i,(row,_,_) in enumerate(pending):
-            row["picked_child_wdl"] = 1-wdl_score(evaluations[2*i])
-            row["comparison_child_wdl"] = 1-wdl_score(evaluations[2*i+1])
+            row["picked_child_wdl"] = scores[2*i]
+            row["comparison_child_wdl"] = scores[2*i+1]
             row["native_gap"] = row["comparison_child_wdl"]-row["picked_child_wdl"]
             records.append(row)
         print(partition,start+len(mini),len(anchors),flush=True)
