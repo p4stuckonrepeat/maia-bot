@@ -60,6 +60,25 @@ class Tests(unittest.TestCase):
         self.assertEqual(data["eval"], 0)
         self.assertEqual(self.policy.calls, 0)
 
+    def test_v4_study_route_compatibility(self):
+        default = self.client.get("/analyze", headers=self.h)
+        self.assertEqual(default.status_code, 200)
+        self.assertEqual(default.json(), self.get().json())
+        board = chess.Board()
+        board.push_uci("e2e4")
+        expected = self.get(board.fen()).json()
+        payload = {"fen": chess.STARTING_FEN, "moves": ["e2e4"]}
+        for route in ("/study", "/analyze"):
+            r = self.client.post(route, json=payload, headers=self.h)
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json(), expected)
+            self.assertEqual(r.headers["cache-control"], "no-store")
+            self.assertEqual(self.client.post(route, json=payload).status_code, 401)
+            self.assertEqual(self.client.post(route, json={"moves": ["e2e5"]},
+                                              headers=self.h).status_code, 400)
+            self.assertEqual(self.client.post(route, json=payload,
+                headers={**self.h, "Origin": "https://example.com"}).status_code, 403)
+
     def test_remote_and_browser_rejected(self):
         remote = TestClient(self.app, base_url="http://127.0.0.1",
                             client=("203.0.113.1", 50000))
