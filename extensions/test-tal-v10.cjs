@@ -41,7 +41,7 @@ function harness(fetcher = async () => ({ok:true, json:async () => ({api_version
       analyze,invalidate,tick,dispose,paint,
       selectMode(value) { mode=value; invalidate(); },
       setLast(value) { last=value; },
-      state() { return {last,busy,retryAt,bestMove,tracked}; }};
+      state() { return {last,busy,retryAt,bestMove,tracked,gameSeed}; }};
     const timer = setInterval(tick, 600);`);
   vm.createContext(context); vm.runInContext(source, context);
   return {api:context.testAPI, elements, board, intervals, timeouts, context};
@@ -182,8 +182,9 @@ test('local legal moves and tactical shortcuts agree with python-chess', () => {
   for (const r of records) {
     const local = Array.from(h.api.legalMoves(h.api.parseFen(r.fen)),h.api.uciOf).sort();
     assert.deepEqual(local,r.legal,'legal set differs at '+r.fen);
-    assert.equal(h.api.localBookMove({rootFen:r.initial_fen,moves:r.moves,fen:r.fen},h.api.legalMoves(h.api.parseFen(r.fen))),r.book_choice,'server/client book mismatch at '+r.fen);
-    const d = h.api.localFastResult({rootFen:r.initial_fen,moves:r.moves,fen:r.fen});
+    const state={rootFen:r.initial_fen,moves:r.moves,fen:r.fen,repertoire_seed:r.repertoire_seed};
+    assert.equal(h.api.localBookMove(state,h.api.legalMoves(h.api.parseFen(r.fen))),r.book_choice,'server/client book mismatch at '+r.fen);
+    const d = h.api.localFastResult(state);
     if (!d) continue;
     if (r.automatic_terminal) assert.equal(d.uci,null,'move after terminal position');
     if (d.uci) assert.ok(r.legal.includes(d.uci),'illegal fast move at '+r.fen);
@@ -211,4 +212,23 @@ test('local fast-path latency diagnostic', () => {
   }
   if (process.env.TAL10_LATENCY_OUT) fs.writeFileSync(process.env.TAL10_LATENCY_OUT,JSON.stringify(samples,null,2));
   console.log('LOCAL_LATENCY '+JSON.stringify(samples));
+});
+
+test('opening seed is stable within a game, separate across games and never sent as a page identifier', () => {
+  const h=harness(undefined,{book:true});
+  h.api.tick();
+  const first=h.api.state().gameSeed, firstMove=h.elements.get('.mg-mv').textContent;
+  assert.match(first,/^[a-f0-9]{32}$/);
+  h.api.tick();
+  assert.equal(h.api.state().gameSeed,first);
+  assert.equal(h.elements.get('.mg-mv').textContent,firstMove);
+  h.api.selectMode('blitz');h.api.tick();
+  assert.equal(h.api.state().gameSeed,first);
+  h.board.gameId='987654321';h.api.tick();
+  assert.notEqual(h.api.state().gameSeed,first);
+  const second=h.api.state().gameSeed;
+  h.context.location.pathname='/analysis/game/live/987654321';h.api.tick();
+  assert.equal(h.api.state().gameSeed,second);
+  const other=harness(undefined,{book:true});other.api.tick();
+  assert.notEqual(other.api.state().gameSeed,first);
 });

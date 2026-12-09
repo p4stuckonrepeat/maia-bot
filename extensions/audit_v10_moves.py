@@ -1,5 +1,6 @@
 """Generate valid, deterministic positions for a differential JS move audit."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -40,7 +41,7 @@ def main():
             b.push_uci(u)
             examples.append(b.copy(stack=True))
     rows = []
-    for b in examples:
+    for i,b in enumerate(examples):
         legal = list(b.legal_moves)
         mates = []
         for m in legal:
@@ -49,9 +50,10 @@ def main():
                 if b.is_checkmate():
                     mates.append(m.uci())
                 b.pop()
+        seed=hashlib.sha256(('tal10-audit:'+str(i)).encode()).hexdigest()[:32]
         rows.append({"fen": b.fen(), "legal": sorted(m.uci() for m in legal), "mates": sorted(mates),
                      "initial_fen": b.root().fen(), "moves": [m.uci() for m in b.move_stack],
-                     "book_choice": historical_choice(book,b),
+                     "repertoire_seed":seed,"book_choice": historical_choice(book,b,seed),
                      "automatic_terminal": b.is_game_over(claim_draw=False)})
     args.output.parent.mkdir(exist_ok=True, parents=True)
     args.output.write_text(json.dumps(rows, separators=(",", ":")))

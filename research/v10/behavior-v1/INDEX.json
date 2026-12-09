@@ -1,0 +1,43 @@
+{
+  "files": {
+    "arena-french_advance-black.jsonl": "d9ee0dcc954aa5bfc121c0c00b1fcf175aa61648f3d71195126cd952037a5706",
+    "arena-french_advance-white.jsonl": "845b6e215c5f37f43378678e5c87d4fbbe3705ca08ff241c7de46ac8ec5c3cec",
+    "arena-report.json": "ef04ba94d5f445c3abef2729350e84f9af66e48558e9e9eb34f53bdf1699feb5",
+    "arena-ruy_lopez_closed-black.jsonl": "9d9b4422862cacab8e08ac60ecaaef38b81d78edeb43492f3aedfa21f2b22508",
+    "arena-ruy_lopez_closed-white.jsonl": "859c91119d487ecdf36862a18592fc88fc3ab51f05eaf9c77a51f1580705f8c1",
+    "arena-sicilian_najdorf-black.jsonl": "8dbd01476e7e9a88e1004f1ed89e1897eb8695b5a33d14a460c3531fc54ee60e",
+    "arena-sicilian_najdorf-white.jsonl": "76cfdcef414ca06024d95d7c85191cfd73ec16126cfd8bcd159570c8f54fb61f",
+    "decisions-01.jsonl": "cd2804e1925cce326fae6f29de2e1f8b33c7969847f0b68fce77e5d992821439",
+    "decisions-02.jsonl": "7edd960606453a2808d4573bb82f6e105a20fe89ac1533bf3f0bf2bf1190f679",
+    "decisions-03.jsonl": "fe07f9a56e729f2321030f442e106a16237ef91470d22b32aae0e00f2b060c92",
+    "decisions-04.jsonl": "2f764d97d77435847c2571154128ab01f9afd95c62e39def63510d66c1fce579",
+    "decisions-05.jsonl": "858da6ff29ad55666939610c813bce9f4dd00b2a3d8899cf6eae8d30a21569ca",
+    "decisions-06.jsonl": "1aa16b0909ffba9e9e79c67a428568e04caaa1ef0afdb89942e227096a444a0f",
+    "decisions-07.jsonl": "267b718e39cd42fbf4bebac5577bfc7bd31ad4d957509788f931b49d28471fda",
+    "decisions-08.jsonl": "169e015edeedf68cfed4fcbbc0ba53110afb7eb72b86d999ce3be49ac591a32d",
+    "games.pgn": "78e82ae678d0bd615ee3dd15070826c0fc60723fa87036b9c52d926968c2c37b",
+    "manifest.json": "81c0c5ad8175274d0c313f8624b56bb81c741931046f8931a36cfdb7bbb3b536",
+    "repertoire-report.json": "bd1cc45fd8948c6a64aaa7e5a09a9e4902434585bec50dfb9f70152be120acdb",
+    "report.json": "89a9b45e5f1848a38f55e6627e970c497a3e8bbf01bc9aa876a0f016b161a89d"
+  },
+  "historical_shard_order": [
+    "decisions-01.jsonl",
+    "decisions-02.jsonl",
+    "decisions-03.jsonl",
+    "decisions-04.jsonl",
+    "decisions-05.jsonl",
+    "decisions-06.jsonl",
+    "decisions-07.jsonl",
+    "decisions-08.jsonl"
+  ],
+  "arena_shard_order": [
+    "arena-sicilian_najdorf-white.jsonl",
+    "arena-sicilian_najdorf-black.jsonl",
+    "arena-ruy_lopez_closed-white.jsonl",
+    "arena-ruy_lopez_closed-black.jsonl",
+    "arena-french_advance-white.jsonl",
+    "arena-french_advance-black.jsonl"
+  ],
+  "raw_historical_rows_sha256": "48727b64c0c6c092bd832873a978e370afdad3de45ca0bd319ae257bf9a79b6f",
+  "raw_arena_rows_sha256": "e2add1e39620cdc979950534e96495e5e78e47228e0056ffd4c71e8cf02f4949"
+}

@@ -11,15 +11,18 @@ def historical_choice(data, board, seed=None):
     usable = {u:n for u,n in entries.items() if u in legal and isinstance(n,(int,float)) and math.isfinite(n) and n > 0}
     if not usable:
         return None
-    cutoff = max(2,.12*max(usable.values()))
-    options = sorted(u for u,n in usable.items() if n >= cutoff) or sorted(usable)
+    options = sorted(usable)
+    # Unseeded review remains repeatable. A game seed samples the actual
+    # observed frequencies, including rare recorded Tal alternatives.
+    if seed is None:
+        return min(options,key=lambda u:(-usable[u],u))
     text = board.root().fen()+'|'+' '.join(m.uci() for m in board.move_stack)+'|'+key(board)
     if seed is not None:
         text += '|'+str(seed)
     hashed = 2166136261
     for c in text:
         hashed = ((hashed^ord(c))*16777619)&0xffffffff
-    weights = [usable[u]**.75 for u in options]
+    weights = [usable[u] for u in options]
     point = ((hashed+.5)/4294967296)*sum(weights)
     for u,w in zip(options,weights,strict=True):
         point -= w

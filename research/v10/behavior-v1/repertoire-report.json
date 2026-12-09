@@ -1,0 +1,384 @@
+{
+  "simulated_games_per_position": 4096,
+  "positions": [
+    {
+      "prefix": "",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "observed_tal_counts": {
+        "e2e4": 753,
+        "d2d4": 161,
+        "g1f3": 168,
+        "c2c4": 145,
+        "g2g3": 6
+      },
+      "observed_tal_frequencies": {
+        "e2e4": 0.610705596107056,
+        "d2d4": 0.1305758313057583,
+        "g1f3": 0.1362530413625304,
+        "c2c4": 0.11759935117599352,
+        "g2g3": 0.004866180048661801
+      },
+      "previous_fresh_client_contexts": {
+        "counts": {
+          "c2c4": 4096
+        },
+        "frequencies": {
+          "e2e4": 0.0,
+          "d2d4": 0.0,
+          "g1f3": 0.0,
+          "c2c4": 1.0,
+          "g2g3": 0.0
+        },
+        "unique_moves": 1,
+        "tv_from_observed_tal": 0.8824006488240065,
+        "entropy_nats": -0.0
+      },
+      "previous_sampler_if_given_seeds": {
+        "counts": {
+          "d2d4": 662,
+          "e2e4": 2113,
+          "c2c4": 632,
+          "g1f3": 689
+        },
+        "frequencies": {
+          "e2e4": 0.515869140625,
+          "d2d4": 0.16162109375,
+          "g1f3": 0.168212890625,
+          "c2c4": 0.154296875,
+          "g2g3": 0.0
+        },
+        "unique_moves": 4,
+        "tv_from_observed_tal": 0.09970263553071777,
+        "entropy_nats": 1.2242149459961378
+      },
+      "updated_game_seeded": {
+        "counts": {
+          "d2d4": 547,
+          "e2e4": 2464,
+          "c2c4": 500,
+          "g1f3": 558,
+          "g2g3": 27
+        },
+        "frequencies": {
+          "e2e4": 0.6015625,
+          "d2d4": 0.133544921875,
+          "g1f3": 0.13623046875,
+          "c2c4": 0.1220703125,
+          "g2g3": 0.006591796875
+        },
+        "unique_moves": 5,
+        "tv_from_observed_tal": 0.009165668719586389,
+        "entropy_nats": 1.1359968150414113
+      }
+    },
+    {
+      "prefix": "e2e4",
+      "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+      "observed_tal_counts": {
+        "c7c5": 304,
+        "e7e5": 79,
+        "c7c6": 22,
+        "g8f6": 5,
+        "d7d6": 7,
+        "e7e6": 9,
+        "g7g6": 3
+      },
+      "observed_tal_frequencies": {
+        "c7c5": 0.7086247086247086,
+        "e7e5": 0.18414918414918416,
+        "c7c6": 0.05128205128205128,
+        "g8f6": 0.011655011655011656,
+        "d7d6": 0.016317016317016316,
+        "e7e6": 0.02097902097902098,
+        "g7g6": 0.006993006993006993
+      },
+      "previous_fresh_client_contexts": {
+        "counts": {
+          "c7c5": 4096
+        },
+        "frequencies": {
+          "c7c5": 1.0,
+          "e7e5": 0.0,
+          "c7c6": 0.0,
+          "g8f6": 0.0,
+          "d7d6": 0.0,
+          "e7e6": 0.0,
+          "g7g6": 0.0
+        },
+        "unique_moves": 1,
+        "tv_from_observed_tal": 0.2913752913752914,
+        "entropy_nats": -0.0
+      },
+      "previous_sampler_if_given_seeds": {
+        "counts": {
+          "c7c5": 3003,
+          "e7e5": 1093
+        },
+        "frequencies": {
+          "c7c5": 0.733154296875,
+          "e7e5": 0.266845703125,
+          "c7c6": 0.0,
+          "g8f6": 0.0,
+          "d7d6": 0.0,
+          "e7e6": 0.0,
+          "g7g6": 0.0
+        },
+        "unique_moves": 2,
+        "tv_from_observed_tal": 0.10722610722610723,
+        "entropy_nats": 0.5800962029178551
+      },
+      "updated_game_seeded": {
+        "counts": {
+          "c7c5": 2900,
+          "e7e5": 749,
+          "d7d6": 72,
+          "c7c6": 214,
+          "e7e6": 91,
+          "g8f6": 44,
+          "g7g6": 26
+        },
+        "frequencies": {
+          "c7c5": 0.7080078125,
+          "e7e5": 0.182861328125,
+          "c7c6": 0.05224609375,
+          "g8f6": 0.0107421875,
+          "d7d6": 0.017578125,
+          "e7e6": 0.022216796875,
+          "g7g6": 0.00634765625
+        },
+        "unique_moves": 7,
+        "tv_from_observed_tal": 0.0034629270469114207,
+        "entropy_nats": 0.9458108830917888
+      }
+    },
+    {
+      "prefix": "d2d4",
+      "fen": "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1",
+      "observed_tal_counts": {
+        "g8f6": 335,
+        "e7e6": 25,
+        "c7c5": 7,
+        "d7d5": 36,
+        "d7d6": 22,
+        "g7g6": 22,
+        "f7f5": 3
+      },
+      "observed_tal_frequencies": {
+        "g8f6": 0.7444444444444445,
+        "e7e6": 0.05555555555555555,
+        "c7c5": 0.015555555555555555,
+        "d7d5": 0.08,
+        "d7d6": 0.04888888888888889,
+        "g7g6": 0.04888888888888889,
+        "f7f5": 0.006666666666666667
+      },
+      "previous_fresh_client_contexts": {
+        "counts": {
+          "g8f6": 4096
+        },
+        "frequencies": {
+          "g8f6": 1.0,
+          "e7e6": 0.0,
+          "c7c5": 0.0,
+          "d7d5": 0.0,
+          "d7d6": 0.0,
+          "g7g6": 0.0,
+          "f7f5": 0.0
+        },
+        "unique_moves": 1,
+        "tv_from_observed_tal": 0.25555555555555554,
+        "entropy_nats": -0.0
+      },
+      "previous_sampler_if_given_seeds": {
+        "counts": {
+          "g8f6": 4096
+        },
+        "frequencies": {
+          "g8f6": 1.0,
+          "e7e6": 0.0,
+          "c7c5": 0.0,
+          "d7d5": 0.0,
+          "d7d6": 0.0,
+          "g7g6": 0.0,
+          "f7f5": 0.0
+        },
+        "unique_moves": 1,
+        "tv_from_observed_tal": 0.25555555555555554,
+        "entropy_nats": -0.0
+      },
+      "updated_game_seeded": {
+        "counts": {
+          "g8f6": 3030,
+          "g7g6": 212,
+          "e7e6": 221,
+          "d7d5": 333,
+          "d7d6": 207,
+          "c7c5": 65,
+          "f7f5": 28
+        },
+        "frequencies": {
+          "g8f6": 0.73974609375,
+          "e7e6": 0.053955078125,
+          "c7c5": 0.015869140625,
+          "d7d5": 0.081298828125,
+          "d7d6": 0.050537109375,
+          "g7g6": 0.0517578125,
+          "f7f5": 0.0068359375
+        },
+        "unique_moves": 7,
+        "tv_from_observed_tal": 0.0062988281250000045,
+        "entropy_nats": 0.9885047853890756
+      }
+    },
+    {
+      "prefix": "g1f3",
+      "fen": "rnbqkbnr/pppppppp/8/8/8/5N2/PPPPPPPP/RNBQKB1R b KQkq - 1 1",
+      "observed_tal_counts": {
+        "g8f6": 99,
+        "g7g6": 14,
+        "d7d5": 15,
+        "c7c5": 24,
+        "f7f5": 3,
+        "d7d6": 8,
+        "e7e6": 1
+      },
+      "observed_tal_frequencies": {
+        "g8f6": 0.6036585365853658,
+        "g7g6": 0.08536585365853659,
+        "d7d5": 0.09146341463414634,
+        "c7c5": 0.14634146341463414,
+        "f7f5": 0.018292682926829267,
+        "d7d6": 0.04878048780487805,
+        "e7e6": 0.006097560975609756
+      },
+      "previous_fresh_client_contexts": {
+        "counts": {
+          "g8f6": 4096
+        },
+        "frequencies": {
+          "g8f6": 1.0,
+          "g7g6": 0.0,
+          "d7d5": 0.0,
+          "c7c5": 0.0,
+          "f7f5": 0.0,
+          "d7d6": 0.0,
+          "e7e6": 0.0
+        },
+        "unique_moves": 1,
+        "tv_from_observed_tal": 0.39634146341463417,
+        "entropy_nats": -0.0
+      },
+      "previous_sampler_if_given_seeds": {
+        "counts": {
+          "c7c5": 783,
+          "d7d5": 549,
+          "g7g6": 524,
+          "g8f6": 2240
+        },
+        "frequencies": {
+          "g8f6": 0.546875,
+          "g7g6": 0.1279296875,
+          "d7d5": 0.134033203125,
+          "c7c5": 0.191162109375,
+          "f7f5": 0.0,
+          "d7d6": 0.0,
+          "e7e6": 0.0
+        },
+        "unique_moves": 4,
+        "tv_from_observed_tal": 0.12995426829268292,
+        "entropy_nats": 1.178782193966485
+      },
+      "updated_game_seeded": {
+        "counts": {
+          "c7c5": 597,
+          "d7d5": 374,
+          "g7g6": 380,
+          "g8f6": 2439,
+          "d7d6": 205,
+          "f7f5": 76,
+          "e7e6": 25
+        },
+        "frequencies": {
+          "g8f6": 0.595458984375,
+          "g7g6": 0.0927734375,
+          "d7d5": 0.09130859375,
+          "c7c5": 0.145751953125,
+          "f7f5": 0.0185546875,
+          "d7d6": 0.050048828125,
+          "e7e6": 0.006103515625
+        },
+        "unique_moves": 7,
+        "tv_from_observed_tal": 0.008943883384146322,
+        "entropy_nats": 1.2835048179845654
+      }
+    },
+    {
+      "prefix": "e2e4 c7c5 g1f3",
+      "fen": "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2",
+      "observed_tal_counts": {
+        "d7d6": 124,
+        "e7e6": 92,
+        "b8c6": 55,
+        "a7a6": 1
+      },
+      "observed_tal_frequencies": {
+        "d7d6": 0.45588235294117646,
+        "e7e6": 0.3382352941176471,
+        "b8c6": 0.20220588235294118,
+        "a7a6": 0.003676470588235294
+      },
+      "previous_fresh_client_contexts": {
+        "counts": {
+          "d7d6": 4096
+        },
+        "frequencies": {
+          "d7d6": 1.0,
+          "e7e6": 0.0,
+          "b8c6": 0.0,
+          "a7a6": 0.0
+        },
+        "unique_moves": 1,
+        "tv_from_observed_tal": 0.5441176470588236,
+        "entropy_nats": -0.0
+      },
+      "previous_sampler_if_given_seeds": {
+        "counts": {
+          "b8c6": 948,
+          "e7e6": 1369,
+          "d7d6": 1779
+        },
+        "frequencies": {
+          "d7d6": 0.434326171875,
+          "e7e6": 0.334228515625,
+          "b8c6": 0.2314453125,
+          "a7a6": 0.0
+        },
+        "unique_moves": 3,
+        "tv_from_observed_tal": 0.029239430147058827,
+        "entropy_nats": 1.0672013692791171
+      },
+      "updated_game_seeded": {
+        "counts": {
+          "b8c6": 812,
+          "e7e6": 1359,
+          "d7d6": 1905,
+          "a7a6": 20
+        },
+        "frequencies": {
+          "d7d6": 0.465087890625,
+          "e7e6": 0.331787109375,
+          "b8c6": 0.1982421875,
+          "a7a6": 0.0048828125
+        },
+        "unique_moves": 4,
+        "tv_from_observed_tal": 0.010411879595588251,
+        "entropy_nats": 1.0688812904212253
+      }
+    }
+  ],
+  "limits": [
+    "Frequency calibration against the same pinned opening book, not out-of-book generalization.",
+    "Simulated game seeds are not 4096 played games.",
+    "No fake mistakes, move-time randomization, or platform detector tests."
+  ]
+}

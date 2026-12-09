@@ -60,6 +60,14 @@ class APITests(unittest.TestCase):
                       {"fen": chess.STARTING_FEN, "mode": "unknown"}}
             self.assertEqual(self.client.request(method, "/analyze", headers=self.headers, **kwargs).status_code, 422)
 
+    def test_repertoire_seed_reaches_policy_and_is_validated(self):
+        seed='1234567890abcdef1234567890abcdef'
+        r=self.client.post('/analyze',headers=self.headers,json={'fen':chess.STARTING_FEN,'repertoire_seed':seed})
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(self.policy.calls[-1][2],seed)
+        for invalid in ('short','x'*65,'invalid seed with spaces'):
+            self.assertEqual(self.client.post('/analyze',headers=self.headers,json={'fen':chess.STARTING_FEN,'repertoire_seed':invalid}).status_code,422)
+
     def test_auth_cors_and_health(self):
         origin = {"Origin": "https://www.chess.com"}
         r = self.client.get("/analyze", params={"fen": chess.STARTING_FEN}, headers=origin)

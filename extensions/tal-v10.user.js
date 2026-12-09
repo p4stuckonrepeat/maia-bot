@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v10
 // @namespace    chess-overlay
-// @version      10.1.0
+// @version      10.1.1
 // @description  Tal v10 analysis overlay with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -547,15 +547,14 @@
     const legal = new Set(all.map(uciOf));
     const usable = entries.filter(([u,n]) => legal.has(u) && Number.isFinite(n) && n > 0);
     if (!usable.length) return null;
-    const cutoff = Math.max(2,.12*Math.max(...usable.map(e => e[1])));
-    const established = usable.filter(e => e[1] >= cutoff);
-    const options = (established.length ? established : usable).sort((a,b) => a[0].localeCompare(b[0]));
+    const options = usable.sort((a,b) => a[0].localeCompare(b[0]));
+    if (!state.repertoire_seed) return options.slice().sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0]))[0][0];
     // Stable weighted sampling from historical counts. It is reproducible
     // for the same causal history and does not change on every tick.
-    const text = state.rootFen+'|'+state.moves.join(' ')+'|'+key;
+    const text = state.rootFen+'|'+state.moves.join(' ')+'|'+key+'|'+state.repertoire_seed;
     let hash = 2166136261;
     for (let i=0;i<text.length;i++) hash = Math.imul(hash^text.charCodeAt(i),16777619) >>> 0;
-    const weights = options.map(e => e[1]**.75), total = weights.reduce((a,b) => a+b,0);
+    const weights = options.map(e => e[1]), total = weights.reduce((a,b) => a+b,0);
     let point = ((hash+.5)/4294967296)*total;
     for (let i=0;i<options.length;i++) {
       point -= weights[i];
@@ -776,6 +775,40 @@
   let last = '', inflight = null, busy = false, retryAt = 0, failures = 0;
   let capabilities = null;
   let currentBoard = null, pageKey = location.pathname;
+  let gameSeed = null, boardContextNumber = 0;
+  const gameSeeds = new Map();
+  function gameContextKey(board) {
+    const url = location.pathname.match(/\/(?:live|daily)\/(\d+)/);
+    if (url) return 'game:'+url[1];
+    for (const owner of [board && board.game,board && board.chessboard,board]) {
+      if (!owner) continue;
+      for (const name of ['gameId','game_id','id']) {
+        let value;
+        try { value = owner[name]; } catch (_) { continue; }
+        if (name === 'id' && (owner === board || !/^\d{6,}$/.test(String(value)))) continue;
+        if ((typeof value === 'string' || typeof value === 'number') && /^\d+$/.test(String(value))) return 'game:'+value;
+      }
+    }
+    return location.pathname;
+  }
+  function seedForContext(key) {
+    const stableId = /^game:\d+$/.test(key);
+    const storageKey = 'tal10-repertoire:'+key;
+    if (stableId) {
+      try {
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved && /^[a-f0-9]{32}$/.test(saved)) return saved;
+      } catch (_) {}
+    }
+    if (gameSeeds.has(key)) return gameSeeds.get(key);
+    const bytes = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+    else for (let i=0;i<bytes.length;i++) bytes[i]=Math.floor(Math.random()*256);
+    const seed = Array.from(bytes,v => v.toString(16).padStart(2,'0')).join('');
+    gameSeeds.set(key,seed);
+    if (stableId) { try { sessionStorage.setItem(storageKey,seed); } catch (_) {} }
+    return seed;
+  }
   let boardObserver = null, queuedTick = null;
   const results = new Map();
   function clearMove() { bestMove = null; svg.replaceChildren(); }
@@ -822,7 +855,7 @@
       let url = API+'/analyze';
       if (supportsModes) {
         options.method = 'POST'; options.headers['Content-Type'] = 'application/json';
-        options.body = JSON.stringify({fen:state.rootFen, moves:state.moves, expected_fen:state.fen, mode});
+        options.body = JSON.stringify({fen:state.rootFen, moves:state.moves, expected_fen:state.fen, mode,repertoire_seed:state.repertoire_seed});
       } else {
         url += '?fen='+encodeURIComponent(state.fen);
       }
@@ -868,17 +901,20 @@
   function tick() {
     if (disposed) return;
     const board = findBoard();
-    if (board !== currentBoard || location.pathname !== pageKey) {
+    const contextKey = gameContextKey(board);
+    if (board !== currentBoard || contextKey !== pageKey) {
       invalidate(); tracked = null; snapshots.clear(); results.clear();
-      currentBoard = board; pageKey = location.pathname;
+      currentBoard = board; pageKey = contextKey;
+      gameSeed = seedForContext(contextKey.startsWith('game:') ? contextKey : contextKey+':board:'+(++boardContextNumber));
       observeBoard(board);
     }
-    const state = readPosition();
-    if (!state) {
+    const position = readPosition();
+    if (!position) {
       invalidate(); mvEl.textContent = board ? 'Waiting' : 'No board'; dot.className = 'mg-dot';
       return;
     }
-    const key = JSON.stringify([API, mode, state.fen, state.rootFen, state.moves]);
+    const state = {...position,repertoire_seed:gameSeed};
+    const key = JSON.stringify([API, mode, state.fen, state.rootFen, state.moves,gameSeed]);
     if (key !== last) {
       invalidate(); last = key;
       if (results.has(key)) { retryAt = Infinity; paint(results.get(key), state.fen); }

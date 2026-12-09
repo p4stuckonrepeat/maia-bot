@@ -42,9 +42,14 @@ main {width:min(560px,calc(100vw - 24px));margin:116px auto 0} .player {height:4
   await page.route('https://tal-v72-opponent-production.up.railway.app/**',route => {requests.push(route.request().url());return route.abort();});
   try {
     await page.goto('http://127.0.0.1:'+server.address().port);
-    await page.evaluate(fen => {document.querySelector('wc-chess-board').fen=fen;},START);
+    await page.evaluate(fen => {
+      const board=document.querySelector('wc-chess-board');board.fen=fen;board.gameId='123456789';
+    },START);
     await page.addScriptTag({content:source});
     await page.waitForFunction(() => document.querySelector('.mg-ev')?.textContent === 'Book');
+    const openingMove=await page.locator('.mg-mv').innerText();
+    const repertoireSeed=await page.evaluate(() => sessionStorage.getItem('tal10-repertoire:game:123456789'));
+    assert.match(repertoireSeed,/^[a-f0-9]{32}$/);
     assert.equal(await page.locator('.mg-mode-label').innerText(),'Rapid');
     assert.equal(await page.locator('.mg-arrows polygon').count(),0);
     assert.equal(await page.locator('.mg-arrows path').count(),2);
@@ -93,6 +98,9 @@ main {width:min(560px,calc(100vw - 24px));margin:116px auto 0} .player {height:4
     }
     // Reinstallation must preserve preferences and dispose the old UI.
     await page.addScriptTag({content:source});
+    await page.waitForFunction(() => document.querySelector('.mg-ev')?.textContent === 'Book');
+    assert.equal(await page.locator('.mg-mv').innerText(),openingMove);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('tal10-repertoire:game:123456789')),repertoireSeed);
     assert.equal(await page.locator('.mg-notch').count(),1);
     assert.equal(await page.locator('.mg-menu').count(),1);
     assert.equal(await page.locator('.mg-arrows').count(),1);

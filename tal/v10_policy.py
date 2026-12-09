@@ -99,6 +99,8 @@ class TalSearch(ResearchPolicy):
         self.style = style
         self.profile = PROFILES[mode]
         self.last_stats = {}
+        self.last_root_distribution = None
+        self.last_continuation_scores = None
 
     def predict(self, boards):
         # A claimable draw is optional. Only automatic terminal positions
@@ -156,6 +158,8 @@ class TalSearch(ResearchPolicy):
         started = time.monotonic()
         self.deadline = started + self.profile.soft_seconds
         self.last_boards = 0
+        self.last_root_distribution = None
+        self.last_continuation_scores = None
         self.decisions += 1
         immediate, reason = immediate_choice(board)
         if immediate is not None:
@@ -167,6 +171,7 @@ class TalSearch(ResearchPolicy):
             return {m.uci(): float(m.uci() == immediate) for m in board.legal_moves}
         raw = legal_distribution(board, self.batch([board])[0])
         p = self.style.apply(board, raw)
+        self.last_root_distribution = dict(p)
         invariant = rank_invariant_winner(p)
         if invariant is not None:
             self.last_depth = 0
@@ -207,12 +212,14 @@ class TalSearch(ResearchPolicy):
                     lines.extend((u, replies[r]/mass, push(child, r)) for r in pool)
                 preds = self.batch([b for _, _, b in lines])
                 s2 = self.scores(lines, preds, board.turn)
+                self.last_continuation_scores = dict(s2)
                 q = correction(p, s2)
                 self.last_depth = 2
                 reasons = triggers(board, p, top, coverage, max(s2.values())-min(s2.values()))
                 if reasons and self.profile.max_depth >= 4:
                     lines4, preds4 = self.advance(lines, preds, board.turn)
                     s4 = self.scores(lines4, preds4, board.turn)
+                    self.last_continuation_scores = {u:.3*s2[u]+.7*s4[u] for u in s2}
                     q = correction(p, {u: .3*s2[u]+.7*s4[u] for u in s2})
                     self.last_depth = 4
                     drift = max(abs(s4[u]-s2[u]) for u in s2)
@@ -222,6 +229,7 @@ class TalSearch(ResearchPolicy):
                     ):
                         lines6, preds6 = self.advance(lines4, preds4, board.turn)
                         s6 = self.scores(lines6, preds6, board.turn)
+                        self.last_continuation_scores = {u:.15*s2[u]+.30*s4[u]+.55*s6[u] for u in s2}
                         q = correction(p, {u: .15*s2[u]+.30*s4[u]+.55*s6[u] for u in s2})
                         self.last_depth = 6
             except BudgetReached as exc:

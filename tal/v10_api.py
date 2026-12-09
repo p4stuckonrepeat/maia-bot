@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from tal.v10_policy import PROFILES, load_practice, immediate_choice
 
-VERSION="10.0.1-experimental"
+VERSION="10.0.2-experimental"
 MODEL="ChessDS DSC-150M v1 / diverse Tal historical book + bounded history-aware 0/2/4/6-ply + gated historical residual"
 TTL=7200
 MAX_SESSIONS=16
@@ -49,6 +49,7 @@ class StudyPosition(BaseModel):
     moves:list[str]=Field(default_factory=list,max_length=400)
     mode:Mode="rapid"
     expected_fen:str|None=Field(default=None,min_length=1,max_length=160)
+    repertoire_seed:str|None=Field(default=None,min_length=16,max_length=64,pattern=r"^[A-Za-z0-9_-]+$")
 
 @dataclass
 class Session:
@@ -273,7 +274,7 @@ def create_app(policy,api_key,cors_origins=None):
                 "review_policy":"deterministic_completed_game_aggregate",
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
-    def analyze_position(fen, moves, mode="rapid", expected_fen=None):
+    def analyze_position(fen, moves, mode="rapid", expected_fen=None, repertoire_seed=None):
         limit()
         try:
             if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
@@ -298,7 +299,7 @@ def create_app(policy,api_key,cors_origins=None):
         if board.is_game_over(claim_draw=False):
             best,uci,source=None,None,"END"
         else:
-            predicted,source,details,probability=choose(board,mode=mode)
+            predicted,source,details,probability=choose(board,seed=repertoire_seed,mode=mode)
             best,uci=board.san(predicted),predicted.uci()
         return {"ok":True,"mode":"position_analysis","fen":board.fen(),
                 "best":best,"uci":uci,"source":source,"policy":probability,
@@ -311,7 +312,7 @@ def create_app(policy,api_key,cors_origins=None):
     @app.post("/study",dependencies=[Depends(auth)])
     def study(position:StudyPosition,response:Response):
         response.headers["Cache-Control"]="no-store"
-        return analyze_position(position.fen,position.moves,position.mode,position.expected_fen)
+        return analyze_position(position.fen,position.moves,position.mode,position.expected_fen,position.repertoire_seed)
 
     @app.post("/analyze",dependencies=[Depends(auth)])
     def analyze_post(body:CompletedGame|StudyPosition,response:Response):

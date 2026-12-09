@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 .venv/
 dsc/
+research/v10/behavior-v1/decisions.jsonl
+research/v10/behavior-v1/arena-decisions.jsonl

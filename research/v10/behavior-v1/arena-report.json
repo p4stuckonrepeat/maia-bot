@@ -1,0 +1,79 @@
+{
+  "games": [
+    {
+      "opening": "sicilian_najdorf",
+      "color": "white",
+      "plies": 97,
+      "own_decisions": 44,
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "immediate_own_move_reversals": 1,
+      "max_repeated_position": 1
+    },
+    {
+      "opening": "sicilian_najdorf",
+      "color": "black",
+      "plies": 64,
+      "own_decisions": 27,
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "immediate_own_move_reversals": 3,
+      "max_repeated_position": 2
+    },
+    {
+      "opening": "ruy_lopez_closed",
+      "color": "white",
+      "plies": 99,
+      "own_decisions": 45,
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "immediate_own_move_reversals": 1,
+      "max_repeated_position": 1
+    },
+    {
+      "opening": "ruy_lopez_closed",
+      "color": "black",
+      "plies": 47,
+      "own_decisions": 18,
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "immediate_own_move_reversals": 2,
+      "max_repeated_position": 2
+    },
+    {
+      "opening": "french_advance",
+      "color": "white",
+      "plies": 100,
+      "own_decisions": 45,
+      "result": "*",
+      "termination": "ply_cap",
+      "immediate_own_move_reversals": 0,
+      "max_repeated_position": 1
+    },
+    {
+      "opening": "french_advance",
+      "color": "black",
+      "plies": 100,
+      "own_decisions": 45,
+      "result": "*",
+      "termination": "ply_cap",
+      "immediate_own_move_reversals": 2,
+      "max_repeated_position": 2
+    }
+  ],
+  "mode": "blitz",
+  "cap": 100,
+  "policy_sha256": "308104256b450e0cfdfe35646d4d4ca6e24fb52e71c60d69a8772342db9061f6",
+  "book_sampler_sha256": "746a18fe3ec7e93e60afdc9890767de9b5b444ae81c9035e935ed759574c5937",
+  "opponent": "native greedy DSC-150M, same frozen checkpoint",
+  "limits": [
+    "Six diagnostics, not a calibrated strength rating.",
+    "Capped games are unfinished, not draws."
+  ],
+  "outcomes_for_tal": {
+    "win": 2,
+    "draw": 2,
+    "capped": 2
+  },
+  "pgn_replayed_legal_games": 6
+}

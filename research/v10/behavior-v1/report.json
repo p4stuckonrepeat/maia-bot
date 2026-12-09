@@ -1,0 +1,359 @@
+{
+  "manifest_sha256": "81c0c5ad8175274d0c313f8624b56bb81c741931046f8931a36cfdb7bbb3b536",
+  "current": {
+    "screen": {
+      "positions": 60,
+      "games": 10,
+      "exact": 36,
+      "match_rate": 0.6,
+      "game_bootstrap95": [
+        0.5333333333333333,
+        0.6666666666666666
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 6,
+          "rate": 0.15
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 0,
+          "rate": 0.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.08333333333333333,
+        "quiet_pressure": 0.0,
+        "initiative": 0.03333333333333333,
+        "exposure": 0.11666666666666667,
+        "defense_relief": 0.08333333333333333
+      }
+    },
+    "qualification": {
+      "positions": 60,
+      "games": 10,
+      "exact": 41,
+      "match_rate": 0.6833333333333333,
+      "game_bootstrap95": [
+        0.55,
+        0.8166666666666667
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 13,
+          "rate": 0.325
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 4,
+          "rate": 0.2
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.08333333333333333,
+        "quiet_pressure": 0.016666666666666666,
+        "initiative": 0.03333333333333333,
+        "exposure": 0.18333333333333332,
+        "defense_relief": 0.06666666666666667
+      }
+    },
+    "all": {
+      "positions": 120,
+      "games": 20,
+      "exact": 77,
+      "match_rate": 0.6416666666666667,
+      "game_bootstrap95": [
+        0.5666666666666667,
+        0.7166666666666667
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 80,
+          "exact_sequences": 19,
+          "rate": 0.2375
+        },
+        "5": {
+          "sequences": 40,
+          "exact_sequences": 4,
+          "rate": 0.1
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.08333333333333333,
+        "quiet_pressure": 0.008333333333333333,
+        "initiative": 0.03333333333333333,
+        "exposure": 0.15,
+        "defense_relief": 0.075
+      }
+    }
+  },
+  "native": {
+    "screen": {
+      "positions": 60,
+      "games": 10,
+      "exact": 36,
+      "match_rate": 0.6,
+      "game_bootstrap95": [
+        0.5166666666666667,
+        0.6833333333333333
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 7,
+          "rate": 0.175
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 0,
+          "rate": 0.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.1,
+        "quiet_pressure": 0.03333333333333333,
+        "initiative": 0.016666666666666666,
+        "exposure": 0.11666666666666667,
+        "defense_relief": 0.08333333333333333
+      }
+    },
+    "qualification": {
+      "positions": 60,
+      "games": 10,
+      "exact": 40,
+      "match_rate": 0.6666666666666666,
+      "game_bootstrap95": [
+        0.55,
+        0.7833333333333333
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 10,
+          "rate": 0.25
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 3,
+          "rate": 0.15
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.08333333333333333,
+        "quiet_pressure": 0.016666666666666666,
+        "initiative": 0.03333333333333333,
+        "exposure": 0.16666666666666666,
+        "defense_relief": 0.06666666666666667
+      }
+    },
+    "all": {
+      "positions": 120,
+      "games": 20,
+      "exact": 76,
+      "match_rate": 0.6333333333333333,
+      "game_bootstrap95": [
+        0.5583333333333333,
+        0.7002083333333341
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 80,
+          "exact_sequences": 17,
+          "rate": 0.2125
+        },
+        "5": {
+          "sequences": 40,
+          "exact_sequences": 3,
+          "rate": 0.075
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.09166666666666666,
+        "quiet_pressure": 0.025,
+        "initiative": 0.025,
+        "exposure": 0.14166666666666666,
+        "defense_relief": 0.075
+      }
+    }
+  },
+  "actual": {
+    "screen": {
+      "positions": 60,
+      "games": 10,
+      "exact": 60,
+      "match_rate": 1.0,
+      "game_bootstrap95": [
+        1.0,
+        1.0
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 40,
+          "rate": 1.0
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 20,
+          "rate": 1.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.05,
+        "quiet_pressure": 0.016666666666666666,
+        "initiative": 0.0,
+        "exposure": 0.11666666666666667,
+        "defense_relief": 0.1
+      }
+    },
+    "qualification": {
+      "positions": 60,
+      "games": 10,
+      "exact": 60,
+      "match_rate": 1.0,
+      "game_bootstrap95": [
+        1.0,
+        1.0
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 40,
+          "rate": 1.0
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 20,
+          "rate": 1.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.08333333333333333,
+        "quiet_pressure": 0.016666666666666666,
+        "initiative": 0.03333333333333333,
+        "exposure": 0.15,
+        "defense_relief": 0.06666666666666667
+      }
+    },
+    "all": {
+      "positions": 120,
+      "games": 20,
+      "exact": 120,
+      "match_rate": 1.0,
+      "game_bootstrap95": [
+        1.0,
+        1.0
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 80,
+          "exact_sequences": 80,
+          "rate": 1.0
+        },
+        "5": {
+          "sequences": 40,
+          "exact_sequences": 40,
+          "rate": 1.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.06666666666666667,
+        "quiet_pressure": 0.016666666666666666,
+        "initiative": 0.016666666666666666,
+        "exposure": 0.13333333333333333,
+        "defense_relief": 0.08333333333333333
+      }
+    }
+  },
+  "counterfactual_screen": {
+    "c0.5": {
+      "positions": 60,
+      "games": 10,
+      "exact": 36,
+      "match_rate": 0.6,
+      "game_bootstrap95": [
+        0.5166666666666667,
+        0.6833333333333333
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 7,
+          "rate": 0.175
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 0,
+          "rate": 0.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.1,
+        "quiet_pressure": 0.03333333333333333,
+        "initiative": 0.016666666666666666,
+        "exposure": 0.11666666666666667,
+        "defense_relief": 0.08333333333333333
+      }
+    },
+    "c1.0": {
+      "positions": 60,
+      "games": 10,
+      "exact": 38,
+      "match_rate": 0.6333333333333333,
+      "game_bootstrap95": [
+        0.55,
+        0.7
+      ],
+      "sequences": {
+        "3": {
+          "sequences": 40,
+          "exact_sequences": 9,
+          "rate": 0.225
+        },
+        "5": {
+          "sequences": 20,
+          "exact_sequences": 0,
+          "rate": 0.0
+        }
+      },
+      "motif_rates": {
+        "pressure": 0.1,
+        "quiet_pressure": 0.03333333333333333,
+        "initiative": 0.016666666666666666,
+        "exposure": 0.11666666666666667,
+        "defense_relief": 0.08333333333333333
+      }
+    }
+  },
+  "overrides": {
+    "changed": 10,
+    "helped_exact": 4,
+    "hurt_exact": 3
+  },
+  "nll": {
+    "current": 1.0963195346445205,
+    "native": 1.106224213001457
+  },
+  "limits": [
+    "Teacher-forced archival contexts, not full autonomous Tal game reproduction.",
+    "Historical move matching and motif proxies are not a human/not-human classifier.",
+    "Original test has prior research exposure; upstream model training overlap is unknown.",
+    "Wallclock search budgets can vary by machine load. No platform detection test or human Elo estimate."
+  ],
+  "paired_game_bootstrap95": {
+    "match_rate_current_minus_native": [
+      -0.03333333333333333,
+      0.05
+    ],
+    "nll_current_minus_native": [
+      -0.026655403047704723,
+      0.0073495664343700955
+    ]
+  },
+  "replay_validation": {
+    "positions": 120,
+    "all_histories_and_choices_legal": true
+  }
+}

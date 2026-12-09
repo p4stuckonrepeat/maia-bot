@@ -4,6 +4,23 @@ Built from `tal-v7.2-practice-preview` at `dcc6a78`, retaining the pinned
 ChessDS DSC-150M v1 weights and historical Tal opening repertoire. Original
 v7.2 source files and model weights are unchanged.
 
+## Behavior audit: API 10.0.2 / extension 10.1.1
+
+[Full benchmark, outcomes and limitations](behavior-v1/REPORT.md).
+The recorded-move sample covers 120 decisions from 20 Tal games, including
+losses, and six standalone games are replayed in PGN. Rapid matches 77/120
+Tal moves versus 76/120 for native: an inconclusive one-move difference.
+The correction coefficient and frozen neural weights are retained.
+
+The confirmed defect was the unseeded local opening choice, which repeated
+c4 at every fresh start. Game-context seeds now provide stable within-game
+choices and variety across games, sampling the actual positive Tal counts
+instead of the old flattened/filtered weights. Unseeded review is deterministic.
+The client sends the optional `repertoire_seed` through `POST /analyze`, and
+client/server book choices are checked with the same seed. No arbitrary bad
+moves or response delays are introduced. A stable game ID preserves the seed
+across reloads; an unidentified reused board falls back to page/board context.
+
 ## Extension interface 10.1.0
 
 The compact matte notch contains the mode, move and a dedicated guide toggle.
@@ -38,7 +55,7 @@ states defer to the API. Local legal sets, tactical claims and client/server
 book choices are differentially checked against python-chess on 1,224 valid
 positions including castling, promotion, en passant and pinned-pawn cases.
 
-Client and server share deterministic historical sampling: positive legal
+In 10.0.1, client and server shared deterministic historical sampling: positive legal
 counts, cutoff `max(2, 0.12 * largest_count)` when supported alternatives exist,
 and weights `count ** 0.75`. An FNV-1a hash of initial FEN, causal move history
 and position key supplies the weighted draw. Standalone server sessions may
