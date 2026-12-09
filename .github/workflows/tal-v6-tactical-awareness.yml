@@ -1,0 +1,49 @@
+name: Tal v6 frozen tactical awareness probe
+on:
+  push:
+    branches: [tal-v6-tactical-awareness]
+    paths: ['research/v6_independent/tactical_awareness.py','research/v6_independent/test_tactical_awareness.py','.github/workflows/tal-v6-tactical-awareness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/tal-v6-tactical-awareness'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned offline dependencies and test rule certificates
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          python -m unittest research.v6_independent.test_tactical_awareness -v
+      - name: Verify completed standalone artifacts and frozen checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --dir "$RUNNER_TEMP"
+          echo "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62  $RUNNER_TEMP/tal-v2-79m.pt" | sha256sum -c
+          for pair in '600 16314736857 46588583e1153dfcd80364c42355e7d859d4638483dfce20a2068c1defc6e305' '2400 16313358153 26bffa119a376c7f6c102aaf3eaf8d13caefeb92b539d64f4d1807b3981cf44f' '9600 16314422906 ec49b9cbd30b84e738bafd766575b57e6d3d42faecf93222fb05057bb0927880'; do
+            read -r nodes id sha <<< "$pair"
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$nodes.zip"
+            echo "$sha  $RUNNER_TEMP/$nodes.zip" | sha256sum -c
+            mkdir "$RUNNER_TEMP/arena-$nodes"
+            unzip -q "$RUNNER_TEMP/$nodes.zip" -d "$RUNNER_TEMP/arena-$nodes"
+            python -m research.v6_independent.arena verify --input "$RUNNER_TEMP/arena-$nodes"
+          done
+      - name: Fit cross-opening tactical readout probes
+        run: |
+          python -u -m research.v6_independent.tactical_awareness --checkpoint "$RUNNER_TEMP/tal-v2-79m.pt" --arena "$RUNNER_TEMP/arena-600" --arena "$RUNNER_TEMP/arena-2400" --arena "$RUNNER_TEMP/arena-9600" --out "$RUNNER_TEMP/tactical-awareness.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tactical-awareness-aggregate
+          path: ${{ runner.temp }}/tactical-awareness.json
