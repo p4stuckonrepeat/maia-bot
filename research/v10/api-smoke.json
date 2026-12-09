@@ -1,0 +1,76 @@
+{
+  "api_version": "10.0.0-experimental",
+  "modes": {
+    "bullet": {
+      "http_status": 200,
+      "uci": "d7d6",
+      "search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": "boards",
+        "elapsed_ms": 289.5,
+        "style_enabled": false,
+        "mode": "bullet",
+        "history_plies": 25,
+        "cache_hit": true
+      },
+      "repeat_cache_hit": true
+    },
+    "blitz": {
+      "http_status": 200,
+      "uci": "d7d6",
+      "search": {
+        "depth": 2,
+        "evaluated_boards": 22,
+        "triggers": [
+          "wide_replies"
+        ],
+        "budget_stop": "time",
+        "elapsed_ms": 3325.4,
+        "style_enabled": false,
+        "mode": "blitz",
+        "history_plies": 25,
+        "cache_hit": false
+      },
+      "repeat_cache_hit": true
+    },
+    "rapid": {
+      "http_status": 200,
+      "uci": "d7d6",
+      "search": {
+        "depth": 4,
+        "evaluated_boards": 40,
+        "triggers": [
+          "wide_replies"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 5738.1,
+        "style_enabled": false,
+        "mode": "rapid",
+        "history_plies": 25,
+        "cache_hit": false
+      },
+      "repeat_cache_hit": true
+    },
+    "classical": {
+      "http_status": 200,
+      "uci": "d7d6",
+      "search": {
+        "depth": 4,
+        "evaluated_boards": 40,
+        "triggers": [
+          "wide_replies"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 5277.3,
+        "style_enabled": false,
+        "mode": "classical",
+        "history_plies": 25,
+        "cache_hit": false
+      },
+      "repeat_cache_hit": true
+    }
+  },
+  "kind": "local actual-model HTTP smoke"
+}

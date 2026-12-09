@@ -1,0 +1,3025 @@
+{
+  "kind": "development_history_ablation",
+  "history": {
+    "positions": 300,
+    "exact_matches": 196,
+    "top1": 0.6533333333333333,
+    "nll": 1.1193344089799946
+  },
+  "no_history": {
+    "positions": 300,
+    "exact_matches": 159,
+    "top1": 0.53,
+    "nll": 1.6050809409641908
+  },
+  "games": 54,
+  "paired_match_delta_game_bootstrap95": [
+    0.07142857142857142,
+    0.1747612868082925
+  ],
+  "limits": [
+    "Same cached development validation as the residual experiment, not an independent test.",
+    "Native root policy only; this history ablation does not measure full v7.2 search strength.",
+    "No human Elo or detector evasion measurement."
+  ],
+  "rows": [
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "actual": "d7d6",
+      "history": "d7d6",
+      "history_nll": 0.6968850508361938,
+      "no_history": "d7d5",
+      "no_history_nll": 1.8865624706164867
+    },
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "actual": "f8e8",
+      "history": "f8e8",
+      "history_nll": 0.9273306836726655,
+      "no_history": "d6d5",
+      "no_history_nll": 1.9736240343587546
+    },
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "actual": "d7g4",
+      "history": "d7g4",
+      "history_nll": 0.4907214338712164,
+      "no_history": "d7e6",
+      "no_history_nll": 1.2076693144663337
+    },
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "actual": "h4h5",
+      "history": "h4h5",
+      "history_nll": 1.049731376287276,
+      "no_history": "f6h5",
+      "no_history_nll": 2.1781051281136485
+    },
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "actual": "d8e8",
+      "history": "f6d7",
+      "history_nll": 1.9720149164861283,
+      "no_history": "d8e8",
+      "no_history_nll": 1.1384722465649062
+    },
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "actual": "e7d8",
+      "history": "e7d8",
+      "history_nll": 0.9448932907199373,
+      "no_history": "e7d8",
+      "no_history_nll": 0.9454867209025167
+    },
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "actual": "c1f4",
+      "history": "c1f4",
+      "history_nll": 0.5910102436109474,
+      "no_history": "f3e5",
+      "no_history_nll": 1.174481178968265
+    },
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "actual": "c3d5",
+      "history": "a1e1",
+      "history_nll": 1.5431909191052544,
+      "no_history": "a1e1",
+      "no_history_nll": 1.4230773283870812
+    },
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "actual": "c2c3",
+      "history": "c2c3",
+      "history_nll": 0.41175609805001623,
+      "no_history": "f1e1",
+      "no_history_nll": 1.2563762101568374
+    },
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "actual": "e7d5",
+      "history": "d4d5",
+      "history_nll": 1.3708503899259794,
+      "no_history": "e7d5",
+      "no_history_nll": 0.9001718344562497
+    },
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "actual": "e3g4",
+      "history": "e3g4",
+      "history_nll": 0.6676850861009127,
+      "no_history": "e3g4",
+      "no_history_nll": 0.7885812562932195
+    },
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "actual": "f6e4",
+      "history": "f6e4",
+      "history_nll": 0.028913356385036403,
+      "no_history": "f6e4",
+      "no_history_nll": 0.06217854815769085
+    },
+    {
+      "game": "afcb789cb19718808e08f0805c2dd9e38e97a5621fcafc8893e9d86fe3697cc1",
+      "actual": "d2d6",
+      "history": "d2d6",
+      "history_nll": 0.3139948211566788,
+      "no_history": "d2d6",
+      "no_history_nll": 0.2845145378313105
+    },
+    {
+      "game": "afcb789cb19718808e08f0805c2dd9e38e97a5621fcafc8893e9d86fe3697cc1",
+      "actual": "h1e1",
+      "history": "d6e7",
+      "history_nll": 2.0332667723893105,
+      "no_history": "d6e7",
+      "no_history_nll": 3.2753503125571877
+    },
+    {
+      "game": "afcb789cb19718808e08f0805c2dd9e38e97a5621fcafc8893e9d86fe3697cc1",
+      "actual": "c1d2",
+      "history": "c1d2",
+      "history_nll": -0.0,
+      "no_history": "c1d2",
+      "no_history_nll": -0.0
+    },
+    {
+      "game": "afcb789cb19718808e08f0805c2dd9e38e97a5621fcafc8893e9d86fe3697cc1",
+      "actual": "d3b3",
+      "history": "d3b3",
+      "history_nll": 0.16557623967502408,
+      "no_history": "d3b3",
+      "no_history_nll": 1.4991053543722304
+    },
+    {
+      "game": "afcb789cb19718808e08f0805c2dd9e38e97a5621fcafc8893e9d86fe3697cc1",
+      "actual": "e7g6",
+      "history": "e7g6",
+      "history_nll": 1.0087101188043532,
+      "no_history": "e1e3",
+      "no_history_nll": 1.6526944650271185
+    },
+    {
+      "game": "afcb789cb19718808e08f0805c2dd9e38e97a5621fcafc8893e9d86fe3697cc1",
+      "actual": "d5c5",
+      "history": "d5c5",
+      "history_nll": 0.2472418494053804,
+      "no_history": "d5c5",
+      "no_history_nll": 0.6052776762341117
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "actual": "d1a4",
+      "history": "d1a4",
+      "history_nll": 0.27456070241226954,
+      "no_history": "d1a4",
+      "no_history_nll": 0.2843635530035729
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "actual": "c5f8",
+      "history": "c5f8",
+      "history_nll": 0.5654063483506103,
+      "no_history": "a4a7",
+      "no_history_nll": 1.2681494185747235
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "actual": "g1f3",
+      "history": "g1f3",
+      "history_nll": 0.4427991719853959,
+      "no_history": "g1f3",
+      "no_history_nll": 0.23726695718062452
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "actual": "d1c2",
+      "history": "d1c2",
+      "history_nll": 0.7035330950859848,
+      "no_history": "d2d4",
+      "no_history_nll": 1.6873433820035642
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "actual": "d2d3",
+      "history": "d2d3",
+      "history_nll": 0.9731562563244068,
+      "no_history": "b7a7",
+      "no_history_nll": 2.1452252555745637
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "actual": "c4e5",
+      "history": "c4e5",
+      "history_nll": 0.18373957869498805,
+      "no_history": "c4e5",
+      "no_history_nll": 0.5014578270790335
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "actual": "e8e3",
+      "history": "e8e3",
+      "history_nll": 0.24606846019120082,
+      "no_history": "e8e3",
+      "no_history_nll": 0.8557747787355282
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "actual": "f6g4",
+      "history": "d8e7",
+      "history_nll": 2.287452688465157,
+      "no_history": "d8e7",
+      "no_history_nll": 1.9345763049756248
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "actual": "g7d4",
+      "history": "g7d4",
+      "history_nll": 0.020016349473957713,
+      "no_history": "g7d4",
+      "no_history_nll": 0.4712148613010225
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "actual": "e3e2",
+      "history": "d4f4",
+      "history_nll": 3.8625986034952318,
+      "no_history": "d4f4",
+      "no_history_nll": 2.768953375123631
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "actual": "c8g4",
+      "history": "c8g4",
+      "history_nll": 0.004048843991782136,
+      "no_history": "c8g4",
+      "no_history_nll": 0.5041833965522959
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "actual": "a8e8",
+      "history": "a8e8",
+      "history_nll": 0.3757346233494296,
+      "no_history": "a8e8",
+      "no_history_nll": 0.7311902703139221
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "actual": "d3c2",
+      "history": "f1e1",
+      "history_nll": 3.841181303642401,
+      "no_history": "b3d4",
+      "no_history_nll": 4.579718147574187
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "actual": "g4f5",
+      "history": "f1d1",
+      "history_nll": 1.7101106431631103,
+      "no_history": "g4f5",
+      "no_history_nll": 1.352907047597747
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "actual": "h6h4",
+      "history": "h6h4",
+      "history_nll": 0.6987249532981937,
+      "no_history": "f3g5",
+      "no_history_nll": 2.9787190462332087
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "actual": "b3c5",
+      "history": "b3c5",
+      "history_nll": 0.8925379969055754,
+      "no_history": "b3c5",
+      "no_history_nll": 0.5834483948981998
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "actual": "f4h5",
+      "history": "f1g2",
+      "history_nll": 3.6178574753101165,
+      "no_history": "f4d5",
+      "no_history_nll": 3.3908538723064003
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "actual": "h4f6",
+      "history": "h4f6",
+      "history_nll": 0.016241482743190174,
+      "no_history": "h4f6",
+      "no_history_nll": 0.9652346133351991
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "actual": "a1c1",
+      "history": "f1d1",
+      "history_nll": 2.2297832577105035,
+      "no_history": "f1e1",
+      "no_history_nll": 2.4088726023149056
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "actual": "f3e5",
+      "history": "f3e1",
+      "history_nll": 3.9783863575636556,
+      "no_history": "f1e1",
+      "no_history_nll": 8.145708130766035
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "actual": "c7c2",
+      "history": "f1b1",
+      "history_nll": 3.45873747216839,
+      "no_history": "f1c1",
+      "no_history_nll": 3.780700259184042
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "actual": "f2f3",
+      "history": "f2f3",
+      "history_nll": 0.30041994179788245,
+      "no_history": "f2f3",
+      "no_history_nll": 0.6274887417942541
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "actual": "d2c3",
+      "history": "c7c4",
+      "history_nll": 3.163397863931998,
+      "no_history": "c7b7",
+      "no_history_nll": 2.970856656559963
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "actual": "b7f7",
+      "history": "b7f7",
+      "history_nll": 0.06211981516407865,
+      "no_history": "b7f7",
+      "no_history_nll": 0.22393823299215107
+    },
+    {
+      "game": "7e66ad70c1c3cc1c913b99b87c26aaff472f998b8c4ae97192eb4a8b1151548f",
+      "actual": "f3e5",
+      "history": "f3e5",
+      "history_nll": 0.005456285721432108,
+      "no_history": "f3e5",
+      "no_history_nll": 0.6477923231475002
+    },
+    {
+      "game": "7e66ad70c1c3cc1c913b99b87c26aaff472f998b8c4ae97192eb4a8b1151548f",
+      "actual": "e2e6",
+      "history": "e2e6",
+      "history_nll": 0.8957985249827559,
+      "no_history": "e2e6",
+      "no_history_nll": 0.6987253728645259
+    },
+    {
+      "game": "7e66ad70c1c3cc1c913b99b87c26aaff472f998b8c4ae97192eb4a8b1151548f",
+      "actual": "c2c4",
+      "history": "d1e1",
+      "history_nll": 1.224026613296817,
+      "no_history": "c2c4",
+      "no_history_nll": 0.9409178597305419
+    },
+    {
+      "game": "7e66ad70c1c3cc1c913b99b87c26aaff472f998b8c4ae97192eb4a8b1151548f",
+      "actual": "h4h5",
+      "history": "h4h5",
+      "history_nll": 0.3698104405846466,
+      "no_history": "h4h5",
+      "no_history_nll": 0.4080012804605141
+    },
+    {
+      "game": "7e66ad70c1c3cc1c913b99b87c26aaff472f998b8c4ae97192eb4a8b1151548f",
+      "actual": "f3e4",
+      "history": "h5g6",
+      "history_nll": 1.7748430523972687,
+      "no_history": "h5g6",
+      "no_history_nll": 2.79569868236747
+    },
+    {
+      "game": "7e66ad70c1c3cc1c913b99b87c26aaff472f998b8c4ae97192eb4a8b1151548f",
+      "actual": "g1f1",
+      "history": "g1f1",
+      "history_nll": 0.3123752314182121,
+      "no_history": "g1f1",
+      "no_history_nll": 0.4625590843909436
+    },
+    {
+      "game": "0f092978b2f1cd4df7aa5ca2c0aac2689375cd5dc053ce7e1d08d4f7fefa1746",
+      "actual": "a1b1",
+      "history": "a1b1",
+      "history_nll": 0.6555390776660385,
+      "no_history": "d2d4",
+      "no_history_nll": 1.539425556446184
+    },
+    {
+      "game": "0f092978b2f1cd4df7aa5ca2c0aac2689375cd5dc053ce7e1d08d4f7fefa1746",
+      "actual": "d2d3",
+      "history": "b2a1",
+      "history_nll": 2.1531891815688784,
+      "no_history": "d2d4",
+      "no_history_nll": 2.118429480489789
+    },
+    {
+      "game": "0f092978b2f1cd4df7aa5ca2c0aac2689375cd5dc053ce7e1d08d4f7fefa1746",
+      "actual": "e2c2",
+      "history": "b2a1",
+      "history_nll": 5.4175434203069095,
+      "no_history": "b2a1",
+      "no_history_nll": 5.099150232797604
+    },
+    {
+      "game": "0f092978b2f1cd4df7aa5ca2c0aac2689375cd5dc053ce7e1d08d4f7fefa1746",
+      "actual": "b2c1",
+      "history": "c3e2",
+      "history_nll": 5.191497429341106,
+      "no_history": "c3e4",
+      "no_history_nll": 4.414737191428013
+    },
+    {
+      "game": "0f092978b2f1cd4df7aa5ca2c0aac2689375cd5dc053ce7e1d08d4f7fefa1746",
+      "actual": "a2a3",
+      "history": "e3e4",
+      "history_nll": 2.6815457682552233,
+      "no_history": "e3e4",
+      "no_history_nll": 4.584677212654159
+    },
+    {
+      "game": "0f092978b2f1cd4df7aa5ca2c0aac2689375cd5dc053ce7e1d08d4f7fefa1746",
+      "actual": "c1b2",
+      "history": "c1d2",
+      "history_nll": 2.711677590388431,
+      "no_history": "e3e4",
+      "no_history_nll": 2.045784935486232
+    },
+    {
+      "game": "a141b13bd97a5ed43914f64cc3a500ad3b3c73a2fe272e4e45008e159bd8c512",
+      "actual": "b6a4",
+      "history": "b6a4",
+      "history_nll": 0.560000609951943,
+      "no_history": "b6a4",
+      "no_history_nll": 1.234527641077277
+    },
+    {
+      "game": "a141b13bd97a5ed43914f64cc3a500ad3b3c73a2fe272e4e45008e159bd8c512",
+      "actual": "a8a2",
+      "history": "a8a2",
+      "history_nll": 0.10817253320951267,
+      "no_history": "a8a2",
+      "no_history_nll": 0.13220122082808825
+    },
+    {
+      "game": "a141b13bd97a5ed43914f64cc3a500ad3b3c73a2fe272e4e45008e159bd8c512",
+      "actual": "c4c3",
+      "history": "f8b8",
+      "history_nll": 1.2948895945012522,
+      "no_history": "f8b8",
+      "no_history_nll": 1.8488937715267997
+    },
+    {
+      "game": "a141b13bd97a5ed43914f64cc3a500ad3b3c73a2fe272e4e45008e159bd8c512",
+      "actual": "d4e5",
+      "history": "d4e5",
+      "history_nll": 0.1552254819306239,
+      "no_history": "d4e5",
+      "no_history_nll": 0.8564623663750546
+    },
+    {
+      "game": "a141b13bd97a5ed43914f64cc3a500ad3b3c73a2fe272e4e45008e159bd8c512",
+      "actual": "f3h1",
+      "history": "f3h1",
+      "history_nll": 0.4987368198684589,
+      "no_history": "f3h1",
+      "no_history_nll": 0.6622688316582465
+    },
+    {
+      "game": "a141b13bd97a5ed43914f64cc3a500ad3b3c73a2fe272e4e45008e159bd8c512",
+      "actual": "f7e6",
+      "history": "f7e6",
+      "history_nll": 0.00030939596437984715,
+      "no_history": "f7e6",
+      "no_history_nll": 0.6242968776511414
+    },
+    {
+      "game": "d3ad657d625b216513f8da6daa13b996bc3808bc06f5ed55c54879f09ae336d9",
+      "actual": "g5f6",
+      "history": "g5f6",
+      "history_nll": 0.15093460339555856,
+      "no_history": "e2d4",
+      "no_history_nll": 3.68420589925904
+    },
+    {
+      "game": "d3ad657d625b216513f8da6daa13b996bc3808bc06f5ed55c54879f09ae336d9",
+      "actual": "e2d4",
+      "history": "e2d4",
+      "history_nll": 0.10238137436496515,
+      "no_history": "e2d4",
+      "no_history_nll": 0.49867027815232345
+    },
+    {
+      "game": "d3ad657d625b216513f8da6daa13b996bc3808bc06f5ed55c54879f09ae336d9",
+      "actual": "a4c3",
+      "history": "a4c3",
+      "history_nll": 0.010434759750559719,
+      "no_history": "a4c3",
+      "no_history_nll": 0.5317106728929722
+    },
+    {
+      "game": "d3ad657d625b216513f8da6daa13b996bc3808bc06f5ed55c54879f09ae336d9",
+      "actual": "a1c1",
+      "history": "a1c1",
+      "history_nll": 0.4630205641870005,
+      "no_history": "a1c1",
+      "no_history_nll": 0.5441452006436683
+    },
+    {
+      "game": "d3ad657d625b216513f8da6daa13b996bc3808bc06f5ed55c54879f09ae336d9",
+      "actual": "f1d1",
+      "history": "c3a4",
+      "history_nll": 1.206425023016475,
+      "no_history": "f1d1",
+      "no_history_nll": 0.8481653748754081
+    },
+    {
+      "game": "d3ad657d625b216513f8da6daa13b996bc3808bc06f5ed55c54879f09ae336d9",
+      "actual": "e2d4",
+      "history": "c3a4",
+      "history_nll": 2.4466748102611606,
+      "no_history": "c3a4",
+      "no_history_nll": 1.587661315596623
+    },
+    {
+      "game": "54e0fb14df05681e88831782fbf664ec10c27ae77577627804450c7a8788129a",
+      "actual": "g6g5",
+      "history": "g6g5",
+      "history_nll": 0.38828315875500596,
+      "no_history": "d7e5",
+      "no_history_nll": 2.0033972471149717
+    },
+    {
+      "game": "54e0fb14df05681e88831782fbf664ec10c27ae77577627804450c7a8788129a",
+      "actual": "d7e5",
+      "history": "d7e5",
+      "history_nll": 0.1094486263504587,
+      "no_history": "d7e5",
+      "no_history_nll": 0.5981136912803364
+    },
+    {
+      "game": "54e0fb14df05681e88831782fbf664ec10c27ae77577627804450c7a8788129a",
+      "actual": "f6d7",
+      "history": "f6d7",
+      "history_nll": 1.0139105373347297,
+      "no_history": "c8d7",
+      "no_history_nll": 4.2522817404676125
+    },
+    {
+      "game": "54e0fb14df05681e88831782fbf664ec10c27ae77577627804450c7a8788129a",
+      "actual": "e5g6",
+      "history": "e5g6",
+      "history_nll": 0.393010163708526,
+      "no_history": "e5g6",
+      "no_history_nll": 0.817944116060299
+    },
+    {
+      "game": "54e0fb14df05681e88831782fbf664ec10c27ae77577627804450c7a8788129a",
+      "actual": "d7e5",
+      "history": "d7e5",
+      "history_nll": 0.3352244649970709,
+      "no_history": "d7e5",
+      "no_history_nll": 0.4646794451803371
+    },
+    {
+      "game": "54e0fb14df05681e88831782fbf664ec10c27ae77577627804450c7a8788129a",
+      "actual": "a8c8",
+      "history": "a8c8",
+      "history_nll": 0.4202509898230512,
+      "no_history": "a8c8",
+      "no_history_nll": 0.3916552307186557
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "actual": "a7a5",
+      "history": "a7a5",
+      "history_nll": 1.086566876672893,
+      "no_history": "a7a5",
+      "no_history_nll": 1.0209711183431245
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "actual": "a6c4",
+      "history": "a6c4",
+      "history_nll": 0.3582339003263778,
+      "no_history": "a6c4",
+      "no_history_nll": 1.1373108179126041
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "actual": "h7h6",
+      "history": "h7h6",
+      "history_nll": 0.9544642868849454,
+      "no_history": "h7h6",
+      "no_history_nll": 0.6831766763936559
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "actual": "f6g4",
+      "history": "f6g4",
+      "history_nll": 9.090121467270144e-05,
+      "no_history": "d8d4",
+      "no_history_nll": 1.8129534842537933
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "actual": "e7g6",
+      "history": "e7g6",
+      "history_nll": 0.15464215146886856,
+      "no_history": "e7g6",
+      "no_history_nll": 0.3030523412853654
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "actual": "e5f4",
+      "history": "e5e4",
+      "history_nll": 1.3843436168963932,
+      "no_history": "e5e4",
+      "no_history_nll": 1.4328119585121193
+    },
+    {
+      "game": "ae6b643483b8d0f690595e852092c86bcc5b33684f3504e3443e4f6288090851",
+      "actual": "f1d1",
+      "history": "f1d1",
+      "history_nll": 0.5848205277160512,
+      "no_history": "c1g5",
+      "no_history_nll": 1.7744033491472477
+    },
+    {
+      "game": "ae6b643483b8d0f690595e852092c86bcc5b33684f3504e3443e4f6288090851",
+      "actual": "e4e2",
+      "history": "e4e2",
+      "history_nll": 0.04134785566201887,
+      "no_history": "e4e2",
+      "no_history_nll": 1.3270556587476683
+    },
+    {
+      "game": "ae6b643483b8d0f690595e852092c86bcc5b33684f3504e3443e4f6288090851",
+      "actual": "b2b3",
+      "history": "b2b3",
+      "history_nll": 0.3909379612200257,
+      "no_history": "c1g5",
+      "no_history_nll": 1.6386721820532903
+    },
+    {
+      "game": "ae6b643483b8d0f690595e852092c86bcc5b33684f3504e3443e4f6288090851",
+      "actual": "c1b2",
+      "history": "c1b2",
+      "history_nll": 0.01790713988343587,
+      "no_history": "c1b2",
+      "no_history_nll": 0.296630981810615
+    },
+    {
+      "game": "a74dbd9a901c281517d0f344b35f09955eda36ea013489626a955cde3b0c54b1",
+      "actual": "e1g1",
+      "history": "e1g1",
+      "history_nll": 0.26869680997027345,
+      "no_history": "e1g1",
+      "no_history_nll": 0.3395515353485141
+    },
+    {
+      "game": "a74dbd9a901c281517d0f344b35f09955eda36ea013489626a955cde3b0c54b1",
+      "actual": "b5d4",
+      "history": "b5d4",
+      "history_nll": 0.03546464867656435,
+      "no_history": "b5d4",
+      "no_history_nll": 1.3981835245547076
+    },
+    {
+      "game": "a74dbd9a901c281517d0f344b35f09955eda36ea013489626a955cde3b0c54b1",
+      "actual": "a1d1",
+      "history": "a1d1",
+      "history_nll": 1.0796549915379334,
+      "no_history": "d2g5",
+      "no_history_nll": 1.456604229628112
+    },
+    {
+      "game": "a74dbd9a901c281517d0f344b35f09955eda36ea013489626a955cde3b0c54b1",
+      "actual": "e3f3",
+      "history": "e3f3",
+      "history_nll": 0.04517685037556471,
+      "no_history": "e3f3",
+      "no_history_nll": 1.0453601447838698
+    },
+    {
+      "game": "a74dbd9a901c281517d0f344b35f09955eda36ea013489626a955cde3b0c54b1",
+      "actual": "d2c3",
+      "history": "d2c3",
+      "history_nll": 0.6622072269883388,
+      "no_history": "d2c3",
+      "no_history_nll": 1.1868497584524904
+    },
+    {
+      "game": "a74dbd9a901c281517d0f344b35f09955eda36ea013489626a955cde3b0c54b1",
+      "actual": "f1e2",
+      "history": "c3c7",
+      "history_nll": 1.4505595965443223,
+      "no_history": "c3c7",
+      "no_history_nll": 3.214245245736162
+    },
+    {
+      "game": "dbea0421c1e0d43ad5d6eb251bdeabfb639656382906389c7154d91e6e5d4c32",
+      "actual": "e3f4",
+      "history": "e3f4",
+      "history_nll": 0.05506088380572384,
+      "no_history": "e3f4",
+      "no_history_nll": 1.4493325434850202
+    },
+    {
+      "game": "dbea0421c1e0d43ad5d6eb251bdeabfb639656382906389c7154d91e6e5d4c32",
+      "actual": "g2b7",
+      "history": "g2b7",
+      "history_nll": 0.7319476643721045,
+      "no_history": "g2b7",
+      "no_history_nll": 0.8662845523243398
+    },
+    {
+      "game": "dbea0421c1e0d43ad5d6eb251bdeabfb639656382906389c7154d91e6e5d4c32",
+      "actual": "b3d3",
+      "history": "b3d3",
+      "history_nll": 0.5110715827757715,
+      "no_history": "b3d3",
+      "no_history_nll": 0.8204402654460611
+    },
+    {
+      "game": "dbea0421c1e0d43ad5d6eb251bdeabfb639656382906389c7154d91e6e5d4c32",
+      "actual": "f1c1",
+      "history": "f1c1",
+      "history_nll": 0.9976822618960512,
+      "no_history": "f1c1",
+      "no_history_nll": 0.7397839259318576
+    },
+    {
+      "game": "dbea0421c1e0d43ad5d6eb251bdeabfb639656382906389c7154d91e6e5d4c32",
+      "actual": "h4g5",
+      "history": "h4g5",
+      "history_nll": 0.41385426670560305,
+      "no_history": "h4g5",
+      "no_history_nll": 0.5724032413668461
+    },
+    {
+      "game": "dbea0421c1e0d43ad5d6eb251bdeabfb639656382906389c7154d91e6e5d4c32",
+      "actual": "c6c5",
+      "history": "c6e6",
+      "history_nll": 1.3256833152299947,
+      "no_history": "c6e6",
+      "no_history_nll": 1.8594422334358816
+    },
+    {
+      "game": "e8422a8d7a4fa92bce36506e048c3789fcbfb88a0aa5ceaa0b9eaa258b47a3f3",
+      "actual": "e5f7",
+      "history": "e5f7",
+      "history_nll": 0.010529566046130149,
+      "no_history": "e5f7",
+      "no_history_nll": 0.22776790982499578
+    },
+    {
+      "game": "e8422a8d7a4fa92bce36506e048c3789fcbfb88a0aa5ceaa0b9eaa258b47a3f3",
+      "actual": "a1c1",
+      "history": "a1c1",
+      "history_nll": 0.6542884385584758,
+      "no_history": "a1c1",
+      "no_history_nll": 0.451461787172267
+    },
+    {
+      "game": "e8422a8d7a4fa92bce36506e048c3789fcbfb88a0aa5ceaa0b9eaa258b47a3f3",
+      "actual": "h2h3",
+      "history": "c3e2",
+      "history_nll": 2.4945507234455158,
+      "no_history": "c3d5",
+      "no_history_nll": 5.667769955177196
+    },
+    {
+      "game": "e8422a8d7a4fa92bce36506e048c3789fcbfb88a0aa5ceaa0b9eaa258b47a3f3",
+      "actual": "c4b4",
+      "history": "c4b4",
+      "history_nll": 1.1038990746188535,
+      "no_history": "f4g5",
+      "no_history_nll": 1.2836285391552198
+    },
+    {
+      "game": "e8422a8d7a4fa92bce36506e048c3789fcbfb88a0aa5ceaa0b9eaa258b47a3f3",
+      "actual": "c6c7",
+      "history": "c6c7",
+      "history_nll": 0.005885841747782859,
+      "no_history": "c6c7",
+      "no_history_nll": 0.8359372021934715
+    },
+    {
+      "game": "e8422a8d7a4fa92bce36506e048c3789fcbfb88a0aa5ceaa0b9eaa258b47a3f3",
+      "actual": "c7e7",
+      "history": "c1c6",
+      "history_nll": 1.706385005053872,
+      "no_history": "c1c6",
+      "no_history_nll": 2.481477936104669
+    },
+    {
+      "game": "a469f158bccf60c6005a158ff9d7d9ac7f77dd2b7855cddb666c0f39364d18a2",
+      "actual": "b4c3",
+      "history": "b4c3",
+      "history_nll": 0.060320364044205356,
+      "no_history": "b4c3",
+      "no_history_nll": 0.6055609330295824
+    },
+    {
+      "game": "a469f158bccf60c6005a158ff9d7d9ac7f77dd2b7855cddb666c0f39364d18a2",
+      "actual": "h5f4",
+      "history": "h5f4",
+      "history_nll": 0.2369578662986075,
+      "no_history": "h5f4",
+      "no_history_nll": 0.8651487702287499
+    },
+    {
+      "game": "a469f158bccf60c6005a158ff9d7d9ac7f77dd2b7855cddb666c0f39364d18a2",
+      "actual": "b7b5",
+      "history": "b7b5",
+      "history_nll": 0.5498928309788282,
+      "no_history": "f8d8",
+      "no_history_nll": 1.0566558651476936
+    },
+    {
+      "game": "a469f158bccf60c6005a158ff9d7d9ac7f77dd2b7855cddb666c0f39364d18a2",
+      "actual": "h7h6",
+      "history": "d8d4",
+      "history_nll": 2.898820423977228,
+      "no_history": "d8d4",
+      "no_history_nll": 2.4760379111869035
+    },
+    {
+      "game": "a469f158bccf60c6005a158ff9d7d9ac7f77dd2b7855cddb666c0f39364d18a2",
+      "actual": "e6c4",
+      "history": "e6c4",
+      "history_nll": 0.27741988836938164,
+      "no_history": "e6c4",
+      "no_history_nll": 1.2706393281071837
+    },
+    {
+      "game": "a469f158bccf60c6005a158ff9d7d9ac7f77dd2b7855cddb666c0f39364d18a2",
+      "actual": "c8d8",
+      "history": "c8c6",
+      "history_nll": 2.246537247507016,
+      "no_history": "c8c6",
+      "no_history_nll": 2.951680636666445
+    },
+    {
+      "game": "44d889fde078421841bb09e53ee80db1a2d6543a7a436e26ce4e268ba2b40267",
+      "actual": "d8c7",
+      "history": "b7e4",
+      "history_nll": 1.200177596537641,
+      "no_history": "b7e4",
+      "no_history_nll": 2.6140866433259835
+    },
+    {
+      "game": "44d889fde078421841bb09e53ee80db1a2d6543a7a436e26ce4e268ba2b40267",
+      "actual": "a8c8",
+      "history": "g8h8",
+      "history_nll": 3.791323229131058,
+      "no_history": "g8h8",
+      "no_history_nll": 1.6383560083628426
+    },
+    {
+      "game": "44d889fde078421841bb09e53ee80db1a2d6543a7a436e26ce4e268ba2b40267",
+      "actual": "f4e2",
+      "history": "f4e2",
+      "history_nll": 0.00021376510229609974,
+      "no_history": "f4e2",
+      "no_history_nll": 1.0005354398748159
+    },
+    {
+      "game": "44d889fde078421841bb09e53ee80db1a2d6543a7a436e26ce4e268ba2b40267",
+      "actual": "e6d5",
+      "history": "e6d5",
+      "history_nll": 0.023620522925036733,
+      "no_history": "e6d5",
+      "no_history_nll": 0.009949906468187334
+    },
+    {
+      "game": "44d889fde078421841bb09e53ee80db1a2d6543a7a436e26ce4e268ba2b40267",
+      "actual": "c7c2",
+      "history": "c7c2",
+      "history_nll": 0.0029060706668061985,
+      "no_history": "c7c2",
+      "no_history_nll": 0.11329665189979016
+    },
+    {
+      "game": "44d889fde078421841bb09e53ee80db1a2d6543a7a436e26ce4e268ba2b40267",
+      "actual": "d4d3",
+      "history": "d4d3",
+      "history_nll": 0.6582827623202309,
+      "no_history": "d4d3",
+      "no_history_nll": 1.0892560951549128
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "actual": "f7f5",
+      "history": "f7f5",
+      "history_nll": 0.36062739702191926,
+      "no_history": "c8g4",
+      "no_history_nll": 2.0405559682376038
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "actual": "f5e4",
+      "history": "f5e4",
+      "history_nll": 0.29513524564504473,
+      "no_history": "f5e4",
+      "no_history_nll": 0.9059116440228427
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "actual": "b8b2",
+      "history": "b8d8",
+      "history_nll": 1.3045074745748713,
+      "no_history": "b8d8",
+      "no_history_nll": 1.0909711245337959
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "actual": "e2d3",
+      "history": "e2f3",
+      "history_nll": 3.7473543383588614,
+      "no_history": "e2f3",
+      "no_history_nll": 2.53051162497597
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "actual": "d7c7",
+      "history": "d7c7",
+      "history_nll": 0.2452597203931037,
+      "no_history": "d7c7",
+      "no_history_nll": 0.762581049086677
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "actual": "b7b3",
+      "history": "b7e4",
+      "history_nll": 2.9037285051942807,
+      "no_history": "b7e4",
+      "no_history_nll": 3.013990700274872
+    },
+    {
+      "game": "2e7e50ebde9438c50ac6b2bc40648471567e60719d9abc941a00d1681cdd6c1a",
+      "actual": "e2d1",
+      "history": "e2d1",
+      "history_nll": 0.10460464363197938,
+      "no_history": "b7c6",
+      "no_history_nll": 1.926882277225769
+    },
+    {
+      "game": "2e7e50ebde9438c50ac6b2bc40648471567e60719d9abc941a00d1681cdd6c1a",
+      "actual": "d6e7",
+      "history": "d6e7",
+      "history_nll": 0.0016488906595696572,
+      "no_history": "d6e7",
+      "no_history_nll": 0.10645462078566467
+    },
+    {
+      "game": "2e7e50ebde9438c50ac6b2bc40648471567e60719d9abc941a00d1681cdd6c1a",
+      "actual": "a8c8",
+      "history": "f8d8",
+      "history_nll": 2.983793032925246,
+      "no_history": "f8d8",
+      "no_history_nll": 2.963548887839307
+    },
+    {
+      "game": "2e7e50ebde9438c50ac6b2bc40648471567e60719d9abc941a00d1681cdd6c1a",
+      "actual": "f8d8",
+      "history": "f8d8",
+      "history_nll": 0.276430502097294,
+      "no_history": "f8d8",
+      "no_history_nll": 0.8146880617175405
+    },
+    {
+      "game": "ef41dd954a6df730ef72ff83b9dd91cc7d296bcc5d938584b0ef0d95f05f4068",
+      "actual": "f3g4",
+      "history": "f3g4",
+      "history_nll": 0.8440461564388302,
+      "no_history": "e2d4",
+      "no_history_nll": 1.8098387776517475
+    },
+    {
+      "game": "ef41dd954a6df730ef72ff83b9dd91cc7d296bcc5d938584b0ef0d95f05f4068",
+      "actual": "c1b2",
+      "history": "f1f8",
+      "history_nll": 4.8446112066217335,
+      "no_history": "f1f8",
+      "no_history_nll": 2.536265837712738
+    },
+    {
+      "game": "ef41dd954a6df730ef72ff83b9dd91cc7d296bcc5d938584b0ef0d95f05f4068",
+      "actual": "d1c2",
+      "history": "e4f6",
+      "history_nll": 8.747465086092367,
+      "no_history": "b2d4",
+      "no_history_nll": 6.009065682336256
+    },
+    {
+      "game": "ef41dd954a6df730ef72ff83b9dd91cc7d296bcc5d938584b0ef0d95f05f4068",
+      "actual": "e4g5",
+      "history": "b2d4",
+      "history_nll": 3.506413450929197,
+      "no_history": "b2d4",
+      "no_history_nll": 3.5166006500665272
+    },
+    {
+      "game": "ef41dd954a6df730ef72ff83b9dd91cc7d296bcc5d938584b0ef0d95f05f4068",
+      "actual": "f6h6",
+      "history": "f6h6",
+      "history_nll": 0.09740728375903303,
+      "no_history": "f6f8",
+      "no_history_nll": 2.7194023058351364
+    },
+    {
+      "game": "ef41dd954a6df730ef72ff83b9dd91cc7d296bcc5d938584b0ef0d95f05f4068",
+      "actual": "c2h7",
+      "history": "c2h7",
+      "history_nll": 0.08500246553593485,
+      "no_history": "c2h7",
+      "no_history_nll": 1.739427931702923
+    },
+    {
+      "game": "dc589e92d90b5d224148c8110a23691ec50dc22f4ed248b257b68c703fbc503b",
+      "actual": "d1e2",
+      "history": "b3a5",
+      "history_nll": 4.874189897655113,
+      "no_history": "b3a5",
+      "no_history_nll": 4.565648537016163
+    },
+    {
+      "game": "dc589e92d90b5d224148c8110a23691ec50dc22f4ed248b257b68c703fbc503b",
+      "actual": "c2b3",
+      "history": "c2b3",
+      "history_nll": 0.5059748212976306,
+      "no_history": "c2b3",
+      "no_history_nll": 1.381987438493997
+    },
+    {
+      "game": "d3820c3b195f3af75fde7885b2e603cc19e3ba1b2b14c926ebd5c31ee34cbae4",
+      "actual": "d7f8",
+      "history": "d7f8",
+      "history_nll": 0.08711338199498635,
+      "no_history": "d7f8",
+      "no_history_nll": 0.5839894976133149
+    },
+    {
+      "game": "d3820c3b195f3af75fde7885b2e603cc19e3ba1b2b14c926ebd5c31ee34cbae4",
+      "actual": "f6g4",
+      "history": "f6g4",
+      "history_nll": 0.7770568005639698,
+      "no_history": "f8g6",
+      "no_history_nll": 1.3188512662715972
+    },
+    {
+      "game": "d3820c3b195f3af75fde7885b2e603cc19e3ba1b2b14c926ebd5c31ee34cbae4",
+      "actual": "d6c7",
+      "history": "d6c7",
+      "history_nll": 0.0421451215218645,
+      "no_history": "d6c7",
+      "no_history_nll": 1.0686493259374379
+    },
+    {
+      "game": "d3820c3b195f3af75fde7885b2e603cc19e3ba1b2b14c926ebd5c31ee34cbae4",
+      "actual": "c7h2",
+      "history": "g5g6",
+      "history_nll": 4.008262726874651,
+      "no_history": "g4e3",
+      "no_history_nll": 5.432734062781889
+    },
+    {
+      "game": "d3820c3b195f3af75fde7885b2e603cc19e3ba1b2b14c926ebd5c31ee34cbae4",
+      "actual": "g4f2",
+      "history": "g4f2",
+      "history_nll": 0.002513286064602273,
+      "no_history": "g4f2",
+      "no_history_nll": 1.14347022286963
+    },
+    {
+      "game": "d3820c3b195f3af75fde7885b2e603cc19e3ba1b2b14c926ebd5c31ee34cbae4",
+      "actual": "e4f2",
+      "history": "e4f2",
+      "history_nll": 0.08806880207885658,
+      "no_history": "e4f2",
+      "no_history_nll": 0.3921410483037113
+    },
+    {
+      "game": "f835e99f214c52fde0b0fd8d0ac42a97de2a7f7e86fa25e0e4ace10cb123aad5",
+      "actual": "c5e6",
+      "history": "c5e6",
+      "history_nll": 0.31093654762818157,
+      "no_history": "h5f3",
+      "no_history_nll": 2.7884061094457353
+    },
+    {
+      "game": "f835e99f214c52fde0b0fd8d0ac42a97de2a7f7e86fa25e0e4ace10cb123aad5",
+      "actual": "c6d4",
+      "history": "c6d4",
+      "history_nll": 0.5906382194167981,
+      "no_history": "c6d4",
+      "no_history_nll": 0.9640293786727443
+    },
+    {
+      "game": "f835e99f214c52fde0b0fd8d0ac42a97de2a7f7e86fa25e0e4ace10cb123aad5",
+      "actual": "a5a4",
+      "history": "a5a4",
+      "history_nll": 0.4938135195963093,
+      "no_history": "a5a4",
+      "no_history_nll": 0.32433197340846903
+    },
+    {
+      "game": "f835e99f214c52fde0b0fd8d0ac42a97de2a7f7e86fa25e0e4ace10cb123aad5",
+      "actual": "d7e7",
+      "history": "d7e7",
+      "history_nll": 0.5175587899351795,
+      "no_history": "d7e7",
+      "no_history_nll": 0.7698560567035501
+    },
+    {
+      "game": "f835e99f214c52fde0b0fd8d0ac42a97de2a7f7e86fa25e0e4ace10cb123aad5",
+      "actual": "g8h8",
+      "history": "g8h8",
+      "history_nll": 0.3249414699371225,
+      "no_history": "g8h8",
+      "no_history_nll": 0.27170317639266783
+    },
+    {
+      "game": "f835e99f214c52fde0b0fd8d0ac42a97de2a7f7e86fa25e0e4ace10cb123aad5",
+      "actual": "b4c5",
+      "history": "b4c5",
+      "history_nll": 0.6397182212465644,
+      "no_history": "b4c5",
+      "no_history_nll": 1.0448764770766081
+    },
+    {
+      "game": "0575d799ec63f3506a1cf41497754379c8ac52710d8ece3588346b768cbe9464",
+      "actual": "a8d8",
+      "history": "a8d8",
+      "history_nll": 0.8470519916533772,
+      "no_history": "a8d8",
+      "no_history_nll": 0.8896061199216857
+    },
+    {
+      "game": "0575d799ec63f3506a1cf41497754379c8ac52710d8ece3588346b768cbe9464",
+      "actual": "f6e4",
+      "history": "f6e4",
+      "history_nll": 0.3044486038594745,
+      "no_history": "c6b4",
+      "no_history_nll": 3.3453862234380476
+    },
+    {
+      "game": "0575d799ec63f3506a1cf41497754379c8ac52710d8ece3588346b768cbe9464",
+      "actual": "f8e8",
+      "history": "c8c3",
+      "history_nll": 2.494285084156562,
+      "no_history": "c8c3",
+      "no_history_nll": 1.7352058876470824
+    },
+    {
+      "game": "0575d799ec63f3506a1cf41497754379c8ac52710d8ece3588346b768cbe9464",
+      "actual": "g7f6",
+      "history": "g7f6",
+      "history_nll": 0.12311395410006891,
+      "no_history": "g7f6",
+      "no_history_nll": 0.3752204499927924
+    },
+    {
+      "game": "0575d799ec63f3506a1cf41497754379c8ac52710d8ece3588346b768cbe9464",
+      "actual": "a3b4",
+      "history": "c6c5",
+      "history_nll": 1.3471507151569309,
+      "no_history": "c6c5",
+      "no_history_nll": 1.5168921310555263
+    },
+    {
+      "game": "0575d799ec63f3506a1cf41497754379c8ac52710d8ece3588346b768cbe9464",
+      "actual": "c2c4",
+      "history": "c2c4",
+      "history_nll": 0.39589210806746256,
+      "no_history": "c2c4",
+      "no_history_nll": 0.5122699530443442
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "actual": "c4e3",
+      "history": "c4e5",
+      "history_nll": 0.9863592163203897,
+      "no_history": "c4e3",
+      "no_history_nll": 1.8495199800442013
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "actual": "f6d7",
+      "history": "f8e7",
+      "history_nll": 3.0076968367356818,
+      "no_history": "a8c8",
+      "no_history_nll": 2.620037133474949
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "actual": "a8c8",
+      "history": "a8c8",
+      "history_nll": 0.00779067418721845,
+      "no_history": "a8c8",
+      "no_history_nll": 0.31831504072809913
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "actual": "b6d4",
+      "history": "g7g6",
+      "history_nll": 2.7239370093758875,
+      "no_history": "d7c5",
+      "no_history_nll": 2.0310342147820903
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "actual": "a6b5",
+      "history": "a6b5",
+      "history_nll": 0.03498880507707136,
+      "no_history": "a6b5",
+      "no_history_nll": 0.6554804118293255
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "actual": "f4d3",
+      "history": "f4d3",
+      "history_nll": 0.3356438487691648,
+      "no_history": "f4d3",
+      "no_history_nll": 1.1579027071781938
+    },
+    {
+      "game": "76d33a9b4d1f180f6f277d4ff6c583e872bf181d0af0ea9fe7d6f022f3180ae3",
+      "actual": "f4g5",
+      "history": "f4g5",
+      "history_nll": 0.0011752594768907763,
+      "no_history": "f4g5",
+      "no_history_nll": 1.2088767210367741
+    },
+    {
+      "game": "76d33a9b4d1f180f6f277d4ff6c583e872bf181d0af0ea9fe7d6f022f3180ae3",
+      "actual": "g3h4",
+      "history": "g3h4",
+      "history_nll": 0.0004191084664560756,
+      "no_history": "g3h4",
+      "no_history_nll": 0.9163758062221304
+    },
+    {
+      "game": "76d33a9b4d1f180f6f277d4ff6c583e872bf181d0af0ea9fe7d6f022f3180ae3",
+      "actual": "f3e5",
+      "history": "f3e5",
+      "history_nll": 0.5621671384280478,
+      "no_history": "f3e5",
+      "no_history_nll": 0.3482592153287411
+    },
+    {
+      "game": "76d33a9b4d1f180f6f277d4ff6c583e872bf181d0af0ea9fe7d6f022f3180ae3",
+      "actual": "e2h5",
+      "history": "e2h5",
+      "history_nll": 0.6995475214768768,
+      "no_history": "e2h5",
+      "no_history_nll": 0.5253403342108702
+    },
+    {
+      "game": "76d33a9b4d1f180f6f277d4ff6c583e872bf181d0af0ea9fe7d6f022f3180ae3",
+      "actual": "c1d2",
+      "history": "c1d2",
+      "history_nll": 0.15256088763150935,
+      "no_history": "c1d2",
+      "no_history_nll": 0.3526563269350739
+    },
+    {
+      "game": "76d33a9b4d1f180f6f277d4ff6c583e872bf181d0af0ea9fe7d6f022f3180ae3",
+      "actual": "d1c3",
+      "history": "d3c3",
+      "history_nll": 1.268265201816971,
+      "no_history": "d3c3",
+      "no_history_nll": 1.5668983005407295
+    },
+    {
+      "game": "d085fdc98d8c5185e34879dc8238667f4fa374b0d9ab6029b62a4fdac7280cca",
+      "actual": "a7a6",
+      "history": "a7a6",
+      "history_nll": 0.3092520601320537,
+      "no_history": "d8b6",
+      "no_history_nll": 1.4590654789542328
+    },
+    {
+      "game": "d085fdc98d8c5185e34879dc8238667f4fa374b0d9ab6029b62a4fdac7280cca",
+      "actual": "e7f6",
+      "history": "e7f6",
+      "history_nll": 0.5982157028322304,
+      "no_history": "e7f6",
+      "no_history_nll": 0.48019658329478976
+    },
+    {
+      "game": "d085fdc98d8c5185e34879dc8238667f4fa374b0d9ab6029b62a4fdac7280cca",
+      "actual": "c7b7",
+      "history": "c7b7",
+      "history_nll": 0.5384337868803661,
+      "no_history": "b5c4",
+      "no_history_nll": 2.5399369894574924
+    },
+    {
+      "game": "d085fdc98d8c5185e34879dc8238667f4fa374b0d9ab6029b62a4fdac7280cca",
+      "actual": "b8c8",
+      "history": "e8c8",
+      "history_nll": 1.508195605225371,
+      "no_history": "b8c8",
+      "no_history_nll": 1.1108985408719623
+    },
+    {
+      "game": "d085fdc98d8c5185e34879dc8238667f4fa374b0d9ab6029b62a4fdac7280cca",
+      "actual": "b5b4",
+      "history": "b5b4",
+      "history_nll": 0.725243138140593,
+      "no_history": "b5b4",
+      "no_history_nll": 0.9783136070886196
+    },
+    {
+      "game": "d085fdc98d8c5185e34879dc8238667f4fa374b0d9ab6029b62a4fdac7280cca",
+      "actual": "c5e4",
+      "history": "e8a8",
+      "history_nll": 2.8839760006794375,
+      "no_history": "e8a8",
+      "no_history_nll": 5.017669176562998
+    },
+    {
+      "game": "79d9ea88141c76b5d3f8a5a6a36d9a73239dcc1886a6d4a3bae24406ea3a162f",
+      "actual": "d6e5",
+      "history": "c6e5",
+      "history_nll": 1.3023909757550696,
+      "no_history": "c8f5",
+      "no_history_nll": 1.4182331355599467
+    },
+    {
+      "game": "79d9ea88141c76b5d3f8a5a6a36d9a73239dcc1886a6d4a3bae24406ea3a162f",
+      "actual": "f7f6",
+      "history": "f7e7",
+      "history_nll": 0.9212945079595658,
+      "no_history": "f7e7",
+      "no_history_nll": 2.3641362454877566
+    },
+    {
+      "game": "79d9ea88141c76b5d3f8a5a6a36d9a73239dcc1886a6d4a3bae24406ea3a162f",
+      "actual": "a3d6",
+      "history": "g7h6",
+      "history_nll": 3.1390273463284903,
+      "no_history": "a3a2",
+      "no_history_nll": 3.0764789586506183
+    },
+    {
+      "game": "79d9ea88141c76b5d3f8a5a6a36d9a73239dcc1886a6d4a3bae24406ea3a162f",
+      "actual": "f4d3",
+      "history": "f4d3",
+      "history_nll": 1.333366488342814,
+      "no_history": "f4g2",
+      "no_history_nll": 1.7953286690896468
+    },
+    {
+      "game": "79d9ea88141c76b5d3f8a5a6a36d9a73239dcc1886a6d4a3bae24406ea3a162f",
+      "actual": "g6h5",
+      "history": "g6h5",
+      "history_nll": 0.08487612732487225,
+      "no_history": "g6h5",
+      "no_history_nll": 0.32357670008786765
+    },
+    {
+      "game": "79d9ea88141c76b5d3f8a5a6a36d9a73239dcc1886a6d4a3bae24406ea3a162f",
+      "actual": "g7f6",
+      "history": "g7f6",
+      "history_nll": 0.04206299782668599,
+      "no_history": "g7f6",
+      "no_history_nll": 0.071347743485064
+    },
+    {
+      "game": "f9bd144971d0d038f4f0c11e7c2c83b562346142cf3651126f214f5e1fefe1a5",
+      "actual": "d8d7",
+      "history": "d8d7",
+      "history_nll": 0.6403339611115817,
+      "no_history": "a7a6",
+      "no_history_nll": 1.151315171847162
+    },
+    {
+      "game": "f9bd144971d0d038f4f0c11e7c2c83b562346142cf3651126f214f5e1fefe1a5",
+      "actual": "d6f4",
+      "history": "d6f4",
+      "history_nll": 0.5721026051587923,
+      "no_history": "d6c7",
+      "no_history_nll": 1.3041812804599036
+    },
+    {
+      "game": "f9bd144971d0d038f4f0c11e7c2c83b562346142cf3651126f214f5e1fefe1a5",
+      "actual": "a7b6",
+      "history": "a7b6",
+      "history_nll": 0.007326014234175875,
+      "no_history": "a7b6",
+      "no_history_nll": 0.1441154303211711
+    },
+    {
+      "game": "f9bd144971d0d038f4f0c11e7c2c83b562346142cf3651126f214f5e1fefe1a5",
+      "actual": "d5f6",
+      "history": "d5f6",
+      "history_nll": 0.24895975385356983,
+      "no_history": "d5f6",
+      "no_history_nll": 1.16550218586387
+    },
+    {
+      "game": "f9bd144971d0d038f4f0c11e7c2c83b562346142cf3651126f214f5e1fefe1a5",
+      "actual": "c6e6",
+      "history": "c6e6",
+      "history_nll": 0.2856236995221523,
+      "no_history": "c6e6",
+      "no_history_nll": 0.5161762771250206
+    },
+    {
+      "game": "f9bd144971d0d038f4f0c11e7c2c83b562346142cf3651126f214f5e1fefe1a5",
+      "actual": "h5g3",
+      "history": "h5g3",
+      "history_nll": 0.047166276322757064,
+      "no_history": "h5g3",
+      "no_history_nll": 0.0859664576386944
+    },
+    {
+      "game": "ad50793ad53526c7a77d5928be997ff499c2c273da9957ed776525d9ab0e8060",
+      "actual": "d3d4",
+      "history": "c1a3",
+      "history_nll": 3.732419936990244,
+      "no_history": "c1g5",
+      "no_history_nll": 1.6472594917260335
+    },
+    {
+      "game": "ad50793ad53526c7a77d5928be997ff499c2c273da9957ed776525d9ab0e8060",
+      "actual": "c1b2",
+      "history": "c3e4",
+      "history_nll": 3.647048980852594,
+      "no_history": "c1g5",
+      "no_history_nll": 3.3584336971067623
+    },
+    {
+      "game": "ad50793ad53526c7a77d5928be997ff499c2c273da9957ed776525d9ab0e8060",
+      "actual": "h4h3",
+      "history": "h4h3",
+      "history_nll": 0.039817252207605944,
+      "no_history": "h4h3",
+      "no_history_nll": 0.41771533709749514
+    },
+    {
+      "game": "ad50793ad53526c7a77d5928be997ff499c2c273da9957ed776525d9ab0e8060",
+      "actual": "c2f2",
+      "history": "c2f2",
+      "history_nll": 0.1481123208295212,
+      "no_history": "c2f2",
+      "no_history_nll": 0.36965041261262344
+    },
+    {
+      "game": "ad50793ad53526c7a77d5928be997ff499c2c273da9957ed776525d9ab0e8060",
+      "actual": "c3e4",
+      "history": "h3h5",
+      "history_nll": 2.24592456560672,
+      "no_history": "h3h5",
+      "no_history_nll": 1.5117726079716265
+    },
+    {
+      "game": "ad50793ad53526c7a77d5928be997ff499c2c273da9957ed776525d9ab0e8060",
+      "actual": "b1b7",
+      "history": "b1b7",
+      "history_nll": 0.39378220640390915,
+      "no_history": "b1b7",
+      "no_history_nll": 0.6067126945486613
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "actual": "d8e7",
+      "history": "d8e7",
+      "history_nll": 1.0890562028056208,
+      "no_history": "d7e5",
+      "no_history_nll": 3.672076693154934
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "actual": "e7e6",
+      "history": "e7e6",
+      "history_nll": 0.12537162199524568,
+      "no_history": "f8d8",
+      "no_history_nll": 2.3256716301081464
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "actual": "h6h5",
+      "history": "d8d2",
+      "history_nll": 4.95470432774019,
+      "no_history": "d8d2",
+      "no_history_nll": 3.199987371013816
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "actual": "c5e7",
+      "history": "c5d6",
+      "history_nll": 2.8762655268632735,
+      "no_history": "c5b6",
+      "no_history_nll": 2.6975383594895934
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "actual": "h4g3",
+      "history": "g7g6",
+      "history_nll": 1.3504003369022861,
+      "no_history": "g7g6",
+      "no_history_nll": 1.0763969977849197
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "actual": "g7f6",
+      "history": "e7f6",
+      "history_nll": 1.2221382587178544,
+      "no_history": "g7f6",
+      "no_history_nll": 1.035692508625879
+    },
+    {
+      "game": "f4d961230d5fef503043054c217858beb7f07f069141525d9ffd933ca424bf35",
+      "actual": "f8e7",
+      "history": "f8e7",
+      "history_nll": 0.7455087967323867,
+      "no_history": "f8e7",
+      "no_history_nll": 1.158109161788752
+    },
+    {
+      "game": "f4d961230d5fef503043054c217858beb7f07f069141525d9ffd933ca424bf35",
+      "actual": "b6b4",
+      "history": "e8g8",
+      "history_nll": 1.3306453549077897,
+      "no_history": "e8g8",
+      "no_history_nll": 1.50036734190075
+    },
+    {
+      "game": "f4d961230d5fef503043054c217858beb7f07f069141525d9ffd933ca424bf35",
+      "actual": "b4b6",
+      "history": "b4b6",
+      "history_nll": 0.21219250553600635,
+      "no_history": "b4b6",
+      "no_history_nll": 0.5761282239012149
+    },
+    {
+      "game": "f4d961230d5fef503043054c217858beb7f07f069141525d9ffd933ca424bf35",
+      "actual": "b6b4",
+      "history": "b6b4",
+      "history_nll": 0.12519056146648666,
+      "no_history": "e8g8",
+      "no_history_nll": 1.5325019568896405
+    },
+    {
+      "game": "b56f3452b41c254fecc974ef719ca0b36d6da546e501b27e2ab47b17301ed666",
+      "actual": "f8d8",
+      "history": "c8b7",
+      "history_nll": 1.9962615502779797,
+      "no_history": "c8b7",
+      "no_history_nll": 1.1159411786887916
+    },
+    {
+      "game": "b56f3452b41c254fecc974ef719ca0b36d6da546e501b27e2ab47b17301ed666",
+      "actual": "c5e7",
+      "history": "c8a6",
+      "history_nll": 1.151642068147878,
+      "no_history": "c5e7",
+      "no_history_nll": 0.7117421402302773
+    },
+    {
+      "game": "b56f3452b41c254fecc974ef719ca0b36d6da546e501b27e2ab47b17301ed666",
+      "actual": "h7h6",
+      "history": "g7g5",
+      "history_nll": 5.317753820154163,
+      "no_history": "a7a5",
+      "no_history_nll": 6.097335807953189
+    },
+    {
+      "game": "b56f3452b41c254fecc974ef719ca0b36d6da546e501b27e2ab47b17301ed666",
+      "actual": "c6d4",
+      "history": "c6d4",
+      "history_nll": 0.2814658338417378,
+      "no_history": "c6d4",
+      "no_history_nll": 0.46785949476189953
+    },
+    {
+      "game": "b56f3452b41c254fecc974ef719ca0b36d6da546e501b27e2ab47b17301ed666",
+      "actual": "d8d4",
+      "history": "d8d4",
+      "history_nll": 0.00042107624620928624,
+      "no_history": "d8d4",
+      "no_history_nll": 0.5182264942996243
+    },
+    {
+      "game": "b56f3452b41c254fecc974ef719ca0b36d6da546e501b27e2ab47b17301ed666",
+      "actual": "h5b5",
+      "history": "h5b5",
+      "history_nll": 1.3818571177147934,
+      "no_history": "e7g5",
+      "no_history_nll": 1.6995220244858313
+    },
+    {
+      "game": "6b639b20eb7719e2e50aa1fecfe11dabb3b89a1fb2c9cdd5780e05630a25ca63",
+      "actual": "d6d5",
+      "history": "f6d7",
+      "history_nll": 1.0776948767145385,
+      "no_history": "b5b4",
+      "no_history_nll": 1.5062048319697343
+    },
+    {
+      "game": "6b639b20eb7719e2e50aa1fecfe11dabb3b89a1fb2c9cdd5780e05630a25ca63",
+      "actual": "a5a4",
+      "history": "a5a4",
+      "history_nll": 0.5776221319970758,
+      "no_history": "a5a4",
+      "no_history_nll": 1.2784588239079668
+    },
+    {
+      "game": "6b639b20eb7719e2e50aa1fecfe11dabb3b89a1fb2c9cdd5780e05630a25ca63",
+      "actual": "d5c4",
+      "history": "b5c4",
+      "history_nll": 1.1695379895828173,
+      "no_history": "b5c4",
+      "no_history_nll": 1.8383585578079
+    },
+    {
+      "game": "6b639b20eb7719e2e50aa1fecfe11dabb3b89a1fb2c9cdd5780e05630a25ca63",
+      "actual": "d7c6",
+      "history": "d7c6",
+      "history_nll": 0.591535208524858,
+      "no_history": "d7c6",
+      "no_history_nll": 0.74998115934848
+    },
+    {
+      "game": "6b639b20eb7719e2e50aa1fecfe11dabb3b89a1fb2c9cdd5780e05630a25ca63",
+      "actual": "d5e5",
+      "history": "d5e5",
+      "history_nll": 0.011541312466391031,
+      "no_history": "d5e5",
+      "no_history_nll": 0.15047570166780183
+    },
+    {
+      "game": "6b639b20eb7719e2e50aa1fecfe11dabb3b89a1fb2c9cdd5780e05630a25ca63",
+      "actual": "d5e6",
+      "history": "d5e6",
+      "history_nll": 0.37996527442065925,
+      "no_history": "d5e6",
+      "no_history_nll": 0.38365939509044095
+    },
+    {
+      "game": "8bc9534ee10e975877ca03529f5953db4c921bad87c4dba9740be45944088994",
+      "actual": "g5d2",
+      "history": "g5d2",
+      "history_nll": 0.01234225066487506,
+      "no_history": "g5d2",
+      "no_history_nll": 0.21920888714950235
+    },
+    {
+      "game": "a428acb903ec1fb265b195eca1696f6a2894eb4ce828761bc1612dfc0829aa2c",
+      "actual": "f1e3",
+      "history": "f1e3",
+      "history_nll": 0.6595623863398028,
+      "no_history": "f1g3",
+      "no_history_nll": 2.5455374109016926
+    },
+    {
+      "game": "a428acb903ec1fb265b195eca1696f6a2894eb4ce828761bc1612dfc0829aa2c",
+      "actual": "c1g5",
+      "history": "c1g5",
+      "history_nll": 0.06230249497464281,
+      "no_history": "d1h5",
+      "no_history_nll": 2.9902161892226213
+    },
+    {
+      "game": "a428acb903ec1fb265b195eca1696f6a2894eb4ce828761bc1612dfc0829aa2c",
+      "actual": "a4b5",
+      "history": "a4b5",
+      "history_nll": 0.28182288884953854,
+      "no_history": "a4b5",
+      "no_history_nll": 0.4881329613129237
+    },
+    {
+      "game": "a428acb903ec1fb265b195eca1696f6a2894eb4ce828761bc1612dfc0829aa2c",
+      "actual": "g6e4",
+      "history": "g6e4",
+      "history_nll": 0.5101501935353946,
+      "no_history": "g6e4",
+      "no_history_nll": 0.8223909983515941
+    },
+    {
+      "game": "a428acb903ec1fb265b195eca1696f6a2894eb4ce828761bc1612dfc0829aa2c",
+      "actual": "d5g8",
+      "history": "d5g8",
+      "history_nll": 0.20458501365209458,
+      "no_history": "d5g8",
+      "no_history_nll": 0.6687915741680148
+    },
+    {
+      "game": "a428acb903ec1fb265b195eca1696f6a2894eb4ce828761bc1612dfc0829aa2c",
+      "actual": "h7g6",
+      "history": "h7g6",
+      "history_nll": 0.04008238570859064,
+      "no_history": "h7g6",
+      "no_history_nll": 0.3970764373498015
+    },
+    {
+      "game": "de776b3d32ca67e90123df4227d3cae9924833a80b6b5e857b7e7b66ccf80d4f",
+      "actual": "a8c8",
+      "history": "e8g8",
+      "history_nll": 3.24036714126748,
+      "no_history": "c7b7",
+      "no_history_nll": 2.7153346740090356
+    },
+    {
+      "game": "de776b3d32ca67e90123df4227d3cae9924833a80b6b5e857b7e7b66ccf80d4f",
+      "actual": "b6b5",
+      "history": "h7h6",
+      "history_nll": 0.9806674593586749,
+      "no_history": "b6b5",
+      "no_history_nll": 0.5574813750114366
+    },
+    {
+      "game": "de776b3d32ca67e90123df4227d3cae9924833a80b6b5e857b7e7b66ccf80d4f",
+      "actual": "f6g4",
+      "history": "f6g4",
+      "history_nll": 1.401427227512699,
+      "no_history": "f6g4",
+      "no_history_nll": 0.9496037868888404
+    },
+    {
+      "game": "de776b3d32ca67e90123df4227d3cae9924833a80b6b5e857b7e7b66ccf80d4f",
+      "actual": "f5e4",
+      "history": "f5e4",
+      "history_nll": 0.13749979765463255,
+      "no_history": "f5e4",
+      "no_history_nll": 0.45170325053315424
+    },
+    {
+      "game": "de776b3d32ca67e90123df4227d3cae9924833a80b6b5e857b7e7b66ccf80d4f",
+      "actual": "d5d1",
+      "history": "d5d1",
+      "history_nll": 0.06862470603022346,
+      "no_history": "d5d1",
+      "no_history_nll": 1.137597934427787
+    },
+    {
+      "game": "de776b3d32ca67e90123df4227d3cae9924833a80b6b5e857b7e7b66ccf80d4f",
+      "actual": "e2g2",
+      "history": "e2g2",
+      "history_nll": 0.9855608789668148,
+      "no_history": "e2h5",
+      "no_history_nll": 1.4830953923011876
+    },
+    {
+      "game": "3218466173808b7ddc93f9b9949b5ced803461c1bab2488e094d42b80abf889a",
+      "actual": "a1b1",
+      "history": "a1b1",
+      "history_nll": 0.6488361777851781,
+      "no_history": "d2d4",
+      "no_history_nll": 1.539425556446184
+    },
+    {
+      "game": "3218466173808b7ddc93f9b9949b5ced803461c1bab2488e094d42b80abf889a",
+      "actual": "b2a1",
+      "history": "b2a1",
+      "history_nll": 0.4342382823230206,
+      "no_history": "d2d4",
+      "no_history_nll": 1.5006086775705716
+    },
+    {
+      "game": "3218466173808b7ddc93f9b9949b5ced803461c1bab2488e094d42b80abf889a",
+      "actual": "d2d3",
+      "history": "d2d3",
+      "history_nll": 0.30114301816652045,
+      "no_history": "d2d3",
+      "no_history_nll": 0.8439608357756907
+    },
+    {
+      "game": "3218466173808b7ddc93f9b9949b5ced803461c1bab2488e094d42b80abf889a",
+      "actual": "e2c2",
+      "history": "f3e1",
+      "history_nll": 4.429659395348717,
+      "no_history": "e3e4",
+      "no_history_nll": 4.125380481563106
+    },
+    {
+      "game": "3218466173808b7ddc93f9b9949b5ced803461c1bab2488e094d42b80abf889a",
+      "actual": "d1d2",
+      "history": "c3e2",
+      "history_nll": 4.610769693992441,
+      "no_history": "c3e4",
+      "no_history_nll": 3.9438762980595277
+    },
+    {
+      "game": "3218466173808b7ddc93f9b9949b5ced803461c1bab2488e094d42b80abf889a",
+      "actual": "a1b2",
+      "history": "c2d1",
+      "history_nll": 2.9868626783169843,
+      "no_history": "c3e4",
+      "no_history_nll": 5.875019165703382
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "actual": "d4e5",
+      "history": "d4e5",
+      "history_nll": 0.14672472993887578,
+      "no_history": "d4e5",
+      "no_history_nll": 0.5968490055546997
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "actual": "d1a4",
+      "history": "c1a3",
+      "history_nll": 3.2707907818451973,
+      "no_history": "c1e3",
+      "no_history_nll": 3.1253653141446813
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "actual": "a4a7",
+      "history": "a4a7",
+      "history_nll": 0.38546894923422065,
+      "no_history": "f1d1",
+      "no_history_nll": 2.0183818024614926
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "actual": "a3b4",
+      "history": "a3b4",
+      "history_nll": 0.6081023646811139,
+      "no_history": "f1d1",
+      "no_history_nll": 1.7326832980734344
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "actual": "e2b5",
+      "history": "f2f4",
+      "history_nll": 2.0948786556820673,
+      "no_history": "b4c4",
+      "no_history_nll": 2.1672373199151163
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "actual": "b4b5",
+      "history": "b4b5",
+      "history_nll": 7.856200772768156e-05,
+      "no_history": "b4b5",
+      "no_history_nll": 1.0154917809650432
+    },
+    {
+      "game": "202e7d77a1ab57a24cceb7b6a43319cfe776afe3604397e77d8c2a5f53bddfa3",
+      "actual": "d8a5",
+      "history": "d6d5",
+      "history_nll": 1.5455539284858049,
+      "no_history": "d6d5",
+      "no_history_nll": 1.6366591849548764
+    },
+    {
+      "game": "202e7d77a1ab57a24cceb7b6a43319cfe776afe3604397e77d8c2a5f53bddfa3",
+      "actual": "f7e5",
+      "history": "f7e5",
+      "history_nll": 1.336899523220557,
+      "no_history": "a5a2",
+      "no_history_nll": 2.3758549991498983
+    },
+    {
+      "game": "202e7d77a1ab57a24cceb7b6a43319cfe776afe3604397e77d8c2a5f53bddfa3",
+      "actual": "a5a2",
+      "history": "a5a2",
+      "history_nll": 0.36189194623002685,
+      "no_history": "e5g6",
+      "no_history_nll": 2.452303101136967
+    },
+    {
+      "game": "202e7d77a1ab57a24cceb7b6a43319cfe776afe3604397e77d8c2a5f53bddfa3",
+      "actual": "a2a1",
+      "history": "f6e5",
+      "history_nll": 3.333995578727918,
+      "no_history": "a8b8",
+      "no_history_nll": 2.4559330690139607
+    },
+    {
+      "game": "202e7d77a1ab57a24cceb7b6a43319cfe776afe3604397e77d8c2a5f53bddfa3",
+      "actual": "a1b2",
+      "history": "a1b2",
+      "history_nll": 0.6154805855033736,
+      "no_history": "a1b2",
+      "no_history_nll": 1.1822737041071334
+    },
+    {
+      "game": "202e7d77a1ab57a24cceb7b6a43319cfe776afe3604397e77d8c2a5f53bddfa3",
+      "actual": "b2e5",
+      "history": "f6e5",
+      "history_nll": 1.4782349682543912,
+      "no_history": "b2e5",
+      "no_history_nll": 1.1348085245718469
+    },
+    {
+      "game": "913c99273b0bc3fe03d558aad8f087e6e67babfc8ff3f114f0e959179426e3a3",
+      "actual": "e2c4",
+      "history": "e2c4",
+      "history_nll": 0.8115881698754701,
+      "no_history": "e2c4",
+      "no_history_nll": 0.9198025232829414
+    },
+    {
+      "game": "913c99273b0bc3fe03d558aad8f087e6e67babfc8ff3f114f0e959179426e3a3",
+      "actual": "c3d5",
+      "history": "c4e2",
+      "history_nll": 2.4317980324965047,
+      "no_history": "c4c6",
+      "no_history_nll": 3.1766648449211425
+    },
+    {
+      "game": "913c99273b0bc3fe03d558aad8f087e6e67babfc8ff3f114f0e959179426e3a3",
+      "actual": "c4e4",
+      "history": "c4e4",
+      "history_nll": 0.38155949338903206,
+      "no_history": "c4e4",
+      "no_history_nll": 0.5901071652402886
+    },
+    {
+      "game": "913c99273b0bc3fe03d558aad8f087e6e67babfc8ff3f114f0e959179426e3a3",
+      "actual": "d1f1",
+      "history": "e3b6",
+      "history_nll": 2.901587439131916,
+      "no_history": "e3b6",
+      "no_history_nll": 2.501801980807786
+    },
+    {
+      "game": "913c99273b0bc3fe03d558aad8f087e6e67babfc8ff3f114f0e959179426e3a3",
+      "actual": "d5b6",
+      "history": "d5c7",
+      "history_nll": 3.7047081651559566,
+      "no_history": "d5c7",
+      "no_history_nll": 3.72782689347175
+    },
+    {
+      "game": "913c99273b0bc3fe03d558aad8f087e6e67babfc8ff3f114f0e959179426e3a3",
+      "actual": "c4f1",
+      "history": "c4f1",
+      "history_nll": 3.0398830875226676e-05,
+      "no_history": "c4f1",
+      "no_history_nll": 0.5843262317867838
+    },
+    {
+      "game": "df6c967e7a8e38119f47f09efe30467579ac2ce8e466a6aa953981153c338bd5",
+      "actual": "e4d5",
+      "history": "e4d5",
+      "history_nll": 0.09267449968281154,
+      "no_history": "e4d5",
+      "no_history_nll": 1.3664709495494567
+    },
+    {
+      "game": "df6c967e7a8e38119f47f09efe30467579ac2ce8e466a6aa953981153c338bd5",
+      "actual": "g4g5",
+      "history": "c2c3",
+      "history_nll": 5.236769201162906,
+      "no_history": "d4e6",
+      "no_history_nll": 4.3964267242837405
+    },
+    {
+      "game": "df6c967e7a8e38119f47f09efe30467579ac2ce8e466a6aa953981153c338bd5",
+      "actual": "d4c3",
+      "history": "c2c3",
+      "history_nll": 3.361218444803929,
+      "no_history": "h1c1",
+      "no_history_nll": 7.369930316054118
+    },
+    {
+      "game": "df6c967e7a8e38119f47f09efe30467579ac2ce8e466a6aa953981153c338bd5",
+      "actual": "e1b1",
+      "history": "e1b1",
+      "history_nll": 0.0037762206673837705,
+      "no_history": "e1b1",
+      "no_history_nll": 0.002912108274346244
+    },
+    {
+      "game": "df6c967e7a8e38119f47f09efe30467579ac2ce8e466a6aa953981153c338bd5",
+      "actual": "a8e4",
+      "history": "a8d8",
+      "history_nll": 1.2414676967484513,
+      "no_history": "a8e4",
+      "no_history_nll": 1.1243378205110681
+    },
+    {
+      "game": "df6c967e7a8e38119f47f09efe30467579ac2ce8e466a6aa953981153c338bd5",
+      "actual": "g5h6",
+      "history": "d5d7",
+      "history_nll": 1.3475348099677167,
+      "no_history": "g5h6",
+      "no_history_nll": 0.6087450601864934
+    },
+    {
+      "game": "0b9e6159a80ea568438de41913800ffe3e35cd0a7f998e4fbb7edf0bf20156ea",
+      "actual": "c6e5",
+      "history": "c6e5",
+      "history_nll": 0.7691929512155354,
+      "no_history": "c6e5",
+      "no_history_nll": 0.6625002587134026
+    },
+    {
+      "game": "0b9e6159a80ea568438de41913800ffe3e35cd0a7f998e4fbb7edf0bf20156ea",
+      "actual": "d6e5",
+      "history": "d6e5",
+      "history_nll": 0.00017251072109881267,
+      "no_history": "b7g2",
+      "no_history_nll": 1.6305380832031562
+    },
+    {
+      "game": "0b9e6159a80ea568438de41913800ffe3e35cd0a7f998e4fbb7edf0bf20156ea",
+      "actual": "e8g8",
+      "history": "f6d5",
+      "history_nll": 2.0559075234433344,
+      "no_history": "e8g8",
+      "no_history_nll": 1.1081494843485789
+    },
+    {
+      "game": "0b9e6159a80ea568438de41913800ffe3e35cd0a7f998e4fbb7edf0bf20156ea",
+      "actual": "e5b2",
+      "history": "e5b2",
+      "history_nll": 0.08898760767806575,
+      "no_history": "e5b2",
+      "no_history_nll": 0.4215698394599459
+    },
+    {
+      "game": "0b9e6159a80ea568438de41913800ffe3e35cd0a7f998e4fbb7edf0bf20156ea",
+      "actual": "f6d5",
+      "history": "f8c8",
+      "history_nll": 1.3568363988182777,
+      "no_history": "a8c8",
+      "no_history_nll": 2.020391946583071
+    },
+    {
+      "game": "f22a44c5eb6488207abe1888869590efb3aa3a335f32372a2d56bec31f04bd08",
+      "actual": "h2h3",
+      "history": "h2h3",
+      "history_nll": 0.37595474188970684,
+      "no_history": "f2f3",
+      "no_history_nll": 1.7329270601426339
+    },
+    {
+      "game": "f22a44c5eb6488207abe1888869590efb3aa3a335f32372a2d56bec31f04bd08",
+      "actual": "c1g5",
+      "history": "c1g5",
+      "history_nll": 0.8591923317781766,
+      "no_history": "f5e7",
+      "no_history_nll": 1.7696089754588713
+    },
+    {
+      "game": "f22a44c5eb6488207abe1888869590efb3aa3a335f32372a2d56bec31f04bd08",
+      "actual": "g3g5",
+      "history": "f5e7",
+      "history_nll": 1.101356343887505,
+      "no_history": "f5e7",
+      "no_history_nll": 1.93340262320093
+    },
+    {
+      "game": "f22a44c5eb6488207abe1888869590efb3aa3a335f32372a2d56bec31f04bd08",
+      "actual": "g2g4",
+      "history": "c3d5",
+      "history_nll": 1.5192939492677118,
+      "no_history": "c3d5",
+      "no_history_nll": 1.6921725810280615
+    },
+    {
+      "game": "f22a44c5eb6488207abe1888869590efb3aa3a335f32372a2d56bec31f04bd08",
+      "actual": "e1e7",
+      "history": "a1d1",
+      "history_nll": 1.8891444471521122,
+      "no_history": "g4h5",
+      "no_history_nll": 2.5359710069834813
+    },
+    {
+      "game": "f22a44c5eb6488207abe1888869590efb3aa3a335f32372a2d56bec31f04bd08",
+      "actual": "c3e2",
+      "history": "c3e2",
+      "history_nll": 0.6561219047267451,
+      "no_history": "c3e4",
+      "no_history_nll": 1.168703804467297
+    },
+    {
+      "game": "8d6ca9aeba6a64e1469724f93c7b505f27e5d1b24ee4465ab54cc01f08548bc2",
+      "actual": "a1c1",
+      "history": "d2d4",
+      "history_nll": 1.4643435929214337,
+      "no_history": "a1c1",
+      "no_history_nll": 0.6962553814504188
+    },
+    {
+      "game": "8d6ca9aeba6a64e1469724f93c7b505f27e5d1b24ee4465ab54cc01f08548bc2",
+      "actual": "d2c3",
+      "history": "d2c3",
+      "history_nll": 0.6106893504146835,
+      "no_history": "d2c3",
+      "no_history_nll": 1.6951528946178314
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "actual": "a2a3",
+      "history": "c2c3",
+      "history_nll": 3.948786907479046,
+      "no_history": "c2c3",
+      "no_history_nll": 3.7646001054126215
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "actual": "g5e7",
+      "history": "g5e7",
+      "history_nll": 0.2874010164469596,
+      "no_history": "c2c4",
+      "no_history_nll": 1.9124751622199867
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "actual": "a3a4",
+      "history": "a3a4",
+      "history_nll": 0.3785434651636645,
+      "no_history": "a3a4",
+      "no_history_nll": 0.745927002319915
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "actual": "e5b5",
+      "history": "e5b5",
+      "history_nll": 0.4723414313405453,
+      "no_history": "e5b5",
+      "no_history_nll": 0.9483795344388037
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "actual": "f1f3",
+      "history": "f1f3",
+      "history_nll": 1.0730219040723907,
+      "no_history": "f4f5",
+      "no_history_nll": 1.8606734698504586
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "actual": "b3b6",
+      "history": "g3e2",
+      "history_nll": 0.9991959391469566,
+      "no_history": "g3e2",
+      "no_history_nll": 1.4436571766692246
+    },
+    {
+      "game": "415b1b34de80d2a20985ef93c96340c659c89d579291ee6286e141739518273e",
+      "actual": "c7c5",
+      "history": "h5f6",
+      "history_nll": 1.1073112856092413,
+      "no_history": "e7g6",
+      "no_history_nll": 2.9436273071349692
+    },
+    {
+      "game": "415b1b34de80d2a20985ef93c96340c659c89d579291ee6286e141739518273e",
+      "actual": "h5f6",
+      "history": "h5f6",
+      "history_nll": 0.24359933244022758,
+      "no_history": "d8b6",
+      "no_history_nll": 1.531431895712554
+    },
+    {
+      "game": "415b1b34de80d2a20985ef93c96340c659c89d579291ee6286e141739518273e",
+      "actual": "d6d5",
+      "history": "c8e6",
+      "history_nll": 2.4009151375757054,
+      "no_history": "c8b7",
+      "no_history_nll": 5.358374594633683
+    },
+    {
+      "game": "415b1b34de80d2a20985ef93c96340c659c89d579291ee6286e141739518273e",
+      "actual": "d5c3",
+      "history": "c8a6",
+      "history_nll": 2.03857495434282,
+      "no_history": "c8a6",
+      "no_history_nll": 1.748357511761383
+    },
+    {
+      "game": "415b1b34de80d2a20985ef93c96340c659c89d579291ee6286e141739518273e",
+      "actual": "f6e4",
+      "history": "g4h3",
+      "history_nll": 1.3447025137814193,
+      "no_history": "f6e4",
+      "no_history_nll": 1.0190500364721509
+    },
+    {
+      "game": "415b1b34de80d2a20985ef93c96340c659c89d579291ee6286e141739518273e",
+      "actual": "g4g3",
+      "history": "b6h6",
+      "history_nll": 2.2165190490475224,
+      "no_history": "b6h6",
+      "no_history_nll": 2.8934388613450355
+    },
+    {
+      "game": "69f01d2ca78358d751f5c4694f9849a3685abe5f9a68c8bee3fcfca6027c5d17",
+      "actual": "e1g1",
+      "history": "e1g1",
+      "history_nll": 0.888444206027791,
+      "no_history": "f3e5",
+      "no_history_nll": 2.5346617406164538
+    },
+    {
+      "game": "69f01d2ca78358d751f5c4694f9849a3685abe5f9a68c8bee3fcfca6027c5d17",
+      "actual": "d2d4",
+      "history": "d2d4",
+      "history_nll": 0.02881311032812251,
+      "no_history": "d2d4",
+      "no_history_nll": 0.0834608940341013
+    },
+    {
+      "game": "69f01d2ca78358d751f5c4694f9849a3685abe5f9a68c8bee3fcfca6027c5d17",
+      "actual": "c4e6",
+      "history": "c4e6",
+      "history_nll": 7.945614804172336e-05,
+      "no_history": "b5d4",
+      "no_history_nll": 3.1524435761975953
+    },
+    {
+      "game": "69f01d2ca78358d751f5c4694f9849a3685abe5f9a68c8bee3fcfca6027c5d17",
+      "actual": "d5c4",
+      "history": "d5c4",
+      "history_nll": 0.056201572077797086,
+      "no_history": "d5c4",
+      "no_history_nll": 0.9293882573018707
+    },
+    {
+      "game": "69f01d2ca78358d751f5c4694f9849a3685abe5f9a68c8bee3fcfca6027c5d17",
+      "actual": "a1c1",
+      "history": "a1c1",
+      "history_nll": 0.43912091125742353,
+      "no_history": "a1c1",
+      "no_history_nll": 0.6830968935822538
+    },
+    {
+      "game": "69f01d2ca78358d751f5c4694f9849a3685abe5f9a68c8bee3fcfca6027c5d17",
+      "actual": "c7a5",
+      "history": "c7a5",
+      "history_nll": 0.40528797879221545,
+      "no_history": "c7a5",
+      "no_history_nll": 0.3877986842891688
+    },
+    {
+      "game": "66623535a88bc911ce229bd9aec6ac7797439675d458011728d596adb831e5b8",
+      "actual": "f3h4",
+      "history": "f3h4",
+      "history_nll": 0.24743763726493737,
+      "no_history": "c1g5",
+      "no_history_nll": 5.737306627570619
+    },
+    {
+      "game": "66623535a88bc911ce229bd9aec6ac7797439675d458011728d596adb831e5b8",
+      "actual": "g5e7",
+      "history": "g5e3",
+      "history_nll": 1.0344426150715909,
+      "no_history": "g5e7",
+      "no_history_nll": 0.5341261805956319
+    },
+    {
+      "game": "66623535a88bc911ce229bd9aec6ac7797439675d458011728d596adb831e5b8",
+      "actual": "f5f3",
+      "history": "f5f2",
+      "history_nll": 0.8994352952264253,
+      "no_history": "f5f3",
+      "no_history_nll": 0.7956337468462811
+    },
+    {
+      "game": "66623535a88bc911ce229bd9aec6ac7797439675d458011728d596adb831e5b8",
+      "actual": "f1f3",
+      "history": "f1f3",
+      "history_nll": 0.6597493752550867,
+      "no_history": "f1f3",
+      "no_history_nll": 0.9500030341028225
+    },
+    {
+      "game": "66623535a88bc911ce229bd9aec6ac7797439675d458011728d596adb831e5b8",
+      "actual": "f3h3",
+      "history": "f3d3",
+      "history_nll": 2.2548985385593414,
+      "no_history": "f3d3",
+      "no_history_nll": 3.4109788608524547
+    },
+    {
+      "game": "66623535a88bc911ce229bd9aec6ac7797439675d458011728d596adb831e5b8",
+      "actual": "d8d6",
+      "history": "d8d6",
+      "history_nll": 0.10147644145558389,
+      "no_history": "d8d6",
+      "no_history_nll": 0.2662341715730883
+    },
+    {
+      "game": "23980484adca322ef85be07e145d33a0eeae35a1ac2185e56e82790212596527",
+      "actual": "d1c2",
+      "history": "d1c2",
+      "history_nll": 1.0551574259090042,
+      "no_history": "d1c2",
+      "no_history_nll": 1.0009418486541046
+    },
+    {
+      "game": "23980484adca322ef85be07e145d33a0eeae35a1ac2185e56e82790212596527",
+      "actual": "a1d1",
+      "history": "e1g1",
+      "history_nll": 1.0449064717385772,
+      "no_history": "a1d1",
+      "no_history_nll": 1.1282177335260104
+    },
+    {
+      "game": "23980484adca322ef85be07e145d33a0eeae35a1ac2185e56e82790212596527",
+      "actual": "c4c5",
+      "history": "c4c5",
+      "history_nll": 1.0435797719344961,
+      "no_history": "c4c5",
+      "no_history_nll": 0.7908729762695984
+    },
+    {
+      "game": "23980484adca322ef85be07e145d33a0eeae35a1ac2185e56e82790212596527",
+      "actual": "d1d5",
+      "history": "d1d5",
+      "history_nll": 0.017141873615814766,
+      "no_history": "d1d5",
+      "no_history_nll": 0.760805836782364
+    },
+    {
+      "game": "23980484adca322ef85be07e145d33a0eeae35a1ac2185e56e82790212596527",
+      "actual": "h4f5",
+      "history": "h4f5",
+      "history_nll": 0.6917682841481649,
+      "no_history": "h4f5",
+      "no_history_nll": 0.813859981713006
+    },
+    {
+      "game": "23980484adca322ef85be07e145d33a0eeae35a1ac2185e56e82790212596527",
+      "actual": "f2g3",
+      "history": "f2g3",
+      "history_nll": 0.24146017866070693,
+      "no_history": "f2g3",
+      "no_history_nll": 0.5722842859474149
+    },
+    {
+      "game": "b9a25fae01b21bce5a79c5de8f68edd138bad57e3b7bfbdaebbcc26bbb70353e",
+      "actual": "c1d2",
+      "history": "a2a4",
+      "history_nll": 3.1227195209917973,
+      "no_history": "c3d5",
+      "no_history_nll": 4.073581217320488
+    },
+    {
+      "game": "b9a25fae01b21bce5a79c5de8f68edd138bad57e3b7bfbdaebbcc26bbb70353e",
+      "actual": "c3a2",
+      "history": "a1d1",
+      "history_nll": 2.377870172248026,
+      "no_history": "a1d1",
+      "no_history_nll": 2.6926457885489117
+    },
+    {
+      "game": "b9a25fae01b21bce5a79c5de8f68edd138bad57e3b7bfbdaebbcc26bbb70353e",
+      "actual": "e4d5",
+      "history": "b4a5",
+      "history_nll": 1.5346515353797272,
+      "no_history": "b4a5",
+      "no_history_nll": 1.1686707200391417
+    },
+    {
+      "game": "b9a25fae01b21bce5a79c5de8f68edd138bad57e3b7bfbdaebbcc26bbb70353e",
+      "actual": "a2b4",
+      "history": "a2b4",
+      "history_nll": 0.7713176371886746,
+      "no_history": "a2b4",
+      "no_history_nll": 1.0182967939902765
+    },
+    {
+      "game": "b9a25fae01b21bce5a79c5de8f68edd138bad57e3b7bfbdaebbcc26bbb70353e",
+      "actual": "a1d1",
+      "history": "a1d1",
+      "history_nll": 0.29865093260510567,
+      "no_history": "a1d1",
+      "no_history_nll": 0.38057511604508115
+    },
+    {
+      "game": "b9a25fae01b21bce5a79c5de8f68edd138bad57e3b7bfbdaebbcc26bbb70353e",
+      "actual": "d2e3",
+      "history": "a5a6",
+      "history_nll": 1.8565990152833385,
+      "no_history": "a5a6",
+      "no_history_nll": 3.0211277601055944
+    },
+    {
+      "game": "3297516e2df5d34d5b3526125ed765916f78ab1afbd14fcd980333f3870f9101",
+      "actual": "f8e8",
+      "history": "d7b6",
+      "history_nll": 1.9913216064674695,
+      "no_history": "d7b6",
+      "no_history_nll": 2.5708815841345287
+    },
+    {
+      "game": "3297516e2df5d34d5b3526125ed765916f78ab1afbd14fcd980333f3870f9101",
+      "actual": "d7f6",
+      "history": "d7f6",
+      "history_nll": 0.6277336959519847,
+      "no_history": "d7f6",
+      "no_history_nll": 0.6407272065467546
+    }
+  ],
+  "search_smoke": [
+    {
+      "game": "0573187be1e966ee51dfc6bb4ede3df5e1f75ef9118a0442e554b64f7e3df40d",
+      "fen": "1rb2rk1/2qpbppp/p1p1pn2/8/N1P1PP2/3BB3/PP4PP/R2Q1RK1 b - - 0 13",
+      "actual": "d7d6",
+      "v72_no_history": "d7d5",
+      "v72_ms": 5687.4,
+      "v10": {
+        "bullet": {
+          "uci": "d7d6",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 289.5,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "d7d6",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 22,
+            "triggers": [
+              "wide_replies"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 3657.6,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "d7d6",
+          "search": {
+            "depth": 4,
+            "evaluated_boards": 40,
+            "triggers": [
+              "wide_replies"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 6711.1,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "d7d6",
+          "search": {
+            "depth": 4,
+            "evaluated_boards": 40,
+            "triggers": [
+              "wide_replies"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 6401.5,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "fen": "rq3rk1/2pn1ppp/3ppn2/1P6/1P1Pb3/p4NP1/P2QPPBP/B1R2RK1 w - - 1 17",
+      "actual": "f3e5",
+      "v72_no_history": "f1e1",
+      "v72_ms": 9213.7,
+      "v10": {
+        "bullet": {
+          "uci": "f3e1",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 224.4,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 32,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "f3e1",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 29,
+            "triggers": [
+              "close",
+              "quiet_pressure"
+            ],
+            "budget_stop": "boards",
+            "elapsed_ms": 3607.2,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 32,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "f3e1",
+          "search": {
+            "depth": 4,
+            "evaluated_boards": 65,
+            "triggers": [
+              "close",
+              "quiet_pressure"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 8172.8,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 32,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "f3e1",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 89,
+            "triggers": [
+              "close",
+              "quiet_pressure"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 10903.1,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 32,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "937bbd77eada86f53b62064a3304726f0941c0bfb43c56f4cd4dcfd3d9d6b0db",
+      "fen": "3r1k2/5p2/4pn2/4R1p1/p1N3Q1/Pn4P1/1P3P2/5BK1 b - - 0 35",
+      "actual": "f6g4",
+      "v72_no_history": "f6g4",
+      "v72_ms": 8119.2,
+      "v10": {
+        "bullet": {
+          "uci": "f6g4",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 223.1,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 69,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "f6g4",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 22,
+            "triggers": [
+              "wide_replies",
+              "forcing",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 2746.0,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 69,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "f6g4",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "forcing",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 7695.4,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 69,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "f6g4",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "forcing",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 7678.6,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 69,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "56bc7a0599496bd8be6011208526b66ff24346879b14c349c9a0d0b06ab4214d",
+      "fen": "r1bq1r2/pp2npbk/3p2pp/2p1p3/4P3/P1PP1N2/BP3PPP/R1BQR1K1 b - - 2 13",
+      "actual": "f7f5",
+      "v72_no_history": "c8g4",
+      "v72_ms": 7926.5,
+      "v10": {
+        "bullet": {
+          "uci": "f7f5",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 234.7,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "f7f5",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 13,
+            "triggers": [],
+            "budget_stop": null,
+            "elapsed_ms": 1530.1,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "f7f5",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 13,
+            "triggers": [],
+            "budget_stop": null,
+            "elapsed_ms": 1565.0,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "f7f5",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 13,
+            "triggers": [],
+            "budget_stop": null,
+            "elapsed_ms": 1625.6,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 25,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "3c3e4db35d08bc146d583f9e6edfceee9549340f2cc5f21c06c9ad8c9a4fa719",
+      "fen": "r1R3k1/1q1nbppp/p2pp3/1p6/4PP2/P2R1Q2/NP2B1PP/1K6 b - - 0 22",
+      "actual": "a8c8",
+      "v72_no_history": "a8c8",
+      "v72_ms": 7870.1,
+      "v10": {
+        "bullet": {
+          "uci": "a8c8",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 259.2,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 43,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "a8c8",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 22,
+            "triggers": [
+              "wide_replies",
+              "forcing",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 2756.7,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 43,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "a8c8",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "forcing",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 7893.5,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 43,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "a8c8",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "forcing",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 8571.3,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 43,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "1058ba2e7feaa00b2c70d7b01e44765bf4eb703841de2bbaddec9ff3f74d803f",
+      "fen": "3r2k1/5pp1/p4q2/1pbBp2p/8/1Q2P1P1/PP3P1P/2R3K1 b - - 1 25",
+      "actual": "c5e7",
+      "v72_no_history": "c5b6",
+      "v72_ms": 1695.1,
+      "v10": {
+        "bullet": {
+          "uci": "c5d6",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 205.6,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 49,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "c5d6",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 22,
+            "triggers": [
+              "close",
+              "wide_replies"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 2838.1,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 49,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "c5d6",
+          "search": {
+            "depth": 4,
+            "evaluated_boards": 40,
+            "triggers": [
+              "close",
+              "wide_replies"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 4618.6,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 49,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "c5d6",
+          "search": {
+            "depth": 4,
+            "evaluated_boards": 40,
+            "triggers": [
+              "close",
+              "wide_replies"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 5110.5,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 49,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "c1fbaa2834b3ea94c1607d4e07d835622facedcdc2a56157a15dd0e73f21342d",
+      "fen": "1rbq1r1k/ppp2ppp/3b4/4n3/3PP3/2P5/P3BPPP/1RBQ1RK1 w - - 1 13",
+      "actual": "d4e5",
+      "v72_no_history": "d4e5",
+      "v72_ms": 7770.2,
+      "v10": {
+        "bullet": {
+          "uci": "d4e5",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 274.7,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "d4e5",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 22,
+            "triggers": [
+              "wide_replies",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 2643.6,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "d4e5",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 7850.9,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "d4e5",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "imbalance",
+              "volatile"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 7968.6,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        }
+      }
+    },
+    {
+      "game": "163cddc29da872b22144b870a00d83345764bc96444986592015ad7ef82b29fe",
+      "fen": "2kr3r/pp1n1pp1/2pbpnp1/q5B1/2BP1P2/6N1/PPP3PP/R2Q1RK1 w - - 1 13",
+      "actual": "a2a3",
+      "v72_no_history": "c2c3",
+      "v72_ms": 7734.9,
+      "v10": {
+        "bullet": {
+          "uci": "c2c3",
+          "search": {
+            "depth": 0,
+            "evaluated_boards": 1,
+            "triggers": [],
+            "budget_stop": "boards",
+            "elapsed_ms": 185.3,
+            "style_enabled": false,
+            "mode": "bullet",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        },
+        "blitz": {
+          "uci": "c2c3",
+          "search": {
+            "depth": 2,
+            "evaluated_boards": 22,
+            "triggers": [
+              "wide_replies",
+              "forcing"
+            ],
+            "budget_stop": "time",
+            "elapsed_ms": 2641.0,
+            "style_enabled": false,
+            "mode": "blitz",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        },
+        "rapid": {
+          "uci": "c2c3",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "forcing"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 8082.7,
+            "style_enabled": false,
+            "mode": "rapid",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        },
+        "classical": {
+          "uci": "c2c3",
+          "search": {
+            "depth": 6,
+            "evaluated_boards": 67,
+            "triggers": [
+              "wide_replies",
+              "forcing"
+            ],
+            "budget_stop": null,
+            "elapsed_ms": 7716.6,
+            "style_enabled": false,
+            "mode": "classical",
+            "history_plies": 24,
+            "cache_hit": false
+          }
+        }
+      }
+    }
+  ],
+  "search_smoke_note": "Eight fixed diagnostic positions; bullet refreshed after limiting it to one native root evaluation. Small development smoke, not an Elo or promotion benchmark."
+}

@@ -1,0 +1,197 @@
+{
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "source": "https://www.pgnmentor.com/players/Tal.zip",
+  "skipped": {
+    "unsupported_or_uncompleted": 1
+  },
+  "train_games_in_archive": 1927,
+  "development_validation_games_in_archive": 263,
+  "train_positions_requested": 1200,
+  "development_validation_positions_requested": 300,
+  "features": [
+    "opening:check",
+    "opening:capture",
+    "opening:promotion",
+    "opening:quiet",
+    "opening:pressure_gain",
+    "opening:defense_relief",
+    "opening:king_ring_coverage",
+    "opening:material_offer",
+    "opening:development",
+    "opening:centralization",
+    "opening:rook_activity",
+    "opening:king_shield",
+    "opening:support_previous_piece",
+    "opening:reverse_previous_move",
+    "middle:check",
+    "middle:capture",
+    "middle:promotion",
+    "middle:quiet",
+    "middle:pressure_gain",
+    "middle:defense_relief",
+    "middle:king_ring_coverage",
+    "middle:material_offer",
+    "middle:development",
+    "middle:centralization",
+    "middle:rook_activity",
+    "middle:king_shield",
+    "middle:support_previous_piece",
+    "middle:reverse_previous_move",
+    "ending:check",
+    "ending:capture",
+    "ending:promotion",
+    "ending:quiet",
+    "ending:pressure_gain",
+    "ending:defense_relief",
+    "ending:king_ring_coverage",
+    "ending:material_offer",
+    "ending:development",
+    "ending:centralization",
+    "ending:rook_activity",
+    "ending:king_shield",
+    "ending:support_previous_piece",
+    "ending:reverse_previous_move"
+  ],
+  "weights": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.04367404358478795,
+    0.01810358038814332,
+    0.0,
+    -0.05196387979566966,
+    0.051720384294805695,
+    -0.03235728441662555,
+    0.0358731066861186,
+    -0.02738292865149211,
+    0.0,
+    -0.018464906668514604,
+    0.09551700807857037,
+    0.010919780984651729,
+    -0.024932556839617294,
+    -0.025322133049779767,
+    -0.05065340523762407,
+    0.00011251398324104136,
+    -0.0011873716291794364,
+    0.04344793967435409,
+    -0.02451895554676042,
+    0.01866322499240623,
+    -0.023514869946727558,
+    0.053674450838817875,
+    0.0,
+    0.05360699291617328,
+    -0.03442181911702551,
+    0.0010675800810455282,
+    -0.006215437962081742,
+    -0.002841501591888114
+  ],
+  "enabled": false,
+  "strength": 0.0,
+  "logit_delta_cap": 0.35,
+  "ridge": 0.05,
+  "train": {
+    "positions": 1200,
+    "games": 207,
+    "exact_matches": 721,
+    "top1": 0.6008333333333333,
+    "nll": 1.134404229839029,
+    "by_phase": {
+      "middle": {
+        "positions": 1038,
+        "top1": 0.5982658959537572
+      },
+      "ending": {
+        "positions": 162,
+        "top1": 0.6172839506172839
+      }
+    }
+  },
+  "validation_baseline": {
+    "positions": 300,
+    "games": 54,
+    "exact_matches": 196,
+    "top1": 0.6533333333333333,
+    "nll": 1.1193344037462325,
+    "by_phase": {
+      "middle": {
+        "positions": 265,
+        "top1": 0.6415094339622641
+      },
+      "ending": {
+        "positions": 35,
+        "top1": 0.7428571428571429
+      }
+    }
+  },
+  "validation_candidates": {
+    "0.25": {
+      "positions": 300,
+      "games": 54,
+      "exact_matches": 196,
+      "top1": 0.6533333333333333,
+      "nll": 1.1193458901986906,
+      "by_phase": {
+        "middle": {
+          "positions": 265,
+          "top1": 0.6415094339622641
+        },
+        "ending": {
+          "positions": 35,
+          "top1": 0.7428571428571429
+        }
+      }
+    },
+    "0.5": {
+      "positions": 300,
+      "games": 54,
+      "exact_matches": 196,
+      "top1": 0.6533333333333333,
+      "nll": 1.1194077531631503,
+      "by_phase": {
+        "middle": {
+          "positions": 265,
+          "top1": 0.6415094339622641
+        },
+        "ending": {
+          "positions": 35,
+          "top1": 0.7428571428571429
+        }
+      }
+    },
+    "1.0": {
+      "positions": 300,
+      "games": 54,
+      "exact_matches": 196,
+      "top1": 0.6533333333333333,
+      "nll": 1.1196827841529464,
+      "by_phase": {
+        "middle": {
+          "positions": 265,
+          "top1": 0.6415094339622641
+        },
+        "ending": {
+          "positions": 35,
+          "top1": 0.7428571428571429
+        }
+      }
+    }
+  },
+  "limits": [
+    "Previously used original validation is development data, not a fresh test.",
+    "Original test positions were not evaluated. Upstream neural pretraining overlap is unknown.",
+    "Residual fits post-opening choices, with no opening weights or future continuation features.",
+    "Native-policy residual metrics do not establish improvement over v7.2 search or human Elo.",
+    "No detector access or detector evasion measurement."
+  ]
+}
