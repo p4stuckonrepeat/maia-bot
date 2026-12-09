@@ -1,0 +1,59 @@
+name: Tal v6 stronger offline opponent ladder
+on:
+  push:
+    branches: [tal-v6-independent-ablation]
+    paths: ['.github/workflows/tal-v6-stronger-opponents.yml','research/v6_independent/completed_error_audit.py','research/v6_independent/test_completed_error_audit.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arena:
+    if: github.ref == 'refs/heads/tal-v6-independent-ablation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        nodes: [600, 2400, 9600]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned offline dependencies
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+      - name: Verify published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --dir "$RUNNER_TEMP"
+          echo "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62  $RUNNER_TEMP/tal-v2-79m.pt" | sha256sum -c
+          echo "ec8664918f3302c9c47cda7789b71f233578ff2c63a3c614a0536ec32e2f5a1b  book-tal.json" | sha256sum -c
+          curl --fail --location --retry 3 https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-ubuntu-x86-64-avx2.tar -o "$RUNNER_TEMP/sf.tar"
+          mkdir "$RUNNER_TEMP/sf"
+          tar -xf "$RUNNER_TEMP/sf.tar" -C "$RUNNER_TEMP/sf"
+          SF=$(find "$RUNNER_TEMP/sf" -type f -name stockfish-ubuntu-x86-64-avx2)
+          test -n "$SF"
+          echo "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3  $SF" | sha256sum -c
+          chmod +x "$SF"
+          echo "SF=$SF" >> "$GITHUB_ENV"
+      - name: Run existing independent arena without changes
+        env:
+          NODES: ${{ matrix.nodes }}
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+        run: |
+          set -euo pipefail
+          CFG=$(python -c 'import json,sys; print(json.dumps(dict(checkpoint_path=sys.argv[1],threads=2,mode="practice",strength="master",style=False,book=True)))' "$RUNNER_TEMP/tal-v2-79m.pt")
+          python -m unittest research.v6_independent.test_completed_error_audit -v
+          python -u -m research.v6_independent.arena run --factory research.v6_independent.model:load --factory-config "$CFG" --checkpoint-sha256 6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62 --stockfish "$SF" --nodes "$NODES" --cap 200 --policy-seed 19191 --label native-deterministic --output "$RUNNER_TEMP/arena-$NODES" --decode-greedy
+          python -m research.v6_independent.arena verify --input "$RUNNER_TEMP/arena-$NODES"
+          python -m research.v6_independent.arena_summary --input "$RUNNER_TEMP/arena-$NODES" --out "$RUNNER_TEMP/arena-$NODES/summary.json"
+          cat "$RUNNER_TEMP/arena-$NODES/summary.json"
+          python -u -m research.v6_independent.completed_error_audit --arena "$RUNNER_TEMP/arena-$NODES" --stockfish "$SF" --out "$RUNNER_TEMP/arena-$NODES/error-audit.json" --per-game 10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-${{ matrix.nodes }}
+          path: ${{ runner.temp }}/arena-${{ matrix.nodes }}
