@@ -11,6 +11,7 @@ from typing import Literal
 import chess
 import chess.pgn
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from research.v6_independent.adaptive_horizon import load_practice
 
@@ -81,12 +82,23 @@ def completed_game(pgn):
         raise ValueError("Result contradicts the terminal position")
     return moves,result
 
-def create_app(policy,api_key):
+def create_app(policy,api_key,cors_origins=None):
     if not api_key or len(api_key)<16:
         raise RuntimeError("Set TAL_API_KEY (at least 16 characters)")
     app=FastAPI(title="Tal v7 Experimental Practice",version=VERSION,
                 description="Private standalone opponent and aggregate completed-game review",
                 docs_url=None,redoc_url=None,openapi_url=None)
+    # Browser access for approved origins; authentication and route contracts remain unchanged.
+    if cors_origins is None:
+        cors_origins=[origin.strip() for origin in os.environ.get(
+            "TAL_CORS_ORIGINS", "https://www.chess.com,https://chess.com,http://localhost:3000,http://127.0.0.1:3000"
+        ).split(",") if origin.strip()]
+    if "*" in cors_origins:
+        raise RuntimeError("TAL_CORS_ORIGINS must contain explicit origins, not '*'")
+    app.add_middleware(CORSMiddleware,allow_origins=cors_origins,
+                       allow_methods=["GET","POST","OPTIONS"],
+                       allow_headers=["Content-Type","Authorization","X-API-Key"],
+                       allow_credentials=False,max_age=600)
     sessions={}
     state_lock=threading.RLock()
     infer_lock=threading.Lock()
