@@ -1,0 +1,62 @@
+name: Tal v6 targeted development expansion
+on:
+  push:
+    branches: [tal-v6-tactical-dataset-expansion]
+    paths: ['research/v6_tactical_dataset/expand_dev.py','research/v6_tactical_dataset/test_expand_dev.py','.github/workflows/tal-v6-tactical-expansion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  expand:
+    if: github.ref == 'refs/heads/tal-v6-tactical-dataset-expansion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned offline dependencies
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
+          python -m unittest discover -s research/v6_tactical_dataset -p 'test_*.py' -v
+      - name: Verify published assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download tal-v2-model --pattern tal-v2-79m.pt --dir "$RUNNER_TEMP"
+          echo "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62  $RUNNER_TEMP/tal-v2-79m.pt" | sha256sum -c
+          curl --fail --location --retry 3 https://www.pgnmentor.com/players/Tal.zip -o "$RUNNER_TEMP/Tal.zip"
+          echo "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd  $RUNNER_TEMP/Tal.zip" | sha256sum -c
+          curl --fail --location --retry 3 https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-ubuntu-x86-64-avx2.tar -o "$RUNNER_TEMP/sf.tar"
+          mkdir "$RUNNER_TEMP/sf"
+          tar -xf "$RUNNER_TEMP/sf.tar" -C "$RUNNER_TEMP/sf"
+          SF=$(find "$RUNNER_TEMP/sf" -type f -name stockfish-ubuntu-x86-64-avx2)
+          test -n "$SF"
+          echo "7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3  $SF" | sha256sum -c
+          chmod +x "$SF"
+          echo "SF=$SF" >> "$GITHUB_ENV"
+      - name: Mine public development games only
+        run: |
+          V6=research.v6_tactical_dataset
+          cat research/v6_tactical_dataset/development/development-fixtures-*.jsonl > "$RUNNER_TEMP/public-development.jsonl"
+          python -u -m "$V6.expand_dev" mine --archive "$RUNNER_TEMP/Tal.zip" --public "$RUNNER_TEMP/public-development.jsonl" --book book-tal.json --out "$RUNNER_TEMP/mined"
+      - name: Freeze original reference and independently adjudicate
+        run: |
+          V6=research.v6_tactical_dataset
+          D="$RUNNER_TEMP/mined/expanded-development.jsonl"
+          python -u -m "$V6.reference" --fixture "$D" --output "$RUNNER_TEMP/reference.jsonl" --checkpoint "$RUNNER_TEMP/tal-v2-79m.pt" --threads 2
+          python -u -m "$V6.adjudicate" --fixtures "$D" --fixture-sha256 "$(sha256sum "$D" | cut -d ' ' -f1)" --stockfish "$SF" --out "$RUNNER_TEMP/judgments" --lo-nodes 12000 --hi-nodes 60000 --max-fixtures 352
+          python -m "$V6.metrics" --fixture "$D" --reference "$RUNNER_TEMP/reference.jsonl" --adjudication "$RUNNER_TEMP/judgments/adjudications.jsonl" --out "$RUNNER_TEMP/expanded-metrics.json"
+          python -m "$V6.expand_dev" summarize --fixtures "$D" --adjudication "$RUNNER_TEMP/judgments/adjudications.jsonl" --out "$RUNNER_TEMP/coverage"
+          mkdir "$RUNNER_TEMP/public-results"
+          cp "$D" "$RUNNER_TEMP/mined/mining.json" "$RUNNER_TEMP/expanded-metrics.json" "$RUNNER_TEMP/coverage/"* "$RUNNER_TEMP/public-results/"
+          cat "$RUNNER_TEMP/public-results/expanded-metrics.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expanded-development-only
+          path: ${{ runner.temp }}/public-results
