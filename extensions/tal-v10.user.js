@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v10
 // @namespace    chess-overlay
-// @version      10.0.0
+// @version      10.0.1
 // @description  Tal v10 analysis overlay with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -18,6 +18,8 @@
   const API = 'https://tal-v72-opponent-production.up.railway.app';
   const API_KEY = ''; // Set your private API key; never commit it.
   const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  // Filled by build_v10.py. The installed standalone file needs no book download.
+  const LOCAL_BOOK = /*<tal-book>*/ {}; /*</tal-book>*/
   const MODE_NAMES = ['bullet', 'blitz', 'rapid', 'classical'];
   let mode = 'rapid';
   try { mode = localStorage.getItem('tal10-mode') || mode; } catch (_) {}
@@ -201,27 +203,25 @@
     return sq.indexOf(k);
   }
 
+  function afterMoveSquares(pos, m) {
+    const white = pos.turn === 'w', next = pos.sq.slice(), piece = next[m.from];
+    next[m.from] = null;
+    if (m.ep) next[m.to + (white ? 8 : -8)] = null;
+    next[m.to] = m.promo ? (white ? m.promo : m.promo.toLowerCase()) : piece;
+    if (m.castle) {
+      const rookFrom = white ? (m.castle === 'K' ? 63 : 56) : (m.castle === 'K' ? 7 : 0);
+      next[m.to + (m.castle === 'K' ? -1 : 1)] = next[rookFrom];
+      next[rookFrom] = null;
+    }
+    return next;
+  }
+
   function legalMoves(pos) {
     const white = pos.turn === 'w';
     const moves = [];
     const add = (m) => {
-      const next = pos.sq.slice();
-      const piece = next[m.from];
-      next[m.from] = null;
-      if (m.ep) next[m.to + (white ? 8 : -8)] = null;
-      if (m.castle === 'K') {
-        next[m.to] = piece;
-        next[white ? 63 : 7] = null;
-        next[white ? 61 : 5] = white ? 'R' : 'r';
-      } else if (m.castle === 'Q') {
-        next[m.to] = piece;
-        next[white ? 56 : 0] = null;
-        next[white ? 59 : 3] = white ? 'R' : 'r';
-      } else if (m.promo) {
-        next[m.to] = white ? m.promo : m.promo.toLowerCase();
-      } else {
-        next[m.to] = piece;
-      }
+      if (pos.sq[m.to] && pos.sq[m.to].toLowerCase() === 'k') return;
+      const next = afterMoveSquares(pos, m);
       const k = kingIndex(next, white);
       if (k >= 0 && !attacked(next, k, !white)) moves.push(m);
     };
@@ -249,7 +249,8 @@
           const cf = f + df;
           if (cf < 0 || cf > 7 || nr < 0 || nr > 7) continue;
           const to = nr * 8 + cf;
-          const ep = pos.ep && nameOf(to) === pos.ep;
+          const ep = pos.ep && nameOf(to) === pos.ep && !pos.sq[to]
+            && pos.sq[to + (white ? 8 : -8)] === (white ? 'p' : 'P');
           if ((pos.sq[to] && (pos.sq[to] === pos.sq[to].toUpperCase()) !== white) || ep) {
             if (promo) 'QRBN'.split('').forEach((q) => add({ from: i, to, promo: q, ep }));
             else add({ from: i, to, ep });
@@ -407,15 +408,7 @@
   function advanceFen(fen, move) {
     const pos = parseFen(fen), white = pos.turn === 'w';
     const piece = pos.sq[move.from], captured = pos.sq[move.to];
-    const next = pos.sq.slice();
-    next[move.from] = null;
-    if (move.ep) next[move.to + (white ? 8 : -8)] = null;
-    next[move.to] = move.promo ? (white ? move.promo : move.promo.toLowerCase()) : piece;
-    if (move.castle) {
-      const rookFrom = white ? (move.castle === 'K' ? 63 : 56) : (move.castle === 'K' ? 7 : 0);
-      const rookTo = move.to + (move.castle === 'K' ? -1 : 1);
-      next[rookTo] = next[rookFrom]; next[rookFrom] = null;
-    }
+    const next = afterMoveSquares(pos, move);
     let rights = pos.castle.replace('-', '');
     if (piece === 'K') rights = rights.replace(/[KQ]/g, '');
     if (piece === 'k') rights = rights.replace(/[kq]/g, '');
@@ -448,6 +441,106 @@
     return state;
   }
   function uciOf(move) { return nameOf(move.from)+nameOf(move.to)+(move.promo || '').toLowerCase(); }
+
+  function playableFen(fen) {
+    if (!validFen(fen)) return false;
+    const p = parseFen(fen), white = p.turn === 'w';
+    const wk = kingIndex(p.sq, true), bk = kingIndex(p.sq, false);
+    if (Math.max(Math.abs(fileOf(wk)-fileOf(bk)), Math.abs(rankNum(wk)-rankNum(bk))) <= 1) return false;
+    if ([...p.sq.slice(0,8), ...p.sq.slice(56)].some(c => c && c.toLowerCase() === 'p')) return false;
+    if (attacked(p.sq, white ? bk : wk, white)) return false;
+    for (const [right, king, rook, square] of [['K','K','R',63],['Q','K','R',56],['k','k','r',7],['q','k','r',0]]) {
+      if (p.castle.includes(right) && (p.sq[square] !== rook || p.sq[king === 'K' ? 60 : 4] !== king)) return false;
+    }
+    for (const side of [true,false]) {
+      const pieces = p.sq.filter(c => c && (c === c.toUpperCase()) === side);
+      if (pieces.length > 16 || pieces.filter(c => c.toLowerCase() === 'p').length > 8) return false;
+    }
+    if (p.ep) {
+      const ep = (8-Number(p.ep[1]))*8+FILES.indexOf(p.ep[0]);
+      if (p.ep[1] !== (white ? '6' : '3') || p.sq[ep]
+          || p.sq[ep+(white ? 8 : -8)] !== (white ? 'p' : 'P')) return false;
+    }
+    return true;
+  }
+
+  function localDrawMayApply(state, pos) {
+    // Let the server adjudicate claims/automatic draws; never manufacture
+    // an instant suggestion in an ambiguous terminal state.
+    if (Number(state.fen.split(/\s+/)[4]) >= 100) return true;
+    const material = pos.sq.filter(c => c && c.toLowerCase() !== 'k');
+    if (!material.some(c => /[prq]/i.test(c))) {
+      if (material.length <= 1) return true;
+      if (material.every(c => c.toLowerCase() === 'b')) {
+        const colors = new Set(pos.sq.flatMap((c,i) => c && c.toLowerCase() === 'b' ? [(fileOf(i)+rankNum(i))%2] : []));
+        if (colors.size === 1) return true;
+      }
+    }
+    // Castling/EP and full history matter for repetitions. Check the full
+    // tracked prefix only when the game could already have five occurrences.
+    if (state.moves.length >= 16 && Number(state.fen.split(/\s+/)[4]) >= 16) {
+      const current = canonicalFen(state.fen).split(' ').slice(0,4).join(' ');
+      let fen = state.rootFen, count = 0;
+      if (canonicalFen(fen).split(' ').slice(0,4).join(' ') === current) count++;
+      for (const uci of state.moves) {
+        const m = resolveUci(fen, uci);
+        if (!m) return true;
+        fen = advanceFen(fen,m);
+        if (fen.split(' ').slice(0,4).join(' ') === current && ++count >= 5) return true;
+      }
+    }
+    return false;
+  }
+
+  function localBookMove(state, all) {
+    if (Number(state.fen.split(/\s+/)[5]) > 12) return null;
+    const key = canonicalFen(state.fen).split(' ').slice(0,4).join(' ');
+    const entries = LOCAL_BOOK[key];
+    if (!entries) return null;
+    const legal = new Set(all.map(uciOf));
+    const usable = entries.filter(([u,n]) => legal.has(u) && Number.isFinite(n) && n > 0);
+    if (!usable.length) return null;
+    const cutoff = Math.max(2,.12*Math.max(...usable.map(e => e[1])));
+    const established = usable.filter(e => e[1] >= cutoff);
+    const options = (established.length ? established : usable).sort((a,b) => a[0].localeCompare(b[0]));
+    // Stable weighted sampling from historical counts. It is reproducible
+    // for the same causal history and does not change on every tick.
+    const text = state.rootFen+'|'+state.moves.join(' ')+'|'+key;
+    let hash = 2166136261;
+    for (let i=0;i<text.length;i++) hash = Math.imul(hash^text.charCodeAt(i),16777619) >>> 0;
+    const weights = options.map(e => e[1]**.75), total = weights.reduce((a,b) => a+b,0);
+    let point = ((hash+.5)/4294967296)*total;
+    for (let i=0;i<options.length;i++) {
+      point -= weights[i];
+      if (point <= 0) return options[i][0];
+    }
+    return options.at(-1)[0];
+  }
+
+  function localFastResult(state) {
+    if (!playableFen(state.fen)) return null;
+    const pos = parseFen(state.fen), all = legalMoves(pos);
+    if (localDrawMayApply(state,pos)) return null;
+    let move = null, source = null;
+    if (all.length === 0) source = 'END';
+    else if (all.length === 1) { move = all[0]; source = 'FORCED_LOCAL'; }
+    else {
+      const book = localBookMove(state,all);
+      if (book) { move = all.find(m => uciOf(m) === book); source = 'BOOK_TAL_LOCAL'; }
+      else {
+        const mates = all.filter(m => {
+          const next = {sq:afterMoveSquares(pos,m),turn:pos.turn === 'w' ? 'b' : 'w',castle:'-',ep:null};
+          return attacked(next.sq,kingIndex(next.sq,next.turn === 'w'),pos.turn === 'w')
+            && legalMoves(parseFen(advanceFen(state.fen,m))).length === 0;
+        });
+        if (mates.length) { move = mates.sort((a,b) => uciOf(a).localeCompare(uciOf(b)))[0]; source = 'MATE_IN_ONE_LOCAL'; }
+      }
+    }
+    if (!source) return null;
+    return {ok:true,fen:state.fen,uci:move ? uciOf(move) : null,
+      best:move ? sanOf(pos,move,all)+(source === 'MATE_IN_ONE_LOCAL' ? '#' : '') : null,
+      source,api_version:'10.0.1-local',time_control:mode,history_plies:state.moves.length};
+  }
   function transition(target, exact) {
     if (!tracked) return null;
     const matches = [];
@@ -631,7 +724,7 @@
     const ev = policy != null && !Number.isNaN(policy)
       ? (policy >= 0.5 ? '\u2605' : policy.toFixed(2))
       : (src || '\u2014');
-    evEl.textContent = src.includes('BOOK') ? 'BOOK' : src === 'END' ? 'END' : 'TAL';
+    evEl.textContent = src.includes('BOOK') ? 'BOOK' : src.includes('FORCED') ? 'FORCED' : src.includes('MATE') ? 'MATE' : src === 'END' ? 'END' : 'TAL';
     evEl.title = src+(policy != null ? ' · policy mass '+policy.toFixed(3) : '');
     evEl.className = 'mg-ev' + (src === 'TAL_MODEL' || src === 'TAL' || src === 'BOOK' ? ' up' : '');
     const best = data.best || '';
@@ -656,6 +749,7 @@
   let last = '', inflight = null, busy = false, retryAt = 0, failures = 0;
   let capabilities = null;
   let currentBoard = null, pageKey = location.pathname;
+  let boardObserver = null, queuedTick = null;
   const results = new Map();
   function clearMove() { bestMove = null; svg.replaceChildren(); }
   function invalidate() {
@@ -672,6 +766,16 @@
   }
   async function analyze(state, requestKey) {
     if (inflight) inflight.abort();
+    inflight = null; busy = false;
+    const local = localFastResult(state);
+    if (local) {
+      results.set(requestKey,local);
+      if (results.size > 128) results.delete(results.keys().next().value);
+      retryAt = Infinity; failures = 0;
+      notch.title = 'Local '+local.source+' · '+mode+' · no server request';
+      paint(local,state.fen);
+      return;
+    }
     const ctrl = new AbortController();
     inflight = ctrl; busy = true;
     clearMove();
@@ -723,12 +827,25 @@
       if (inflight === ctrl) { inflight = null; busy = false; }
     }
   }
+  function queueTick() {
+    if (disposed || queuedTick !== null) return;
+    queuedTick = setTimeout(() => { queuedTick = null; tick(); },16);
+  }
+  function observeBoard(board) {
+    if (boardObserver) boardObserver.disconnect();
+    if (!board || typeof MutationObserver === 'undefined') return;
+    boardObserver = new MutationObserver(queueTick);
+    const options = {childList:true,subtree:true,attributes:true,attributeFilter:['class','fen','orientation','flipped']};
+    boardObserver.observe(board,options);
+    if (board.shadowRoot) boardObserver.observe(board.shadowRoot,options);
+  }
   function tick() {
     if (disposed) return;
     const board = findBoard();
     if (board !== currentBoard || location.pathname !== pageKey) {
       invalidate(); tracked = null; snapshots.clear(); results.clear();
       currentBoard = board; pageKey = location.pathname;
+      observeBoard(board);
     }
     const state = readPosition();
     if (!state) {
@@ -746,13 +863,15 @@
   function dispose() {
     if (disposed) return;
     disposed = true; invalidate(); clearInterval(timer); clearTimeout(firstTick);
+    if (boardObserver) boardObserver.disconnect();
+    if (queuedTick !== null) clearTimeout(queuedTick);
     window.removeEventListener('scroll', draw, true); window.removeEventListener('resize', draw);
     notch.remove(); svg.remove(); css.remove();
     if (window.__talOverlayDispose === dispose) delete window.__talOverlayDispose;
   }
   window.__talOverlayDispose = dispose;
   const timer = setInterval(tick, 600);
-  const firstTick = setTimeout(tick, 200);
+  const firstTick = setTimeout(tick, 0);
   window.addEventListener('scroll', draw, true);
   window.addEventListener('resize', draw);
 })();

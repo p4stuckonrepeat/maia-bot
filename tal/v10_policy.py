@@ -11,10 +11,11 @@ import time
 import chess
 
 from research.v6_independent.adaptive_research_v72 import (
-    ResearchPolicy, DiverseBook, quiet_gain, reply_pool, triggers, correction,
+    ResearchPolicy, DiverseBook, quiet_gain, reply_pool, triggers,
 )
 from research.v6_independent.long_horizon import legal_distribution, push, ranked, unit_interval
 from tal.v10_style import HistoricalStyle
+from tal.v10_book import historical_choice
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,40 @@ PROFILES = {
     "rapid": Profile(6, 3, 3, 93, 7.),
     "classical": Profile(6, 3, 3, 93, 15.),
 }
+
+# The shortcut and the actual correction share this bound. A candidate's
+# relative search multiplier can change by at most exp(2.5). This is a bound
+# on this selector, not a claim that the native move is objectively correct.
+CORRECTION_LOGIT_RANGE = 2.5
+
+
+def correction(p, scores):
+    bounded = {u: unit_interval(v, "search score") for u, v in scores.items()}
+    mass = sum(p[u] for u in bounded)
+    z = {u: p[u]*math.exp(CORRECTION_LOGIT_RANGE*(v-.5)) for u, v in bounded.items()}
+    total = sum(z.values())
+    if mass <= 0 or total <= 0:
+        raise ValueError("invalid search correction mass")
+    return {u: mass*z[u]/total if u in z else v for u, v in p.items()}
+
+
+def rank_invariant_winner(p):
+    top = ranked(p, 2)
+    if len(top) == 1:
+        return top[0]
+    if p[top[0]] > math.exp(CORRECTION_LOGIT_RANGE)*p[top[1]]*(1+1e-9):
+        return top[0]
+    return None
+
+
+def immediate_choice(board):
+    """Return only provable local decisions: a sole legal move or mate in one."""
+    legal = list(board.legal_moves)
+    if len(legal) == 1:
+        return legal[0].uci(), "FORCED"
+    # Calling is_checkmate for every quiet candidate is unnecessary.
+    mates = [m.uci() for m in legal if board.gives_check(m) and push(board, m.uci()).is_checkmate()]
+    return (min(mates), "MATE_IN_ONE") if mates else (None, None)
 
 
 class BudgetReached(Exception):
@@ -122,8 +157,26 @@ class TalSearch(ResearchPolicy):
         self.deadline = started + self.profile.soft_seconds
         self.last_boards = 0
         self.decisions += 1
+        immediate, reason = immediate_choice(board)
+        if immediate is not None:
+            self.last_depth = 1
+            self.last_stats = {"depth": 1, "evaluated_boards": 0, "triggers": [],
+                               "budget_stop": None, "fast_path": reason.lower(),
+                               "elapsed_ms": round(1000*(time.monotonic()-started), 1),
+                               "style_enabled": False}
+            return {m.uci(): float(m.uci() == immediate) for m in board.legal_moves}
         raw = legal_distribution(board, self.batch([board])[0])
         p = self.style.apply(board, raw)
+        invariant = rank_invariant_winner(p)
+        if invariant is not None:
+            self.last_depth = 0
+            self.last_stats = {"depth": 0, "evaluated_boards": self.last_boards,
+                               "triggers": [], "budget_stop": None,
+                               "fast_path": "policy_rank_invariant",
+                               "same_search_winner_guaranteed": True,
+                               "elapsed_ms": round(1000*(time.monotonic()-started), 1),
+                               "style_enabled": bool(self.style.strength)}
+            return p
         mates = [u for u in p if push(board, u).is_checkmate()]
         if mates:
             selected = ranked({u: p[u] for u in mates}, 1)[0]
@@ -204,19 +257,27 @@ class Tal10:
             self.cache[key] = (u, source, stats, probability)
             self.last_source, self.last_stats, self.last_policy = source, {**stats, "cache_hit": True}, probability
             return u
-        rng = random.Random(f"tal10:{seed or ''}:{history_key(board)}")
-        u = self.book.pick(board, rng)
+        started = time.monotonic()
+        u, immediate_reason = immediate_choice(board)
         probability = None
-        if u is not None:
+        if immediate_reason:
+            source = immediate_reason
+            stats = {"depth": 1, "evaluated_boards": 0, "style_enabled": False,
+                     "fast_path": immediate_reason.lower()}
+        else:
+            rng = random.Random(f"tal10:{seed or ''}:{history_key(board)}")
+            u = historical_choice(self.book.data,board,seed) if hasattr(self.book,'data') else self.book.pick(board,rng)
+        if not immediate_reason and u is not None:
             source = "BOOK_TAL_HISTORICAL"
             stats = {"depth": 0, "evaluated_boards": 0, "style_enabled": False}
-        else:
+        elif not immediate_reason:
             policy = self.policies[mode]
             p = policy.weights(board)
             u = ranked(p, 1)[0]
             probability = p[u]
             source = f"TAL10_NATIVE_{policy.last_depth}PLY"
             stats = dict(policy.last_stats)
+        stats.setdefault("elapsed_ms", round(1000*(time.monotonic()-started), 1))
         stats.update(mode=mode, history_plies=len(board.move_stack), cache_hit=False)
         self.last_source, self.last_stats, self.last_policy = source, stats, probability
         self.cache[key] = (u, source, stats, probability)

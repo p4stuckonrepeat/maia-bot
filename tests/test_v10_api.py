@@ -1,4 +1,7 @@
 import unittest
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 import chess
 from fastapi.testclient import TestClient
 from tal.v10_api import create_app
@@ -97,6 +100,39 @@ class APITests(unittest.TestCase):
                              json={"pgn": "1. f3 e5 2. g4 Qh4# 0-1", "max_positions": 1})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["positions_reviewed"], 1)
+
+    def test_proven_fast_choices_bypass_the_policy(self):
+        for fen,source,move in (
+            ('8/8/8/8/8/1k6/r7/K7 w - - 0 1','FORCED','a1b1'),
+            ('rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2','MATE_IN_ONE','d8h4')):
+            r=self.client.get('/analyze',params={'fen':fen},headers=self.headers)
+            self.assertEqual(r.status_code,200,r.text)
+            self.assertEqual(r.json()['source'],source)
+            self.assertEqual(r.json()['uci'],move)
+            self.assertEqual(r.json()['search']['evaluated_boards'],0)
+        self.assertEqual(self.policy.calls,[])
+
+    def test_forced_reply_does_not_queue_behind_neural_search(self):
+        entered,release=threading.Event(),threading.Event()
+        class BlockedPolicy(Policy):
+            def select(self,board,mode,seed):
+                entered.set()
+                if not release.wait(4):
+                    raise RuntimeError('test wait expired')
+                return super().select(board,mode,seed)
+        client=TestClient(create_app(BlockedPolicy(),self.headers['X-API-Key']))
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future=pool.submit(client.get,'/analyze',params={'fen':chess.STARTING_FEN},headers=self.headers)
+            try:
+                self.assertTrue(entered.wait(2))
+                started=time.monotonic()
+                r=client.get('/analyze',params={'fen':'8/8/8/8/8/1k6/r7/K7 w - - 0 1'},headers=self.headers)
+                self.assertEqual(r.status_code,200,r.text)
+                self.assertEqual(r.json()['uci'],'a1b1')
+                self.assertLess(time.monotonic()-started,1.)
+            finally:
+                release.set()
+            self.assertEqual(future.result().status_code,200)
 
 
 if __name__ == "__main__":

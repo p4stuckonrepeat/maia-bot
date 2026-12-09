@@ -3,12 +3,12 @@ const {test} = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const file = __dirname+'/tal-v10.user.js';
+const file = process.env.TAL10_SCRIPT || __dirname+'/tal-v10.user.js';
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
 const E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 
-function harness(fetcher = async () => ({ok:true, json:async () => ({api_version:'10.0.0',modes:{bullet:{},blitz:{},rapid:{},classical:{}}})})) {
+function harness(fetcher = async () => ({ok:true, json:async () => ({api_version:'10.0.0',modes:{bullet:{},blitz:{},rapid:{},classical:{}}})}), options = {}) {
   const elements = new Map(), intervals = new Set(), timeouts = new Set();
   let serial = 0;
   class Element {
@@ -31,9 +31,12 @@ function harness(fetcher = async () => ({ok:true, json:async () => ({api_version
     setTimeout(fn) { const id = ++serial; timeouts.add(id); return id; }, clearTimeout(id) { timeouts.delete(id); },
     fetch:fetcher, AbortController, console};
   context.window = context;
-  let source = fs.readFileSync(file, 'utf8').replace("const API_KEY = '';", "const API_KEY = 'test-key-not-a-secret';");
+  let source = fs.readFileSync(file, 'utf8');
+  if (options.key !== false) source = source.replace("const API_KEY = '';", "const API_KEY = 'test-key-not-a-secret';");
+  if (!options.book) source = source.replace(/\/\*<tal-book>\*\/[\s\S]*?\/\*<\/tal-book>\*\//, '/*<tal-book>*/ {}; /*</tal-book>*/');
   source = source.replace('  const timer = setInterval(tick, 600);', `
     window.testAPI = {validFen,canonicalFen,advanceFen,parseFen,legalMoves,attacked,resolveUci,trackDirect,readPosition,
+      localFastResult,localBookMove,playableFen,uciOf,
       analyze,invalidate,tick,dispose,paint,
       selectMode(value) { mode=value; invalidate(); },
       setLast(value) { last=value; },
@@ -130,4 +133,81 @@ test('transient failures schedule a retry and closing removes timers', async () 
 
 test('public template does not embed an API credential', () => {
   assert.match(fs.readFileSync(file,'utf8'), /const API_KEY = '';/);
+});
+
+test('packaged book answers locally without health, authentication or analysis requests', async () => {
+  assert.ok(process.env.TAL10_SCRIPT, 'build the standalone script and set TAL10_SCRIPT');
+  let requests = 0;
+  const h = harness(async () => { requests++; throw new Error('must stay offline'); }, {book:true,key:false});
+  const state = {rootFen:START,moves:[],fen:START};
+  h.api.setLast('book');
+  await h.api.analyze(state,'book');
+  assert.equal(requests,0);
+  assert.equal(h.elements.get('.mg-ev').textContent,'BOOK');
+  const first = h.api.localFastResult(state);
+  assert.equal(first.source,'BOOK_TAL_LOCAL');
+  assert.ok(['e2e4','d2d4','g1f3','c2c4'].includes(first.uci));
+  assert.equal(h.api.localFastResult(state).uci,first.uci);
+  assert.equal(h.api.localBookMove({...state,fen:START.replace('0 1','0 13')},h.api.legalMoves(h.api.parseFen(START))),null);
+});
+
+test('sole legal move and mate in one are local even without a book', async () => {
+  let requests = 0;
+  const h = harness(async () => { requests++; throw new Error('must stay offline'); });
+  for (const [fen,source] of [
+    ['8/8/8/8/8/1k6/r7/K7 w - - 0 1','FORCED_LOCAL'],
+    ['rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2','MATE_IN_ONE_LOCAL']]) {
+    const state = {rootFen:fen,moves:[],fen};
+    const data = h.api.localFastResult(state);
+    assert.ok(data,fen); assert.equal(data.source,source);
+    h.api.setLast(fen); await h.api.analyze(state,fen);
+  }
+  assert.equal(requests,0);
+});
+
+test('local shortcuts reject invalid metadata and defer ambiguous draw states', () => {
+  const h = harness();
+  for (const fen of ['7k/8/8/8/8/8/r7/K7 w KQ - 0 1',
+                     '7k/8/8/8/8/8/r7/K7 w - - 100 52',
+                     '7k/8/8/8/8/8/8/K7 w - - 0 1']) {
+    assert.equal(h.api.localFastResult({rootFen:fen,moves:[],fen}),null);
+  }
+});
+
+test('local legal moves and tactical shortcuts agree with python-chess', () => {
+  assert.ok(process.env.TAL10_AUDIT, 'generate the audit fixtures and set TAL10_AUDIT');
+  const records = JSON.parse(fs.readFileSync(process.env.TAL10_AUDIT,'utf8'));
+  const h = harness(undefined,{book:true});
+  for (const r of records) {
+    const local = Array.from(h.api.legalMoves(h.api.parseFen(r.fen)),h.api.uciOf).sort();
+    assert.deepEqual(local,r.legal,'legal set differs at '+r.fen);
+    assert.equal(h.api.localBookMove({rootFen:r.initial_fen,moves:r.moves,fen:r.fen},h.api.legalMoves(h.api.parseFen(r.fen))),r.book_choice,'server/client book mismatch at '+r.fen);
+    const d = h.api.localFastResult({rootFen:r.initial_fen,moves:r.moves,fen:r.fen});
+    if (!d) continue;
+    if (r.automatic_terminal) assert.equal(d.uci,null,'move after terminal position');
+    if (d.uci) assert.ok(r.legal.includes(d.uci),'illegal fast move at '+r.fen);
+    if (d.source === 'FORCED_LOCAL') assert.equal(r.legal.length,1);
+    if (d.source === 'MATE_IN_ONE_LOCAL') assert.ok(r.mates.includes(d.uci),'false mate at '+r.fen);
+  }
+});
+
+test('local fast-path latency diagnostic', () => {
+  const h = harness(undefined,{book:true});
+  const {performance} = require('node:perf_hooks');
+  const samples = {};
+  for (const [name,fen] of [['book',START],
+     ['forced','8/8/8/8/8/1k6/r7/K7 w - - 0 1'],
+     ['mate','rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2']]) {
+    const elapsed = [];
+    const state = {rootFen:fen,moves:[],fen};
+    for (let i=0;i<100;i++) {
+      const start = performance.now();
+      assert.ok(h.api.localFastResult(state));
+      elapsed.push(performance.now()-start);
+    }
+    elapsed.sort((a,b) => a-b);
+    samples[name] = {samples:elapsed.length,p50_ms:elapsed[49],p95_ms:elapsed[94],max_ms:elapsed.at(-1)};
+  }
+  if (process.env.TAL10_LATENCY_OUT) fs.writeFileSync(process.env.TAL10_LATENCY_OUT,JSON.stringify(samples,null,2));
+  console.log('LOCAL_LATENCY '+JSON.stringify(samples));
 });

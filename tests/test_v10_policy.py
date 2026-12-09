@@ -1,13 +1,16 @@
 import json
 from pathlib import Path
 import tempfile
+import math
+import random
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 import chess
 from research.v6_independent.test_long_horizon import Fake
-from tal.v10_policy import TalSearch, Tal10, PROFILES, history_key, leaf_value
+from tal.v10_policy import (TalSearch, Tal10, PROFILES, history_key, leaf_value,
+                           correction, rank_invariant_winner, immediate_choice)
 from tal.v10_style import FEATURES, HistoricalStyle, features
 
 
@@ -104,6 +107,54 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(board.can_claim_draw())
         pred = SimpleNamespace(wdl=SimpleNamespace(win=.8, draw=.1, loss=.1))
         self.assertAlmostEqual(leaf_value(board, board.turn, pred), .85)
+
+    def test_forced_and_mate_moves_require_no_neural_predictions(self):
+        class NoBook:
+            def pick(self,*_):
+                raise AssertionError('immediate decisions must not even consult the book')
+        policy = Tal10(None, Neutral(), NoBook())
+        forced = chess.Board('8/8/8/8/8/1k6/r7/K7 w - - 0 1')
+        self.assertEqual(policy.select(forced),'a1b1')
+        self.assertEqual(policy.last_source,'FORCED')
+        self.assertEqual(policy.last_stats['evaluated_boards'],0)
+        mate = chess.Board()
+        for u in ('f2f3','e7e5','g2g4'):
+            mate.push_uci(u)
+        self.assertEqual(policy.select(mate),'d8h4')
+        self.assertEqual(policy.last_source,'MATE_IN_ONE')
+        self.assertEqual(policy.last_stats['evaluated_boards'],0)
+
+    def test_rank_invariance_bound_including_outside_pool(self):
+        rng = random.Random(101001)
+        shortcuts = 0
+        for _ in range(3000):
+            xs = [rng.random()**6 for _ in range(rng.randint(2,30))]
+            total = sum(xs)
+            p = {str(i):x/total for i,x in enumerate(xs)}
+            u = rank_invariant_winner(p)
+            if u is None:
+                continue
+            shortcuts += 1
+            others = [v for v in p if v != u]
+            for pool in ([u,*others[:2]], [u,*others], [u]):
+                scores = {v:0. if v == u else 1. for v in pool}
+                q = correction(p,scores)
+                self.assertEqual(max(q,key=q.get),u)
+        self.assertGreater(shortcuts,100)
+        # A naive 90% confidence shortcut is insufficient: this correction
+        # can still change its winner in the worst supported continuation.
+        self.assertIsNone(rank_invariant_winner({'a':.9,'b':.1}))
+        self.assertGreater(correction({'a':.9,'b':.1},{'a':0.,'b':1.})['b'],.5)
+
+    def test_correction_matches_previous_valid_score_behavior(self):
+        from research.v6_independent.adaptive_research_v72 import correction as previous
+        p={'a':.6,'b':.25,'c':.1,'d':.05}
+        s={'a':.2,'b':.8,'c':.3}
+        q=correction(p,s)
+        for u,v in previous(p,s).items():
+            self.assertAlmostEqual(q[u],v)
+        with self.assertRaises(ValueError):
+            correction(p,{'a':2.})
 
 
 if __name__ == "__main__":

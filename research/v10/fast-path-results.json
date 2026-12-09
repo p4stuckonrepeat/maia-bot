@@ -1,0 +1,170 @@
+{
+  "kind": "targeted development latency diagnostic",
+  "positions_screened": 300,
+  "rank_invariant_roots": 66,
+  "timed_cases": 6,
+  "all_timed_choices_match": true,
+  "cases": [
+    {
+      "game": "bf8109511b7cf1f1deb5c6f05532971c099ee82f96c31fc43a4ffb445437b093",
+      "fen": "8/8/p3kNp1/1p5p/8/1P4PP/P3K3/2b5 w - - 2 40",
+      "same_move": "f6e4",
+      "baseline_search": {
+        "depth": 4,
+        "evaluated_boards": 49,
+        "triggers": [
+          "volatile"
+        ],
+        "budget_stop": "time",
+        "elapsed_ms": 7232.2,
+        "style_enabled": false
+      },
+      "fast_search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": null,
+        "fast_path": "policy_rank_invariant",
+        "same_search_winner_guaranteed": true,
+        "elapsed_ms": 176.6,
+        "style_enabled": false
+      }
+    },
+    {
+      "game": "7cc1cc810454490dde8a2986448d71c0d8be2225c7bd3c22497535025aa1b84b",
+      "fen": "r7/pR1b3p/2p1k1pn/4pp2/2N5/3P2P1/P1K1PPBP/8 w - - 2 27",
+      "same_move": "c4e5",
+      "baseline_search": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 1916.5,
+        "style_enabled": false
+      },
+      "fast_search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": null,
+        "fast_path": "policy_rank_invariant",
+        "same_search_winner_guaranteed": true,
+        "elapsed_ms": 245.9,
+        "style_enabled": false
+      }
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "fen": "r1bq2k1/pp3pbp/2P3p1/8/3N2P1/1QN1r3/PP3KPP/3R1B1R b - - 0 15",
+      "same_move": "g7d4",
+      "baseline_search": {
+        "depth": 6,
+        "evaluated_boards": 67,
+        "triggers": [
+          "forcing",
+          "imbalance",
+          "volatile"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 9642.6,
+        "style_enabled": false
+      },
+      "fast_search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": null,
+        "fast_path": "policy_rank_invariant",
+        "same_search_winner_guaranteed": true,
+        "elapsed_ms": 257.8,
+        "style_enabled": false
+      }
+    },
+    {
+      "game": "29a60095c034614c00395f22322b81123acc14eec2ee1bd5ae9c12841d52a933",
+      "fen": "r1b3k1/pp3p1p/2P3p1/3Q4/3q2P1/2N5/PP2K1PP/5B1R b - - 0 18",
+      "same_move": "c8g4",
+      "baseline_search": {
+        "depth": 6,
+        "evaluated_boards": 58,
+        "triggers": [
+          "forcing",
+          "imbalance",
+          "volatile"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 7723.4,
+        "style_enabled": false
+      },
+      "fast_search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": null,
+        "fast_path": "policy_rank_invariant",
+        "same_search_winner_guaranteed": true,
+        "elapsed_ms": 266.4,
+        "style_enabled": false
+      }
+    },
+    {
+      "game": "d3fd138955b24ccd97210f5762bb02745953b0ce0a1324ae5b58bf8883a56a32",
+      "fen": "r5k1/1p3p1p/p4rp1/3p4/2qN3Q/2P5/PnB2PK1/R7 w - - 0 29",
+      "same_move": "h4f6",
+      "baseline_search": {
+        "depth": 6,
+        "evaluated_boards": 65,
+        "triggers": [
+          "wide_replies",
+          "forcing",
+          "imbalance",
+          "volatile"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 8658.1,
+        "style_enabled": false
+      },
+      "fast_search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": null,
+        "fast_path": "policy_rank_invariant",
+        "same_search_winner_guaranteed": true,
+        "elapsed_ms": 245.9,
+        "style_enabled": false
+      }
+    },
+    {
+      "game": "f8d1d7facc6a3aca23dc370b6c1863f7842490e716fab9317a253c4c19e7ffbc",
+      "fen": "8/1Q3ppk/4p2p/q2p4/r2PP3/pR3PP1/n5KP/B7 w - - 0 33",
+      "same_move": "b7f7",
+      "baseline_search": {
+        "depth": 6,
+        "evaluated_boards": 67,
+        "triggers": [
+          "volatile"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 8879.5,
+        "style_enabled": false
+      },
+      "fast_search": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": null,
+        "fast_path": "policy_rank_invariant",
+        "same_search_winner_guaranteed": true,
+        "elapsed_ms": 253.7,
+        "style_enabled": false
+      }
+    }
+  ],
+  "proof": "With candidate scores in [0,1] and correction range C, p0 > exp(C)*p1 implies q0 > qi for both adjusted candidates and unadjusted outside moves. C=2.5 is shared by the gate and the actual correction.",
+  "limits": [
+    "The gate preserves the existing bounded selector winner, not objective chess correctness.",
+    "Six eligible development cases are a latency diagnostic, not a new strength or style benchmark.",
+    "CPU compute times exclude network and browser delays."
+  ]
+}

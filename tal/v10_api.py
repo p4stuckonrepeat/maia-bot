@@ -10,9 +10,9 @@ import chess.pgn
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
-from tal.v10_policy import PROFILES, load_practice
+from tal.v10_policy import PROFILES, load_practice, immediate_choice
 
-VERSION="10.0.0-experimental"
+VERSION="10.0.1-experimental"
 MODEL="ChessDS DSC-150M v1 / diverse Tal historical book + bounded history-aware 0/2/4/6-ply + gated historical residual"
 TTL=7200
 MAX_SESSIONS=16
@@ -144,6 +144,13 @@ def create_app(policy,api_key,cors_origins=None):
                 "api_version":VERSION,"style":"tal-book-adaptive"}
 
     def choose(b,seed=None,mode="rapid"):
+        started=time.monotonic()
+        quick,reason=immediate_choice(b)
+        if quick is not None:
+            details={"depth":1,"evaluated_boards":0,"fast_path":reason.lower(),
+                     "mode":mode,"history_plies":len(b.move_stack),"cache_hit":False,
+                     "elapsed_ms":round(1000*(time.monotonic()-started),1)}
+            return chess.Move.from_uci(quick),reason,details,None
         if not infer_lock.acquire(timeout=2):raise HTTPException(503,"Inference busy")
         try:
             u=policy.select(b,mode,seed) if hasattr(policy,'select') else policy(b)

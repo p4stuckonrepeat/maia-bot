@@ -4,6 +4,48 @@ Built from `tal-v7.2-practice-preview` at `dcc6a78`, retaining the pinned
 ChessDS DSC-150M v1 weights and historical Tal opening repertoire. Original
 v7.2 source files and model weights are unchanged.
 
+## 10.0.1 latency update
+
+Install the **built standalone userscript**, not the source template. It
+embeds 20,616 pinned historical book positions (about 1.62 MB including code).
+Book lookup, sole-legal-move replies, and mate-in-one detection work locally
+without even a health request or API key. The server independently supports
+forced/mate replies without neural inference, bypassing its inference queue.
+Browser board mutations schedule a coalesced check after 16 ms; the existing
+600 ms interval remains a fallback. Unknown FEN metadata and ambiguous draw
+states defer to the API. Local legal sets, tactical claims and client/server
+book choices are differentially checked against python-chess on 1,224 valid
+positions including castling, promotion, en passant and pinned-pawn cases.
+
+Client and server share deterministic historical sampling: positive legal
+counts, cutoff `max(2, 0.12 * largest_count)` when supported alternatives exist,
+and weights `count ** 0.75`. An FNV-1a hash of initial FEN, causal move history
+and position key supplies the weighted draw. Standalone server sessions may
+add their session seed. This retains the historical weights, with stable
+matching book choices between the client and API for identical analysis input.
+
+For other clear choices, there is a selector-equivalent neural early exit.
+The actual search correction and gate share `C = 2.5`. If the leading policy
+mass `p0 > exp(C) * p1`, deeper search cannot change the argmax. Among adjusted
+candidates the largest possible relative change is `exp(C)`; outside-pool
+moves keep their mass, while the winner retains at least `p0 / exp(C)`.
+Candidate scores are explicitly validated in `[0,1]`. This proves equivalence
+to this bounded selector, not that the chosen chess move is objectively best.
+A naive confidence threshold such as 90% is not sufficient and is not used.
+
+The condition holds for 66/300 cached native development roots. In six fixed
+eligible non-forced cases, all choices matched a run with the shortcut disabled;
+native computation fell from 1.9–9.6 s to 0.18–0.27 s. Full cases are in
+`fast-path-results.json`. This is a targeted development latency diagnostic,
+not an independent strength benchmark. Difficult positions retain normal
+mode budgets and still need a server round trip.
+
+`local-latency.json` records 100 local calls per shortcut in the Node harness:
+95th-percentile computation was below 1 ms for book, forced and mate examples.
+These are desktop CPU measurements and exclude installation/parse time,
+board observation, drawing, and phone/browser scheduling. The offline tests
+also assert zero HTTP calls. No claim is made that every move is instantaneous.
+
 ## Findings and implementation
 
 The supplied extension sent only the current FEN, so neural history and
@@ -88,8 +130,9 @@ available. Preferred history-preserving analysis uses authenticated JSON:
 {"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","moves":["e2e4","c7c5"],"expected_fen":"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2","mode":"rapid"}
 ```
 
-The public extension template has an empty `API_KEY`; private delivery retains
-the user's supplied key. It checks `/health` for supported modes. Against an
+The public extension template has an empty `API_KEY` and a book placeholder;
+the builder embeds the pinned book, and private delivery retains the supplied
+key. Only positions needing the API check `/health` for supported modes. Against an
 older API it uses the FEN route and disables the selector rather than silently
 pretending modes are supported.
 
@@ -99,8 +142,11 @@ development experiments with:
 ```bash
 python -m research.v10.fit_style --archive /path/Tal.zip --checkpoint /path/dsc/dsc-150m-v1.safetensors --cache /path/v10-cache --out tal/v10_style.json
 python -m research.v10.check_history --cache /path/v10-cache --checkpoint /path/dsc/dsc-150m-v1.safetensors --out research/v10/history-results.json
+python -m research.v10.check_fast_paths --cache /path/v10-cache --checkpoint /path/dsc/dsc-150m-v1.safetensors --out research/v10/fast-path-results.json
 python -m unittest tests.test_v10_api tests.test_v10_policy tests.test_v72_practice_api research.v6_independent.test_adaptive_research_v72 -v
-node --test extensions/test-tal-v10.cjs
+python extensions/build_v10.py --output /tmp/tal-v10.user.js
+python extensions/audit_v10_moves.py --output /tmp/tal10-move-audit.json
+TAL10_SCRIPT=/tmp/tal-v10.user.js TAL10_AUDIT=/tmp/tal10-move-audit.json node --test extensions/test-tal-v10.cjs
 ```
 
 The fit script reads completed games from the PGN Mentor Tal archive, records
