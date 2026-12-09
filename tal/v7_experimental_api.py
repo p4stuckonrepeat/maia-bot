@@ -1,0 +1,246 @@
+"""Tal v7 six-ply experimental opponent, standalone sessions and completed review.
+
+No arbitrary-position analysis, external board imports, or live game integration.
+"""
+from __future__ import annotations
+from collections import deque
+from dataclasses import dataclass, field
+import io, os, secrets, threading, time
+from pathlib import Path
+from typing import Literal
+import chess
+import chess.pgn
+from fastapi import Depends, FastAPI, Header, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from research.v6_independent.long_horizon import load
+
+VERSION="7.0.0-experimental"
+MODEL="ChessDS DSC-150M v1 / native six-ply continuation"
+TTL=7200
+MAX_SESSIONS=16
+MAX_PLIES=300
+RATE_LIMIT=40
+
+class Start(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    side:Literal["white","black"]="white"
+    strength:Literal["advanced"]="advanced"
+
+class Move(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    game_id:str=Field(min_length=16,max_length=64)
+    move:str=Field(min_length=4,max_length=5)
+
+class SessionMove(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    move:str=Field(min_length=4,max_length=5)
+
+class Review(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    pgn:str=Field(min_length=1,max_length=40000)
+    max_positions:int=Field(default=4,ge=1,le=8)
+
+@dataclass
+class Session:
+    board:chess.Board=field(default_factory=chess.Board)
+    human:bool=chess.WHITE
+    history:list=field(default_factory=list)
+    updated:float=field(default_factory=time.monotonic)
+    busy:bool=False
+
+class CompletedBuilder(chess.pgn.GameBuilder):
+    def begin_game(self):
+        super().begin_game()
+        self.marker=None
+    def visit_result(self,result):
+        self.marker=result
+        super().visit_result(result)
+    def result(self):
+        return super().result(), self.marker
+
+def completed_game(pgn):
+    stream=io.StringIO(pgn)
+    parsed=chess.pgn.read_game(stream,Visitor=CompletedBuilder)
+    if parsed is None:raise ValueError("Provide one completed PGN")
+    game,marker=parsed
+    if game.errors or chess.pgn.read_game(stream) is not None:
+        raise ValueError("Provide exactly one valid completed PGN")
+    b=game.board()
+    moves=list(game.mainline_moves())
+    result=game.headers.get("Result","*")
+    if type(b) is not chess.Board or b.fen()!=chess.STARTING_FEN or b.chess960 or not 1<=len(moves)<=400:
+        raise ValueError("Only standard-start completed chess games are supported")
+    if result not in {"1-0","0-1","1/2-1/2"} or marker!=result:
+        raise ValueError("A consistent completed-game result is required")
+    for m in moves:
+        if b.is_game_over(claim_draw=False) or m not in b.legal_moves:
+            raise ValueError("Invalid game history")
+        b.push(m)
+    end=b.outcome(claim_draw=False)
+    if end is not None and end.result()!=result:
+        raise ValueError("Result contradicts the terminal position")
+    return moves,result
+
+def create_app(policy,api_key):
+    if not api_key or len(api_key)<16:
+        raise RuntimeError("Set TAL_API_KEY (at least 16 characters)")
+    app=FastAPI(title="Tal v7 Experimental Practice",version=VERSION,
+                description="Private standalone opponent and aggregate completed-game review",
+                docs_url=None,redoc_url=None,openapi_url=None)
+    sessions={}
+    state_lock=threading.RLock()
+    infer_lock=threading.Lock()
+    rates=deque()
+    rate_lock=threading.Lock()
+
+    def auth(x_api_key:str|None=Header(default=None,alias="X-API-Key"),
+             authorization:str|None=Header(default=None)):
+        token=x_api_key or (authorization[7:].strip() if authorization and authorization.lower().startswith("bearer ") else "")
+        if not token or not secrets.compare_digest(token,api_key):
+            raise HTTPException(401,"Invalid or missing API key")
+
+    def limit():
+        now=time.monotonic()
+        with rate_lock:
+            while rates and now-rates[0]>=60:rates.popleft()
+            if len(rates)>=RATE_LIMIT:raise HTTPException(429,"Rate limit exceeded")
+            rates.append(now)
+
+    def purge():
+        now=time.monotonic()
+        for gid,s in list(sessions.items()):
+            if not s.busy and now-s.updated>TTL:del sessions[gid]
+
+    def snapshot(gid,s,reply=None):
+        b=s.board
+        end=b.outcome(claim_draw=True)
+        return {"game_id":gid,"session_id":gid,"fen":b.fen(),
+                "moves":[m.uci() for m in b.move_stack],"history":list(s.history),
+                "tal_move":reply,"strength":"advanced","human_side":"white" if s.human else "black",
+                "done":end is not None or b.ply()>=MAX_PLIES,
+                "result":end.result() if end is not None else "*",
+                "api_version":VERSION,"style":"native-six-ply"}
+
+    def choose(b):
+        if not infer_lock.acquire(timeout=180):raise HTTPException(503,"Inference busy")
+        try:
+            u=policy(b)
+            m=b.parse_uci(u)
+            if m not in b.legal_moves:raise ValueError("illegal opponent move")
+            return m
+        except Exception as exc:
+            raise HTTPException(503,"Experimental opponent could not complete its turn") from exc
+        finally:infer_lock.release()
+
+    def reply(b,human,history):
+        if b.is_game_over(claim_draw=True) or b.ply()>=MAX_PLIES:return None
+        if b.turn==human:raise HTTPException(409,"Not the opponent's turn")
+        m=choose(b)
+        row={"san":b.san(m),"uci":m.uci(),"source":"DSC_NATIVE_6PLY","by":"tal"}
+        b.push(m);history.append(row)
+        return row
+
+    @app.get("/")
+    @app.get("/health")
+    def health():
+        with state_lock:
+            purge()
+            count=len(sessions)
+        return {"ok":True,"api_version":VERSION,"architecture":"stateful-session",
+                "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
+                "practice":"POST /practice/new and /practice/move",
+                "completed_review":"POST /review (also POST /analyze with PGN)",
+                "reasoning_plies":6,"qualification":"experimental",
+                "fixed_strength":True,"external_game_analysis":False}
+
+    @app.get("/healthz")
+    def live():return {"status":"ok"}
+
+    @app.get("/readyz")
+    def ready():return {"status":"ready","api_version":VERSION}
+
+    @app.post("/practice/new",dependencies=[Depends(auth)])
+    @app.post("/session",dependencies=[Depends(auth)])
+    def new(req:Start):
+        limit()
+        s=Session(human=req.side=="white",busy=True)
+        gid=secrets.token_urlsafe(24)
+        with state_lock:
+            purge()
+            if len(sessions)>=MAX_SESSIONS:raise HTTPException(503,"Practice capacity reached")
+            sessions[gid]=s
+        try:
+            r=reply(s.board,s.human,s.history) if not s.human else None
+            with state_lock:
+                s.busy=False;s.updated=time.monotonic()
+                return snapshot(gid,s,r)
+        except Exception:
+            with state_lock:sessions.pop(gid,None)
+            raise
+
+    @app.post("/practice/move",dependencies=[Depends(auth)])
+    def move(req:Move):
+        limit()
+        with state_lock:
+            purge()
+            s=sessions.get(req.game_id)
+            if s is None:raise HTTPException(404,"Practice session expired or not found")
+            if s.busy:raise HTTPException(409,"Session busy")
+            if s.board.is_game_over(claim_draw=True) or s.board.ply()>=MAX_PLIES or s.board.turn!=s.human:
+                raise HTTPException(409,"Practice game ended or wrong turn")
+            b=s.board.copy(stack=True)
+            hist=list(s.history)
+            try:m=b.parse_uci(req.move)
+            except ValueError as exc:raise HTTPException(400,"Illegal practice move") from exc
+            if m not in b.legal_moves:raise HTTPException(400,"Illegal practice move")
+            hist.append({"san":b.san(m),"uci":m.uci(),"source":"HUMAN","by":"human"})
+            b.push(m)
+            s.busy=True
+        try:
+            r=reply(b,s.human,hist)
+            with state_lock:
+                s.board=b;s.history=hist;s.updated=time.monotonic()
+                return snapshot(req.game_id,s,r)
+        finally:
+            with state_lock:s.busy=False;s.updated=time.monotonic()
+
+    @app.post("/session/{session_id}/move",dependencies=[Depends(auth)])
+    def session_move(session_id:str,req:SessionMove):
+        if not 16<=len(session_id)<=64:raise HTTPException(404,"Session not found")
+        return move(Move(game_id=session_id,move=req.move))
+
+    @app.get("/session/{session_id}",dependencies=[Depends(auth)])
+    def session_get(session_id:str):
+        with state_lock:
+            purge()
+            s=sessions.get(session_id)
+            if s is None:raise HTTPException(404,"Session not found or expired")
+            if s.busy:raise HTTPException(409,"Session busy")
+            s.updated=time.monotonic()
+            return snapshot(session_id,s)
+
+    @app.post("/review",dependencies=[Depends(auth)])
+    @app.post("/analyze",dependencies=[Depends(auth)])
+    def review(req:Review):
+        limit()
+        try:moves,result=completed_game(req.pgn)
+        except (ValueError,TypeError) as exc:raise HTTPException(400,str(exc)) from exc
+        b=chess.Board()
+        count=min(len(moves),req.max_positions)
+        indices={i*len(moves)//count for i in range(count)}
+        matches=0;reviewed=0
+        for i,m in enumerate(moves):
+            if i in indices and not b.is_game_over(claim_draw=True):
+                matches+=int(choose(b)==m);reviewed+=1
+            b.push(m)
+        return {"result":result,"plies":len(moves),"positions_reviewed":reviewed,
+                "review_policy":"deterministic_completed_game_aggregate",
+                "matches":matches,"match_rate":matches/reviewed if reviewed else None,
+                "api_version":VERSION}
+    return app
+
+def build():
+    key=os.environ.get("TAL_API_KEY","")
+    if len(key)<16:raise RuntimeError("Configure TAL_API_KEY before starting")
+    checkpoint=Path(os.environ.get("TAL_CHECKPOINT","dsc/dsc-150m-v1.safetensors"))
+    return create_app(load(checkpoint,horizon=6,threads=2),key)
