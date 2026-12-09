@@ -27,3 +27,34 @@ standalone validation of tactical reliability and style.
 
 All runs are branch-restricted and offline. No external chess engine or
 live analysis endpoints are added. 
+
+## Verified results — 2026-12-09
+Run 48347865610 succeeded (four tests). Fit: 109 positions/32 games;
+development: 99 positions/31 games. Root top-eight coverage 96/99;
+shortlist coverage 86/99; mean reply policy coverage 90.74%.
+
+| Arm | Exact matches / 99 | Conditional NLL |
+|---|---:|---:|
+| Native policy | 54 | 0.847767 |
+| Fixed style | 53 | 0.865435 |
+| Fitted style | 54 | 0.847695 |
+| Native value | 54 | 0.847508 |
+| Reply evidence | 54 | 0.844437 |
+
+Reply evidence improves conditional NLL by 0.003330 nats but not exact
+accuracy. No sampled reply mates in any arm; no demonstrated tactical gain.
+Historical WDL MSE 0.059862 is identical because it measures the historical
+move forecast, not the selected move. Mean native reply drop is negative
+and nearly identical across arms; it is not evidence of improved tactics.
+Decoding run 48347259914 succeeded (two tests): 162 positions/32 games,
+41 repeated inferences with identical distributions, expected independent
+sampling disagreement 52.64%, native top accuracy 55.56%, fixed style
+53.09%, styled sampling expected accuracy 45.07%, top-eight coverage 96.91%.
+Do not infer deployed identity or independent historical generalization.
+Separate ChessDS failure audit 48346718054 succeeded (nine tests): seven
+short mate refutations in 127 selected loss positions, five with tested
+escapes; zero in 356 historical positions. These are different checkpoints
+and cannot establish a tactical defect rate for Maia. No promotion.
+Decision: retain original weights. Do not tune again on this development
+sample or claim stronger play. A future independent completed-game study
+would need genuine off-trajectory Maia losses and uncertainty estimates.
