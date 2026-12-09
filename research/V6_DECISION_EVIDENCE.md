@@ -86,3 +86,21 @@ an independent final holdout. Require at least 25 exposed development positions
 before interpreting that subgroup. Pressure counts and WDL are uncertain
 proxies, not proof of tactical compensation. Do not promote anything based on
 this diagnostic alone. Export only aggregate results, no weights or moves.
+
+## Replication and compensation results
+Run 48356755479 passed its preregistered historical replication gate:
+876 nonbook positions, 128 games, 87 event clusters. Native and styled
+argmax both 55.251%; styled expected sampling 44.087%, native sampling
+43.791%. Native minus styled sampling +11.164 pp; game-cluster 95%
+interval +9.048 to +13.308 pp, event-cluster +9.003 to +13.193 pp.
+All 110 repeated distributions were identical. No evidence that fixed
+style beats native in this sample. Run 48358027014 passed four tests,
+with 600 fit and 276 dev positions. All fitted arms and native matched
+149/276, including 11/22 on exposure cases. Compensation conditional
+NLL 0.787797 versus reply-only 0.788286, but the paired exact difference
+was zero and the exposure gate failed (22 rather than 25). No promotion.
+Independent report e7f5d2c84ff49110676238a7ac44e70b0b9d90b2 supports
+separating sampling and style. A new isolated standalone ablation branch
+ tal-v6-independent-ablation reuses that framework to compare fixed
+sampled/styled deterministic/native deterministic arms at 600 nodes,
+with a second seed. No new runtime policy or service changes.
