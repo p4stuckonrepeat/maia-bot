@@ -25,7 +25,7 @@ class ResearchTests(unittest.TestCase):
         p["a7a6"]=.6;p["b7b6"]=.3
         self.assertIn("d8h4",reply_pool(b,p))
     def test_quiet_pressure_detectable(self):
-        b=chess.Board("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1")
+        b=chess.Board("6k1/8/8/8/8/8/5PPP/R5K1 w - - 0 1")
         self.assertGreaterEqual(quiet_gain(b,"a1a7"),2)
     def test_deep_budget_and_legal_distribution(self):
         b=chess.Board()
