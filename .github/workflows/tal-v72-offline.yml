@@ -47,9 +47,9 @@ jobs:
       - name: Matched 12-game no-book arena with telemetry
         run: |
           set -o pipefail
-          mkdir -p "$RUNNER_TEMP/arena"
           CFG=$(python -c 'import json,sys; print(json.dumps(dict(checkpoint_path=sys.argv[1],threads=2,mode="practice",style=False,book=False)))' "$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors")
-          python -u -m research.v6_independent.arena run --factory research.v6_independent.adaptive_research_v72:load --factory-config "$CFG" --checkpoint-sha256 66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24 --stockfish "$SF" --nodes 2400 --cap 200 --policy-seed 19191 --label dsc-adaptive-v72 --output "$RUNNER_TEMP/arena" --decode-greedy | tee "$RUNNER_TEMP/arena/telemetry.log"
+          python -u -m research.v6_independent.arena run --factory research.v6_independent.adaptive_research_v72:load --factory-config "$CFG" --checkpoint-sha256 66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24 --stockfish "$SF" --nodes 2400 --cap 200 --policy-seed 19191 --label dsc-adaptive-v72 --output "$RUNNER_TEMP/arena" --decode-greedy | tee "$RUNNER_TEMP/tal-v72-telemetry.log"
+          cp "$RUNNER_TEMP/tal-v72-telemetry.log" "$RUNNER_TEMP/arena/telemetry.log"
           python -m research.v6_independent.arena verify --input "$RUNNER_TEMP/arena"
           python -m research.v6_independent.arena_summary --input "$RUNNER_TEMP/arena" --out "$RUNNER_TEMP/arena/summary.json"
           cat "$RUNNER_TEMP/arena/summary.json"
