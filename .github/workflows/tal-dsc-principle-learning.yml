@@ -1,0 +1,37 @@
+name: Tal DSC historical principle learning
+on:
+  push:
+    branches: [tal-dsc-principle-learning]
+    paths: ['research/v6_independent/principle_learning.py','research/v6_independent/test_principle_learning.py','.github/workflows/tal-dsc-principle-learning.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  learn:
+    if: github.ref == 'refs/heads/tal-dsc-principle-learning'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m unittest research.v6_independent.test_principle_learning -v
+      - run: |
+          git fetch --depth 1 origin 54e04b8b466d8d717f623fead37d443dbc803089
+          mkdir "$RUNNER_TEMP/work-data"
+          git archive FETCH_HEAD research/v6_tactical_dataset/expansion/data | tar -xf - -C "$RUNNER_TEMP/work-data"
+          bash research/v6_independent/foundation-assets.sh dsc-150m
+          python -u -m research.v6_independent.principle_learning --data "$RUNNER_TEMP/work-data/research/v6_tactical_dataset/expansion/data" --checkpoint "$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors" --out "$RUNNER_TEMP/principles.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: principle-learning-aggregate
+          path: ${{ runner.temp }}/principles.json
