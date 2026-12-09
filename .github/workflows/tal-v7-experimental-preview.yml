@@ -18,7 +18,6 @@ jobs:
     env:
       OMP_NUM_THREADS: "2"
       MKL_NUM_THREADS: "2"
-      TAL_CHECKPOINT: ${{ runner.temp }}/dsc/dsc-150m-v1.safetensors
       TAL_API_KEY: ${{ secrets.TAL_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +40,8 @@ jobs:
           curl --fail --location --retry 3 https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o "$RUNNER_TEMP/cloudflared"
           chmod +x "$RUNNER_TEMP/cloudflared"
       - name: Verify actual six-ply practice and review locally
+        env:
+          TAL_CHECKPOINT: ${{ runner.temp }}/dsc/dsc-150m-v1.safetensors
         run: |
           set -euo pipefail
           nohup uvicorn tal.v7_experimental_api:build --factory --host 127.0.0.1 --port 8000 --limit-concurrency 16 --no-access-log >api.log 2>&1 &
