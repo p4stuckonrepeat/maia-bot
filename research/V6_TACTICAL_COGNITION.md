@@ -67,3 +67,11 @@ draw. A branch-restricted CPU Actions pilot is configured to run tests,
 verify the existing research assets and corpus fingerprints, train both
 matched seeds, and publish exploratory evidence. No successful workflow run,
 checkpoint training, or playing-strength improvement is established yet.
+
+## First pilot failure and correction
+Run 48330192282 passed all five original tests and verified both assets,
+then failed during fitting due to a fixed action embedding size of 8192.
+The correction derives the embedding size from the native policy output
+width, validates every legal index and records the dimension in checkpoints.
+A synthetic regression exercises IDs above 8191 and rejects an out-of-range
+index. No model improvement is claimed until the corrected run is evaluated.

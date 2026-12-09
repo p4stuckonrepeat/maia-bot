@@ -18,7 +18,6 @@ from torch import nn
 from torch.nn import functional as F
 
 SEEDS = (6209, 6211)
-ACTIONS = 8192
 CAP = 3.0
 V6_SHA = "9115e11b58b89772cfade96b4a86444ee541c64c81fe804a0b248db5217b8774"
 
@@ -115,17 +114,19 @@ def read_anchors(path, maximum, per_game):
 
 class TacticalResidual(nn.Module):
     """Learn a bounded correction to native logits, not a search-based picker."""
-    def __init__(self, width, rank=32):
+    def __init__(self, width, action_count, rank=32):
         super().__init__()
+        if action_count < 1:
+            raise ValueError("positive native policy width required")
         self.context = nn.Sequential(nn.LayerNorm(width),
                                      nn.Linear(width, rank), nn.Tanh())
-        self.action = nn.Embedding(ACTIONS, rank)
+        self.action = nn.Embedding(action_count, rank)
         nn.init.zeros_(self.action.weight)
 
     def forward(self, row):
         h = row["h"].float().mean(0)
         idx = row["idx"].long()
-        if int(idx.min()) < 0 or int(idx.max()) >= ACTIONS:
+        if int(idx.min()) < 0 or int(idx.max()) >= self.action.num_embeddings:
             raise ValueError("native action ID out of range")
         d = self.action(idx) @ self.context(h)
         return row["base"].float() + CAP * torch.tanh(d / CAP)
@@ -173,11 +174,25 @@ def informative(row):
                 or (not mate.any() and two.any() and (~two).any()))
 
 
-def fit(rows, seed, tactical, epochs=8):
+def validate_action_space(rows, action_count):
+    for row in rows:
+        idx = row["idx"]
+        if row["action_count"] != action_count:
+            raise ValueError("native policy width changed")
+        if idx.ndim != 1 or len(idx) != len(row["moves"]) or len(idx) != len(row["base"]):
+            raise ValueError("native policy action alignment mismatch")
+        if not len(idx) or idx.min() < 0 or idx.max() >= action_count:
+            raise ValueError("native action ID outside verified policy width")
+        if len(set(idx.tolist())) != len(idx):
+            raise ValueError("duplicate native action ID")
+
+
+def fit(rows, seed, tactical, action_count, epochs=8):
     if not rows or not any(informative(r) for r in rows):
         raise ValueError("no informative tactical examples; expand training corpus")
     torch.manual_seed(seed)
-    model = TacticalResidual(rows[0]["h"].shape[-1])
+    validate_action_space(rows, action_count)
+    model = TacticalResidual(rows[0]["h"].shape[-1], action_count)
     opt = torch.optim.AdamW(model.parameters(), lr=.002, weight_decay=.05)
     rng = random.Random(seed)
     for _ in range(epochs):
@@ -272,8 +287,14 @@ def run(args):
                 if not torch.allclose(row["base"].softmax(0),expected,atol=2e-6,rtol=2e-5):
                     raise ValueError("native policy extraction mismatch")
                 row["labels"]=tactical_labels(a[2])
+    # Use the full native policy output dimension, not an assumed move
+    # vocabulary or the largest observed index in either data split.
+    action_count = int(rows["train"][0]["action_count"])
+    for part in rows.values():
+        validate_action_space(part, action_count)
+    print("verified native action count", action_count, flush=True)
     args.out.mkdir(parents=True,exist_ok=False)
-    report = dict(reference="frozen v6 depth-8/rank-8 research adapter",
+    report = dict(action_count=action_count, reference="frozen v6 depth-8/rank-8 research adapter",
                   checkpoint_sha256=V6_SHA,
                   train_sha256=hashlib.sha256(args.train.read_bytes()).hexdigest(),
                   dev_sha256=hashlib.sha256(args.dev.read_bytes()).hexdigest(),
@@ -281,15 +302,16 @@ def run(args):
                   train_informative=sum(informative(r) for r in rows["train"]),
                   dev_informative=sum(informative(r) for r in rows["dev"]),
                   status="exploratory; no release or Elo claim")
+    print("informative train/dev", report["train_informative"], report["dev_informative"], flush=True)
     # Same anchors, seeds and optimizer for imitation-only control and
     # tactical treatment. No tuning on development data.
     for seed in SEEDS:
         for tactical in (False,True):
             name=f'{"tactical" if tactical else "control"}-{seed}'
-            model=fit(rows["train"],seed,tactical)
+            model=fit(rows["train"],seed,tactical,action_count)
             report["candidates"][name]=metrics(rows["dev"],model)
             save_file(model.state_dict(),args.out/f"{name}.safetensors",
-                      metadata={"v6_sha256":V6_SHA,"experiment":"offline-tactical"})
+                      metadata={"v6_sha256":V6_SHA,"experiment":"offline-tactical","action_count":str(action_count)})
     (args.out/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(json.dumps({k:v for k,v in report.items() if k!="candidates"},default=str))
 

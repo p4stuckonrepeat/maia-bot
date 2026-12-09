@@ -78,7 +78,7 @@ def extract(dsc,groups,bs):
             if set(moves)!={m.uci() for m in b.legal_moves}: raise ValueError('wrong official legal map')
             idx=torch.tensor(idx,dtype=torch.long)
             out.append(dict(h=h[i].clone(),base=raw[i,idx].clone(),idx=idx,y=moves.index(t),moves=moves,game=gid,ply=ply,
-                            target=t,fen=b.fen()))
+                            target=t,fen=b.fen(),action_count=raw.shape[-1]))
         if (j//bs)%5==0:print('cache',j+len(mini),len(items),flush=True)
     return out
 
