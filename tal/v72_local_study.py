@@ -15,9 +15,16 @@ import threading
 import chess
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from pydantic import BaseModel, ConfigDict, Field
 
 from research.v6_independent.long_horizon import ranked, value
 from tal.v72_practice_api import VERSION, load_practice
+
+
+class StudyPosition(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fen: str = Field(default=chess.STARTING_FEN, min_length=1, max_length=160)
+    moves: list[str] = Field(default_factory=list, max_length=300)
 
 
 def create_app(policy, api_key):
@@ -53,11 +60,11 @@ def create_app(policy, api_key):
     @app.get("/health")
     def health():
         return {"ok": True, "api_version": VERSION, "mode": "local_study",
-                "auth": True, "analysis": "GET /analyze?fen=...",
+                "auth": True, "analysis": "GET /analyze?fen=...; POST /analyze",
+                "study": "POST /study",
                 "eval_type": "expected_score_side_to_move"}
 
-    @app.get("/analyze", dependencies=[Depends(auth)])
-    def analyze(response: Response, fen: str = Query(min_length=1, max_length=160)):
+    def analyze_position(response: Response, fen: str, moves: list[str]):
         response.headers["Cache-Control"] = "no-store"
         try:
             if len(fen.split()) != 6:
@@ -65,8 +72,12 @@ def create_app(policy, api_key):
             board = chess.Board(fen)
             if not board.is_valid():
                 raise ValueError("Invalid standard chess position")
+            for uci in moves:
+                if board.is_game_over(claim_draw=False):
+                    raise ValueError("Moves after terminal position")
+                board.push_uci(uci)
         except ValueError as exc:
-            raise HTTPException(400, "Invalid standard chess FEN") from exc
+            raise HTTPException(400, "Invalid standard chess FEN or move history") from exc
         if board.is_game_over(claim_draw=True):
             return {"best": None, "uci": None, "moves": [], "candidates": [],
                     "eval": value(board, board.turn, None), "source": "END",
@@ -92,6 +103,15 @@ def create_app(policy, api_key):
             raise HTTPException(503, "Local model inference failed") from exc
         finally:
             lock.release()
+
+    @app.get("/analyze", dependencies=[Depends(auth)])
+    def analyze(response: Response, fen: str = Query(default=chess.STARTING_FEN, min_length=1, max_length=160)):
+        return analyze_position(response, fen, [])
+
+    @app.post("/study", dependencies=[Depends(auth)])
+    @app.post("/analyze", dependencies=[Depends(auth)])
+    def study(position: StudyPosition, response: Response):
+        return analyze_position(response, position.fen, position.moves)
 
     return app
 
