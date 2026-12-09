@@ -1,7 +1,7 @@
 """Tal v7.2 adaptive experimental opponent, standalone sessions and completed review.
 
-FEN study validates and describes positions without model inference.
-No external-position move recommendations or live game integration.
+Authenticated FEN study returns a legal Tal prediction for independent analysis.
+No live game integration.
 """
 from __future__ import annotations
 from collections import deque
@@ -122,7 +122,7 @@ def create_app(policy,api_key,cors_origins=None):
     # Browser access for approved origins; authentication and route contracts remain unchanged.
     if cors_origins is None:
         cors_origins=[origin.strip() for origin in os.environ.get(
-            "TAL_CORS_ORIGINS", "https://www.chess.com,https://chess.com,http://localhost:3000,http://127.0.0.1:3000"
+            "TAL_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
         ).split(",") if origin.strip()]
     if "*" in cors_origins:
         raise RuntimeError("TAL_CORS_ORIGINS must contain explicit origins, not '*'")
@@ -193,11 +193,11 @@ def create_app(policy,api_key,cors_origins=None):
                 "model":MODEL,"auth":True,"active_sessions":count,"session_ttl_s":TTL,
                 "practice":"POST /practice/new and /practice/move",
                 "completed_review":"POST /review or GET/POST /analyze with completed PGN",
-                "study":"POST /study (position metadata only)",
+                "study":"POST /study (position prediction)",
                 "analysis":"GET /analyze?fen=...; POST /analyze (fen or completed PGN)",
-                "position_study":"GET /analyze with FEN (validation and board metadata only)",
+                "position_study":"GET /analyze with FEN (authenticated position prediction)",
                 "reasoning_plies":2,"maximum_reasoning_plies":6,"opening_book":"historical Tal, first 12 moves","qualification":"experimental",
-                "fixed_strength":True,"external_game_analysis":False}
+                "fixed_strength":True,"external_game_analysis":True}
 
     @app.get("/healthz")
     def live():return {"status":"ok"}
@@ -282,7 +282,7 @@ def create_app(policy,api_key,cors_origins=None):
                 "review_policy":"deterministic_completed_game_aggregate",
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
-    def describe_position(fen, moves):
+    def analyze_position(fen, moves):
         limit()
         try:
             if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
@@ -296,15 +296,21 @@ def create_app(policy,api_key,cors_origins=None):
                 board.push(move)
         except (ValueError,TypeError) as exc:
             raise HTTPException(400,"Invalid standard chess FEN or move history") from exc
+        if board.is_game_over(claim_draw=True):
+            best,uci,source=None,None,"END"
+        else:
+            predicted,source=choose(board)
+            best,uci=board.san(predicted),predicted.uci()
         return {"ok":True,"mode":"position_study","fen":board.fen(),
+                "best":best,"uci":uci,"source":source,
                 "side_to_move":"white" if board.turn else "black",
                 "fullmove_number":board.fullmove_number,"halfmove_clock":board.halfmove_clock,
-                "api_version":VERSION,"move_recommendations":False}
+                "api_version":VERSION,"move_recommendations":uci is not None}
 
     @app.post("/study",dependencies=[Depends(auth)])
     def study(position:StudyPosition,response:Response):
         response.headers["Cache-Control"]="no-store"
-        return describe_position(position.fen,position.moves)
+        return analyze_position(position.fen,position.moves)
 
     @app.post("/analyze",dependencies=[Depends(auth)])
     def analyze_post(body:CompletedGame|StudyPosition,response:Response):
@@ -322,7 +328,7 @@ def create_app(policy,api_key,cors_origins=None):
             raise HTTPException(422,"Provide exactly one of pgn or fen")
         if pgn is not None:
             return review(Review(pgn=pgn,max_positions=max_positions))
-        return describe_position(fen,[])
+        return analyze_position(fen,[])
     return app
 
 def build():

@@ -1,4 +1,4 @@
-"""HTTP regression tests: stateful opponent only, aggregate PGN review."""
+"""HTTP regression tests: stateful opponent, position prediction, aggregate PGN review."""
 import chess
 import unittest
 from fastapi.testclient import TestClient
@@ -55,7 +55,7 @@ class Tests(unittest.TestCase):
         s=self.start("black").json()
         self.assertEqual(len(s["moves"]),1)
         self.assertEqual(s["tal_move"]["by"],"tal")
-    def test_no_external_position(self):
+    def test_position_prediction(self):
         for route in ("/analyze","/study"):
             payload={"fen":chess.STARTING_FEN,"moves":["e2e4","e7e5"]}
             self.assertEqual(self.client.post(route,json=payload).status_code,401)
@@ -64,15 +64,18 @@ class Tests(unittest.TestCase):
             board=chess.Board()
             for u in payload["moves"]:board.push_uci(u)
             self.assertEqual(r.json()["fen"],board.fen())
-            self.assertFalse(r.json()["move_recommendations"])
+            self.assertTrue(r.json()["move_recommendations"])
+            move=chess.Move.from_uci(r.json()["uci"])
+            self.assertIn(move,board.legal_moves)
+            self.assertEqual(r.json()["best"],board.san(move))
             self.assertEqual(r.headers.get("cache-control"),"no-store")
-            for k in ("best","uci","candidates","tal_move"):
+            for k in ("candidates","tal_move"):
                 self.assertNotIn(k,r.json())
             self.assertEqual(self.client.post(route,headers=self.h,json={"fen":"invalid"}).status_code,400)
             self.assertEqual(self.client.post(route,headers=self.h,json={"moves":["e2e5"]}).status_code,400)
         self.assertEqual(self.client.post("/analyze",headers=self.h,json={"fen":chess.STARTING_FEN,"pgn":"1. e4 *"}).status_code,422)
         self.assertEqual(self.client.post("/practice/new",headers=self.h,json={"fen":chess.STARTING_FEN}).status_code,422)
-        self.assertEqual(self.calls,0)
+        self.assertEqual(self.calls,2)
     def test_compatibility_fields(self):
         data=self.start("black").json()
         self.assertIn("conditioning_elo",data)
@@ -82,7 +85,7 @@ class Tests(unittest.TestCase):
         health=self.client.get("/health").json()
         self.assertIn("study",health)
         self.assertIn("analysis",health)
-        self.assertFalse(health["external_game_analysis"])
+        self.assertTrue(health["external_game_analysis"])
     def test_fen_study(self):
         params={"fen":chess.STARTING_FEN}
         self.assertEqual(self.client.get("/analyze",params=params).status_code,401)
@@ -90,14 +93,27 @@ class Tests(unittest.TestCase):
         self.assertEqual(r.status_code,200)
         self.assertEqual(r.json()["fen"],chess.STARTING_FEN)
         self.assertEqual(r.json()["mode"],"position_study")
-        self.assertFalse(r.json()["move_recommendations"])
+        self.assertTrue(r.json()["move_recommendations"])
+        move=chess.Move.from_uci(r.json()["uci"])
+        board=chess.Board()
+        self.assertIn(move,board.legal_moves)
+        self.assertEqual(r.json()["best"],board.san(move))
         self.assertEqual(r.headers.get("cache-control"),"no-store")
-        for k in ("best","uci","moves","eval","candidates","tal_move"):
+        for k in ("moves","eval","candidates","tal_move"):
             self.assertNotIn(k,r.json())
         self.assertEqual(self.client.get("/analyze",headers=self.h,params={"fen":"invalid"}).status_code,400)
         self.assertEqual(self.client.get("/analyze",headers=self.h,params={"fen":"8/8/8/8/8/8/8/8 w - - 0 1"}).status_code,400)
         self.assertEqual(self.client.get("/analyze",headers=self.h,params={**params,"pgn":"1. e4 *"}).status_code,422)
         self.assertEqual(self.client.get("/analyze",headers=self.h).status_code,422)
+        self.assertEqual(self.calls,1)
+    def test_terminal_position(self):
+        board=chess.Board()
+        for san in ("f3","e5","g4","Qh4#"):board.push_san(san)
+        r=self.client.get("/analyze",headers=self.h,params={"fen":board.fen()})
+        self.assertEqual(r.status_code,200)
+        self.assertIsNone(r.json()["uci"])
+        self.assertIsNone(r.json()["best"])
+        self.assertEqual(r.json()["source"],"END")
         self.assertEqual(self.calls,0)
     def test_get_completed_review(self):
         params={"pgn":"1. f3 e5 2. g4 Qh4# 0-1","max_positions":1}
