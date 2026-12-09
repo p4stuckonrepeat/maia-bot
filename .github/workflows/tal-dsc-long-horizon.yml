@@ -1,0 +1,84 @@
+name: Tal DSC long horizon standalone experiment
+on:
+  push:
+    branches: [tal-dsc-long-horizon]
+    paths: ['research/v6_independent/long_horizon.py','research/v6_independent/test_long_horizon.py','.github/workflows/tal-dsc-long-horizon.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  arena:
+    if: github.ref == 'refs/heads/tal-dsc-long-horizon'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        horizon: [2, 6]
+        nodes: [2400, 9600]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+      HORIZON: ${{ matrix.horizon }}
+      NODES: ${{ matrix.nodes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m unittest research.v6_independent.test_long_horizon -v
+          bash research/v6_independent/foundation-assets.sh dsc-150m
+      - name: Match frozen opening fixtures
+        run: |
+          checkpoint="$RUNNER_TEMP/dsc/dsc-150m-v1.safetensors"
+          CFG=$(python -c 'import json,sys; print(json.dumps(dict(checkpoint_path=sys.argv[1],horizon=int(sys.argv[2]),threads=2,mode="practice",style=False,book=False)))' "$checkpoint" "$HORIZON")
+          python -u -m research.v6_independent.arena run --factory research.v6_independent.long_horizon:load --factory-config "$CFG" --checkpoint-sha256 66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24 --stockfish "$SF" --nodes "$NODES" --cap 200 --policy-seed 19191 --label "dsc-horizon-$HORIZON" --output "$RUNNER_TEMP/arena" --decode-greedy
+          python -m research.v6_independent.arena verify --input "$RUNNER_TEMP/arena"
+          python -m research.v6_independent.arena_summary --input "$RUNNER_TEMP/arena" --out "$RUNNER_TEMP/arena/summary.json"
+          cat "$RUNNER_TEMP/arena/summary.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: horizon-${{ matrix.horizon }}-${{ matrix.nodes }}
+          path: ${{ runner.temp }}/arena
+  paired:
+    needs: arena
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install chess==1.11.2 numpy==2.3.5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: horizon-*
+          path: arenas
+      - name: Replay and compare all controls
+        run: |
+          mkdir -p arenas/native-2400 arenas/native-9600 arenas/latent-2400 arenas/latent-9600 paired
+          for pair in 'native-2400 16317070119 2908deee96de8cb9c3f6b4b318572c7d3d8740da48758fd5e615cd30ad1eb47c' 'native-9600 16315402806 1bdfc940092ffcc08aa82ea61526785002dd1819231a4dedfbefa2da27863ca7' 'latent-2400 16318518974 1fc6e34c4cdf77234e8c562b93d103f3ef28557c80064b2755e96170765ba89b' 'latent-9600 16317778882 13b27bc0f2f85ad4bb3fbc5f0cd82dc988532fdef6783423041e419a22676194'; do
+            read -r label id sha <<< "$pair"
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "$RUNNER_TEMP/$label.zip"
+            echo "$sha  $RUNNER_TEMP/$label.zip" | sha256sum -c
+            unzip -q "$RUNNER_TEMP/$label.zip" -d "arenas/$label"
+          done
+          for n in 2400 9600; do
+            for ref in native latent; do
+              for h in 2 6; do
+                python -m research.v6_independent.arena compare --reference "arenas/$ref-$n" --challenger "arenas/horizon-$h-$n" --output "paired/$ref-vs-$h-$n.json"
+              done
+            done
+            python -m research.v6_independent.arena compare --reference "arenas/horizon-2-$n" --challenger "arenas/horizon-6-$n" --output "paired/2-vs-6-$n.json"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-long-horizon-results
+          path: paired
