@@ -47,3 +47,13 @@ weights and qualification partitions remain untouched. Local practice
 requires the model assets, compatible Python packages, and enough CPU
 memory for the model. The actual training/arena results must be checked
 before claiming an improvement.
+
+## Results and quick local launch
+
+Run 48371720084 completed all 48 planned games. At 2,400 nodes, native DSC scored 2W/5D/5L, geometry 3W/4D/5L and latent 1W/4D/5L/2 caps. At 9,600 nodes, native scored 0W/2D/10L, geometry 0W/3D/8L/1 cap, latent 0W/4D/7L/1 cap. Neither experimental variant is a qualified improvement; the lower and upper score bounds and six-opening uncertainty prevent a clear winner. A new local practice launcher pins the exact trained readout artifact 16317797823 and official DSC files. From the repository root on Linux with Python 3.12 and authenticated GitHub CLI, use:
+
+```sh
+bash research/v6_independent/play-local.sh latent white
+```
+
+Use `geometry` or `native` in place of `latent`, and `black` for the other color. The script creates an isolated environment, downloads approximately 604 MB of model weights plus Python dependencies, verifies hashes, and saves local PGNs. The readout is fetched from an expiring Actions artifact; if unavailable, fail closed. No server or remote deployment is created. The smoke workflow verifies actual CLI interactions and legal PGN replay; it is not final qualification.

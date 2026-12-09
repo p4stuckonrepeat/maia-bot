@@ -1,0 +1,41 @@
+name: Tal DSC local practice smoke
+on:
+  push:
+    branches: [tal-dsc-experimental-practice]
+    paths: ['research/v6_independent/practice-smoke.py','research/v6_independent/play-local.sh','.github/workflows/tal-dsc-practice-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/tal-dsc-experimental-practice'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          bash -n research/v6_independent/play-local.sh
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 safetensors==0.8.0 requests pyyaml git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2 https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz
+          python -m unittest research.v6_independent.test_experimental_opponent -v
+      - name: Fetch and verify exact practice inputs
+        run: |
+          python -m research.v6_independent.foundation_assets "$RUNNER_TEMP/dsc" --fetch
+          gh api repos/p4stuckonrepeat/maia-bot/actions/artifacts/16317797823/zip > "$RUNNER_TEMP/readouts.zip"
+          echo "222fb6bf6b035f7927dcee371483265c8829a0db789e887098f9a30f407b5d64  $RUNNER_TEMP/readouts.zip" | sha256sum -c
+          unzip -q "$RUNNER_TEMP/readouts.zip" -d "$RUNNER_TEMP/head"
+      - name: Smoke real local practice client
+        run: |
+          python -u research/v6_independent/practice-smoke.py --root "$RUNNER_TEMP" --head "$RUNNER_TEMP/head/experimental-readouts.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-practice-smoke
+          path: ${{ runner.temp }}/smoke-report.json
