@@ -11,14 +11,14 @@ preferences, material-only penalties or Stockfish evaluation.
 - Freeze the published depth-8/rank-8 v6 research adapter; verify its SHA-256.
 - Collect post-opening Tal decisions from disjoint completed historical PGNs.
 - Enumerate legal moves and label immediate mating moves, moves permitting
-  immediate mate, and checking mate-in-two certificates covering all replies.
+  immediate mate, and checking or quiet mate-in-two certificates covering all replies.
 - Train a bounded neural logit residual on native features, with historical
   imitation and KL anchoring to the frozen v6 reference. Matched imitation-only
   controls use the same samples and two fixed seeds.
 - Keep unknown moves unknown: speculative sacrifices are not labeled bad
   based on lost material. There is no runtime tactical search in this probe.
 - Report historical top-1 and NLL, non-tactical exact matches, avoidable
-  mate blunders, mating opportunities, and per-game counts.
+  mate blunders, mating opportunities, quiet forced combinations, and per-game counts.
 
 ## Reproduce in the existing offline research environment
 Run the regression tests:
@@ -58,3 +58,12 @@ Source and regression fixtures added. Training and model-quality validation
 have not been performed in this session: the model assets and chess runtime
 are not available in the local execution environment. This is not a new
 validated checkpoint, an Elo estimate or a change to the running API.
+
+## Second implementation pass
+The certificate generator now includes quiet preparatory moves, with separate
+quiet-mate metrics and an additional regression fixture. Immediate mating
+refutations are not suppressed merely because the opponent could claim a
+draw. A branch-restricted CPU Actions pilot is configured to run tests,
+verify the existing research assets and corpus fingerprints, train both
+matched seeds, and publish exploratory evidence. No successful workflow run,
+checkpoint training, or playing-strength improvement is established yet.
