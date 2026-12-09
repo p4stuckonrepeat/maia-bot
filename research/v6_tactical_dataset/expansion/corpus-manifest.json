@@ -1,0 +1,72 @@
+{
+  "purpose": "v6 tactical expansion DEVELOPMENT ONLY",
+  "archive_url": "https://www.pgnmentor.com/players/Tal.zip",
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "phase5_source_role": "train",
+  "phase5_source_sha256": "1db05b51ea79716c2b6a864b979433f825a333107dc2aa899c47361853ad2235",
+  "v2_split_fingerprint": "2ababcd1cb4cc722f652397cbc958137a27dbd3b2c24e3675acce035b8cd6d99",
+  "original_corpus_manifest_sha256": "110a42764f29f476bab2f7156e7aa7326d04f1889af9aa4e0ae3b6b7929d030b",
+  "exclusions_by_first_reason": {
+    "under_40_plies": 226,
+    "qualification_site_year": 177,
+    "qualification_exact_game": 24,
+    "registered_v6_development_game": 24,
+    "metadata_unknown": 8
+  },
+  "board_quarantine_counts": {
+    "tal_turns": 35845,
+    "tal_turns_blocked": 2645,
+    "late_tal_turns": 21865,
+    "late_tal_turns_blocked": 0
+  },
+  "sampling_weights": {
+    "win": 1.0,
+    "draw": 1.0,
+    "loss": 2.0
+  },
+  "first_100_weighted_order_outcomes": {
+    "win": 49,
+    "loss": 17,
+    "draw": 34
+  },
+  "parts": {
+    "development": {
+      "file": "development.pgn",
+      "sha256": "dfdc4c29271faba0237d44e4639af9e5836188c2b65aee7b4561f92db96d1b4d",
+      "games": 932,
+      "membership_file": "development-membership.json",
+      "membership_sha256": "62b7f9b4602065ab6a0eadb477c3d24011c84423b00fb736f858cde89e78d831",
+      "event_groups": 133,
+      "site_year_groups": 126,
+      "year_range": [
+        1952,
+        1992
+      ],
+      "outcomes": {
+        "win": 447,
+        "loss": 105,
+        "draw": 380
+      },
+      "by_original_v2_exposure": {
+        "v2_supervised_train": 781,
+        "v2_development_exposed": 94,
+        "v2_known_unscored_test": 35,
+        "v2_published_test_exposed": 22
+      },
+      "era_by_decade": {
+        "198": 265,
+        "196": 237,
+        "197": 262,
+        "195": 130,
+        "199": 38
+      }
+    }
+  },
+  "contract": "Private membership sidecar is mandatory. Skip zero-based blocked_plies before any feature readout or target generation. PGN contains full legal archival scores to preserve causal history, not every position is an admissible tactical anchor. Graylisted boards are exact current position hashes from the previously frozen qualification set (first four FEN fields, legal en-passant); never open that PGN or its prior evaluator outputs. Old development excluded game-wide. No later reserve used.",
+  "limits": [
+    "All rows are development only regardless of original v2 membership. Known unscored test means absent from v2 supervised train/dev/59-game published subset; upstream pretraining broad exposure and earlier unrelated evaluation not certified.",
+    "Preserve mixed outcome coverage by retaining all eligible games; fixed priority upweights Tal losses only when using a bounded prefix. Outcomes never enter policy features.",
+    "Transient membership reconstruction verifies a frozen PGN digest in memory; no prior qualification PGN, positions, individual game IDs or tactical labels are emitted.",
+    "Exact board quarantine is anchor-specific; move-prefix preservation is necessary for causal history. Never use a blocked anchor or pool with the final qualification."
+  ]
+}

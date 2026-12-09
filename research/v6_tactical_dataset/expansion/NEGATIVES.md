@@ -1,0 +1,15 @@
+# Plausible declined offers (offline development diagnostic)
+
+The corpus guard admits only the sealed development PGN and matching game membership. Blocked plies are skipped before any feature calculation. An unplayed move must create at least 200 cp immediate legal moved-piece exposure even after the best immediate recapture, and give check or increase opponent king pressure by at least two counted attacker-square pairs. The historical move must not meet this proxy and must not actually incur a 200 cp deficit by the immediate reply. This proxy is only candidate discovery, not soundness or Tal's intent.
+
+A fixed, bounded, game-rotated loss-enriched sample is scored by unchanged raw Maia3-79M Tal logits. A possible offer must be in the actual official raw top eight with at least 1% of the *full* legal probability mass. Frozen batch inference checks the first four exact top-eight lists and all legal probabilities against the original single-board CPU FP32 scorer. The top two plausible alternatives are retained per board. Nothing is selected using a Stockfish score; the separate sealed referee input excludes mass, rank, loss outcome, exposure and cheap heuristic values.
+
+The original blind two-budget adjudicator compares forced candidates and unrestricted preferred moves at 12,000/60,000 requested nodes (depth caps 10/14, one thread). A confirmed hard negative is a candidate with stable ≥200 cp material deficit at two and four plies and stable reply/material evidence, at least 150 engine cp regret lower bound at both budgets, and a viable historical comparator (both regret upper bounds ≤60 engine cp). Six-ply persistence is recorded separately. Engine labels are finite-budget evidence and not proof.
+
+These are deliberately model-conditioned development discoveries, not independent evaluation, calibration, or frequency estimates. The broad historical corpus includes known prior training exposure; no qualification inputs or scores are used.
+
+## Separate expanded soft-phase scout
+
+The first 480 decisions are excluded by reproducing the exact prior deterministic rotation, checking its sealed scout subset and continuing the rotation. The widened pass runs approximate batched top 12 / ≥0.8% solely to trigger exact single-board rechecks. Every offer admitted retains the original frozen top-eight / ≥1.0% unbooked checkpoint criteria; regularly spaced exact negatives audit some potential omissions. A sampled zero-miss count cannot establish perfect batch recall. The expanded run is still development discovery, and neither chess outcomes nor engine labels guide shortlist acceptance. One or two single-threaded adjudicator processes use the same fixed budgets and private sharded inputs, reassembled in original order with aggregate SHA.
+
+Use `--prior-wide` for the one additional bounded block to reproduce and exclude the original 480 and first wide 3,800 rows before scoring new boards. Both earlier scout seals and prior accepted IDs must match their deterministic prefix; prior files are read-only to this pass. The original source feature logic and deterministic scan prefix are unchanged.

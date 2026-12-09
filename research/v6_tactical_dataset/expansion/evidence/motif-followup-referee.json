@@ -1,0 +1,202 @@
+{
+  "reused_cases": 299,
+  "new_cases": 260,
+  "combined_cases": 559,
+  "source_sha256": "9752dc877ae04569c696df570b22f6285925f9608e2dc0c3cd0a0d24f6d80985",
+  "results_sha256": "49d08e7957337c187ffbd4ca2fb492b9f47f3d70fa62238a3ed00b36b6cf581a",
+  "wide_fixture_sha256": "eafbd26829c3a3658a316ded2edfbe9d4334fc2ba267f94a7e0af17d2a84869c",
+  "by_category": {
+    "defensive_resource_followthrough_4_8": {
+      "counts": {
+        "evaluated": 225,
+        "historical_uncertain": 72,
+        "specified_comparator_available": 172,
+        "historical_viable": 152,
+        "historical_viable_vs_refuted_comparator": 70,
+        "historical_refuted": 1
+      },
+      "by_result": {
+        "draw": {
+          "evaluated": 91,
+          "historical_uncertain": 32,
+          "specified_comparator_available": 71,
+          "historical_viable": 59,
+          "historical_viable_vs_refuted_comparator": 32
+        },
+        "win": {
+          "evaluated": 87,
+          "historical_uncertain": 27,
+          "specified_comparator_available": 69,
+          "historical_viable": 59,
+          "historical_viable_vs_refuted_comparator": 26,
+          "historical_refuted": 1
+        },
+        "loss": {
+          "evaluated": 47,
+          "historical_uncertain": 13,
+          "specified_comparator_available": 32,
+          "historical_viable": 34,
+          "historical_viable_vs_refuted_comparator": 12
+        }
+      },
+      "comparator": "legal_nonrelieving_defense_control",
+      "games": 225
+    },
+    "quiet_preparation_durable_4_8": {
+      "counts": {
+        "evaluated": 225,
+        "historical_viable": 122,
+        "historical_uncertain": 99,
+        "historical_refuted": 4
+      },
+      "by_result": {
+        "draw": {
+          "evaluated": 90,
+          "historical_viable": 55,
+          "historical_uncertain": 35
+        },
+        "win": {
+          "evaluated": 105,
+          "historical_viable": 56,
+          "historical_uncertain": 47,
+          "historical_refuted": 2
+        },
+        "loss": {
+          "evaluated": 30,
+          "historical_viable": 11,
+          "historical_uncertain": 17,
+          "historical_refuted": 2
+        }
+      },
+      "comparator": null,
+      "games": 225
+    },
+    "zwischenzug_pattern": {
+      "counts": {
+        "evaluated": 115,
+        "historical_viable": 80,
+        "historical_uncertain": 35,
+        "specified_comparator_available": 92,
+        "historical_viable_vs_refuted_comparator": 38
+      },
+      "by_result": {
+        "draw": {
+          "evaluated": 43,
+          "historical_viable": 28,
+          "specified_comparator_available": 36,
+          "historical_uncertain": 15,
+          "historical_viable_vs_refuted_comparator": 12
+        },
+        "win": {
+          "evaluated": 60,
+          "historical_viable": 43,
+          "historical_uncertain": 17,
+          "specified_comparator_available": 46,
+          "historical_viable_vs_refuted_comparator": 22
+        },
+        "loss": {
+          "evaluated": 12,
+          "historical_uncertain": 3,
+          "specified_comparator_available": 10,
+          "historical_viable": 9,
+          "historical_viable_vs_refuted_comparator": 4
+        }
+      },
+      "comparator": "immediate_recapture",
+      "games": 115
+    }
+  },
+  "additional_only": {
+    "defensive_resource_followthrough_4_8": {
+      "counts": {
+        "evaluated": 123,
+        "historical_uncertain": 42,
+        "specified_comparator_available": 94,
+        "historical_viable": 80,
+        "historical_viable_vs_refuted_comparator": 37,
+        "historical_refuted": 1
+      },
+      "by_result": {
+        "draw": {
+          "evaluated": 54,
+          "historical_uncertain": 23,
+          "specified_comparator_available": 44,
+          "historical_viable": 31,
+          "historical_viable_vs_refuted_comparator": 19
+        },
+        "win": {
+          "evaluated": 54,
+          "historical_uncertain": 16,
+          "specified_comparator_available": 43,
+          "historical_viable": 37,
+          "historical_viable_vs_refuted_comparator": 15,
+          "historical_refuted": 1
+        },
+        "loss": {
+          "evaluated": 15,
+          "historical_viable": 12,
+          "historical_uncertain": 3,
+          "specified_comparator_available": 7,
+          "historical_viable_vs_refuted_comparator": 3
+        }
+      },
+      "comparator": "legal_nonrelieving_defense_control",
+      "games": 123
+    },
+    "quiet_preparation_durable_4_8": {
+      "counts": {
+        "evaluated": 124,
+        "historical_viable": 69,
+        "historical_uncertain": 53,
+        "historical_refuted": 2
+      },
+      "by_result": {
+        "draw": {
+          "evaluated": 56,
+          "historical_viable": 35,
+          "historical_uncertain": 21
+        },
+        "win": {
+          "evaluated": 64,
+          "historical_viable": 33,
+          "historical_uncertain": 30,
+          "historical_refuted": 1
+        },
+        "loss": {
+          "evaluated": 4,
+          "historical_uncertain": 2,
+          "historical_refuted": 1,
+          "historical_viable": 1
+        }
+      },
+      "comparator": null,
+      "games": 124
+    },
+    "zwischenzug_pattern": {
+      "counts": {
+        "evaluated": 15,
+        "historical_uncertain": 4,
+        "specified_comparator_available": 11,
+        "historical_viable": 11,
+        "historical_viable_vs_refuted_comparator": 4
+      },
+      "by_result": {
+        "win": {
+          "evaluated": 12,
+          "historical_uncertain": 4,
+          "specified_comparator_available": 9,
+          "historical_viable": 8,
+          "historical_viable_vs_refuted_comparator": 4
+        },
+        "draw": {
+          "evaluated": 3,
+          "historical_viable": 3,
+          "specified_comparator_available": 2
+        }
+      },
+      "comparator": "immediate_recapture",
+      "games": 15
+    }
+  },
+  "scope": "Development expansion; identical causal bases re-used, same fixed 12K/60K and label rules; no qualification"
+}

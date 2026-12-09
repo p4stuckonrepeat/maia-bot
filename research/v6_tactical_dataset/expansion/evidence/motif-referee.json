@@ -1,0 +1,118 @@
+{
+  "cases": 299,
+  "source_sha256": "4718c86b339a8ee2f5315a75badaeb18528cdf197682ee587bc2a7d5ae78d30c",
+  "results_sha256": "9fe9b0783869dd870a124baf6070330cc78ce924ff809e6bf01176c288c63b6b",
+  "workers": 2,
+  "budgets": [
+    [
+      "low",
+      12000,
+      10
+    ],
+    [
+      "high",
+      60000,
+      14
+    ]
+  ],
+  "by_category": {
+    "quiet_preparation_durable_4_8": {
+      "counts": {
+        "evaluated": 100,
+        "historical_viable": 52,
+        "historical_uncertain": 46,
+        "historical_refuted": 2
+      },
+      "by_result": {
+        "loss": {
+          "evaluated": 25,
+          "historical_viable": 9,
+          "historical_uncertain": 15,
+          "historical_refuted": 1
+        },
+        "win": {
+          "evaluated": 41,
+          "historical_viable": 23,
+          "historical_uncertain": 17,
+          "historical_refuted": 1
+        },
+        "draw": {
+          "evaluated": 34,
+          "historical_uncertain": 14,
+          "historical_viable": 20
+        }
+      },
+      "comparator": null,
+      "games": 100
+    },
+    "defensive_resource_followthrough_4_8": {
+      "counts": {
+        "evaluated": 100,
+        "historical_viable": 71,
+        "specified_comparator_available": 76,
+        "historical_uncertain": 29,
+        "historical_viable_vs_refuted_comparator": 32
+      },
+      "by_result": {
+        "loss": {
+          "evaluated": 31,
+          "historical_viable": 22,
+          "specified_comparator_available": 24,
+          "historical_uncertain": 9,
+          "historical_viable_vs_refuted_comparator": 9
+        },
+        "win": {
+          "evaluated": 32,
+          "historical_uncertain": 11,
+          "specified_comparator_available": 25,
+          "historical_viable": 21,
+          "historical_viable_vs_refuted_comparator": 10
+        },
+        "draw": {
+          "evaluated": 37,
+          "historical_viable": 28,
+          "specified_comparator_available": 27,
+          "historical_viable_vs_refuted_comparator": 13,
+          "historical_uncertain": 9
+        }
+      },
+      "comparator": "legal_nonrelieving_defense_control",
+      "games": 100
+    },
+    "zwischenzug_pattern": {
+      "counts": {
+        "evaluated": 100,
+        "historical_uncertain": 31,
+        "specified_comparator_available": 81,
+        "historical_viable": 69,
+        "historical_viable_vs_refuted_comparator": 34
+      },
+      "by_result": {
+        "loss": {
+          "evaluated": 12,
+          "historical_uncertain": 3,
+          "specified_comparator_available": 10,
+          "historical_viable": 9,
+          "historical_viable_vs_refuted_comparator": 4
+        },
+        "win": {
+          "evaluated": 48,
+          "historical_viable": 35,
+          "specified_comparator_available": 37,
+          "historical_viable_vs_refuted_comparator": 18,
+          "historical_uncertain": 13
+        },
+        "draw": {
+          "evaluated": 40,
+          "historical_viable": 25,
+          "specified_comparator_available": 34,
+          "historical_uncertain": 15,
+          "historical_viable_vs_refuted_comparator": 12
+        }
+      },
+      "comparator": "immediate_recapture",
+      "games": 100
+    }
+  },
+  "limits": "Finite relative viability is not tactical necessity, human appraisal or proof of a historical plan."
+}

@@ -1,0 +1,55 @@
+{
+  "scouting_counts": {
+    "source_games": 932,
+    "source_losses": 105,
+    "all_tal_turns": 35845,
+    "blocked_turns_skipped_before_features": 2645,
+    "eligible_checked": 18992,
+    "geometric_boards": 11900
+  },
+  "batched_new_boards": 3800,
+  "batched_new_by_outcome": {
+    "win": 1881,
+    "draw": 1509,
+    "loss": 410
+  },
+  "earlier_sample_excluded": 480,
+  "prior_original_scout_sha256": "7f07a7769c26b6162993022a6206b565cb4c9ae821ded7e9193a04cdaf8bb5ad",
+  "recheck_counts": {
+    "single_board_total": 260,
+    "uniformly_spaced_screen_audits": 60,
+    "widened_prospective_boards": 202,
+    "rejected_by_exact_recheck": 39
+  },
+  "largest_sample_probability_diff": 1.6689300537109375e-06,
+  "credible_fixture_boards": 163,
+  "credible_fixture_by_outcome": {
+    "draw": 39,
+    "win": 104,
+    "loss": 20
+  },
+  "credible_offers": 171,
+  "model_sha256": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+  "oracle_fixture_sha256": "912ff84f89d9868a8056b0912e8ffc60ac1b79c6271fcc3115fd7a166b567990",
+  "scout_sha256": "c97fe77d5d72840e99b7603b894ea1545ba6a1566e0a9bb4a42c0e1ab470ee05",
+  "scope": "Development discovery; batch approximate screening may miss true candidates; every retained offer exactly verified on original single-board logits.",
+  "result": {
+    "adjudicated_credible_offers": 171,
+    "adjudicated_from_tal_losses": 21,
+    "strict_refuted_offer": 54,
+    "viable_historical_with_strict_refuted_offer": 39,
+    "from_loss_hard_confirmed": 1,
+    "hard_confirmed_distinct_games": 38,
+    "hard_confirmed_distinct_boards": 38
+  },
+  "confirmed_by_outcome": {
+    "win": 32,
+    "draw": 6,
+    "loss": 1
+  },
+  "confirmed_by_exposure": {
+    "v2_supervised_train": 34,
+    "v2_development_exposed": 5
+  },
+  "adjudication_sha256": "9d63e7e4b552e14454587aa4e50a45f58cc21a1e4230feabd8fe54d23fd88ce7"
+}

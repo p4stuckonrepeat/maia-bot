@@ -1,0 +1,57 @@
+{
+  "scouting_counts": {
+    "source_games": 932,
+    "source_losses": 105,
+    "all_tal_turns": 35845,
+    "blocked_turns_skipped_before_features": 2645,
+    "eligible_checked": 18992,
+    "geometric_boards": 11900
+  },
+  "batched_new_boards": 3600,
+  "batched_new_by_outcome": {
+    "draw": 1262,
+    "win": 1843,
+    "loss": 495
+  },
+  "earlier_sample_excluded": 4280,
+  "prior_original_scout_sha256": "7f07a7769c26b6162993022a6206b565cb4c9ae821ded7e9193a04cdaf8bb5ad",
+  "prior_wide_scout_sha256": "c97fe77d5d72840e99b7603b894ea1545ba6a1566e0a9bb4a42c0e1ab470ee05",
+  "recheck_counts": {
+    "single_board_total": 260,
+    "uniformly_spaced_screen_audits": 57,
+    "widened_prospective_boards": 203,
+    "rejected_by_exact_recheck": 41
+  },
+  "largest_sample_probability_diff": 1.7285346984863281e-06,
+  "credible_fixture_boards": 162,
+  "credible_fixture_by_outcome": {
+    "win": 113,
+    "draw": 25,
+    "loss": 24
+  },
+  "credible_offers": 173,
+  "model_sha256": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+  "oracle_fixture_sha256": "6cdb210fe93eb17749e54f6e613f2c8f1a232a180a20ba0d5a723d520daff359",
+  "scout_sha256": "e208f2d1b28fd9981975cd7a326bc3eb79296a6fa8e9fc398fec5b78651aa28d",
+  "scope": "Development discovery; batch approximate screening may miss true candidates; every retained offer exactly verified on original single-board logits.",
+  "result": {
+    "adjudicated_credible_offers": 173,
+    "adjudicated_from_tal_losses": 28,
+    "strict_refuted_offer": 65,
+    "viable_historical_with_strict_refuted_offer": 40,
+    "from_loss_hard_confirmed": 5,
+    "hard_confirmed_distinct_games": 36,
+    "hard_confirmed_distinct_boards": 39
+  },
+  "confirmed_by_outcome": {
+    "win": 27,
+    "draw": 8,
+    "loss": 5
+  },
+  "confirmed_by_exposure": {
+    "v2_supervised_train": 32,
+    "v2_development_exposed": 7,
+    "v2_published_test_exposed": 1
+  },
+  "adjudication_sha256": "079f811772a9db776cc47f7c5ea3bb3059a33be5b3a3f28d41cab15719716a08"
+}

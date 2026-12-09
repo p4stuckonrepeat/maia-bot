@@ -1,0 +1,30 @@
+{
+  "scouting_counts": {
+    "source_games": 932,
+    "source_losses": 105,
+    "all_tal_turns": 35845,
+    "blocked_turns_skipped_before_features": 2645,
+    "eligible_checked": 18992,
+    "geometric_boards": 11900
+  },
+  "neural_checked_boards": 480,
+  "neural_checked_losses": 105,
+  "credible_fixture_boards": 26,
+  "credible_fixture_losses": 7,
+  "matches_at_least_one_percent_pairs": 27,
+  "model_sha256": "6981e5fee2be88e83cf161b1e5423c8ae1e21a0044d1c57a572add0546a3be62",
+  "oracle_fixture_sha256": "68a865c20129c79184ed08150f47a04b8c04fbe00591faad672d3bbf824c2cd8",
+  "scout_sha256": "7f07a7769c26b6162993022a6206b565cb4c9ae821ded7e9193a04cdaf8bb5ad",
+  "batching": "Matching top8/all legal tolerance required on first four; otherwise single-board frozen scorer for whole cohort.",
+  "scope": "Scouting conditioned on reference Maia and deliberate loss enrichment; not independent qualification or a population rate.",
+  "result": {
+    "adjudicated_credible_offers": 27,
+    "adjudicated_from_tal_losses": 7,
+    "strict_refuted_offer": 11,
+    "viable_historical_with_strict_refuted_offer": 7,
+    "from_loss_hard_confirmed": 0,
+    "hard_confirmed_distinct_games": 7,
+    "hard_confirmed_distinct_boards": 7
+  },
+  "adjudication_sha256": "b40df13a1303ceb4d71b2e1e73dc0696bf4975f2986714cc1e3d81ec27bb81ea"
+}

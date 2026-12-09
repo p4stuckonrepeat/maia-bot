@@ -7,6 +7,8 @@ historical roles contained 24 completed games each; 56 cases per role
 survived fixed case selection. The new qualification's rows are not
 published. The older 230-game reserve was not opened.
 
+[Development expansion: targeted mining, larger datasets and results](expansion/README.md).
+
 - [Findings and limitations](report.md) · [Reproduce the benchmark](reproduce.md)
 - [Data provenance and split](CORPUS.md) · [Corpus fingerprints](corpus-manifest.json)
 - [Development files](development/) · [Aggregate results](evidence/)

@@ -1,0 +1,221 @@
+{
+  "scope": "development",
+  "fixtures": 8,
+  "games": 8,
+  "hashes": {
+    "fixture": "24ed7c77344891fa6000f8d92ea5fbf6b876dd7987fee26510cb3a7371e9c55a",
+    "reference": "eac8ab27eeb087b5de11db98825c17971f5a6e5d004144844c407c4de793b6f3",
+    "adjudication": "3a1f3f1ecd46a1dcbf9f38018c7eb8b6d5378477bbe153504ea06b567c630299"
+  },
+  "full_raw_nll": 1.741169857852016,
+  "style_actual_outside_shortlist": 0,
+  "picks": {
+    "all": {
+      "positions": 8,
+      "games": 8,
+      "raw_sum": 4,
+      "styled_sum": 4,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "exploratory"
+    },
+    "primary:quiet_preparation_durable_4_8": {
+      "positions": 2,
+      "games": 2,
+      "raw_sum": 1,
+      "styled_sum": 1,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "tag:quiet_preparation": {
+      "positions": 2,
+      "games": 2,
+      "raw_sum": 1,
+      "styled_sum": 1,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "tag:quiet_preparation_durable_4_8": {
+      "positions": 2,
+      "games": 2,
+      "raw_sum": 1,
+      "styled_sum": 1,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "primary:observed_material_offer": {
+      "positions": 4,
+      "games": 4,
+      "raw_sum": 2,
+      "styled_sum": 2,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "tag:observed_material_offer": {
+      "positions": 4,
+      "games": 4,
+      "raw_sum": 2,
+      "styled_sum": 2,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": [
+        0.0,
+        0.0
+      ],
+      "support": "insufficient"
+    },
+    "primary:credible-refuted-alternatives": {
+      "positions": 2,
+      "games": 2,
+      "raw_sum": 1,
+      "styled_sum": 1,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "tag:credible-refuted-alternatives": {
+      "positions": 2,
+      "games": 2,
+      "raw_sum": 1,
+      "styled_sum": 1,
+      "raw_rate": 0.5,
+      "styled_rate": 0.5,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    }
+  },
+  "pairwise_actual_preference": {
+    "declined_temptation_descriptive": {
+      "positions": 0,
+      "games": 0,
+      "raw_sum": 0,
+      "styled_sum": 0,
+      "raw_rate": null,
+      "styled_rate": null,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "safe_vs_refuted_temptation": {
+      "positions": 0,
+      "games": 0,
+      "raw_sum": 0,
+      "styled_sum": 0,
+      "raw_rate": null,
+      "styled_rate": null,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "safe_vs_refuted_sacrifice_strict": {
+      "positions": 0,
+      "games": 0,
+      "raw_sum": 0,
+      "styled_sum": 0,
+      "raw_rate": null,
+      "styled_rate": null,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "viable_historical_sacrifice_vs_refuted_offer": {
+      "positions": 0,
+      "games": 0,
+      "raw_sum": 0,
+      "styled_sum": 0,
+      "raw_rate": null,
+      "styled_rate": null,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    },
+    "viable_historical_sacrifice_vs_refuted_quiet": {
+      "positions": 0,
+      "games": 0,
+      "raw_sum": 0,
+      "styled_sum": 0,
+      "raw_rate": null,
+      "styled_rate": null,
+      "styled_minus_raw_game_ci95": null,
+      "support": "insufficient"
+    }
+  },
+  "material_labels_by_kind": {
+    "historical:uncertain": 7,
+    "quiet_alternative:uncertain": 2,
+    "historical:viable_material_risk": 1,
+    "deterministic_same_board_control:uncertain": 3,
+    "deterministic_same_board_control:refuted_material_risk": 1,
+    "material_offer:uncertain": 2
+  },
+  "quality_labels_by_kind": {
+    "historical:uncertain": 6,
+    "quiet_alternative:uncertain": 2,
+    "historical:viable": 2,
+    "deterministic_same_board_control:uncertain": 3,
+    "deterministic_same_board_control:refuted": 1,
+    "material_offer:uncertain": 1,
+    "material_offer:refuted": 1
+  },
+  "temptation_coverage": {},
+  "observed_trajectories": {
+    "2": {
+      "observed": 8,
+      "censored": 0,
+      "persistent_pressure": 2,
+      "persistent_deficit": 4,
+      "quiet_delayed_pressure": 0,
+      "pressure_with_deficit": 0
+    },
+    "4": {
+      "observed": 8,
+      "censored": 0,
+      "persistent_pressure": 2,
+      "persistent_deficit": 4,
+      "quiet_delayed_pressure": 2,
+      "pressure_with_deficit": 0
+    },
+    "8": {
+      "observed": 8,
+      "censored": 0,
+      "persistent_pressure": 2,
+      "persistent_deficit": 4,
+      "quiet_delayed_pressure": 2,
+      "pressure_with_deficit": 0
+    },
+    "12": {
+      "observed": 7,
+      "censored": 1,
+      "persistent_pressure": 2,
+      "persistent_deficit": 2,
+      "quiet_delayed_pressure": 1,
+      "pressure_with_deficit": 0
+    },
+    "16": {
+      "observed": 4,
+      "censored": 4,
+      "persistent_pressure": 1,
+      "persistent_deficit": 1,
+      "quiet_delayed_pressure": 1,
+      "pressure_with_deficit": 0
+    }
+  },
+  "limitations": [
+    "Game-bootstrap intervals descriptive for fixed strata; absent or small bins do not support generalization.",
+    "Pairwise ties count as 0.5. Descriptive historical preference is not a soundness claim.",
+    "Styled weights truncate the legal distribution; excluded actual moves are reported without applying a fake probability floor.",
+    "Qualified engine-relative moves are finite-budget labels, not expert analysis or indications of intent."
+  ]
+}

@@ -1,0 +1,9 @@
+# Actual Tal moves with cheap moved-piece exposure
+
+This separate development stress cohort does not require the historical opponent to accept an offer. It is not a training target, validation result, or estimate of real-game error rates. The old qualification and both comparison panels remain untouched.
+
+For each eligible actual Tal move from ply 24 onward, first reject membership-blocked plies, registered legal book positions, and all prior explicit fixture IDs, game/ply keys and exact FENs. A move needs to give check or cover at least two additional enemy king-ring squares. Try every legal opponent capture of the newly moved piece. After each possible capture compare immediate legal recaptures and declining recapture, retaining the best material response. At least one capture must cost the moving side 200 material units relative to the position before Tal's decision. A fleeting probe is not a proven tactical refutation.
+
+Freeze the actual move and one deterministic legal comparison before evaluator searches. Prioritize losses, then draws, then wins; retain no more than three boards per game and 200 overall. Alternate categories are not padded if the hard filters produce too few rows. The evaluator is unchanged: both 12k/60k Stockfish budgets, depth caps 10/14, conservative PV and regret-interval criteria. Only its persistent-material-loss and two-budget quality decisions certify a machine label. Uncertain stays uncertain.
+
+Run python -m research.v6_tactical_dataset.expansion.unsound_actual with --pgn, --manifest, --membership, --book, --stockfish and --out; append --exclude once for every preexisting fixture JSONL shard. Output label-free fixture shards, their seal, local scored shards, and unsound-actual-report.json. No historical reply or model prediction is needed by the cheap prefilter; completed game outcome is only for sampling/reporting.
