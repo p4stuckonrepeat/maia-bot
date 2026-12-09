@@ -3,7 +3,7 @@ import chess
 import torch
 
 from research.v6_tactical_cognition import (
-    TacticalResidual, checking_mate_two, informative, mate_one,
+    TacticalResidual, checking_mate_two, forced_mate_two, informative, mate_one,
     metrics, objective, tactical_labels,
 )
 
@@ -71,3 +71,19 @@ def test_zero_residual_and_tactical_gradient():
     loss = objective(model,r,True)
     loss.backward()
     assert model.action.weight.grad.abs().sum() > 0
+
+
+def test_quiet_preparatory_mate():
+    board = chess.Board("7k/8/5K2/8/6Q1/8/8/8 w - - 0 1")
+    move = chess.Move.from_uci("g4g5")
+    assert not board.gives_check(move)
+    proof = forced_mate_two(board, move)
+    assert proof and set(proof) == {"h8h7"}
+    assert checking_mate_two(board, move) is None
+    labels = tactical_labels(board)
+    assert labels[move.uci()]["quiet_mate_two"] == proof
+    b = board.copy(stack=True)
+    b.push(move)
+    b.push_uci("h8h7")
+    b.push_uci(proof["h8h7"])
+    assert b.is_checkmate()
