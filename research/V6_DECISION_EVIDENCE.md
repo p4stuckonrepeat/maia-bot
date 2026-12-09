@@ -58,3 +58,17 @@ and cannot establish a tactical defect rate for Maia. No promotion.
 Decision: retain original weights. Do not tune again on this development
 sample or claim stronger play. A future independent completed-game study
 would need genuine off-trajectory Maia losses and uncertainty estimates.
+
+## Fixed-policy replication preregistration
+The first audit provides promising but small-sample evidence of historical
+imitation loss under weighted random sampling. A separate fixed-policy
+replication uses up to 128 games and eight post-opening anchors per game,
+restricted to the explicitly non-reserve 464 legacy scores and excluding
+previous Maia diagnostic games, normalized event groups and opening prefixes.
+No new parameter fitting. Compare native top rank, fixed style rank, and
+analytic expected styled/native sampling accuracy. Require the paired 95%
+bootstrap interval for native minus styled sampling to exclude zero at both
+game and event cluster levels to count as replication. Report coverage and
+repeat consistency. This gate establishes historical imitation only, not
+Elo, tactics, independent upstream holdout, or deployment identity.
+No individual recommendations, weights or service changes exported.
