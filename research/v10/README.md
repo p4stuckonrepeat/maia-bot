@@ -4,6 +4,27 @@ Built from `tal-v7.2-practice-preview` at `dcc6a78`, retaining the pinned
 ChessDS DSC-150M v1 weights and historical Tal opening repertoire. Original
 v7.2 source files and model weights are unchanged.
 
+## Extension interface 10.1.0
+
+The compact matte notch contains the mode, move and a dedicated guide toggle.
+The custom picker offers Bullet, Blitz, Rapid and Classical with separate
+selected states, keyboard navigation, Escape/outside dismissal and saved
+preferences. Move-source details and Close move into the picker footer.
+Subtle is the default board guide: a thin sage stroke and small open arrowhead,
+with a restrained dark under-stroke for legibility on light squares. Standard
+and Off are explicit alternatives. Guide changes do not request new analysis.
+The source has no gradients, glow effects, external fonts or UI dependencies.
+
+This is an extension-only interface update; API version 10.0.1 and the local
+book/forced-move paths remain unchanged. The real-browser fixture checks
+320/390/768/1440 px layouts, mode selection and persistence, guide controls,
+keyboard operation, reinstallation and cleanup. It makes no server requests.
+Run with the built public script and Playwright installed:
+
+```bash
+TAL10_SCRIPT=/tmp/tal-v10.user.js CHROMIUM_PATH=/path/to/chrome node extensions/test-v10-ui.cjs
+```
+
 ## 10.0.1 latency update
 
 Install the **built standalone userscript**, not the source template. It

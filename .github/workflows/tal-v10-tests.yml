@@ -29,3 +29,17 @@ jobs:
           python extensions/build_v10.py --output "$RUNNER_TEMP/tal-v10.user.js"
           python extensions/audit_v10_moves.py --output "$RUNNER_TEMP/tal10-move-audit.json"
           TAL10_SCRIPT="$RUNNER_TEMP/tal-v10.user.js" TAL10_AUDIT="$RUNNER_TEMP/tal10-move-audit.json" node --test extensions/test-tal-v10.cjs
+      - name: Browser interface checks
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tal-ui" --no-save playwright@1.62.1
+          CHROME=$(command -v google-chrome || command -v chromium || true)
+          if [ -z "$CHROME" ]; then
+            "$RUNNER_TEMP/tal-ui/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          NODE_PATH="$RUNNER_TEMP/tal-ui/node_modules" TAL10_SCRIPT="$RUNNER_TEMP/tal-v10.user.js" CHROMIUM_PATH="$CHROME" TAL10_SNAPSHOTS="$RUNNER_TEMP/tal-ui-snapshots" node extensions/test-v10-ui.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tal-v10-interface-check
+          path: ${{ runner.temp }}/tal-ui-snapshots
+          if-no-files-found: ignore

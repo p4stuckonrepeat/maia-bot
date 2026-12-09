@@ -18,12 +18,13 @@ function harness(fetcher = async () => ({ok:true, json:async () => ({api_version
     getAttribute(name) { return name === 'fen' ? this.fen : null; }
     querySelector(selector) { if (!elements.has(selector)) elements.set(selector, new Element()); return elements.get(selector); }
     querySelectorAll() { return []; }
+    focus() {} contains() { return false; }
     addEventListener(name, fn) { this.handlers[name] = fn; } removeEventListener() {}
     getBoundingClientRect() { return {left:0,top:0,width:320,height:320}; }
   }
   const board = new Element(); board.fen = START;
   const document = {documentElement:new Element(), body:new Element(),
-    createElement:() => new Element(),createElementNS:() => new Element(),
+    createElement:() => new Element(),createElementNS:() => new Element(),addEventListener() {},removeEventListener() {},
     querySelectorAll:(selector) => selector === 'wc-chess-board, chess-board' ? [board] : []};
   const context = {document, location:{pathname:'/analysis'}, localStorage:{getItem:() => null, setItem() {}},
     innerWidth:390,innerHeight:800,addEventListener() {},removeEventListener() {},
@@ -125,7 +126,7 @@ test('transient failures schedule a retry and closing removes timers', async () 
   await h.api.analyze({rootFen:START,moves:[],fen:START},'a');
   assert.equal(h.api.state().busy, false);
   assert.ok(Number.isFinite(h.api.state().retryAt));
-  assert.equal(h.elements.get('.mg-mv').textContent,'offline');
+  assert.equal(h.elements.get('.mg-mv').textContent,'Offline');
   h.api.dispose();
   assert.equal(h.intervals.size,0);
   assert.equal(h.timeouts.size,0);
@@ -143,7 +144,7 @@ test('packaged book answers locally without health, authentication or analysis r
   h.api.setLast('book');
   await h.api.analyze(state,'book');
   assert.equal(requests,0);
-  assert.equal(h.elements.get('.mg-ev').textContent,'BOOK');
+  assert.equal(h.elements.get('.mg-ev').textContent,'Book');
   const first = h.api.localFastResult(state);
   assert.equal(first.source,'BOOK_TAL_LOCAL');
   assert.ok(['e2e4','d2d4','g1f3','c2c4'].includes(first.uci));

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v10
 // @namespace    chess-overlay
-// @version      10.0.1
+// @version      10.1.0
 // @description  Tal v10 analysis overlay with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -27,107 +27,154 @@
   let disposed = false;
   const FILES = 'abcdefgh';
 
+  let arrowStyle = 'subtle', lastVisibleStyle = 'subtle';
+  try { arrowStyle = localStorage.getItem('tal10-arrow-style') || arrowStyle; } catch (_) {}
+  if (!['subtle','standard','off'].includes(arrowStyle)) arrowStyle = 'subtle';
+  if (arrowStyle !== 'off') lastVisibleStyle = arrowStyle;
+  let showArrow = arrowStyle !== 'off';
+  const MODE_COPY = {bullet:['Bullet','Fastest'],blitz:['Blitz','Quick'],rapid:['Rapid','Balanced'],classical:['Classical','More time']};
+  const icon = (path) => '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const checkIcon = icon('M4.5 10.5 8 14l7.5-8');
+  const guideIcon = icon('M5 15 15 5M7 5h8v8');
   const css = document.createElement('style');
   css.textContent = `
-    .mg-notch {
-      position: fixed;
-      z-index: 2147483646;
-      top: calc(env(safe-area-inset-top, 0px) + 6px);
-      left: 50%;
-      transform: translateX(-50%);
-      height: 32px;
-      max-width: 78vw;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 4px 0 11px;
-      border-radius: 999px;
-      background: linear-gradient(180deg, rgba(48,48,52,0.55) 0%, rgba(14,14,16,0.78) 100%);
-      color: #f5f5f7;
-      border: 0.5px solid rgba(255,255,255,0.28);
-      box-shadow:
-        inset 0 1px 0 rgba(255,255,255,0.18),
-        0 10px 28px rgba(0,0,0,0.32);
-      backdrop-filter: saturate(160%) blur(22px);
-      -webkit-backdrop-filter: saturate(160%) blur(22px);
-      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-      letter-spacing: -0.015em;
-      -webkit-font-smoothing: antialiased;
-      touch-action: manipulation;
-    }
-    .mg-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: #636366; flex: none;
-      box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
-    }
-    .mg-dot.on { background: #30d158; box-shadow: 0 0 0 3px rgba(48,209,88,0.16); }
-    .mg-dot.wait { background: #ffd60a; box-shadow: 0 0 0 3px rgba(255,214,10,0.14); }
-    .mg-ev {
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-      color: rgba(255,255,255,0.62);
-      min-width: 2.2em;
-    }
-    .mg-ev.up { color: #b6f0c4; }
-    .mg-ev.dn { color: #ffb4b0; }
-    .mg-side {
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      color: rgba(255,255,255,0.9);
-      min-width: 0.8em;
-    }
-    .mg-rule { width: 1px; height: 12px; background: rgba(255,255,255,0.16); flex: none; }
-    .mg-mv {
-      color: #fff;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
-    .mg-x {
-      width: 24px; height: 24px; margin-left: 2px;
-      border: 0; border-radius: 50%;
-      background: rgba(255,255,255,0.08);
-      color: rgba(255,255,255,0.72);
-      font: 500 15px/24px -apple-system, system-ui, sans-serif;
-      padding: 0;
-    }
-    .mg-mode { max-width: 76px; color: #fff; background: #303034; border: 0; border-radius: 9px; padding: 4px; font: inherit; }
-    .mg-mv { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-    .mg-arrows { position: fixed; inset: 0; z-index: 2147483640; pointer-events: none; overflow: visible; }
+    .mg-notch,.mg-menu,.mg-notch *,.mg-menu * { box-sizing:border-box; }
+    .mg-notch,.mg-menu { position:fixed; left:50%; transform:translateX(-50%); color:#e5ebe7; font:500 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:0; -webkit-font-smoothing:antialiased; isolation:isolate; color-scheme:dark; }
+    .mg-notch { z-index:2147483646; top:calc(env(safe-area-inset-top,0px) + 8px); display:flex; align-items:center; width:272px; max-width:calc(100vw - 24px); height:44px; padding:0 3px 0 12px; border:1px solid #303731; border-radius:14px; background:#181d1a; box-shadow:0 5px 16px #0000001f; }
+    .mg-notch button,.mg-menu button { appearance:none; -webkit-appearance:none; margin:0; border:0; box-shadow:none; text-transform:none; font:inherit; letter-spacing:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+    .mg-notch button:focus-visible,.mg-menu button:focus-visible { outline:2px solid #a2b9a8; outline-offset:-3px; }
+    .mg-brand { flex:none; margin-right:12px; color:#d5ded7; font-size:13px; font-weight:650; letter-spacing:-.03em; user-select:none; }
+    .mg-mode { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:none; width:92px; min-height:42px; padding:0 9px; color:#aebbb1; background:transparent; border-radius:9px; }
+    .mg-mode svg { width:12px; height:12px; opacity:.65; }
+    .mg-mode[aria-expanded=true],.mg-mode:hover { background:#ffffff08; color:#edf1ee; }
+    .mg-rule { flex:none; width:1px; height:14px; margin:0 9px 0 4px; background:#ffffff14; }
+    .mg-readout { display:flex; align-items:center; justify-content:center; gap:7px; flex:1; min-width:0; padding-right:4px; }
+    .mg-dot { width:4px; height:4px; flex:none; border-radius:50%; background:#67716a; }
+    .mg-dot.on { background:#a0b7a5; }
+    .mg-dot.wait { background:#c7b581; }
+    .mg-mv { overflow:hidden; min-width:0; color:#e6ede8; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-.015em; text-overflow:ellipsis; white-space:nowrap; }
+    .mg-guide-toggle { display:grid; place-items:center; flex:none; width:40px; min-height:42px; padding:0; border-radius:10px; color:#9caf9f; background:transparent; }
+    .mg-guide-toggle:hover { background:#ffffff08; }
+    .mg-guide-toggle[aria-pressed=false] { color:#657168; }
+    .mg-menu { z-index:2147483647; top:calc(env(safe-area-inset-top,0px) + 60px); width:280px; max-width:calc(100vw - 24px); max-height:calc(100dvh - env(safe-area-inset-top,0px) - 80px); overflow:auto; padding:12px 8px 0; border:1px solid #303731; border-radius:16px; background:#181d1a; box-shadow:0 12px 32px #0000002e; }
+    .mg-menu[hidden] { display:none !important; }
+    .mg-label { margin:0; padding:2px 10px 8px; color:#929e95; font-size:11px; font-weight:500; }
+    .mg-mode-row { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0 10px; border-radius:8px; color:#e2e9e4; background:transparent; text-align:left; }
+    .mg-mode-row[aria-checked=true] { background:#ffffff08; }
+    .mg-mode-row:hover { background:#ffffff0b; }
+    .mg-mode-row:disabled { opacity:.4; cursor:default; }
+    .mg-mode-name { flex:1; font-size:13px; font-weight:550; }
+    .mg-mode-copy { color:#8f9c93; font-size:11px; }
+    .mg-mode-check { display:grid; place-items:center; width:18px; color:#aec2b2; opacity:0; }
+    .mg-mode-row[aria-checked=true] .mg-mode-check { opacity:1; }
+    .mg-guide-section { margin:10px 0 0; padding:11px 2px 10px; border-top:1px solid #ffffff0b; }
+    .mg-guide-options { display:flex; gap:3px; margin:0 5px; padding:3px; border:1px solid #ffffff0a; border-radius:10px; }
+    .mg-guide-option { flex:1; min-height:38px; padding:0 4px; border-radius:6px; background:transparent; color:#939f96; font-size:12px; }
+    .mg-guide-option[aria-pressed=true] { color:#e0e9e2; background:#ffffff0b; }
+    .mg-profile-note { margin:8px 10px; color:#bfb395; font-size:11px; }
+    .mg-profile-note[hidden] { display:none; }
+    .mg-menu-footer { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:46px; margin:0 -8px; padding:0 10px 0 18px; border-top:1px solid #ffffff0b; color:#8f9c93; font-size:11px; }
+    .mg-meta { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; }
+    .mg-meta-rule { opacity:.35; }
+    .mg-close { display:flex; align-items:center; justify-content:center; gap:5px; min-height:44px; padding:0 8px; border-radius:8px; color:#939f96; background:transparent; font-size:11px; }
+    .mg-close:hover { color:#e5ebe7; }
+    .mg-close svg { width:12px; height:12px; }
+    .mg-arrows { position:fixed; inset:0; z-index:2147483640; pointer-events:none; overflow:visible; }
+    @media (pointer:coarse) { .mg-guide-toggle { width:44px; } .mg-guide-option { min-height:44px; } }
   `;
   document.documentElement.appendChild(css);
 
   const notch = document.createElement('div');
   notch.className = 'mg-notch';
-  notch.innerHTML = '<i class="mg-dot"></i><select class="mg-mode" aria-label="Calculation mode"><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option><option value="classical">Classical</option></select><b class="mg-side">\u2014</b><b class="mg-ev">\u2014</b><i class="mg-rule"></i><b class="mg-mv">Tal v10</b><button class="mg-x" type="button">\u00d7</button>';
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('class', 'mg-arrows');
-  document.body.appendChild(svg);
-  document.body.appendChild(notch);
+  notch.setAttribute('role','group');
+  notch.setAttribute('aria-label','Tal move guide');
+  notch.innerHTML = '<span class="mg-brand">Tal</span><button class="mg-mode" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tal-mode-panel"><span class="mg-mode-label"></span>'+icon('m6 8 4 4 4-4')+'</button><i class="mg-rule" aria-hidden="true"></i><output class="mg-readout" aria-live="polite" aria-atomic="true"><i class="mg-dot" aria-hidden="true"></i><b class="mg-mv">Ready</b></output><button class="mg-guide-toggle" type="button">'+guideIcon+'</button>';
+  const menu = document.createElement('div');
+  menu.className = 'mg-menu'; menu.id = 'tal-mode-panel'; menu.hidden = true;
+  menu.setAttribute('role','dialog'); menu.setAttribute('aria-labelledby','tal-mode-heading');
+  menu.innerHTML = '<p class="mg-label" id="tal-mode-heading">Time control</p><div class="mg-mode-list" role="menu" aria-label="Time control">'+MODE_NAMES.map(name => '<button class="mg-mode-row" type="button" data-mode="'+name+'" role="menuitemradio" aria-checked="false"><span class="mg-mode-name">'+MODE_COPY[name][0]+'</span><span class="mg-mode-copy">'+MODE_COPY[name][1]+'</span><span class="mg-mode-check">'+checkIcon+'</span></button>').join('')+'</div><p class="mg-profile-note" hidden>Mode switching is unavailable on this connection.</p><div class="mg-guide-section"><p class="mg-label">Move guide</p><div class="mg-guide-options" role="group" aria-label="Arrow appearance">'+[['subtle','Subtle'],['standard','Standard'],['off','Off']].map(([value,label]) => '<button class="mg-guide-option" type="button" data-guide="'+value+'" aria-pressed="false">'+label+'</button>').join('')+'</div></div><div class="mg-menu-footer"><span class="mg-meta"><span class="mg-side">Ready</span><span class="mg-meta-rule">·</span><span class="mg-ev">Tal</span></span><button class="mg-close" type="button">'+icon('m6 6 8 8M14 6l-8 8')+'Close</button></div>';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','mg-arrows'); svg.setAttribute('aria-hidden','true');
+  document.body.appendChild(svg); document.body.appendChild(notch); document.body.appendChild(menu);
 
   const dot = notch.querySelector('.mg-dot');
-  const sideEl = notch.querySelector('.mg-side');
-  const evEl = notch.querySelector('.mg-ev');
+  const sideEl = menu.querySelector('.mg-side');
+  const evEl = menu.querySelector('.mg-ev');
   const mvEl = notch.querySelector('.mg-mv');
-  let showArrow = true;
   const modeEl = notch.querySelector('.mg-mode');
-  modeEl.value = mode;
-  modeEl.addEventListener('click', (e) => e.stopPropagation());
-  modeEl.addEventListener('change', (e) => {
-    e.stopPropagation();
-    mode = modeEl.value;
-    try { localStorage.setItem('tal10-mode', mode); } catch (_) {}
-    invalidate();
-    tick();
-  });
+  const modeLabel = notch.querySelector('.mg-mode-label');
+  const guideToggle = notch.querySelector('.mg-guide-toggle');
+  const modeRows = Array.from(menu.querySelectorAll('[data-mode]'));
+  const guideOptions = Array.from(menu.querySelectorAll('[data-guide]'));
+  let supportedModes = null;
 
-  notch.querySelector('.mg-x').onclick = (e) => {
-    e.stopPropagation();
-    dispose();
-  };
-  notch.addEventListener('click', () => {
-    showArrow = !showArrow;
-    draw();
-  });
+  function refreshControls() {
+    modeLabel.textContent = MODE_COPY[mode][0]; modeEl.value = mode;
+    modeEl.setAttribute('aria-label','Time control: '+MODE_COPY[mode][0]);
+    for (const row of modeRows) {
+      const selected = row.getAttribute('data-mode') === mode;
+      row.setAttribute('aria-checked',String(selected)); row.tabIndex = selected ? 0 : -1;
+      row.disabled = supportedModes !== null && !supportedModes.includes(row.getAttribute('data-mode'));
+    }
+    for (const option of guideOptions) option.setAttribute('aria-pressed',String(option.getAttribute('data-guide') === arrowStyle));
+    guideToggle.setAttribute('aria-pressed',String(showArrow));
+    guideToggle.setAttribute('aria-label',showArrow ? 'Hide move guide' : 'Show move guide');
+    guideToggle.title = showArrow ? 'Hide move guide' : 'Show move guide';
+  }
+  function closeMenu(restoreFocus=false) {
+    menu.hidden = true; modeEl.setAttribute('aria-expanded','false');
+    if (restoreFocus) modeEl.focus({preventScroll:true});
+  }
+  function toggleMenu() {
+    const opening = menu.hidden;
+    menu.hidden = !opening; modeEl.setAttribute('aria-expanded',String(opening));
+    if (opening) {
+      const row = modeRows.find(row => row.getAttribute('data-mode') === mode && !row.disabled);
+      if (row) row.focus({preventScroll:true});
+    }
+  }
+  function setMode(value) {
+    if (!MODE_NAMES.includes(value) || (supportedModes !== null && !supportedModes.includes(value))) return;
+    const changed = mode !== value;
+    mode = value;
+    try { localStorage.setItem('tal10-mode',mode); } catch (_) {}
+    refreshControls(); closeMenu(true);
+    if (changed) { invalidate(); tick(); }
+  }
+  function setArrowStyle(value) {
+    if (!['subtle','standard','off'].includes(value)) return;
+    arrowStyle = value; showArrow = value !== 'off';
+    if (showArrow) lastVisibleStyle = value;
+    try { localStorage.setItem('tal10-arrow-style',value); } catch (_) {}
+    refreshControls(); draw();
+  }
+  function setSupportedModes(profiles) {
+    supportedModes = profiles ? MODE_NAMES.filter(name => profiles[name]) : [];
+    menu.querySelector('.mg-profile-note').hidden = supportedModes.length > 0;
+    refreshControls();
+  }
+  function onOutsidePointer(event) {
+    if (!notch.contains(event.target) && !menu.contains(event.target)) closeMenu();
+  }
+  function onControlKey(event) {
+    if (menu.hidden) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeMenu(true); return; }
+    if (!modeRows.includes(document.activeElement) || !['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    const rows = modeRows.filter(row => !row.disabled);
+    if (!rows.length) return;
+    const index = rows.indexOf(document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length-1
+      : (index + (['ArrowDown','ArrowRight'].includes(event.key) ? 1 : -1) + rows.length)%rows.length;
+    event.preventDefault(); rows[next].focus({preventScroll:true});
+  }
+  modeEl.onclick = toggleMenu;
+  for (const row of modeRows) row.onclick = () => setMode(row.getAttribute('data-mode'));
+  for (const option of guideOptions) option.onclick = () => setArrowStyle(option.getAttribute('data-guide'));
+  guideToggle.onclick = () => setArrowStyle(showArrow ? 'off' : lastVisibleStyle);
+  menu.querySelector('.mg-close').onclick = () => dispose();
+  document.addEventListener('pointerdown',onOutsidePointer,true);
+  document.addEventListener('keydown',onControlKey,true);
+  refreshControls();
 
   function fileOf(i) { return i % 8; }
   function rankNum(i) { return 8 - Math.floor(i / 8); }
@@ -664,43 +711,27 @@
     return { x: ox + x * sq + sq / 2, y: oy + y * sq + sq / 2 };
   }
 
-  function arrow(x1, y1, x2, y2, sq) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len, uy = dy / len;
-    const px = -uy, py = ux;
-    const head = Math.min(sq * 0.34, Math.max(10, len * 0.38));
-    const shaft = Math.max(2.5, sq * 0.085);
-    const startPad = Math.min(sq * 0.32, len * 0.28);
-    const tipPad = Math.min(sq * 0.06, 6);
-    let sx = x1 + ux * startPad, sy = y1 + uy * startPad;
-    const tx = x2 - ux * tipPad, ty = y2 - uy * tipPad;
-    let bx = tx - ux * head, by = ty - uy * head;
-    if ((bx - sx) * ux + (by - sy) * uy < shaft) {
-      sx = bx - ux * shaft;
-      sy = by - uy * shaft;
+  function arrow(x1,y1,x2,y2,sq) {
+    const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
+    if (len < 1) return;
+    const ux=dx/len,uy=dy/len,px=-uy,py=ux;
+    const standard=arrowStyle === 'standard';
+    const width=Math.max(1.3,Math.min(standard ? 3 : 1.9,sq*(standard ? .058 : .034)));
+    const head=Math.max(5,Math.min(standard ? 11 : 8,sq*(standard ? .21 : .145)));
+    const start=Math.min(sq*.25,len*.22),end=Math.min(sq*.24,len*.22);
+    const sx=x1+ux*start,sy=y1+uy*start,tx=x2-ux*end,ty=y2-uy*end;
+    const bx=tx-ux*head,by=ty-uy*head,wing=head*.55;
+    const d='M'+sx.toFixed(2)+' '+sy.toFixed(2)+' L'+tx.toFixed(2)+' '+ty.toFixed(2)
+      +' M'+(bx+px*wing).toFixed(2)+' '+(by+py*wing).toFixed(2)+' L'+tx.toFixed(2)+' '+ty.toFixed(2)
+      +' L'+(bx-px*wing).toFixed(2)+' '+(by-py*wing).toFixed(2);
+    const ns='http://www.w3.org/2000/svg';
+    for (const [color,stroke,opacity] of [['#17231b',width+1.4,standard ? .3 : .2],['#99b3a0',width,standard ? .94 : .76]]) {
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('d',d); path.setAttribute('fill','none'); path.setAttribute('stroke',color);
+      path.setAttribute('stroke-width',stroke.toFixed(2)); path.setAttribute('stroke-opacity',String(opacity));
+      path.setAttribute('stroke-linecap','round'); path.setAttribute('stroke-linejoin','round');
+      svg.appendChild(path);
     }
-    const ns = 'http://www.w3.org/2000/svg';
-    const line = document.createElementNS(ns, 'line');
-    line.setAttribute('x1', sx.toFixed(1));
-    line.setAttribute('y1', sy.toFixed(1));
-    line.setAttribute('x2', bx.toFixed(1));
-    line.setAttribute('y2', by.toFixed(1));
-    line.setAttribute('stroke', '#15781B');
-    line.setAttribute('stroke-width', shaft.toFixed(2));
-    line.setAttribute('stroke-linecap', 'round');
-    line.setAttribute('opacity', '0.9');
-    const wing = head * 0.48;
-    const poly = document.createElementNS(ns, 'polygon');
-    poly.setAttribute('points', [
-      [tx, ty],
-      [bx + px * wing, by + py * wing],
-      [bx - px * wing, by - py * wing]
-    ].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
-    poly.setAttribute('fill', '#15781B');
-    poly.setAttribute('opacity', '0.9');
-    svg.appendChild(line);
-    svg.appendChild(poly);
   }
 
   let bestMove = null;
@@ -718,15 +749,11 @@
 
   function paint(data, fen) {
     const side = (fen.split(/\s+/)[1] || 'w').toLowerCase();
-    sideEl.textContent = side === 'b' ? 'B' : 'W';
+    sideEl.textContent = side === 'b' ? 'Black' : 'White';
     const src = data.source || '';
     const policy = data.policy != null ? Number(data.policy) : null;
-    const ev = policy != null && !Number.isNaN(policy)
-      ? (policy >= 0.5 ? '\u2605' : policy.toFixed(2))
-      : (src || '\u2014');
-    evEl.textContent = src.includes('BOOK') ? 'BOOK' : src.includes('FORCED') ? 'FORCED' : src.includes('MATE') ? 'MATE' : src === 'END' ? 'END' : 'TAL';
-    evEl.title = src+(policy != null ? ' · policy mass '+policy.toFixed(3) : '');
-    evEl.className = 'mg-ev' + (src === 'TAL_MODEL' || src === 'TAL' || src === 'BOOK' ? ' up' : '');
+    evEl.textContent = src.includes('BOOK') ? 'Book' : src.includes('FORCED') ? 'Forced' : src.includes('MATE') ? 'Mate' : src === 'END' ? 'Finished' : 'Tal';
+    evEl.title = src.includes('BOOK') ? 'Historical opening book' : src.includes('FORCED') ? 'Only legal move' : src.includes('MATE') ? 'Mate in one' : 'Tal move choice';
     const best = data.best || '';
     const uci = data.uci || '';
     mvEl.textContent = best || uci || (src === 'END' ? 'game over' : 'no move');
@@ -772,26 +799,25 @@
       results.set(requestKey,local);
       if (results.size > 128) results.delete(results.keys().next().value);
       retryAt = Infinity; failures = 0;
-      notch.title = 'Local '+local.source+' · '+mode+' · no server request';
+      notch.title = 'Tal · '+MODE_COPY[mode][0];
       paint(local,state.fen);
       return;
     }
     const ctrl = new AbortController();
     inflight = ctrl; busy = true;
     clearMove();
-    dot.className = 'mg-dot wait'; mvEl.textContent = 'thinking';
+    dot.className = 'mg-dot wait'; mvEl.textContent = 'Thinking';
     const timeout = setTimeout(() => ctrl.abort(), 25000);
     if (!API_KEY) {
       busy = false; inflight = null; clearTimeout(timeout);
-      mvEl.textContent = 'set API_KEY'; dot.className = 'mg-dot'; retryAt = Infinity;
+      mvEl.textContent = 'Key needed'; dot.className = 'mg-dot'; retryAt = Infinity;
       return;
     }
     try {
       const health = await getCapabilities(ctrl.signal);
       if (inflight !== ctrl || disposed) return;
       const supportsModes = health.modes && health.modes[mode];
-      modeEl.disabled = !supportsModes;
-      modeEl.title = supportsModes ? 'Calculation budget for '+mode : 'Connected API '+health.api_version+' does not support modes';
+      setSupportedModes(health.modes);
       const options = {signal:ctrl.signal, headers:authHeaders(), cache:'no-store'};
       let url = API+'/analyze';
       if (supportsModes) {
@@ -812,12 +838,12 @@
       results.set(requestKey, data);
       if (results.size > 128) results.delete(results.keys().next().value);
       failures = 0; retryAt = Infinity;
-      notch.title = 'API '+data.api_version+' · '+(supportsModes ? mode : 'mode unavailable')+' · '+state.moves.length+' tracked plies';
+      notch.title = 'Tal · '+MODE_COPY[mode][0];
       paint(data, state.fen);
     } catch (err) {
       if (inflight !== ctrl || disposed) return;
       clearMove();
-      mvEl.textContent = err.name === 'AbortError' ? 'timed out' : (err.status || /mismatch/.test(err.message) ? err.message : 'offline');
+      mvEl.textContent = err.name === 'AbortError' ? 'Timed out' : err.status === 401 ? 'Key needed' : err.status === 429 || err.status === 503 ? 'Busy' : /mismatch/.test(err.message) ? 'Position changed' : err.status ? 'Connection error' : 'Offline';
       dot.className = 'mg-dot';
       failures++;
       retryAt = err.status === 401 || err.status === 400 || err.status === 422 ? Infinity
@@ -849,7 +875,7 @@
     }
     const state = readPosition();
     if (!state) {
-      invalidate(); mvEl.textContent = board ? 'waiting for FEN' : 'no board'; dot.className = 'mg-dot';
+      invalidate(); mvEl.textContent = board ? 'Waiting' : 'No board'; dot.className = 'mg-dot';
       return;
     }
     const key = JSON.stringify([API, mode, state.fen, state.rootFen, state.moves]);
@@ -866,7 +892,9 @@
     if (boardObserver) boardObserver.disconnect();
     if (queuedTick !== null) clearTimeout(queuedTick);
     window.removeEventListener('scroll', draw, true); window.removeEventListener('resize', draw);
-    notch.remove(); svg.remove(); css.remove();
+    document.removeEventListener('pointerdown',onOutsidePointer,true);
+    document.removeEventListener('keydown',onControlKey,true);
+    notch.remove(); menu.remove(); svg.remove(); css.remove();
     if (window.__talOverlayDispose === dispose) delete window.__talOverlayDispose;
   }
   window.__talOverlayDispose = dispose;
