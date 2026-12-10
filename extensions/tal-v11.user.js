@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v11
 // @namespace    chess-overlay
-// @version      11.0.1
+// @version      11.0.2
 // @description  Tal v11 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -607,7 +607,12 @@
   function readPosition() {
     const board = findBoard();
     if (!board) return null;
-    for (const provider of [board.game, board.chessboard, board]) {
+    const providers = [];
+    for (const property of ['game', 'chessboard']) {
+      try { const provider = board[property]; if (provider) providers.push(provider); } catch (_) {}
+    }
+    providers.push(board);
+    for (const provider of providers) {
       if (!provider) continue;
       for (const name of ['getFEN', 'getFen', 'fen']) {
         try {
