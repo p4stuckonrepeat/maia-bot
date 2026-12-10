@@ -1,0 +1,62 @@
+{
+  "files": [
+    {
+      "path": "research/v11/experiment-v1/manifest.json",
+      "sha256": "29754cabef829ddc1220095443b4d95021d4ebf45c36ef4ed922590f78ae9c7b"
+    },
+    {
+      "path": "research/v11/experiment-v1/development-01.jsonl",
+      "sha256": "1f0a1ef0de6b8c8a2d3a78170c2f41343292ca7d42659ce3fb221126c4c06f66",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-02.jsonl",
+      "sha256": "149cf69ed574fcd56c8d2e57fde06801d66127b0037a59fd487399fb7b253e48",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-03.jsonl",
+      "sha256": "946648120d2ce8f1253d4e408351d1c580207eef10b76bfdebe9fed9cb05f2f0",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-04.jsonl",
+      "sha256": "05ad4f6fa4b834873125394c8b75ef7d29279d24880e7571a085590ab0f6e400",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-05.jsonl",
+      "sha256": "5ecde8093a7cafda3a703eb8f73210287d731e49f332bd3fa4b4e4866897b950",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-06.jsonl",
+      "sha256": "bf042635808215748f5f00d5d74a1a9868c78630f35d2a07666333c0376322b3",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-07.jsonl",
+      "sha256": "b68e805d06c471af76d4752b710f1414bb6eb312cdd78ce60599d30064107429",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-08.jsonl",
+      "sha256": "caa16ed4d61e9f615a68ae199111c77ae98315573fbc2040ff9ba08965cc431c",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-09.jsonl",
+      "sha256": "69d92abc72f6924294696647d17fd9fe29b27214e03ad73e3be53a1926cb2610",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-10.jsonl",
+      "sha256": "82ff660f57791e8c8569bd407915d6ad243ac2001a6c735fb18f86173aaad34a",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/development-report.json",
+      "sha256": "d226e2c0e10f557b1c74ed9e7e0529000ad05931ede761ad0ae6e8f493eae5b3"
+    }
+  ]
+}

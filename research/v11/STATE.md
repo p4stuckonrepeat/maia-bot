@@ -24,6 +24,20 @@ No numerical undetectability claim is supported or promised.
   `tal-v11-rapid`, `tal-v11-classical`, `tal-v11-neural` GitHub Actions artifacts.
 - Live v10 was not replaced. The v11 API files are compatible research code,
   not proof that v11 is online.
+- Source publication commit: `54a4cfe15eaac0c9b84cd2ecb6f95592fdce9e8f`.
+  Regression run `48505791551` passed all 61 tests. Research run
+  `48505791759` started after the usage interruption was resolved; it did not
+  run overnight during that interruption.
+- That first research run failed during the PGN download: the source returned
+  HTTP 465 to GitHub runners. Execution attempt 2 uses the exact checksum-pinned
+  `research/v11/assets/Tal.zip` snapshot. No policy or dataset selection changed.
+- Local development finished: v10 39/60, mode-conditioned v11 39/60 with NLL
+  regression +.01324, classical-input v11 40/60 with NLL improvement -.00855
+  and game-bootstrap interval [-.02053,+.00394]. No established gain/promotion.
+- Local real neural smoke completed one gradient step on 12 train / 99
+  validation positions. This verifies the training pipeline, not improvement.
+- Six bounded hourly autonomous follow-ups were created after resumption.
+  Stop them when results are documented; do not duplicate finished work.
 
 ## Next autonomous iteration
 
@@ -32,6 +46,9 @@ No numerical undetectability claim is supported or promised.
 2. Download artifacts after completion and preserve reports, replayable PGNs,
    manifests and raw decision evidence in this branch. Split oversized JSONL
    evidence into modest shards; publish an index of exact hashes.
+   `python -m research.v11.finish` verifies and shards collected evidence and
+   generates REPORT.md, summary.json and INDEX.json. Raw files must be placed
+   under experiment-v1/, arena-v1/ and neural-v1/ as uploaded by the workflow.
 3. Compare paired historical and autonomous results honestly. Do not select or
    tune using qualification labels. A failed gate means an unqualified candidate.
 4. If the neural experiment retains `candidate.pt`, verify the parameters and

@@ -36,7 +36,7 @@ jobs:
         run: |
           python -m unittest tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural -q
           python -m research.v6_independent.foundation_assets "$RUNNER_TEMP/tal-assets" --fetch
-          python -c 'from pathlib import Path; import requests, os, hashlib, json; p=Path(os.environ["RUNNER_TEMP"])/"Tal.zip"; r=requests.get("https://www.pgnmentor.com/players/Tal.zip", timeout=60); r.raise_for_status(); p.write_bytes(r.content); expected=json.loads(Path("research/v11/experiment-v1/manifest.json").read_text())["archive_sha256"]; assert hashlib.sha256(r.content).hexdigest()==expected, "archive changed: freeze a new protocol before continuing"'
+          python -c 'from pathlib import Path; import os, hashlib, json; raw=Path("research/v11/assets/Tal.zip").read_bytes(); expected=json.loads(Path("research/v11/experiment-v1/manifest.json").read_text())["archive_sha256"]; assert hashlib.sha256(raw).hexdigest()==expected, "archive changed: freeze a new protocol before continuing"; (Path(os.environ["RUNNER_TEMP"])/"Tal.zip").write_bytes(raw)'
       - name: Paired historical controls and qualification
         if: matrix.experiment == 'historical'
         run: |

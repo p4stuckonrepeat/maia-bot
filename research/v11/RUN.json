@@ -1,5 +1,7 @@
 {
   "experiment": "tal11-continuation-v1",
+  "execution_attempt": 2,
+  "retry_reason": "Source host HTTP 465; use the exact verified archive snapshot, no dataset or policy change",
   "baseline_commit": "36b602851acc86b8caed047578d900c9366838e2",
   "fixture_manifest_sha256": "29754cabef829ddc1220095443b4d95021d4ebf45c36ef4ed922590f78ae9c7b",
   "maximum_parallel_jobs": 2,

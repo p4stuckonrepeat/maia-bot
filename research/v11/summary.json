@@ -1,0 +1,41 @@
+{
+  "status": "experiments pending",
+  "promoted": false,
+  "historical_gates": {},
+  "arena": {
+    "modes": {
+      "bullet": {
+        "games": 0,
+        "complete": false,
+        "finished_score": 0.0,
+        "finished_games": 0
+      },
+      "blitz": {
+        "games": 0,
+        "complete": false,
+        "finished_score": 0.0,
+        "finished_games": 0
+      },
+      "rapid": {
+        "games": 0,
+        "complete": false,
+        "finished_score": 0.0,
+        "finished_games": 0
+      },
+      "classical": {
+        "games": 0,
+        "complete": false,
+        "finished_score": 0.0,
+        "finished_games": 0
+      }
+    },
+    "games": [],
+    "latency": [],
+    "evidence": []
+  },
+  "neural": null,
+  "limits": [
+    "No platform detection measurement or calibrated Elo.",
+    "Small unrated, capped arena; neural exports require separate qualification."
+  ]
+}
