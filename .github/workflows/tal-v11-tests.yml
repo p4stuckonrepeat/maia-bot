@@ -2,7 +2,7 @@ name: Tal v11 regression tests
 on:
   push:
     branches: [tal-v11]
-    paths: ['bot/**', 'config-tal.yml', 'tests/test_tal_engine_free.py', 'tests/fixtures/**', 'tal/v12*', 'tests/test_v12*', 'research/v12/**', 'tal/v11*', 'tests/test_v11*', 'research/v11/**', 'extensions/**', 'Dockerfile.v11', '.github/workflows/tal-v11-tests.yml']
+    paths: ['bot/**', 'config-tal.yml', 'tests/test_tal_engine_free.py', 'tests/fixtures/**', 'tal/v13*', 'tests/test_v13*', 'research/v13/**', 'tal/v12*', 'tests/test_v12*', 'research/v12/**', 'tal/v11*', 'tests/test_v11*', 'research/v11/**', 'extensions/**', 'Dockerfile.v11', '.github/workflows/tal-v11-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
           pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
           pip install chess==1.11.2 fastapi httpx numpy scipy==1.16.3 pyyaml requests
       - name: Regressions and benchmark integrity
-        run: python -m unittest tests.test_v12_policy tests.test_v11_clock tests.test_tal_recovery tests.test_tal_engine_free tests.test_v11_relative_strength tests.test_v11_tactics tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural tests.test_v11_evidence tests.test_v11_style_diagnostics tests.test_v11_neural_qualification tests.test_v11_mode_reference tests.test_v11_clocks tests.test_v10_api tests.test_v10_policy tests.test_v72_practice_api research.v6_independent.test_adaptive_research_v72 -v
+        run: python -m unittest tests.test_v13_runtime tests.test_v13_training tests.test_v12_policy tests.test_v11_clock tests.test_tal_recovery tests.test_tal_engine_free tests.test_v11_relative_strength tests.test_v11_tactics tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural tests.test_v11_evidence tests.test_v11_style_diagnostics tests.test_v11_neural_qualification tests.test_v11_mode_reference tests.test_v11_clocks tests.test_v10_api tests.test_v10_policy tests.test_v72_practice_api research.v6_independent.test_adaptive_research_v72 -v
       - name: Conditional reply client correctness
         run: |
           python extensions/build_v11.py --output "$RUNNER_TEMP/tal-v11.user.js"
@@ -35,3 +35,6 @@ jobs:
 
       - name: V12 prepared move color states
         run: node --test tests/test_v12_guides.cjs
+
+      - name: V13 guide states
+        run: TAL12_SCRIPT=extensions/tal-v13.user.js node --test tests/test_v12_guides.cjs

@@ -182,7 +182,7 @@ test('packaged book answers locally without health, authentication or analysis r
   h.api.setLast('book');
   await h.api.analyze(state,'book');
   assert.equal(requests,0);
-  assert.equal(h.elements.get('.mg-ev').textContent,fs.readFileSync(file,'utf8').includes('@name         Tal v12') ? 'Play' : 'Book');
+  assert.equal(h.elements.get('.mg-ev').textContent,/@name\s+Tal v1[23]\b/.test(fs.readFileSync(file,'utf8')) ? 'Play' : 'Book');
   const first = h.api.localFastResult(state);
   assert.equal(first.source,'BOOK_TAL_LOCAL');
   assert.ok(['e2e4','d2d4','g1f3','c2c4'].includes(first.uci));

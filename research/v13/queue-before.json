@@ -1,0 +1,18 @@
+{
+  "version": {
+    "status": "ready",
+    "api_version": "12.0.1-research"
+  },
+  "abandoned_request": {
+    "error": "ReadTimeout",
+    "seconds": 0.2521105569999236
+  },
+  "following_request": {
+    "status": 503,
+    "seconds": 14.753405724000004,
+    "source": null,
+    "search": null,
+    "detail": "Inference busy"
+  },
+  "limits": "One induced-disconnect pilot, not a latency distribution or Elo benchmark."
+}
