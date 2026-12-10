@@ -1,0 +1,61 @@
+name: Tal v11 bounded research
+on:
+  push:
+    branches: [tal-v11]
+    paths: ['research/v11/RUN.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tal-v11-research-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        experiment: [historical, bullet, blitz, rapid, classical, neural]
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned native foundation
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 numpy==2.3.5 scipy==1.16.3 safetensors==0.8.0 requests pyyaml fastapi httpx 'git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2' 'https://github.com/ChessDS/chessds-dsc/archive/229ef4291c38c088a9fd3a410e4c0e926a20cea1.tar.gz'
+      - name: Verify code and download verified assets
+        run: |
+          python -m unittest tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural -q
+          python -m research.v6_independent.foundation_assets "$RUNNER_TEMP/tal-assets" --fetch
+          python -c 'from pathlib import Path; import requests, os, hashlib, json; p=Path(os.environ["RUNNER_TEMP"])/"Tal.zip"; r=requests.get("https://www.pgnmentor.com/players/Tal.zip", timeout=60); r.raise_for_status(); p.write_bytes(r.content); expected=json.loads(Path("research/v11/experiment-v1/manifest.json").read_text())["archive_sha256"]; assert hashlib.sha256(r.content).hexdigest()==expected, "archive changed: freeze a new protocol before continuing"'
+      - name: Paired historical controls and qualification
+        if: matrix.experiment == 'historical'
+        run: |
+          for STAGE in roots development qualification; do
+            python -m research.v11.benchmark --archive "$RUNNER_TEMP/Tal.zip" --checkpoint "$RUNNER_TEMP/tal-assets/dsc-150m-v1.safetensors" --output research/v11/experiment-v1 --stage "$STAGE"
+          done
+      - name: Paired autonomous games
+        if: matrix.experiment != 'historical' && matrix.experiment != 'neural'
+        run: python -m research.v11.arena --checkpoint "$RUNNER_TEMP/tal-assets/dsc-150m-v1.safetensors" --output research/v11/arena-v1 --mode '${{ matrix.experiment }}' --max-plies 100
+      - name: Sequence-aware neural adaptation
+        if: matrix.experiment == 'neural'
+        run: python -m research.v11.train_neural --archive "$RUNNER_TEMP/Tal.zip" --checkpoint "$RUNNER_TEMP/tal-assets/dsc-150m-v1.safetensors" --output research/v11/neural-v1 --train-positions 12000 --validation-positions 300 --epochs 2 --max-seconds 7200
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tal-v11-${{ matrix.experiment }}
+          path: |
+            research/v11/experiment-v1
+            research/v11/arena-v1
+            research/v11/neural-v1
+          retention-days: 30
+          if-no-files-found: warn

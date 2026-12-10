@@ -1,0 +1,28 @@
+name: Tal v11 regression tests
+on:
+  push:
+    branches: [tal-v11]
+    paths: ['tal/v11*', 'tests/test_v11*', 'research/v11/**', 'Dockerfile.v11', '.github/workflows/tal-v11-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
+          pip install chess==1.11.2 fastapi httpx numpy scipy==1.16.3 pyyaml requests
+      - name: Regressions and benchmark integrity
+        run: python -m unittest tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural tests.test_v10_api tests.test_v10_policy tests.test_v72_practice_api research.v6_independent.test_adaptive_research_v72 -v

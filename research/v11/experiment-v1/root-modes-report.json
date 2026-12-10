@@ -1,0 +1,125 @@
+{
+  "metrics": {
+    "bullet": {
+      "positions": 60,
+      "games": 10,
+      "exact": 40,
+      "nll": 1.1121587299826474,
+      "sequences": {
+        "3": {
+          "windows": 39,
+          "exact": 10,
+          "rate": 0.2564102564102564
+        },
+        "5": {
+          "windows": 19,
+          "exact": 2,
+          "rate": 0.10526315789473684
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 9,
+          "exact": 8,
+          "nll": 0.5014793075204182
+        },
+        "middle": {
+          "positions": 51,
+          "exact": 32,
+          "nll": 1.219925686887747
+        }
+      }
+    },
+    "blitz": {
+      "positions": 60,
+      "games": 10,
+      "exact": 37,
+      "nll": 1.1584232972148318,
+      "sequences": {
+        "3": {
+          "windows": 39,
+          "exact": 10,
+          "rate": 0.2564102564102564
+        },
+        "5": {
+          "windows": 19,
+          "exact": 2,
+          "rate": 0.10526315789473684
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 9,
+          "exact": 8,
+          "nll": 0.4491589863421282
+        },
+        "middle": {
+          "positions": 51,
+          "exact": 29,
+          "nll": 1.2835875873688387
+        }
+      }
+    },
+    "rapid": {
+      "positions": 60,
+      "games": 10,
+      "exact": 40,
+      "nll": 1.1180395678844386,
+      "sequences": {
+        "3": {
+          "windows": 39,
+          "exact": 10,
+          "rate": 0.2564102564102564
+        },
+        "5": {
+          "windows": 19,
+          "exact": 2,
+          "rate": 0.10526315789473684
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 9,
+          "exact": 8,
+          "nll": 0.47947594100300717
+        },
+        "middle": {
+          "positions": 51,
+          "exact": 32,
+          "nll": 1.2307272667458677
+        }
+      }
+    },
+    "classical": {
+      "positions": 60,
+      "games": 10,
+      "exact": 39,
+      "nll": 1.090757527619721,
+      "sequences": {
+        "3": {
+          "windows": 39,
+          "exact": 9,
+          "rate": 0.23076923076923078
+        },
+        "5": {
+          "windows": 19,
+          "exact": 2,
+          "rate": 0.10526315789473684
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 9,
+          "exact": 7,
+          "nll": 0.5113019019091882
+        },
+        "middle": {
+          "positions": 51,
+          "exact": 32,
+          "nll": 1.1930144027451088
+        }
+      }
+    }
+  },
+  "warning": "Unlabelled historical games cannot qualify Tal blitz/bullet accuracy or historical thinking times."
+}

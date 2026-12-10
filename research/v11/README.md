@@ -1,0 +1,99 @@
+# Tal v11 — authentic play research
+
+Status: **experimental; no promotion and no change to the live v10 service**.
+Baseline: `36b602851acc86b8caed047578d900c9366838e2` on `tal-v10`.
+
+The first candidate fixes time-control conditioning, explores plausible own
+continuations rather than a single greedy rollout, and correctly values optional
+draw claims. It preserves full causal history, instant historical book/forced/
+mate moves, bounded neural evaluation and deterministic post-book selection.
+The first search candidate's neural weights are frozen. A separate bounded
+neural experiment trains low-rank adapters on consecutive Tal decisions; it is
+not enabled by default and has not earned promotion. Repertoire variation follows actual Tal game counts;
+there are no random bad-move, artificial-delay or sacrifice bonuses.
+
+Read [PROTOCOL.md](PROTOCOL.md) for hypotheses, exclusions, promotion gates and
+known limits. `tal/v11_api.py` and `Dockerfile.v11` provide the compatible research
+service; their presence does not mean the candidate is deployed.
+
+## Insights reference
+
+`insights-reference.json` records actual counts, denominators and game-level
+bootstrap intervals from **1,927 unique completed training games / 69,039 own
+moves**, including wins, draws and losses. It reports piece activity, checks,
+captures, quiet moves, king pressure, material exposure and repeat maneuvers by
+phase, color, result and career period. These are measurements, not quotas for
+move selection. Each game's historical result remains distinct from move quality.
+
+| Phase | Tal moves | Quiet | Checks | Captures |
+|---|---:|---:|---:|---:|
+| Opening | 23,064 | 84.68% | 0.98% | 14.87% |
+| Middlegame | 31,984 | 69.12% | 5.54% | 27.54% |
+| Endgame | 13,991 | 73.31% | 11.59% | 16.68% |
+
+Capture and check categories can overlap. A "geometric material offer" simply
+means the moved piece can legally be captured and its value exceeds captured
+material; it includes ordinary defended-piece exposure and is **not a verified
+sacrifice rate**. The report does not pretend otherwise.
+
+All **2,431 raw PGNs lack TimeControl headers and clock annotations**. Authentic
+Tal bullet/blitz/rapid timing profiles cannot be inferred from this archive.
+No CAPS/ACPL/accuracy statistic is fabricated. Official Insights/Advanced Stats
+documentation is linked in the protocol, including the limits of accuracy as a
+player-strength indicator.
+
+## Frozen experiment
+
+`experiment-v1/manifest.json` freezes 120 decisions from 20 games: 60 development
+and 60 qualification. Each role has five games per color and six consecutive own
+decisions per game, after ply 30. All train opening prefixes, prior v10 behavior
+games, and cross-role opening prefixes are excluded. Earlier research and model
+pretraining exposure remain unknown; this is not certified pristine holdout data.
+
+The root-mode check confirms that the neural inputs differ by selected mode.
+Historical time controls are missing, so its numbers are diagnostic rather than
+proof of authentic Tal-per-mode performance:
+
+| Native context | Exact historical moves / 60 | Move NLL |
+|---|---:|---:|
+| Bullet | 40 | 1.11216 |
+| Blitz | 37 | 1.15842 |
+| Rapid | 40 | 1.11804 |
+| Classical | 39 | 1.09076 |
+
+The bounded research workflow runs paired historical controls and **16 autonomous
+v10/v11 games**: two opening families, both colors, all four modes. Games have a
+100-ply cap; unfinished games remain unadjudicated. It uploads raw records and
+PGNs even after failure. The original modes' real wallclock budgets apply in the
+arena; historical ablations use equal 93-board ceilings and memoized predictions
+for reproducibility. Memoized timing is not a production latency claim.
+
+## Separate neural experiment
+
+`train_neural.py` trains rank-4 adapters in the last two transformer blocks and
+the policy query/key projections, on up to 12,000 post-opening Tal decisions.
+It groups intact consecutive three-own-decision sequences, penalizes the weakest
+decision in each sequence, and anchors policy and WDL outputs to the unchanged
+foundation. Future moves are training labels only, never inference inputs. The
+training partition includes draws and losses, not only spectacular wins.
+
+The budget is at most two epochs / two training hours, with at most 300
+development validation positions after game/opening/exact-position exclusions.
+Validation records actual sample size when exclusions reduce it. A checkpoint
+is retained only if its NLL improves by .005 or more, exact matching and 3/5-move
+sequence counts do not fall, and no phase loses more than 2 percentage points.
+This is a development screen; even a retained checkpoint still needs independent
+qualification and autonomous strength/tactical tests. It is not loaded by the
+API automatically. `tal/v11_adapter.py` supplies the explicit research loader.
+
+Reproduce after installing the pinned dependencies in the workflow:
+
+```bash
+python -m research.v11.insights --archive /path/Tal.zip --output /tmp/insights.json
+python -m research.v11.benchmark --archive /path/Tal.zip --checkpoint /path/dsc-150m-v1.safetensors --output research/v11/experiment-v1 --stage development
+python -m research.v11.benchmark --archive /path/Tal.zip --checkpoint /path/dsc-150m-v1.safetensors --output research/v11/experiment-v1 --stage qualification
+python -m research.v11.arena --checkpoint /path/dsc-150m-v1.safetensors --output research/v11/arena-v1 --mode rapid
+```
+
+No platform detector test has been performed. No Elo, undetectability or improved
+neural-representation claim follows from these experiments.
