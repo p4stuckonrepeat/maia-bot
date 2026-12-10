@@ -17,6 +17,22 @@ has not earned a latency or playing-strength claim from a new full benchmark.
 Repeated automatic check-ins are paused to conserve the user's usage; the
 existing bounded jobs continue without starting another research sweep.
 
+## Insights-style failure diagnosis
+
+[style-diagnostics.md](style-diagnostics.md) compares v10/v11 with Tal on the
+same development positions, by phase and piece, with game-level uncertainty in
+the accompanying JSON. It measures quiet preparation, checks, captures, material
+exposure and follow-up/reversal patterns, rather than trying to increase every
+raw count. No proprietary accuracy formula or synthetic timing profile is used.
+
+The scored-root coverage check identifies whether a missed Tal move was even
+examined by the continuation search. This separates weaknesses in the prior/
+candidate proposal from errors evaluating a retained plan. The diagnostic does
+not tune on qualification results or claim that widening the pool alone fixes
+authenticity. A regression test verifies that post-book decisions do not change
+with the repertoire seed: these moves are selected deterministically, not sampled
+randomly from candidates. Historical opening variation remains separate.
+
 The first candidate fixes time-control conditioning, explores plausible own
 continuations rather than a single greedy rollout, and correctly values optional
 draw claims. It preserves full causal history, instant historical book/forced/

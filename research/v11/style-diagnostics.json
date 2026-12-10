@@ -1,0 +1,1392 @@
+{
+  "protocol": "tal11-paired-style-diagnostics-v1",
+  "inputs": [
+    {
+      "path": "research/v11/experiment-v1/development.jsonl",
+      "sha256": "632898173242f3be298bd600a6992fc02ea2d61bb3f814d1f12446952bf21636"
+    }
+  ],
+  "policies": {
+    "v10": {
+      "all": {
+        "positions": 60,
+        "games": 10,
+        "metrics": {
+          "quiet": {
+            "tal_count": 30,
+            "policy_count": 33,
+            "tal_rate": 0.5,
+            "policy_rate": 0.55,
+            "paired_rate_delta": 0.05,
+            "game_bootstrap95": [
+              -0.05,
+              0.13333333333333333
+            ]
+          },
+          "check": {
+            "tal_count": 16,
+            "policy_count": 13,
+            "tal_rate": 0.26666666666666666,
+            "policy_rate": 0.21666666666666667,
+            "paired_rate_delta": -0.05,
+            "game_bootstrap95": [
+              -0.1,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 17,
+            "policy_count": 14,
+            "tal_rate": 0.2833333333333333,
+            "policy_rate": 0.23333333333333334,
+            "paired_rate_delta": -0.05,
+            "game_bootstrap95": [
+              -0.15,
+              0.06666666666666667
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.05,
+            "policy_rate": 0.03333333333333333,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.05,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 15,
+            "policy_count": 20,
+            "tal_rate": 0.25,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.08333333333333333,
+            "game_bootstrap95": [
+              0.016666666666666666,
+              0.15041666666666628
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 15,
+            "policy_count": 14,
+            "tal_rate": 0.25,
+            "policy_rate": 0.23333333333333334,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.11666666666666667,
+              0.08333333333333333
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 2,
+            "policy_count": 2,
+            "tal_rate": 0.03333333333333333,
+            "policy_rate": 0.03333333333333333,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 12,
+            "policy_count": 15,
+            "tal_rate": 0.2,
+            "policy_rate": 0.25,
+            "paired_rate_delta": 0.05,
+            "game_bootstrap95": [
+              0.0,
+              0.1
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 11,
+            "policy_count": 12,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.2,
+            "paired_rate_delta": 0.016666666666666666,
+            "game_bootstrap95": [
+              -0.06666666666666667,
+              0.1
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.18333333333333332,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.10041666666666665,
+              0.13333333333333333
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 8,
+            "policy_count": 8,
+            "tal_rate": 0.13333333333333333,
+            "policy_rate": 0.13333333333333333,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.06666666666666667,
+              0.06666666666666667
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 11,
+            "policy_count": 8,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.13333333333333333,
+            "paired_rate_delta": -0.05,
+            "game_bootstrap95": [
+              -0.1,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 7,
+            "policy_count": 6,
+            "tal_rate": 0.11666666666666667,
+            "policy_rate": 0.1,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.05,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.06666666666666667
+      },
+      "phase:ending": {
+        "positions": 9,
+        "games": 2,
+        "metrics": {
+          "quiet": {
+            "tal_count": 1,
+            "policy_count": 2,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "check": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.3333333333333333,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 4,
+            "policy_count": 4,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.4444444444444444,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 2,
+            "policy_count": 3,
+            "tal_rate": 0.2222222222222222,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 4,
+            "policy_count": 2,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": -0.2222222222222222,
+            "game_bootstrap95": [
+              -0.3333333333333333,
+              0.0
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 4,
+            "policy_count": 5,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.5555555555555556,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 0,
+            "policy_count": 1,
+            "tal_rate": 0.0,
+            "policy_rate": 0.1111111111111111,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 1,
+            "policy_count": 0,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.0,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 1,
+            "policy_count": 1,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.1111111111111111,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.3333333333333333,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.2222222222222222
+      },
+      "phase:middle": {
+        "positions": 51,
+        "games": 9,
+        "metrics": {
+          "quiet": {
+            "tal_count": 29,
+            "policy_count": 31,
+            "tal_rate": 0.5686274509803921,
+            "policy_rate": 0.6078431372549019,
+            "paired_rate_delta": 0.0392156862745098,
+            "game_bootstrap95": [
+              -0.0784313725490196,
+              0.12962962962962962
+            ]
+          },
+          "check": {
+            "tal_count": 13,
+            "policy_count": 11,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.21568627450980393,
+            "paired_rate_delta": -0.0392156862745098,
+            "game_bootstrap95": [
+              -0.09259259259259259,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 13,
+            "policy_count": 10,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.19607843137254902,
+            "paired_rate_delta": -0.058823529411764705,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.07407407407407407
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.058823529411764705,
+            "policy_rate": 0.0392156862745098,
+            "paired_rate_delta": -0.0196078431372549,
+            "game_bootstrap95": [
+              -0.0625,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 13,
+            "policy_count": 17,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.0784313725490196,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 11,
+            "policy_count": 12,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.23529411764705882,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              -0.058823529411764705,
+              0.11764705882352941
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 2,
+            "policy_count": 2,
+            "tal_rate": 0.0392156862745098,
+            "policy_rate": 0.0392156862745098,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 8,
+            "policy_count": 10,
+            "tal_rate": 0.1568627450980392,
+            "policy_rate": 0.19607843137254902,
+            "paired_rate_delta": 0.0392156862745098,
+            "game_bootstrap95": [
+              0.0,
+              0.09259259259259259
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.21568627450980393,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.09259259259259259,
+              0.09259259259259259
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.21568627450980393,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.11764705882352941,
+              0.1568627450980392
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 7,
+            "policy_count": 8,
+            "tal_rate": 0.13725490196078433,
+            "policy_rate": 0.1568627450980392,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              -0.05555555555555555,
+              0.0784313725490196
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 10,
+            "policy_count": 7,
+            "tal_rate": 0.19607843137254902,
+            "policy_rate": 0.13725490196078433,
+            "paired_rate_delta": -0.058823529411764705,
+            "game_bootstrap95": [
+              -0.1111111111111111,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 4,
+            "policy_count": 4,
+            "tal_rate": 0.0784313725490196,
+            "policy_rate": 0.0784313725490196,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.058823529411764705
+      },
+      "candidate_coverage": {
+        "missed_historical_moves": 21,
+        "misses_with_completed_root_scores": 0,
+        "actual_move_not_in_scored_roots": 0,
+        "note": "Scored roots are not the complete legal support; unscored moves retain native probability. This is a coverage diagnosis, not a proof a wider pool improves play."
+      }
+    },
+    "v11": {
+      "all": {
+        "positions": 60,
+        "games": 10,
+        "metrics": {
+          "quiet": {
+            "tal_count": 30,
+            "policy_count": 32,
+            "tal_rate": 0.5,
+            "policy_rate": 0.5333333333333333,
+            "paired_rate_delta": 0.03333333333333333,
+            "game_bootstrap95": [
+              -0.06666666666666667,
+              0.11666666666666667
+            ]
+          },
+          "check": {
+            "tal_count": 16,
+            "policy_count": 15,
+            "tal_rate": 0.26666666666666666,
+            "policy_rate": 0.25,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.06666666666666667,
+              0.03333333333333333
+            ]
+          },
+          "capture": {
+            "tal_count": 17,
+            "policy_count": 13,
+            "tal_rate": 0.2833333333333333,
+            "policy_rate": 0.21666666666666667,
+            "paired_rate_delta": -0.06666666666666667,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.05
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.05,
+            "policy_rate": 0.03333333333333333,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.05,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 15,
+            "policy_count": 20,
+            "tal_rate": 0.25,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.08333333333333333,
+            "game_bootstrap95": [
+              0.016666666666666666,
+              0.15041666666666628
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 15,
+            "policy_count": 16,
+            "tal_rate": 0.25,
+            "policy_rate": 0.26666666666666666,
+            "paired_rate_delta": 0.016666666666666666,
+            "game_bootstrap95": [
+              -0.06666666666666667,
+              0.1
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 2,
+            "policy_count": 3,
+            "tal_rate": 0.03333333333333333,
+            "policy_rate": 0.05,
+            "paired_rate_delta": 0.016666666666666666,
+            "game_bootstrap95": [
+              0.0,
+              0.05
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 12,
+            "policy_count": 14,
+            "tal_rate": 0.2,
+            "policy_rate": 0.23333333333333334,
+            "paired_rate_delta": 0.03333333333333333,
+            "game_bootstrap95": [
+              0.0,
+              0.08333333333333333
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.18333333333333332,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.08333333333333333,
+              0.08333333333333333
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 11,
+            "policy_count": 13,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.21666666666666667,
+            "paired_rate_delta": 0.03333333333333333,
+            "game_bootstrap95": [
+              -0.08333333333333333,
+              0.16666666666666666
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 8,
+            "policy_count": 8,
+            "tal_rate": 0.13333333333333333,
+            "policy_rate": 0.13333333333333333,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.05,
+              0.05
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 11,
+            "policy_count": 8,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.13333333333333333,
+            "paired_rate_delta": -0.05,
+            "game_bootstrap95": [
+              -0.1,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 7,
+            "policy_count": 6,
+            "tal_rate": 0.11666666666666667,
+            "policy_rate": 0.1,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.05,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.06666666666666667
+      },
+      "phase:ending": {
+        "positions": 9,
+        "games": 2,
+        "metrics": {
+          "quiet": {
+            "tal_count": 1,
+            "policy_count": 2,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "check": {
+            "tal_count": 3,
+            "policy_count": 3,
+            "tal_rate": 0.3333333333333333,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 4,
+            "policy_count": 3,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 2,
+            "policy_count": 3,
+            "tal_rate": 0.2222222222222222,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 4,
+            "policy_count": 3,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 4,
+            "policy_count": 5,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.5555555555555556,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 1,
+            "policy_count": 1,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.1111111111111111,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 1,
+            "policy_count": 1,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.1111111111111111,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.3333333333333333,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.1111111111111111
+      },
+      "phase:middle": {
+        "positions": 51,
+        "games": 9,
+        "metrics": {
+          "quiet": {
+            "tal_count": 29,
+            "policy_count": 30,
+            "tal_rate": 0.5686274509803921,
+            "policy_rate": 0.5882352941176471,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              -0.09803921568627451,
+              0.12511574074074064
+            ]
+          },
+          "check": {
+            "tal_count": 13,
+            "policy_count": 12,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.23529411764705882,
+            "paired_rate_delta": -0.0196078431372549,
+            "game_bootstrap95": [
+              -0.0784313725490196,
+              0.0392156862745098
+            ]
+          },
+          "capture": {
+            "tal_count": 13,
+            "policy_count": 10,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.19607843137254902,
+            "paired_rate_delta": -0.058823529411764705,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.07407407407407407
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.058823529411764705,
+            "policy_rate": 0.0392156862745098,
+            "paired_rate_delta": -0.0196078431372549,
+            "game_bootstrap95": [
+              -0.0625,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 13,
+            "policy_count": 17,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.0784313725490196,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 11,
+            "policy_count": 13,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.2549019607843137,
+            "paired_rate_delta": 0.0392156862745098,
+            "game_bootstrap95": [
+              -0.041666666666666664,
+              0.13725490196078433
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 2,
+            "policy_count": 3,
+            "tal_rate": 0.0392156862745098,
+            "policy_rate": 0.058823529411764705,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              0.0,
+              0.058823529411764705
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 8,
+            "policy_count": 9,
+            "tal_rate": 0.1568627450980392,
+            "policy_rate": 0.17647058823529413,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              0.0,
+              0.058823529411764705
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.21568627450980393,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.09259259259259259,
+              0.09259259259259259
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 11,
+            "policy_count": 13,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.2549019607843137,
+            "paired_rate_delta": 0.0392156862745098,
+            "game_bootstrap95": [
+              -0.0784313725490196,
+              0.18771446078431353
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 7,
+            "policy_count": 7,
+            "tal_rate": 0.13725490196078433,
+            "policy_rate": 0.13725490196078433,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.058823529411764705,
+              0.05138888888888879
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 10,
+            "policy_count": 7,
+            "tal_rate": 0.19607843137254902,
+            "policy_rate": 0.13725490196078433,
+            "paired_rate_delta": -0.058823529411764705,
+            "game_bootstrap95": [
+              -0.1111111111111111,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 4,
+            "policy_count": 4,
+            "tal_rate": 0.0784313725490196,
+            "policy_rate": 0.0784313725490196,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.058823529411764705
+      },
+      "candidate_coverage": {
+        "missed_historical_moves": 21,
+        "misses_with_completed_root_scores": 21,
+        "actual_move_not_in_scored_roots": 5,
+        "note": "Scored roots are not the complete legal support; unscored moves retain native probability. This is a coverage diagnosis, not a proof a wider pool improves play."
+      }
+    },
+    "v11_classical_input": {
+      "all": {
+        "positions": 60,
+        "games": 10,
+        "metrics": {
+          "quiet": {
+            "tal_count": 30,
+            "policy_count": 33,
+            "tal_rate": 0.5,
+            "policy_rate": 0.55,
+            "paired_rate_delta": 0.05,
+            "game_bootstrap95": [
+              -0.05,
+              0.13333333333333333
+            ]
+          },
+          "check": {
+            "tal_count": 16,
+            "policy_count": 14,
+            "tal_rate": 0.26666666666666666,
+            "policy_rate": 0.23333333333333334,
+            "paired_rate_delta": -0.03333333333333333,
+            "game_bootstrap95": [
+              -0.08333333333333333,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 17,
+            "policy_count": 13,
+            "tal_rate": 0.2833333333333333,
+            "policy_rate": 0.21666666666666667,
+            "paired_rate_delta": -0.06666666666666667,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.05
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.05,
+            "policy_rate": 0.03333333333333333,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.05,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 15,
+            "policy_count": 19,
+            "tal_rate": 0.25,
+            "policy_rate": 0.31666666666666665,
+            "paired_rate_delta": 0.06666666666666667,
+            "game_bootstrap95": [
+              -0.016666666666666666,
+              0.15
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 15,
+            "policy_count": 15,
+            "tal_rate": 0.25,
+            "policy_rate": 0.25,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.06666666666666667,
+              0.08374999999999962
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 2,
+            "policy_count": 2,
+            "tal_rate": 0.03333333333333333,
+            "policy_rate": 0.03333333333333333,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 12,
+            "policy_count": 15,
+            "tal_rate": 0.2,
+            "policy_rate": 0.25,
+            "paired_rate_delta": 0.05,
+            "game_bootstrap95": [
+              0.0,
+              0.1
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 11,
+            "policy_count": 10,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.16666666666666666,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.08333333333333333,
+              0.05
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.18333333333333332,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.10041666666666665,
+              0.13333333333333333
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 8,
+            "policy_count": 9,
+            "tal_rate": 0.13333333333333333,
+            "policy_rate": 0.15,
+            "paired_rate_delta": 0.016666666666666666,
+            "game_bootstrap95": [
+              -0.03333333333333333,
+              0.06708333333333295
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 11,
+            "policy_count": 9,
+            "tal_rate": 0.18333333333333332,
+            "policy_rate": 0.15,
+            "paired_rate_delta": -0.03333333333333333,
+            "game_bootstrap95": [
+              -0.1,
+              0.03333333333333333
+            ]
+          },
+          "piece_king": {
+            "tal_count": 7,
+            "policy_count": 6,
+            "tal_rate": 0.11666666666666667,
+            "policy_rate": 0.1,
+            "paired_rate_delta": -0.016666666666666666,
+            "game_bootstrap95": [
+              -0.05,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.06666666666666667
+      },
+      "phase:ending": {
+        "positions": 9,
+        "games": 2,
+        "metrics": {
+          "quiet": {
+            "tal_count": 1,
+            "policy_count": 2,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "check": {
+            "tal_count": 3,
+            "policy_count": 3,
+            "tal_rate": 0.3333333333333333,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 4,
+            "policy_count": 3,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 2,
+            "policy_count": 3,
+            "tal_rate": 0.2222222222222222,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 4,
+            "policy_count": 3,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.3333333333333333,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 4,
+            "policy_count": 5,
+            "tal_rate": 0.4444444444444444,
+            "policy_rate": 0.5555555555555556,
+            "paired_rate_delta": 0.1111111111111111,
+            "game_bootstrap95": [
+              0.0,
+              0.16666666666666666
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 0,
+            "policy_count": 0,
+            "tal_rate": 0.0,
+            "policy_rate": 0.0,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 1,
+            "policy_count": 1,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.1111111111111111,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 1,
+            "policy_count": 1,
+            "tal_rate": 0.1111111111111111,
+            "policy_rate": 0.1111111111111111,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_king": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.3333333333333333,
+            "policy_rate": 0.2222222222222222,
+            "paired_rate_delta": -0.1111111111111111,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.1111111111111111
+      },
+      "phase:middle": {
+        "positions": 51,
+        "games": 9,
+        "metrics": {
+          "quiet": {
+            "tal_count": 29,
+            "policy_count": 31,
+            "tal_rate": 0.5686274509803921,
+            "policy_rate": 0.6078431372549019,
+            "paired_rate_delta": 0.0392156862745098,
+            "game_bootstrap95": [
+              -0.0784313725490196,
+              0.12962962962962962
+            ]
+          },
+          "check": {
+            "tal_count": 13,
+            "policy_count": 11,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.21568627450980393,
+            "paired_rate_delta": -0.0392156862745098,
+            "game_bootstrap95": [
+              -0.09259259259259259,
+              0.0
+            ]
+          },
+          "capture": {
+            "tal_count": 13,
+            "policy_count": 10,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.19607843137254902,
+            "paired_rate_delta": -0.058823529411764705,
+            "game_bootstrap95": [
+              -0.16666666666666666,
+              0.07407407407407407
+            ]
+          },
+          "quiet_pressure_gain_ge2": {
+            "tal_count": 3,
+            "policy_count": 2,
+            "tal_rate": 0.058823529411764705,
+            "policy_rate": 0.0392156862745098,
+            "paired_rate_delta": -0.0196078431372549,
+            "game_bootstrap95": [
+              -0.0625,
+              0.0
+            ]
+          },
+          "geometric_material_offer": {
+            "tal_count": 13,
+            "policy_count": 16,
+            "tal_rate": 0.2549019607843137,
+            "policy_rate": 0.3137254901960784,
+            "paired_rate_delta": 0.058823529411764705,
+            "game_bootstrap95": [
+              -0.02414021164021162,
+              0.1568627450980392
+            ]
+          },
+          "same_piece_followup": {
+            "tal_count": 11,
+            "policy_count": 12,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.23529411764705882,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              -0.058823529411764705,
+              0.11764705882352941
+            ]
+          },
+          "immediate_own_move_reversal": {
+            "tal_count": 2,
+            "policy_count": 2,
+            "tal_rate": 0.0392156862745098,
+            "policy_rate": 0.0392156862745098,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          },
+          "piece_pawn": {
+            "tal_count": 8,
+            "policy_count": 10,
+            "tal_rate": 0.1568627450980392,
+            "policy_rate": 0.19607843137254902,
+            "paired_rate_delta": 0.0392156862745098,
+            "game_bootstrap95": [
+              0.0,
+              0.09259259259259259
+            ]
+          },
+          "piece_knight": {
+            "tal_count": 11,
+            "policy_count": 10,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.19607843137254902,
+            "paired_rate_delta": -0.0196078431372549,
+            "game_bootstrap95": [
+              -0.09803921568627451,
+              0.0625
+            ]
+          },
+          "piece_bishop": {
+            "tal_count": 11,
+            "policy_count": 11,
+            "tal_rate": 0.21568627450980393,
+            "policy_rate": 0.21568627450980393,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              -0.11764705882352941,
+              0.1568627450980392
+            ]
+          },
+          "piece_rook": {
+            "tal_count": 7,
+            "policy_count": 8,
+            "tal_rate": 0.13725490196078433,
+            "policy_rate": 0.1568627450980392,
+            "paired_rate_delta": 0.0196078431372549,
+            "game_bootstrap95": [
+              -0.05555555555555555,
+              0.0784313725490196
+            ]
+          },
+          "piece_queen": {
+            "tal_count": 10,
+            "policy_count": 8,
+            "tal_rate": 0.19607843137254902,
+            "policy_rate": 0.1568627450980392,
+            "paired_rate_delta": -0.0392156862745098,
+            "game_bootstrap95": [
+              -0.10416666666666667,
+              0.037037037037037035
+            ]
+          },
+          "piece_king": {
+            "tal_count": 4,
+            "policy_count": 4,
+            "tal_rate": 0.0784313725490196,
+            "policy_rate": 0.0784313725490196,
+            "paired_rate_delta": 0.0,
+            "game_bootstrap95": [
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "piece_distribution_total_variation": 0.058823529411764705
+      },
+      "candidate_coverage": {
+        "missed_historical_moves": 20,
+        "misses_with_completed_root_scores": 20,
+        "actual_move_not_in_scored_roots": 5,
+        "note": "Scored roots are not the complete legal support; unscored moves retain native probability. This is a coverage diagnosis, not a proof a wider pool improves play."
+      }
+    }
+  },
+  "limits": [
+    "Development evidence only, not a new independent test or improvement claim.",
+    "Same positions control the position mix. Full-game plans still require autonomous evidence.",
+    "Offers are geometric exposure, not verified sound sacrifices or compensation.",
+    "Quiet/check/capture rates are descriptive, not quotas for move selection.",
+    "Confidence intervals may be wide; no CAPS, ACPL, human score, rating or detection inference."
+  ]
+}

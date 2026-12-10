@@ -21,6 +21,23 @@ class Search(TalSearch11):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_post_book_choices_are_not_sampled_from_candidates(self):
+        class NoBook:
+            def pick(self, *_):
+                return None
+        policy = Tal11(None, Neutral(), NoBook())
+        policy.policies = {mode: Search(mode) for mode in PROFILES}
+        b = chess.Board()
+        for u in ('e2e4', 'c7c5', 'g1f3', 'd7d6'):
+            b.push_uci(u)
+        for mode in PROFILES:
+            a = policy.select(b, mode, 'game_seed_one_1234')
+            first = policy.last_policy
+            z = policy.select(b, mode, 'game_seed_two_5678')
+            self.assertEqual(a, z)
+            self.assertEqual(first, policy.last_policy)
+            self.assertFalse(policy.last_stats['cache_hit'])
+
     def test_blitz_checks_time_between_small_batches(self):
         s = Search('blitz')
         s.last_boards, s.deadline = 0, .25

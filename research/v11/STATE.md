@@ -62,6 +62,16 @@ No numerical undetectability claim is supported or promised.
 
 ## Next autonomous iteration
 
+The paired Insights-style development diagnosis is in style-diagnostics.md/json.
+Run `python -m research.v11.style_diagnostics` to reproduce from raw development
+evidence or its committed shards. It compares identical positions by phase and
+piece, with clustered uncertainty. Five of 21 full-v11 misses with completed
+scores had Tal's actual move outside scored roots; the other 16 were evaluated
+but not selected. This is diagnostic evidence, not grounds to tune on the
+qualification set or add unconditional aggression bonuses. A seed-invariance
+test verifies deterministic post-book selection. Existing queued neural training
+remains the only new training experiment; no extra broad sweep was launched.
+
 1. Inspect Actions runs for `tal-v11`. If a research run is active, inspect
    progress and fix only concrete failures; do not launch overlapping training.
 2. Download artifacts after completion and preserve reports, replayable PGNs,
