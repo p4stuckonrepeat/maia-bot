@@ -17,7 +17,7 @@ def load_practice(checkpoint, threads=2):
     from research.v6_independent.foundation_loader import load
     return Tal12(load(checkpoint, "dsc-150m", threads=threads))
 
-VERSION="12.0.0-research"
+VERSION="12.0.1-research"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
@@ -172,11 +172,30 @@ def create_app(policy,api_key,cors_origins=None):
                 return chess.Move.from_uci(book_move),'BOOK_TAL_HISTORICAL',{
                     'depth':0,'evaluated_boards':0,'fast_path':'book','mode':mode,
                     'elapsed_ms':round(1000*(time.monotonic()-started),3)},None
+        # A complete local mate proof needs no neural evaluation or inference lock.
+        if mode != "bullet":
+            from tal.v11_tactics import forced_mate_two, Budget, ProofBudget
+            proof_seconds=.015
+            if clock is not None:
+                proof_seconds=min(proof_seconds,max(0.,(clock['remaining_ms']-clock.get('age_ms',0))/1000-.05))
+            budget=Budget(384,proof_seconds)
+            try:
+                proof=forced_mate_two(b,budget) if proof_seconds>0 else None
+            except ProofBudget:
+                proof=None
+            if proof is not None:
+                elapsed=round(1000*(time.monotonic()-started),3)
+                return chess.Move.from_uci(proof['first']),'TAL12_PROVEN_MATE_FAST',{
+                    'depth':proof['attacking_moves']*2-1,'evaluated_boards':0,
+                    'inference_calls':0,'fast_path':'proved_mate','proof':proof,
+                    'proof_nodes':budget.visited,'server_total_ms':elapsed,
+                    'elapsed_ms':elapsed,'mode':mode},None
         wait_seconds=2.
         if clock is not None:
             from tal.v11_clock import allocate
             allocation=allocate(b,clock)
             wait_seconds=min(wait_seconds,allocation['budget_seconds'])
+        lock_started=time.monotonic()
         if not infer_lock.acquire(timeout=max(0.,wait_seconds)):
             if clock is None:
                 raise HTTPException(503,"Inference busy")
@@ -187,6 +206,8 @@ def create_app(policy,api_key,cors_origins=None):
             return chess.Move.from_uci(u),'TAL11_CLOCK_BUSY_FALLBACK',{
                 'depth':0,'evaluated_boards':0,'fast_path':'clock_busy',
                 'clock':allocation,'tactical_proofs':proof},None
+        lock_ms=1000*(time.monotonic()-lock_started)
+        policy_started=time.monotonic()
         try:
             if clock is not None and hasattr(policy,'select_clocked'):
                 current={**clock,'age_ms':clock.get('age_ms',0)+int((time.monotonic()-started)*1000)}
@@ -195,7 +216,11 @@ def create_app(policy,api_key,cors_origins=None):
                 u=policy.select(b,mode,seed) if hasattr(policy,'select') else policy(b)
             m=b.parse_uci(u)
             if m not in b.legal_moves:raise ValueError("illegal opponent move")
-            return m,getattr(policy,"last_source","TAL11"),dict(getattr(policy,"last_stats",{})),getattr(policy,"last_policy",None)
+            details=dict(getattr(policy,"last_stats",{}))
+            details.update(server_total_ms=round(1000*(time.monotonic()-started),3),
+                           lock_wait_ms=round(lock_ms,3),
+                           policy_ms=round(1000*(time.monotonic()-policy_started),3))
+            return m,getattr(policy,"last_source","TAL11"),details,getattr(policy,"last_policy",None)
         except Exception as exc:
             raise HTTPException(503,"Experimental opponent could not complete its turn") from exc
         finally:infer_lock.release()
