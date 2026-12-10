@@ -2,7 +2,7 @@ name: Tal v11 regression tests
 on:
   push:
     branches: [tal-v11]
-    paths: ['tal/v11*', 'tests/test_v11*', 'research/v11/**', 'Dockerfile.v11', '.github/workflows/tal-v11-tests.yml']
+    paths: ['tal/v11*', 'tests/test_v11*', 'research/v11/**', 'extensions/**', 'Dockerfile.v11', '.github/workflows/tal-v11-tests.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,4 +25,9 @@ jobs:
           pip install 'torch==2.8.0+cpu' --index-url https://download.pytorch.org/whl/cpu
           pip install chess==1.11.2 fastapi httpx numpy scipy==1.16.3 pyyaml requests
       - name: Regressions and benchmark integrity
-        run: python -m unittest tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural tests.test_v11_evidence tests.test_v11_style_diagnostics tests.test_v11_neural_qualification tests.test_v11_mode_reference tests.test_v11_clocks tests.test_v10_api tests.test_v10_policy tests.test_v72_practice_api research.v6_independent.test_adaptive_research_v72 -v
+        run: python -m unittest tests.test_v11_tactics tests.test_v11_policy tests.test_v11_api tests.test_v11_research tests.test_v11_neural tests.test_v11_evidence tests.test_v11_style_diagnostics tests.test_v11_neural_qualification tests.test_v11_mode_reference tests.test_v11_clocks tests.test_v10_api tests.test_v10_policy tests.test_v72_practice_api research.v6_independent.test_adaptive_research_v72 -v
+      - name: Conditional reply client correctness
+        run: |
+          python extensions/build_v11.py --output "$RUNNER_TEMP/tal-v11.user.js"
+          python extensions/audit_v10_moves.py --output "$RUNNER_TEMP/tal-move-audit.json"
+          TAL10_SCRIPT="$RUNNER_TEMP/tal-v11.user.js" TAL10_AUDIT="$RUNNER_TEMP/tal-move-audit.json" TAL11_TEST=1 node --test extensions/test-tal-v10.cjs

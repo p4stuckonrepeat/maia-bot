@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BOOK_BLOB = "604483f84d8244e722bd64892d40569771a9a8af"
 
 
-def build(output, key_source=None):
+def build(output, key_source=None, template=None):
     raw = (ROOT/"book-tal.json").read_bytes()
     digest = hashlib.sha1(f"blob {len(raw)}\0".encode()+raw).hexdigest()
     if digest != BOOK_BLOB:
@@ -23,7 +23,7 @@ def build(output, key_source=None):
             usable = [[u,n] for u,n in sorted(entries.items()) if isinstance(n,(int,float)) and n > 0]
             if usable:
                 flat[fen] = usable
-    source = (ROOT/"extensions/tal-v10.user.js").read_text()
+    source = Path(template or ROOT/"extensions/tal-v10.user.js").read_text()
     payload = json.dumps(flat, separators=(",", ":"), ensure_ascii=True)
     source, n = re.subn(r"/\*<tal-book>\*/.*?/\*</tal-book>\*/",
                         lambda _: "/*<tal-book>*/ "+payload+"; /*</tal-book>*/", source, flags=re.S)

@@ -1,0 +1,20 @@
+[
+  {
+    "game": "blitz-white.json",
+    "chosen": "h6h7",
+    "opponent_mate": "g5g7",
+    "legal_alternatives_not_refuted_by_mate1": [],
+    "note": "Local proof diagnosis, not a replayed win or engine-strength estimate."
+  },
+  {
+    "game": "blitz-black.json",
+    "chosen": "f5g4",
+    "opponent_mate": "b7e4",
+    "legal_alternatives_not_refuted_by_mate1": [
+      "f5g6",
+      "f5e6",
+      "f5e5"
+    ],
+    "note": "Local proof diagnosis, not a replayed win or engine-strength estimate."
+  }
+]

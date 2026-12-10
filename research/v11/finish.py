@@ -153,7 +153,8 @@ def main():
     (root/'INDEX.json').write_text(json.dumps({'files': index}, indent=2)+'\n')
     lines = ['# Tal v11 measured status', '', '**'+summary['status']+'. No live promotion.**', '',
              'The first candidate changes search and model input context; its foundation weights remain frozen.',
-             'A separate neural adaptation experiment is reported independently.', '',
+             'A separate neural adaptation experiment is reported independently.',
+             'Later tactical-proof and conditional-reply client changes are documented in README.md; these frozen scores do not evaluate them.', '',
              '| Sample | Policy | Tal matches | Move NLL | Exact 3-decision sequences | Exact 5-decision sequences |',
              '|---|---|---:|---:|---:|---:|']
     for role, report in reports.items():

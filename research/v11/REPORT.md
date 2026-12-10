@@ -4,6 +4,7 @@
 
 The first candidate changes search and model input context; its foundation weights remain frozen.
 A separate neural adaptation experiment is reported independently.
+Later tactical-proof and conditional-reply client changes are documented in README.md; these frozen scores do not evaluate them.
 
 | Sample | Policy | Tal matches | Move NLL | Exact 3-decision sequences | Exact 5-decision sequences |
 |---|---|---:|---:|---:|---:|
@@ -45,6 +46,7 @@ Small held-out native-context pilot, not mode-specific neural training or a rele
 
 | Mode | Mode context color | Clock | Result | Termination |
 |---|---|---|---|---|
+| blitz | Black | 180+2 | 1-0 | CHECKMATE |
 | blitz | White | 180+2 | 0-1 | CHECKMATE |
 | bullet | Black | 60+0 | 1/2-1/2 | FIVEFOLD_REPETITION |
 | bullet | White | 60+0 | 1-0 | CHECKMATE |

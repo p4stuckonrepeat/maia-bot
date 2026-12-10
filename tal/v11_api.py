@@ -12,8 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from tal.v11_policy import PROFILES, load_practice, immediate_choice
 
-VERSION="11.0.0-research"
-MODEL="ChessDS DSC-150M v1 / historical Tal book + mode-conditioned two-sided bounded neural reasoning (unqualified candidate)"
+VERSION="11.0.1-research"
+MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
 MAX_PLIES=300

@@ -162,13 +162,21 @@ class TalSearch11(TalSearch):
     def weights(self, board):
         self.continuation_evidence = []
         p = super().weights(board)
+        from tal.v11_tactics import guard
+        tactical_started = time.monotonic()
+        p, tactical = guard(board, p, self.mode)
+        tactical['elapsed_ms'] = round((time.monotonic()-tactical_started)*1000, 3)
+        self.last_stats['elapsed_ms'] = round(self.last_stats.get('elapsed_ms', 0.)+tactical['elapsed_ms'], 3)
         self.last_stats.update(
             native_time_control=self.mode if self.condition_mode else "classical",
             own_branching=self.own_branches,
             claim_options=self.claim_options,
             continuation_evidence=self.continuation_evidence,
             root_scores=self.last_continuation_scores or {},
+            tactical_proofs=tactical,
         )
+        if tactical['refuted_by_mate_in_one'] or tactical['proven_mates']:
+            self.last_stats.pop('same_search_winner_guaranteed', None)
         return p
 
 
@@ -181,6 +189,11 @@ class Tal11(Tal10):
     def select(self, board, mode="rapid", seed=None):
         move = super().select(board, mode, seed)
         self.last_source = self.last_source.replace("TAL10_NATIVE_", "TAL11_NATIVE_")
+        proof = self.last_stats.get('tactical_proofs', {})
+        if proof.get('proven_mates') and move in proof['proven_mates']:
+            self.last_source = 'TAL11_PROVEN_MATE'
+        elif proof.get('changed_move'):
+            self.last_source = 'TAL11_TACTICAL_GUARD'
         return move
 
 

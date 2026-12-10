@@ -1,6 +1,28 @@
 # Tal v11 — authentic play research
 
 Status: **experimental; no promotion and no change to the live v10 service**.
+
+## Focused tactical work after the frozen experiments
+
+`tal/v11_tactics.py` adds bounded legal proofs instead of another parameter
+sweep. It checks examined choices for an opponent mate in one. In slower modes
+it can prove a checking mate in two by verifying every legal defender response.
+Only completed proofs affect selection; partial calculations make no tactical
+claim. There is no material/aggression bonus or Stockfish dependency. Node and
+small soft-time limits differ by mode. Book/forced/mate-in-one shortcuts remain.
+
+`tactical-failure-diagnosis.json` examines the final decisions in the old clocked
+Blitz pair. Both games were losses for mode context. In the Black game there
+were three legal alternatives not refuted by immediate mate; in the White game,
+all last-turn alternatives allowed mate in one. A local tactical guard targets
+the first failure pattern, but cannot undo an already lost position. These
+checks do not establish an Elo gain or replayed wins; the frozen games did not
+use the new guard. No new strength benchmark was started for it.
+
+The v11 client now supports the user's requested **conditional instant-reply
+suggestions**, not automatic move execution. See [the client notes](../../extensions/TAL-V11.md).
+The client and research backend are separate versions; no failed candidate was
+silently deployed. No extension concealment or undetectability is asserted.
 Baseline: `36b602851acc86b8caed047578d900c9366838e2` on `tal-v10`.
 
 The first search candidate **failed qualification**: v10 matched 37/60 Tal

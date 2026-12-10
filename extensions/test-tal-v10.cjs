@@ -38,6 +38,7 @@ function harness(fetcher = async () => ({ok:true, json:async () => ({api_version
   source = source.replace('  const timer = setInterval(tick, 600);', `
     window.testAPI = {validFen,canonicalFen,advanceFen,parseFen,legalMoves,attacked,resolveUci,trackDirect,readPosition,
       localFastResult,localBookMove,playableFen,uciOf,
+      ...(typeof prepareConditionalReplies === 'function' ? {prepareConditionalReplies,conditionalReply,stateKey} : {}),
       analyze,invalidate,tick,dispose,paint,
       selectMode(value) { mode=value; invalidate(); },
       setLast(value) { last=value; },
@@ -46,6 +47,43 @@ function harness(fetcher = async () => ({ok:true, json:async () => ({api_version
   vm.createContext(context); vm.runInContext(source, context);
   return {api:context.testAPI, elements, board, intervals, timeouts, context};
 }
+
+test('v11 conditional Bullet replies verify the complete history and require no request', {skip:!process.env.TAL11_TEST}, async () => {
+  let requests = 0;
+  const h = harness(async () => { requests++; throw Error('unexpected network request'); });
+  h.api.selectMode('bullet'); h.context.Date = {now:() => 1000};
+  const root = '8/8/8/8/8/2k5/7r/K7 w - - 0 1';
+  const state = {fen:root,rootFen:root,moves:[],repertoire_seed:'fixture_seed_123456'};
+  assert.ok(h.api.prepareConditionalReplies(state,{uci:'a1b1'}) > 0);
+  const first = h.api.advanceFen(root,h.api.resolveUci(root,'a1b1'));
+  const fen = h.api.advanceFen(first,h.api.resolveUci(first,'h2h1'));
+  const future = {...state,fen,moves:['a1b1','h2h1']};
+  const key = h.api.stateKey(future); h.api.setLast(key);
+  await h.api.analyze(future,key);
+  assert.equal(requests,0);
+  assert.equal(h.elements.get('.mg-ev').textContent,'Instant');
+  assert.equal(h.api.uciOf(h.api.state().bestMove),'b1a2');
+  assert.equal(h.board.fen,START); // Suggestions do not execute moves.
+});
+
+test('v11 rejects stale conditional replies after a different move, clock metadata, or mode', {skip:!process.env.TAL11_TEST}, () => {
+  const h = harness(); h.api.selectMode('bullet'); h.context.Date = {now:() => 1000};
+  const root = '8/8/8/8/8/2k5/7r/K7 w - - 0 1';
+  const state = {fen:root,rootFen:root,moves:[],repertoire_seed:'fixture_seed_123456'};
+  const first = h.api.advanceFen(root,h.api.resolveUci(root,'a1b1'));
+  const good = {...state,fen:h.api.advanceFen(first,h.api.resolveUci(first,'h2h1')),moves:['a1b1','h2h1']};
+  h.api.prepareConditionalReplies(state,{uci:'a1b1'});
+  const wrong = {...state,fen:h.api.advanceFen(first,h.api.resolveUci(first,'h2h3')),moves:['a1b1','h2h3']};
+  assert.equal(h.api.conditionalReply(wrong),null);
+  assert.equal(h.api.conditionalReply(good),null);
+  h.api.prepareConditionalReplies(state,{uci:'a1b1'});
+  const parts = good.fen.split(' '); parts[4] = '99';
+  assert.equal(h.api.conditionalReply({...good,fen:parts.join(' ')}),null);
+  h.api.prepareConditionalReplies(state,{uci:'a1b1'});
+  h.api.selectMode('rapid');
+  assert.equal(h.api.conditionalReply(good),null);
+  assert.equal(h.api.prepareConditionalReplies(state,{uci:'a1b1'}),0);
+});
 
 test('full FEN is required; incomplete metadata is never invented', () => {
   const h = harness();

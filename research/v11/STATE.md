@@ -62,6 +62,17 @@ No numerical undetectability claim is supported or promised.
 
 ## Next autonomous iteration
 
+Latest user direction: stop unnecessary benchmark sweeps; prioritize concrete
+tactical reasoning without Stockfish and sensible Bullet replies. The user
+explicitly selected **show conditional instant replies**, not automatic moves.
+New v11 client/build script and extensions/TAL-V11.md implement that choice.
+The backend adds bounded mate-in-one refutations and checking mate-in-two
+proofs, with tests. These changes postdate all frozen experiments and have no
+new Elo/authenticity benchmark claim. The old clocked Blitz pair finished with
+two mode-context losses. The last-move diagnosis found three non-mate1-refuted
+alternatives in the Black game, none in the White game; see the diagnosis JSON.
+Keep the new guard/client work separate from old results and unreleased weights.
+
 Latest direct mode measurement: see mode-holdout-v1/REPORT.md. Native Blitz
 conditioning matched 31/48 versus classical 28/48 across eight adaptation-disjoint
 games and improved NLL/3/5-decision agreement. One Rapid game is inadequate for

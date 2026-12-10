@@ -52,7 +52,8 @@ participated. Bullet PGNs and per-move clock records are in ../clock-ablation-v1
 
 A single Blitz pair at **180+2** was launched with a 450-second per-game safety
 cap. The first game completed: mode context as White lost by checkmate at 150
-plies; moves and clocks were replay-verified. The reverse-color game is pending.
+plies; moves and clocks were replay-verified. The reverse-color game also
+completed: mode context as Black lost by checkmate at 119 plies.
 That loss prevents treating the positive historical pilot as proof of stronger
 complete-game play. Safety caps and
 technical failures remain unfinished, never converted into wins or draws.
