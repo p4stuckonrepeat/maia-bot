@@ -70,7 +70,9 @@ Parent-enforced clock arena: clock-ablation-v1/bullet-*.json/pgn contains two
 completed 60+0 games, mode context scoring a win as White and draw as Black.
 A single bounded 180+2 Blitz pair was started locally, log
 `/workspace/scratch/b5416dc49872/tal11-clock-blitz.log`, max 450 seconds/game.
-Collect its result files later; do not launch duplicates or another training run.
+The first Blitz clock game completed: mode context as White lost by checkmate
+at 150 plies. Its PGN and clock deductions were verified; the reverse game is
+still running. Collect its files later; do not launch duplicates or new training.
 These are complete-game context ablations, not Elo or strategy proof.
 
 New mode evidence: PGN Event labels explicitly identify 60 raw Blitz games and

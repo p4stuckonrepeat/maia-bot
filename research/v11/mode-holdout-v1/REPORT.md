@@ -51,7 +51,10 @@ This two-game score is not a calibrated strength estimate. No learned adapter
 participated. Bullet PGNs and per-move clock records are in ../clock-ablation-v1/.
 
 A single Blitz pair at **180+2** was launched with a 450-second per-game safety
-cap. Until its records are collected, it remains pending. Safety caps and
+cap. The first game completed: mode context as White lost by checkmate at 150
+plies; moves and clocks were replay-verified. The reverse-color game is pending.
+That loss prevents treating the positive historical pilot as proof of stronger
+complete-game play. Safety caps and
 technical failures remain unfinished, never converted into wins or draws.
 No additional training or parameter sweep was launched.
 

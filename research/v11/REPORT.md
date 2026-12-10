@@ -45,6 +45,7 @@ Small held-out native-context pilot, not mode-specific neural training or a rele
 
 | Mode | Mode context color | Clock | Result | Termination |
 |---|---|---|---|---|
+| blitz | White | 180+2 | 0-1 | CHECKMATE |
 | bullet | Black | 60+0 | 1/2-1/2 | FIVEFOLD_REPETITION |
 | bullet | White | 60+0 | 1-0 | CHECKMATE |
 
