@@ -1,0 +1,155 @@
+{
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "conflicting_game_labels_excluded": 0,
+  "validation_sequences_removed": 0,
+  "baseline": {
+    "blitz": {
+      "positions": 81,
+      "games": 9,
+      "exact": 47,
+      "nll": 1.1610877099429875,
+      "sequences": {
+        "3": {
+          "windows": 63,
+          "exact": 13,
+          "rate": 0.20634920634920634
+        },
+        "5": {
+          "windows": 45,
+          "exact": 2,
+          "rate": 0.044444444444444446
+        },
+        "7": {
+          "exact": 0,
+          "windows": 27
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 1,
+          "exact": 1,
+          "nll": 0.07519936919002831
+        },
+        "middle": {
+          "positions": 80,
+          "exact": 46,
+          "nll": 1.1746613142023996
+        }
+      }
+    },
+    "rapid": {
+      "positions": 18,
+      "games": 2,
+      "exact": 13,
+      "nll": 0.7434867497442518,
+      "sequences": {
+        "3": {
+          "windows": 14,
+          "exact": 6,
+          "rate": 0.42857142857142855
+        },
+        "5": {
+          "windows": 10,
+          "exact": 3,
+          "rate": 0.3
+        },
+        "7": {
+          "exact": 1,
+          "windows": 6
+        }
+      },
+      "by_phase": {
+        "middle": {
+          "positions": 18,
+          "exact": 13,
+          "nll": 0.7434867497442518
+        }
+      }
+    }
+  },
+  "candidate": {
+    "blitz": {
+      "positions": 81,
+      "games": 9,
+      "exact": 47,
+      "nll": 1.161147084337728,
+      "sequences": {
+        "3": {
+          "windows": 63,
+          "exact": 13,
+          "rate": 0.20634920634920634
+        },
+        "5": {
+          "windows": 45,
+          "exact": 2,
+          "rate": 0.044444444444444446
+        },
+        "7": {
+          "exact": 0,
+          "windows": 27
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 1,
+          "exact": 1,
+          "nll": 0.07518195495969075
+        },
+        "middle": {
+          "positions": 80,
+          "exact": 46,
+          "nll": 1.1747216484549534
+        }
+      }
+    },
+    "rapid": {
+      "positions": 18,
+      "games": 2,
+      "exact": 13,
+      "nll": 0.743295309314062,
+      "sequences": {
+        "3": {
+          "windows": 14,
+          "exact": 6,
+          "rate": 0.42857142857142855
+        },
+        "5": {
+          "windows": 10,
+          "exact": 3,
+          "rate": 0.3
+        },
+        "7": {
+          "exact": 1,
+          "windows": 6
+        }
+      },
+      "by_phase": {
+        "middle": {
+          "positions": 18,
+          "exact": 13,
+          "nll": 0.743295309314062
+        }
+      }
+    }
+  },
+  "completed_steps": 48,
+  "training_seconds": 123.73384647900002,
+  "loss_first": 2.0816147327423096,
+  "loss_last": 3.2421021461486816,
+  "trainable_parameters": 114688,
+  "passes_development_gate": false,
+  "promoted": false,
+  "train_mode_positions": {
+    "blitz": 351,
+    "rapid": 72
+  },
+  "validation_mode_positions": {
+    "blitz": 81,
+    "rapid": 18
+  },
+  "limits": [
+    "No invented Bullet data.",
+    "Nine consecutive own decisions per game; historical teacher-forced histories, not autonomous game reasoning.",
+    "Unknown upstream pretraining overlap."
+  ]
+}
