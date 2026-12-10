@@ -1,11 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),test=require('node:test'),assert=require('node:assert/strict');
 process.env.TAL10_SCRIPT=process.env.TAL12_SCRIPT || path.resolve('extensions/tal-v12.user.js');
 let body=fs.readFileSync('extensions/test-tal-v10.cjs','utf8').split("test('v11 conditional Bullet")[0];
-body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,preparedState, getGuide(){return {visualPlan,moveTint};}, setFast(fn){localFastResult=fn;},');
+body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, setFast(fn){localFastResult=fn;},');
+body=body.replace('appendChild() {}','appendChild(child) { (this.children ||= []).push(child); }').replace('replaceChildren() {}','replaceChildren() { this.children=[]; }').replace('setAttribute() {}','setAttribute(k,v) { (this.attrs ||= {})[k]=v; }');
 const harness=new Function('require','process','__dirname',body+'\nreturn harness;')(require,process,path.resolve('extensions'));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 function fixture(universal=false){
- const h=harness();h.api.selectMode('rapid');h.context.Date={now:()=>1000};
+ const h=harness();h.api.selectMode('bullet');h.context.Date={now:()=>1000};
  const a=h.api;const state={fen:START,rootFen:START,moves:[],repertoire_seed:'fixture_seed_123456'};
  const own=a.advanceFen(START,a.resolveUci(START,'e2e4'));
  const future=a.advanceFen(own,a.resolveUci(own,'e7e5'));
@@ -42,4 +43,16 @@ test('mode, seed, root and counters invalidate preparation',()=>{
 test('waiting uses blue for conditionals and red for premoves',()=>{
  const source=fs.readFileSync(process.env.TAL10_SCRIPT,'utf8');
  assert.match(source,/moveTint=visualPlan.kind==='premove' \? '#f87171' : '#60a5fa'/);
+});
+
+test('Bullet shows one current arrow, never a second future arrow',()=>{
+ const {h,a,state}=fixture();h.board.querySelector=()=>null;a.paint({uci:'e2e4'},START);a.prepareConditionalReplies(state,{uci:'e2e4'});
+ assert.equal(a.getSvg().children.length,2); // outline + colored stroke, one arrow
+ assert.equal(a.getGuide().visualPlan.expectedLabel,'e5');
+});
+test('green label says Ready and ordinary moves revert to Play',()=>{
+ const {h,a,state,future}=fixture();a.prepareConditionalReplies(state,{uci:'e2e4'});
+ const data=a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']});a.paint(data,future);
+ assert.equal(h.elements.get('.mg-ev').textContent,'Ready');
+ a.paint({uci:'e2e4'},START);assert.equal(h.elements.get('.mg-ev').textContent,'Play');assert.equal(a.getGuide().moveTint,null);
 });

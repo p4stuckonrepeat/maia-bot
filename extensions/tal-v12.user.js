@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v12
 // @namespace    chess-overlay
-// @version      12.0.1
+// @version      12.0.2
 // @description  Tal v12 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -734,6 +734,7 @@
       path.setAttribute('d',d); path.setAttribute('fill','none'); path.setAttribute('stroke',color);
       path.setAttribute('stroke-width',stroke.toFixed(2)); path.setAttribute('stroke-opacity',String(opacity));
       path.setAttribute('stroke-linecap','round'); path.setAttribute('stroke-linejoin','round');
+      if (tint==='#60a5fa') path.setAttribute('stroke-dasharray','5 4');
       svg.appendChild(path);
     }
   }
@@ -749,10 +750,7 @@
     const a = centerOf(board, bestMove.from, flipped);
     const b = centerOf(board, bestMove.to, flipped);
     arrow(a.x, a.y, b.x, b.y, squareSize(board),moveTint);
-    if (visualPlan && visualPlan.stage === 'prepared') {
-      const c=centerOf(board,visualPlan.move.from,flipped),d=centerOf(board,visualPlan.move.to,flipped);
-      arrow(c.x,c.y,d.x,d.y,squareSize(board),visualPlan.kind==='premove' ? '#f87171' : '#60a5fa');
-    }
+
   }
 
   function paint(data, fen) {
@@ -761,11 +759,11 @@
     const src = data.source || '';
     moveTint = data.guide_state==='premove' ? '#f87171' : data.guide_state==='ready' ? '#4ade80' : null;
     const policy = data.policy != null ? Number(data.policy) : null;
-    evEl.textContent = src.includes('BOOK') ? 'Book' : src.includes('FORCED') ? 'Forced' : src.includes('MATE') ? 'Mate' : src === 'END' ? 'Finished' : 'Tal';
+    evEl.textContent = src === 'END' ? 'Finished' : 'Play';
     evEl.title = src.includes('BOOK') ? 'Historical opening book' : src.includes('FORCED') ? 'Only legal move' : src.includes('MATE') ? 'Mate in one' : 'Tal move choice';
     if (src.startsWith('CONDITIONAL_')) {
-      evEl.textContent = data.guide_state==='premove' ? 'Premove' : data.guide_state==='ready' ? 'Ready' : 'Instant';
-      evEl.title = 'Conditional suggestion: expected opponent move and full position verified.';
+      evEl.textContent = data.guide_state==='premove' ? 'Premove' : data.guide_state==='ready' ? 'Ready' : 'Play';
+      evEl.title = data.guide_state==='premove' ? 'Red premove suggestion; never executed automatically.' : 'Expected reply, full history and legal move verified. Green means ready, not guaranteed best.';
     }
     const best = data.best || '';
     const uci = data.uci || '';
@@ -854,7 +852,7 @@
       if (forecast && forecast.uci===opponentUci) {
         visualPlan={stage:'prepared',kind:'conditional',mode,seed:state.repertoire_seed,rootFen:state.rootFen,
           originFen:state.fen,afterOwnFen:afterOwn,originMoves:[...state.moves],own:data.uci,
-          expected:opponentUci,futureFen:future.fen,reply:fast.uci,move:resolveUci(future.fen,fast.uci)};
+          expected:opponentUci,expectedLabel:sanOf(parseFen(afterOwn),opponent,replies),futureFen:future.fen,reply:fast.uci,replyLabel:fast.best || fast.uci,move:resolveUci(future.fen,fast.uci)};
       }
       count++;
     }
@@ -867,7 +865,7 @@
       visualPlan={stage:'prepared',kind:'premove',mode,seed:state.repertoire_seed,
         rootFen:state.rootFen,originFen:state.fen,afterOwnFen:afterOwn,
         originMoves:[...state.moves],own:data.uci,expected:null,
-        reply:c.fast.uci,move:resolveUci(c.future.fen,c.fast.uci)};
+        reply:c.fast.uci,replyLabel:c.fast.best || c.fast.uci,move:resolveUci(c.future.fen,c.fast.uci)};
       for (const c of candidates) conditionalReplies.get(c.key).data.guide_state='premove';
     } else if (visualPlan) {
       const selected=candidates.find(c => c.opponentUci===visualPlan.expected);
@@ -1051,8 +1049,8 @@
       if (key!==last) { invalidate();last=key; }
       visualPlan.stage='waiting';bestMove=visualPlan.move;
       moveTint=visualPlan.kind==='premove' ? '#f87171' : '#60a5fa';
-      mvEl.textContent=visualPlan.reply;
-      evEl.textContent=visualPlan.kind==='premove' ? 'Premove' : 'Prepared';
+      mvEl.textContent=visualPlan.replyLabel || visualPlan.reply;
+      evEl.textContent=visualPlan.kind==='premove' ? 'Premove' : 'If '+(visualPlan.expectedLabel || visualPlan.expected);
       evEl.title=visualPlan.kind==='premove' ? 'Red premove suggestion; no automatic execution.'
         : 'Blue: prepared reply only if '+visualPlan.expected+' arrives. Green means verified.';
       draw();return;
