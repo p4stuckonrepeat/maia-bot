@@ -31,11 +31,23 @@ No numerical undetectability claim is supported or promised.
 - That first research run failed during the PGN download: the source returned
   HTTP 465 to GitHub runners. Execution attempt 2 uses the exact checksum-pinned
   `research/v11/assets/Tal.zip` snapshot. No policy or dataset selection changed.
+- Replacement research run: `48506631908`, source commit
+  `e61d436ffb60913fcd1f3af31e3cf62ede6c4e13`. Regression run `48506631916`
+  passed all 64 tests. Bullet completed successfully; historical and Blitz jobs
+  were active, with Rapid/Classical/neural queued at the last inspection.
 - Local development finished: v10 39/60, mode-conditioned v11 39/60 with NLL
   regression +.01324, classical-input v11 40/60 with NLL improvement -.00855
   and game-bootstrap interval [-.02053,+.00394]. No established gain/promotion.
 - Local real neural smoke completed one gradient step on 12 train / 99
   validation positions. This verifies the training pipeline, not improvement.
+- Local qualification completed: v10 37/60, full v11 36/60, classical-input
+  v11 36/60. NLL changes were +.02785 and +.00079 respectively. Both fail the
+  historical promotion gate. Keep this failed candidate as a control; do not
+  tune it using these qualification labels.
+- Four full-cap Bullet games and their PGNs were downloaded from the replacement
+  run's `tal-v11-bullet` artifact and replay-verified: one draw, three unfinished
+  at 100 plies. Native v11 Bullet median was ~96 ms on the runner; book median
+  ~.44 ms. These are isolated-run compute times, not end-to-end phone latency.
 - Six bounded hourly autonomous follow-ups were created after resumption.
   Stop them when results are documented; do not duplicate finished work.
 

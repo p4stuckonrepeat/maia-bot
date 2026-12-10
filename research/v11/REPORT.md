@@ -10,16 +10,20 @@ A separate neural adaptation experiment is reported independently.
 | development | v10 | 39/60 | 1.10908 | 9/39 | 2/19 |
 | development | v11 | 39/60 | 1.12232 | 8/39 | 2/19 |
 | development | v11_classical_input | 40/60 | 1.10053 | 10/39 | 2/19 |
+| qualification | v10 | 37/60 | 1.08982 | 9/40 | 2/20 |
+| qualification | v11 | 36/60 | 1.11767 | 9/40 | 2/20 |
+| qualification | v11_classical_input | 36/60 | 1.09061 | 9/40 | 2/20 |
 
 ## Qualification gates
 
-Qualification pending.
+- v11: NLL improvement below .005; fewer historical moves matched; middle match regression beyond 2 pp; game-bootstrap NLL interval does not establish an improvement.
+- v11_classical_input: NLL improvement below .005; fewer historical moves matched; middle match regression beyond 2 pp; game-bootstrap NLL interval does not establish an improvement.
 
 ## Autonomous games
 
 | Mode | Wins | Draws | Losses | Unfinished |
 |---|---:|---:|---:|---:|
-| bullet | 0 | 0 | 0 | 0 |
+| bullet | 0 | 1 | 0 | 3 |
 | blitz | 0 | 0 | 0 | 0 |
 | rapid | 0 | 0 | 0 | 0 |
 | classical | 0 | 0 | 0 | 0 |

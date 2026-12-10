@@ -1,0 +1,46 @@
+[
+  {
+    "mode": "bullet",
+    "opening": "sicilian_najdorf",
+    "v11_white": true,
+    "result": "*",
+    "termination": "ply_cap",
+    "prefix_plies": 10,
+    "plies": 100,
+    "elapsed_s": 8.048,
+    "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim."
+  },
+  {
+    "mode": "bullet",
+    "opening": "sicilian_najdorf",
+    "v11_white": false,
+    "result": "1/2-1/2",
+    "termination": "optional_draw_claim_native_value_le_half",
+    "prefix_plies": 10,
+    "plies": 38,
+    "elapsed_s": 1.544,
+    "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim."
+  },
+  {
+    "mode": "bullet",
+    "opening": "french_advance",
+    "v11_white": true,
+    "result": "*",
+    "termination": "ply_cap",
+    "prefix_plies": 10,
+    "plies": 100,
+    "elapsed_s": 8.699,
+    "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim."
+  },
+  {
+    "mode": "bullet",
+    "opening": "french_advance",
+    "v11_white": false,
+    "result": "*",
+    "termination": "ply_cap",
+    "prefix_plies": 10,
+    "plies": 100,
+    "elapsed_s": 8.529,
+    "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim."
+  }
+]

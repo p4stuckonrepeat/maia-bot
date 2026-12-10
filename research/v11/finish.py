@@ -64,7 +64,11 @@ def autonomous(directory):
             continue
         r = json.loads(path.read_text())
         pgn = path.with_suffix('.pgn')
-        g = chess.pgn.read_game(io.StringIO(pgn.read_text()))
+        # A standalone PGN needs one trailing newline; normalize only EOF
+        # whitespace before hashing the Git evidence copy.
+        text = pgn.read_text().rstrip()+'\n'
+        pgn.write_text(text)
+        g = chess.pgn.read_game(io.StringIO(text))
         if g is None or g.errors or g.headers['Result'] != r['result']:
             raise ValueError('arena PGN/result mismatch')
         board = g.board()

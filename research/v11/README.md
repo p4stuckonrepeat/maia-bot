@@ -3,6 +3,12 @@
 Status: **experimental; no promotion and no change to the live v10 service**.
 Baseline: `36b602851acc86b8caed047578d900c9366838e2` on `tal-v10`.
 
+The first search candidate **failed qualification**: v10 matched 37/60 Tal
+decisions, full v11 36/60, and classical-input v11 36/60. Neither candidate
+improved held-out NLL. It remains a failed research control, not a release.
+See [REPORT.md](REPORT.md) for paired evidence and ongoing standalone/neural
+results. The separate sequence-trained adapter has not yet been qualified.
+
 The first candidate fixes time-control conditioning, explores plausible own
 continuations rather than a single greedy rollout, and correctly values optional
 draw claims. It preserves full causal history, instant historical book/forced/

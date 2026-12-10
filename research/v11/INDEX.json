@@ -57,6 +57,92 @@
     {
       "path": "research/v11/experiment-v1/development-report.json",
       "sha256": "d226e2c0e10f557b1c74ed9e7e0529000ad05931ede761ad0ae6e8f493eae5b3"
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-01.jsonl",
+      "sha256": "8612db408081d1777ee41c7b50189627e88cb0a9a4100bb898d4fbbf5bad899f",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-02.jsonl",
+      "sha256": "77d42cf54f8844706a27a56d32726ddf37c0e0a2c84040f825562c7b220618ba",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-03.jsonl",
+      "sha256": "dcd11687ce9e9c7cabea377c426c51998bb0eee19391f85699bf81618b369e02",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-04.jsonl",
+      "sha256": "6a11df1b86dfe7acabb07be0e83ac5ef04df0a733df3407d71f749417f56a510",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-05.jsonl",
+      "sha256": "a5911dd8f14d367b99f0c0eff209382ee62f6e9ea6dfa9fd084695b8fc309ccd",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-06.jsonl",
+      "sha256": "b9ee4b533d828cc89c6d41875b4870bbfbde5f0a19731ca6945a0a51e86a8d4b",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-07.jsonl",
+      "sha256": "bd85b10fbf14145137d370630329e2cce94eb7034bb801024681cdfadc0c9ee8",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-08.jsonl",
+      "sha256": "f8256f9af253f8dc912e7f0c8ef6dc00896cb7f0c9c645a1d0a67e7a1a46cd44",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-09.jsonl",
+      "sha256": "6651a5e4749aca245e8cabea75e75278064e82c8863fd22749b616f06671ec4a",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-10.jsonl",
+      "sha256": "5e43a134af8e4062fb8966f91c0db77a22aabf05a26d13b88dd736553f821294",
+      "decisions": 6
+    },
+    {
+      "path": "research/v11/experiment-v1/qualification-report.json",
+      "sha256": "2fb0680c0cffa18e8282775cd42c402ac0f92b00ab389ac5eced9f2a117fca1e"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-french_advance-black.json",
+      "sha256": "4e81ae456b54c2b1271ff49d582cf7e7c75159a3ba086989e246e1df9d7ece57"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-french_advance-black.pgn",
+      "sha256": "75ee8217486ab4641f9dbbb6ecdf5d4930d8843126ef7baa1610e2587ba78bbe"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-french_advance-white.json",
+      "sha256": "516faec0367351459986cdd838a14033ba0c41a7f29ed05190a8e7dd009e9c6e"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-french_advance-white.pgn",
+      "sha256": "5f12d956e5fd4bde9e2a28a98f87df63b307f53611990a16aa0adc2946d9f974"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-sicilian_najdorf-black.json",
+      "sha256": "d379d1af46eaef0b74c84579ee8527008e9c0d9478af783d912fb5d9d8f50ae7"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-sicilian_najdorf-black.pgn",
+      "sha256": "fb3463e6a56c661d19d329571a52d1561d0dc129448c1576c1d737b7065c2b42"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-sicilian_najdorf-white.json",
+      "sha256": "76e5783c4dd32666ed79ad20e26d6c977e0f6e75ac065d4939a4304931a1f28e"
+    },
+    {
+      "path": "research/v11/arena-v1/bullet-sicilian_najdorf-white.pgn",
+      "sha256": "5f84e632f9b0b401eaf64122769967af11a323a5572468ed92eed1f179e008aa"
     }
   ]
 }

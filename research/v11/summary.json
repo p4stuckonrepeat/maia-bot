@@ -1,14 +1,35 @@
 {
   "status": "experiments pending",
   "promoted": false,
-  "historical_gates": {},
+  "historical_gates": {
+    "v11": {
+      "passed": false,
+      "reasons": [
+        "NLL improvement below .005",
+        "fewer historical moves matched",
+        "middle match regression beyond 2 pp",
+        "game-bootstrap NLL interval does not establish an improvement"
+      ]
+    },
+    "v11_classical_input": {
+      "passed": false,
+      "reasons": [
+        "NLL improvement below .005",
+        "fewer historical moves matched",
+        "middle match regression beyond 2 pp",
+        "game-bootstrap NLL interval does not establish an improvement"
+      ]
+    }
+  },
   "arena": {
     "modes": {
       "bullet": {
-        "games": 0,
-        "complete": false,
-        "finished_score": 0.0,
-        "finished_games": 0
+        "games": 4,
+        "unfinished": 3,
+        "draw": 1,
+        "complete": true,
+        "finished_score": 0.5,
+        "finished_games": 1
       },
       "blitz": {
         "games": 0,
@@ -29,9 +50,124 @@
         "finished_games": 0
       }
     },
-    "games": [],
-    "latency": [],
-    "evidence": []
+    "games": [
+      {
+        "mode": "bullet",
+        "opening": "french_advance",
+        "v11_white": false,
+        "result": "*",
+        "termination": "ply_cap",
+        "prefix_plies": 10,
+        "plies": 100,
+        "elapsed_s": 8.529,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "unfinished"
+      },
+      {
+        "mode": "bullet",
+        "opening": "french_advance",
+        "v11_white": true,
+        "result": "*",
+        "termination": "ply_cap",
+        "prefix_plies": 10,
+        "plies": 100,
+        "elapsed_s": 8.699,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "unfinished"
+      },
+      {
+        "mode": "bullet",
+        "opening": "sicilian_najdorf",
+        "v11_white": false,
+        "result": "1/2-1/2",
+        "termination": "optional_draw_claim_native_value_le_half",
+        "prefix_plies": 10,
+        "plies": 38,
+        "elapsed_s": 1.544,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "draw"
+      },
+      {
+        "mode": "bullet",
+        "opening": "sicilian_najdorf",
+        "v11_white": true,
+        "result": "*",
+        "termination": "ply_cap",
+        "prefix_plies": 10,
+        "plies": 100,
+        "elapsed_s": 8.048,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "unfinished"
+      }
+    ],
+    "latency": [
+      {
+        "mode": "bullet",
+        "version": "v10",
+        "source": "BOOK_TAL_HISTORICAL",
+        "moves": 11,
+        "p50_ms": 0.456,
+        "p95_ms": 0.6935
+      },
+      {
+        "mode": "bullet",
+        "version": "v10",
+        "source": "TAL10_NATIVE_0PLY",
+        "moves": 138,
+        "p50_ms": 96.235,
+        "p95_ms": 100.37225000000001
+      },
+      {
+        "mode": "bullet",
+        "version": "v11",
+        "source": "BOOK_TAL_HISTORICAL",
+        "moves": 12,
+        "p50_ms": 0.444,
+        "p95_ms": 0.6889
+      },
+      {
+        "mode": "bullet",
+        "version": "v11",
+        "source": "TAL11_NATIVE_0PLY",
+        "moves": 137,
+        "p50_ms": 95.858,
+        "p95_ms": 101.8312
+      }
+    ],
+    "evidence": [
+      {
+        "path": "research/v11/arena-v1/bullet-french_advance-black.json",
+        "sha256": "4e81ae456b54c2b1271ff49d582cf7e7c75159a3ba086989e246e1df9d7ece57"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-french_advance-black.pgn",
+        "sha256": "75ee8217486ab4641f9dbbb6ecdf5d4930d8843126ef7baa1610e2587ba78bbe"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-french_advance-white.json",
+        "sha256": "516faec0367351459986cdd838a14033ba0c41a7f29ed05190a8e7dd009e9c6e"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-french_advance-white.pgn",
+        "sha256": "5f12d956e5fd4bde9e2a28a98f87df63b307f53611990a16aa0adc2946d9f974"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-sicilian_najdorf-black.json",
+        "sha256": "d379d1af46eaef0b74c84579ee8527008e9c0d9478af783d912fb5d9d8f50ae7"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-sicilian_najdorf-black.pgn",
+        "sha256": "fb3463e6a56c661d19d329571a52d1561d0dc129448c1576c1d737b7065c2b42"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-sicilian_najdorf-white.json",
+        "sha256": "76e5783c4dd32666ed79ad20e26d6c977e0f6e75ac065d4939a4304931a1f28e"
+      },
+      {
+        "path": "research/v11/arena-v1/bullet-sicilian_najdorf-white.pgn",
+        "sha256": "5f84e632f9b0b401eaf64122769967af11a323a5572468ed92eed1f179e008aa"
+      }
+    ]
   },
   "neural": null,
   "limits": [

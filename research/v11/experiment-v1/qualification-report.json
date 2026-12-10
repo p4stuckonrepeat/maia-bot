@@ -1,0 +1,131 @@
+{
+  "protocol": "tal11-paired-v1",
+  "stage": "qualification",
+  "fixture_manifest_sha256": "29754cabef829ddc1220095443b4d95021d4ebf45c36ef4ed922590f78ae9c7b",
+  "policy_sha256": "49b176e4a239da80ac8233d2302d793b841046a395e39bd8f786fc400cfdc9b4",
+  "budget": "93 boards each; no wallclock cutoff; predictions memoized across controls",
+  "metrics": {
+    "v10": {
+      "positions": 60,
+      "games": 10,
+      "exact": 37,
+      "nll": 1.0898219772902058,
+      "sequences": {
+        "3": {
+          "windows": 40,
+          "exact": 9,
+          "rate": 0.225
+        },
+        "5": {
+          "windows": 20,
+          "exact": 2,
+          "rate": 0.1
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 13,
+          "exact": 8,
+          "nll": 1.149585828727419
+        },
+        "middle": {
+          "positions": 47,
+          "exact": 29,
+          "nll": 1.073291550296934
+        }
+      }
+    },
+    "v11": {
+      "positions": 60,
+      "games": 10,
+      "exact": 36,
+      "nll": 1.117673669383751,
+      "sequences": {
+        "3": {
+          "windows": 40,
+          "exact": 9,
+          "rate": 0.225
+        },
+        "5": {
+          "windows": 20,
+          "exact": 2,
+          "rate": 0.1
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 13,
+          "exact": 8,
+          "nll": 1.1882428395399722
+        },
+        "middle": {
+          "positions": 47,
+          "exact": 28,
+          "nll": 1.0981545372128811
+        }
+      }
+    },
+    "v11_classical_input": {
+      "positions": 60,
+      "games": 10,
+      "exact": 36,
+      "nll": 1.0906137494250308,
+      "sequences": {
+        "3": {
+          "windows": 40,
+          "exact": 9,
+          "rate": 0.225
+        },
+        "5": {
+          "windows": 20,
+          "exact": 2,
+          "rate": 0.1
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 13,
+          "exact": 8,
+          "nll": 1.1501575017848065
+        },
+        "middle": {
+          "positions": 47,
+          "exact": 28,
+          "nll": 1.0741442008999862
+        }
+      }
+    }
+  },
+  "paired": {
+    "v11": {
+      "top1_delta": -0.016666666666666666,
+      "top1_delta_game_bootstrap95": [
+        -0.05,
+        0.0
+      ],
+      "nll_delta": 0.027851692093545113,
+      "nll_delta_game_bootstrap95": [
+        -0.00022075284923385577,
+        0.05700534928395644
+      ]
+    },
+    "v11_classical_input": {
+      "top1_delta": -0.016666666666666666,
+      "top1_delta_game_bootstrap95": [
+        -0.05,
+        0.0
+      ],
+      "nll_delta": 0.0007917721348248845,
+      "nll_delta_game_bootstrap95": [
+        -0.016923050577256543,
+        0.02219432371772706
+      ]
+    }
+  },
+  "limits": [
+    "Historical time controls are unlabelled; mode-conditioned replay is not authentic Tal-per-mode evidence.",
+    "Frozen weights: search reasoning experiment, not evidence of improved learned neural representations.",
+    "Small game-level sample; upstream and earlier-research overlap unknown.",
+    "No platform detector access, calibrated Elo or production latency estimate."
+  ]
+}
