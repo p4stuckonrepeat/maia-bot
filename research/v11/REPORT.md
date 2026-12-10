@@ -30,6 +30,27 @@ A separate neural adaptation experiment is reported independently.
 
 Unfinished games remain unadjudicated. These unrated games establish no platform/FIDE Elo.
 
+
+## Separate native context ablation
+
+| Event category | Games | Positions | Classical matches | Mode matches |
+|---|---:|---:|---:|---:|
+| blitz | 8 | 48 | 28 | 31 |
+| rapid | 1 | 6 | 5 | 5 |
+
+Small held-out native-context pilot, not mode-specific neural training or a release. Rapid has one game; population uncertainty cannot be estimated. See mode-holdout-v1/REPORT.md.
+
+
+## Parent-enforced clock games
+
+| Mode | Mode context color | Clock | Result | Termination |
+|---|---|---|---|---|
+| bullet | Black | 60+0 | 1/2-1/2 | FIVEFOLD_REPETITION |
+| bullet | White | 60+0 | 1-0 | CHECKMATE |
+
+Current search, selected-mode versus classical input, no learned adapter. Startup excluded; clocks include local inference and IPC. Caps remain unfinished; these pairs establish no Elo.
+
+
 ## Neural adaptation
 
 Neural run pending. No learned improvement claimed.

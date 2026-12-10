@@ -165,8 +165,27 @@ def main():
     lines += ['', '## Autonomous games', '', '| Mode | Wins | Draws | Losses | Unfinished |', '|---|---:|---:|---:|---:|']
     for mode, r in arena['modes'].items():
         lines.append(f"| {mode} | {r.get('win',0)} | {r.get('draw',0)} | {r.get('loss',0)} | {r.get('unfinished',0)} |")
-    lines += ['', 'Unfinished games remain unadjudicated. These unrated games establish no platform/FIDE Elo.', '',
-              '## Neural adaptation', '']
+    lines += ['', 'Unfinished games remain unadjudicated. These unrated games establish no platform/FIDE Elo.', '']
+    mode_path = root/'mode-holdout-v1/report.json'
+    if mode_path.exists():
+        mode_report = json.loads(mode_path.read_text())
+        lines += ['', '## Separate native context ablation', '',
+                  '| Event category | Games | Positions | Classical matches | Mode matches |',
+                  '|---|---:|---:|---:|---:|']
+        for mode, r in mode_report['results'].items():
+            if r.get('metrics'):
+                lines.append(f"| {mode} | {r['games']} | {r['positions']} | {r['metrics']['classical']['exact']} | {r['metrics']['conditioned']['exact']} |")
+        lines += ['', 'Small held-out native-context pilot, not mode-specific neural training or a release. Rapid has one game; population uncertainty cannot be estimated. See mode-holdout-v1/REPORT.md.', '']
+    clock_files = sorted((root/'clock-ablation-v1').glob('*.json'))
+    if clock_files:
+        lines += ['', '## Parent-enforced clock games', '',
+                  '| Mode | Mode context color | Clock | Result | Termination |',
+                  '|---|---|---|---|---|']
+        for path in clock_files:
+            r = json.loads(path.read_text())
+            lines.append(f"| {r['mode']} | {'White' if r['conditioned_white'] else 'Black'} | {r['initial_s']:g}+{r['increment_s']:g} | {r['result']} | {r['termination']} |")
+        lines += ['', 'Current search, selected-mode versus classical input, no learned adapter. Startup excluded; clocks include local inference and IPC. Caps remain unfinished; these pairs establish no Elo.', '']
+    lines += ['', '## Neural adaptation', '']
     if neural:
         lines.append(f"{neural['train_positions']} training positions; {neural['validation_positions']} development positions; selected step {neural['selected_step']}. A retained checkpoint still needs independent qualification and tactical/strength validation.")
     else:

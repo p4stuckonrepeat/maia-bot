@@ -1,0 +1,49 @@
+{
+  "ordered_decision_shards": [
+    {
+      "path": "decisions-01.jsonl",
+      "rows": 6,
+      "sha256": "3119cc365b082cbc2a5f19b5c8cb91edba4f620ec7b1de82952e30cdfb707f43"
+    },
+    {
+      "path": "decisions-02.jsonl",
+      "rows": 6,
+      "sha256": "c57d9a72d6b0df6216a431122c23b6f4f23580e8b9433882750d4a990a0e9412"
+    },
+    {
+      "path": "decisions-03.jsonl",
+      "rows": 6,
+      "sha256": "c6590510ca5f6a0b8963a335b705160dd30a719f692039f85b5d1561aaf0bd65"
+    },
+    {
+      "path": "decisions-04.jsonl",
+      "rows": 6,
+      "sha256": "a4f00fabdd2b1c2de6432d73fad42bafd827aa411725032b997fef0e0f832753"
+    },
+    {
+      "path": "decisions-05.jsonl",
+      "rows": 6,
+      "sha256": "2dcd2c2671fa7dc0b391548ef15227b4950f50bb52deb820fed121bd27ddc0db"
+    },
+    {
+      "path": "decisions-06.jsonl",
+      "rows": 6,
+      "sha256": "2b06335ad497bc22f2a930f4f20fb7d56a171f472230abca7510a674d4f978cf"
+    },
+    {
+      "path": "decisions-07.jsonl",
+      "rows": 6,
+      "sha256": "e08cefeae2c0e8edf2b809a597452691f6add6fa03bd712137ca138964062111"
+    },
+    {
+      "path": "decisions-08.jsonl",
+      "rows": 6,
+      "sha256": "e89920c7934ab8a63c24702d26a9c7fca36b38aa1431b0f2199b275bfafb27d8"
+    },
+    {
+      "path": "decisions-09.jsonl",
+      "rows": 6,
+      "sha256": "e9fa989ff10ba326a8ec2a70252312ad272bc4214acb42176c1e91ae8e227996"
+    }
+  ]
+}

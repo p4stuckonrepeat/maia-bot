@@ -19,6 +19,15 @@ existing bounded jobs continue without starting another research sweep.
 
 ## Insights-style failure diagnosis
 
+The next direct measurement is now available in
+[mode-holdout-v1/REPORT.md](mode-holdout-v1/REPORT.md): eight adaptation-disjoint
+Blitz games, six consecutive decisions each. Native Blitz conditioning matched
+31/48 moves versus 28/48 with classical context, with better NLL and 3/5-decision
+agreement. This is a small context-ablation pilot, not mode-specific training or
+an Elo claim. Only one Rapid game remained, so its uncertainty is not estimable.
+Two Bullet games also completed under parent-enforced 60+0 clocks; a bounded
+Blitz 180+2 pair is running. Existing neural training still uses classical inputs.
+
 [style-diagnostics.md](style-diagnostics.md) compares v10/v11 with Tal on the
 same development positions, by phase and piece, with game-level uncertainty in
 the accompanying JSON. It measures quiet preparation, checks, captures, material

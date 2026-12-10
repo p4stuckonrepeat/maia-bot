@@ -1,0 +1,156 @@
+{
+  "protocol": "tal11-event-mode-holdout-v1",
+  "manifest_sha256": "49a5310fcf32e6e5c954a46d29b741fa0c3d90d90e1dbd3272b553f2f1743a9a",
+  "checkpoint_sha256": "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+  "results": {
+    "blitz": {
+      "games": 8,
+      "positions": 48,
+      "adequate_for_promotion": false,
+      "metrics": {
+        "classical": {
+          "positions": 48,
+          "games": 8,
+          "exact": 28,
+          "nll": 0.96372098508506,
+          "sequences": {
+            "3": {
+              "windows": 32,
+              "exact": 5,
+              "rate": 0.15625
+            },
+            "5": {
+              "windows": 16,
+              "exact": 1,
+              "rate": 0.0625
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 24,
+              "exact": 16,
+              "nll": 0.7136505881369203
+            },
+            "middle": {
+              "positions": 24,
+              "exact": 12,
+              "nll": 1.2137913820331996
+            }
+          }
+        },
+        "conditioned": {
+          "positions": 48,
+          "games": 8,
+          "exact": 31,
+          "nll": 0.8427068184147638,
+          "sequences": {
+            "3": {
+              "windows": 32,
+              "exact": 6,
+              "rate": 0.1875
+            },
+            "5": {
+              "windows": 16,
+              "exact": 2,
+              "rate": 0.125
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 24,
+              "exact": 18,
+              "nll": 0.6056960082992131
+            },
+            "middle": {
+              "positions": 24,
+              "exact": 13,
+              "nll": 1.0797176285303147
+            }
+          }
+        }
+      },
+      "paired": {
+        "top1_delta": 0.0625,
+        "top1_delta_game_bootstrap95": [
+          0.020833333333333332,
+          0.125
+        ],
+        "nll_delta": -0.12101416667029598,
+        "nll_delta_game_bootstrap95": [
+          -0.20183376972878525,
+          -0.04269631916223019
+        ]
+      }
+    },
+    "rapid": {
+      "games": 1,
+      "positions": 6,
+      "adequate_for_promotion": false,
+      "metrics": {
+        "classical": {
+          "positions": 6,
+          "games": 1,
+          "exact": 5,
+          "nll": 0.5389207695788362,
+          "sequences": {
+            "3": {
+              "windows": 4,
+              "exact": 1,
+              "rate": 0.25
+            },
+            "5": {
+              "windows": 2,
+              "exact": 0,
+              "rate": 0.0
+            }
+          },
+          "by_phase": {
+            "middle": {
+              "positions": 6,
+              "exact": 5,
+              "nll": 0.5389207695788362
+            }
+          }
+        },
+        "conditioned": {
+          "positions": 6,
+          "games": 1,
+          "exact": 5,
+          "nll": 0.4731927207860775,
+          "sequences": {
+            "3": {
+              "windows": 4,
+              "exact": 1,
+              "rate": 0.25
+            },
+            "5": {
+              "windows": 2,
+              "exact": 0,
+              "rate": 0.0
+            }
+          },
+          "by_phase": {
+            "middle": {
+              "positions": 6,
+              "exact": 5,
+              "nll": 0.4731927207860775
+            }
+          }
+        }
+      },
+      "paired": {
+        "top1_delta": 0.0,
+        "top1_delta_game_bootstrap95": null,
+        "nll_delta": -0.06572804879275872,
+        "nll_delta_game_bootstrap95": null
+      },
+      "uncertainty_warning": "One game: no meaningful game-bootstrap interval."
+    }
+  },
+  "learned_adapter_used": false,
+  "limits": [
+    "Native context ablation only; not mode-specific neural training.",
+    "Very small remaining cohorts: overlapping sequence windows do not create independent games.",
+    "No tuning on these outcomes, no release/strength/detection claim."
+  ]
+}
