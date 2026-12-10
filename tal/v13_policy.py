@@ -4,6 +4,10 @@ from tal.v11_policy import PROFILES
 from tal.v10_policy import BudgetReached
 class TalSearch13(TalSearch12):
  cancel_check=None
+ def weights(self,board):
+  p=super().weights(board)
+  self.last_stats['candidates']=[{'uci':u,'probability':float(p[u])} for u in sorted(p,key=lambda u:(-p[u],u)) if p[u]>0][:3]
+  return p
  def predict(self,boards):
   if self.cancel_check and self.cancel_check():raise BudgetReached('cancelled')
   result=super().predict(boards)

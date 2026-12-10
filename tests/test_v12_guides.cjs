@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),test=require('node:test'),assert=require('node:assert/strict');
 process.env.TAL10_SCRIPT=process.env.TAL12_SCRIPT || path.resolve('extensions/tal-v12.user.js');
 let body=fs.readFileSync('extensions/test-tal-v10.cjs','utf8').split("test('v11 conditional Bullet")[0];
-body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,draw,pollTick,setTick(fn){tick=fn;},preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, waitPreview(){visualPlan.stage="waiting";bestMove=visualPlan.move;moveTint="#60a5fa";draw();}, setFast(fn){localFastResult=fn;},');
+body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,...(typeof candidateMoves==="function"?{candidateMoves}:{}),draw,pollTick,setTick(fn){tick=fn;},preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, waitPreview(){visualPlan.stage="waiting";bestMove=visualPlan.move;moveTint="#60a5fa";draw();}, setFast(fn){localFastResult=fn;},');
 body=body.replace('appendChild() {}','appendChild(child) { (this.children ||= []).push(child); }').replace('replaceChildren() {}','replaceChildren() { this.children=[]; this.redraws=(this.redraws || 0)+1; }').replace('setAttribute() {}','setAttribute(k,v) { (this.attrs ||= {})[k]=v; }');
 const harness=new Function('require','process','__dirname',body+'\nreturn harness;')(require,process,path.resolve('extensions'));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -74,4 +74,11 @@ test('waiting shows expected reply plus prepared move; Ready clears expected arr
  a.prepareConditionalReplies(state,{uci:'e2e4'});a.waitPreview();assert.equal(a.getSvg().children.length,4);
  const data=a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']});a.paint(data,future);
  assert.equal(a.getSvg().children.length,2);assert.equal(a.getGuide().moveTint,'#4ade80');
+});
+
+test('three legal ranked choices are drawn; duplicates, illegal and zero entries rejected',{skip:!fs.readFileSync(process.env.TAL10_SCRIPT,'utf8').includes('function candidateMoves')},()=>{
+ const {h,a}=fixture();h.board.querySelector=()=>null;
+ const data={uci:'e2e4',source:'TAL13_NATIVE_1PLY',search:{candidates:[{uci:'e2e4',probability:.5},{uci:'e1e8',probability:.4},{uci:'d2d4',probability:.2},{uci:'d2d4',probability:.2},{uci:'g1f3',probability:.1}]}};
+ assert.equal(a.candidateMoves(data,START).length,2);a.paint(data,START);assert.equal(a.getSvg().children.length,8);
+ a.paint({...data,guide_state:'ready'},START);assert.equal(a.getSvg().children.length,2);
 });

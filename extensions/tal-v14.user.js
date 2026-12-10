@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v14
 // @namespace    chess-overlay
-// @version      14.0.2
+// @version      14.0.3
 // @description  Tal v14 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -782,6 +782,7 @@
     }
   }
 
+  let alternatives = [];
   let bestMove = null, moveTint = null, visualPlan = null, lastDrawKey = null;
   function draw() {
     if (!showArrow || !bestMove) {
@@ -795,18 +796,43 @@
     const b = centerOf(board, bestMove.to, flipped);
     const size=squareSize(board);
     const expected=visualPlan && visualPlan.stage==='waiting' && visualPlan.kind==='conditional' && moveTint==='#60a5fa' ? resolveUci(visualPlan.afterOwnFen,visualPlan.expected) : null;
-    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight,expected ? visualPlan.expected : null]);
+    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight,expected ? visualPlan.expected : null,alternatives.map(x=>x.uci)]);
     if (key===lastDrawKey) return;
     placeSvg();svg.replaceChildren();lastDrawKey=key;
     if (expected) {
       const x=centerOf(board,expected.from,flipped),y=centerOf(board,expected.to,flipped);
       arrow(x.x,x.y,y.x,y.y,size,'#9ca3af',.65);
     }
+    for (const [i,option] of alternatives.entries()) {
+      const x=centerOf(board,option.move.from,flipped),y=centerOf(board,option.move.to,flipped);
+      arrow(x.x,x.y,y.x,y.y,size,'#cbd5e1',.65);
+      const badge=document.createElementNS('http://www.w3.org/2000/svg','text');
+      badge.setAttribute('x',y.x+size*.15);badge.setAttribute('y',y.y-size*.15);
+      badge.setAttribute('fill','#fff');badge.setAttribute('stroke','#111');badge.setAttribute('stroke-width','2.5');
+      badge.setAttribute('paint-order','stroke');badge.setAttribute('font-size',Math.max(11,size*.28));
+      badge.setAttribute('font-family','system-ui');badge.setAttribute('font-weight','700');badge.textContent=String(i+2);svg.appendChild(badge);
+    }
     arrow(a.x, a.y, b.x, b.y,size,moveTint);
 
   }
 
+  function candidateMoves(data,fen) {
+    if (data.guide_state || String(data.source || '').startsWith('CONDITIONAL_')) return [];
+    let rows=data.search && data.search.candidates || [];
+    if (String(data.source || '').includes('BOOK')) {
+      const entries=LOCAL_BOOK[canonicalFen(fen).split(' ').slice(0,4).join(' ')] || [];
+      rows=entries.slice().sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).map(([uci,probability])=>({uci,probability}));
+    }
+    const seen=new Set([data.uci]),out=[];
+    for (const row of rows) {
+      if (!row || seen.has(row.uci) || !Number.isFinite(row.probability) || row.probability<=0) continue;
+      const move=resolveUci(fen,row.uci);if (!move) continue;
+      seen.add(row.uci);out.push({uci:row.uci,move});if (out.length===2) break;
+    }
+    return out;
+  }
   function paint(data, fen) {
+    alternatives=candidateMoves(data,fen);
     const side = (fen.split(/\s+/)[1] || 'w').toLowerCase();
     sideEl.textContent = side === 'b' ? 'Black' : 'White';
     const src = data.source || '';
@@ -821,6 +847,8 @@
     const best = data.best || '';
     const uci = data.uci || '';
     mvEl.textContent = best || uci || (src === 'END' ? 'game over' : 'no move');
+    if (alternatives.length) evEl.textContent='Play +'+alternatives.length;
+    mvEl.title=alternatives.length ? 'Other options: '+alternatives.map(x=>sanOf(parseFen(fen),x.move,legalMoves(parseFen(fen)))).join(', ') : '';
     dot.className = 'mg-dot on';
     bestMove = null;
     if (uci) bestMove = resolveUci(fen, uci);
@@ -959,7 +987,7 @@
     if (same && prefix && state.moves.length===p.originMoves.length+1 && state.moves.at(-1)===p.own && canonicalFen(state.fen)===canonicalFen(p.afterOwnFen)) return 'waiting';
     visualPlan=null;return null;
   }
-  function clearMove() { bestMove = null; moveTint=null; lastDrawKey=null; svg.replaceChildren(); }
+  function clearMove() { alternatives=[];bestMove = null; moveTint=null; lastDrawKey=null; svg.replaceChildren(); }
   function invalidate() {
     if (conditionalTimer !== null) clearTimeout(conditionalTimer);
     conditionalTimer = null;

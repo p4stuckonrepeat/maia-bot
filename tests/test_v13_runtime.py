@@ -65,3 +65,15 @@ class RuntimeTests(unittest.TestCase):
   from tal.v13_policy import Tal13
   p=Tal13(None)
   with self.assertRaises(BudgetReached):p.select_clocked(chess.Board(FEN),'blitz',None,{'remaining_ms':1,'increment_ms':0})
+
+ def test_candidate_metadata_preserves_distribution_and_search_work(self):
+  from tal.v12_policy import TalSearch12
+  from research.v6_independent.test_long_horizon import Fake
+  from tests.test_v10_policy import Neutral
+  class Old(TalSearch12):
+   def predict(self,b):return Fake.predict(self,b)
+  class New(TalSearch13):
+   def predict(self,b):return Fake.predict(self,b)
+  old=Old(None,Neutral(),'bullet');new=New(None,Neutral(),'bullet');old.depths=[];new.depths=[]
+  p=old.weights(chess.Board());q=new.weights(chess.Board());self.assertEqual(p,q);self.assertEqual(old.last_boards,new.last_boards)
+  self.assertEqual([x['uci'] for x in new.last_stats['candidates']],sorted(q,key=lambda u:(-q[u],u))[:3])
