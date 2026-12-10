@@ -1,4 +1,4 @@
-Tal v12 client 12.0.2 — Bullet guides
+Tal v12 client 12.0.3 — Bullet guides
 
 Only ONE arrow is shown at a time.
 Neutral + Play: the current move suggestion.
@@ -15,4 +15,8 @@ Arrows do not execute or queue moves. Green means verified and legal, not a guar
 
 INSTALL: Unzip in Files. Disable older Tal scripts in Userscripts. Put Tal-v12.user.js in its configured folder and reload Safari. Keep only this Tal script enabled. Your API configuration is included privately; do not share this ZIP.
 
-Seven guide-state tests passed. Actual iPhone rendering remains unverified. Backend and neural move policy unchanged by this client update.
+Nine guide-state tests passed. Actual iPhone rendering remains unverified. Backend and neural move policy unchanged by this client update.
+
+Display speed update: Bullet fallback polling is 100 ms (previously 600 ms); other modes retain a 600 ms throttle. Board observers still queue direct updates. Unchanged arrows reuse the existing SVG instead of repeatedly rebuilding it. This reduces unnecessary redraws and fallback waiting, not neural computation time; browser throttling may delay timers.
+
+Verification: nine guide tests; 23 other client checks passed, two legacy-v11-only checks intentionally skipped on v12. The complete 16-check v11 client suite also passed with its original client build. Legal move/book audit: 1,224 positions. Model, book, backend search and Hikaru code remain unchanged. The shared JavaScript test harness accepts both timer forms and checks the correct version-specific label. No production Hikaru/shared move policy was edited.

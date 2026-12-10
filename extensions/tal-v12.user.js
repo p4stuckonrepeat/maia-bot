@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v12
 // @namespace    chess-overlay
-// @version      12.0.2
+// @version      12.0.3
 // @description  Tal v12 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -739,17 +739,22 @@
     }
   }
 
-  let bestMove = null, moveTint = null, visualPlan = null;
+  let bestMove = null, moveTint = null, visualPlan = null, lastDrawKey = null;
   function draw() {
-    placeSvg();
-    svg.replaceChildren();
-    if (!showArrow || !bestMove) return;
+    if (!showArrow || !bestMove) {
+      if (lastDrawKey !== null) svg.replaceChildren();
+      lastDrawKey=null; return;
+    }
     const board = findBoard();
     if (!board) return;
     const flipped = isFlipped(board);
     const a = centerOf(board, bestMove.from, flipped);
     const b = centerOf(board, bestMove.to, flipped);
-    arrow(a.x, a.y, b.x, b.y, squareSize(board),moveTint);
+    const size=squareSize(board);
+    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight]);
+    if (key===lastDrawKey) return;
+    placeSvg();svg.replaceChildren();lastDrawKey=key;
+    arrow(a.x, a.y, b.x, b.y,size,moveTint);
 
   }
 
@@ -906,7 +911,7 @@
     if (same && prefix && state.moves.length===p.originMoves.length+1 && state.moves.at(-1)===p.own && canonicalFen(state.fen)===canonicalFen(p.afterOwnFen)) return 'waiting';
     visualPlan=null;return null;
   }
-  function clearMove() { bestMove = null; moveTint=null; svg.replaceChildren(); }
+  function clearMove() { bestMove = null; moveTint=null; lastDrawKey=null; svg.replaceChildren(); }
   function invalidate() {
     if (conditionalTimer !== null) clearTimeout(conditionalTimer);
     conditionalTimer = null;
@@ -1077,7 +1082,13 @@
     if (window.__talOverlayDispose === dispose) delete window.__talOverlayDispose;
   }
   window.__talOverlayDispose = dispose;
-  const timer = setInterval(tick, 600);
+  let lastPoll=-Infinity;
+  function pollTick() {
+    const now=Date.now();
+    if (mode!=='bullet' && now-lastPoll<600) return;
+    lastPoll=now;tick();
+  }
+  const timer = setInterval(pollTick, 100);
   const firstTick = setTimeout(tick, 0);
   window.addEventListener('scroll', draw, true);
   window.addEventListener('resize', draw);

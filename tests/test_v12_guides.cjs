@@ -1,8 +1,8 @@
 const fs=require('node:fs'),path=require('node:path'),test=require('node:test'),assert=require('node:assert/strict');
 process.env.TAL10_SCRIPT=process.env.TAL12_SCRIPT || path.resolve('extensions/tal-v12.user.js');
 let body=fs.readFileSync('extensions/test-tal-v10.cjs','utf8').split("test('v11 conditional Bullet")[0];
-body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, setFast(fn){localFastResult=fn;},');
-body=body.replace('appendChild() {}','appendChild(child) { (this.children ||= []).push(child); }').replace('replaceChildren() {}','replaceChildren() { this.children=[]; }').replace('setAttribute() {}','setAttribute(k,v) { (this.attrs ||= {})[k]=v; }');
+body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,draw,pollTick,setTick(fn){tick=fn;},preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, setFast(fn){localFastResult=fn;},');
+body=body.replace('appendChild() {}','appendChild(child) { (this.children ||= []).push(child); }').replace('replaceChildren() {}','replaceChildren() { this.children=[]; this.redraws=(this.redraws || 0)+1; }').replace('setAttribute() {}','setAttribute(k,v) { (this.attrs ||= {})[k]=v; }');
 const harness=new Function('require','process','__dirname',body+'\nreturn harness;')(require,process,path.resolve('extensions'));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 function fixture(universal=false){
@@ -55,4 +55,16 @@ test('green label says Ready and ordinary moves revert to Play',()=>{
  const data=a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']});a.paint(data,future);
  assert.equal(h.elements.get('.mg-ev').textContent,'Ready');
  a.paint({uci:'e2e4'},START);assert.equal(h.elements.get('.mg-ev').textContent,'Play');assert.equal(a.getGuide().moveTint,null);
+});
+
+test('unchanged arrow does not recreate SVG; movement redraws it',()=>{
+ const {h,a}=fixture();h.board.querySelector=()=>null;a.paint({uci:'e2e4'},START);
+ const count=a.getSvg().redraws;a.draw();a.draw();assert.equal(a.getSvg().redraws,count);
+ h.board.getBoundingClientRect=()=>({left:10,top:0,width:320,height:320});a.draw();assert.equal(a.getSvg().redraws,count+1);
+});
+test('Bullet polls every timer tick; slower modes retain 600ms throttle',()=>{
+ const {h,a}=fixture();let calls=0,now=1000;h.context.Date={now:()=>now};a.setTick(()=>calls++);
+ a.pollTick();now+=100;a.pollTick();assert.equal(calls,2);
+ a.selectMode('rapid');now+=100;a.pollTick();assert.equal(calls,2);
+ now+=500;a.pollTick();assert.equal(calls,3);
 });

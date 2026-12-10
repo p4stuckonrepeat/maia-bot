@@ -35,7 +35,7 @@ function harness(fetcher = async () => ({ok:true, json:async () => ({api_version
   let source = fs.readFileSync(file, 'utf8');
   if (options.key !== false) source = source.replace("const API_KEY = '';", "const API_KEY = 'test-key-not-a-secret';");
   if (!options.book) source = source.replace(/\/\*<tal-book>\*\/[\s\S]*?\/\*<\/tal-book>\*\//, '/*<tal-book>*/ {}; /*</tal-book>*/');
-  source = source.replace('  const timer = setInterval(tick, 600);', `
+  source = source.replace(/  const timer = setInterval\((?:tick, 600|pollTick, 100)\);/, `
     window.testAPI = {validFen,canonicalFen,advanceFen,parseFen,legalMoves,attacked,resolveUci,trackDirect,readPosition,
       localFastResult,localBookMove,playableFen,uciOf,
       ...(typeof prepareConditionalReplies === 'function' ? {prepareConditionalReplies,conditionalReply,stateKey} : {}),
@@ -182,7 +182,7 @@ test('packaged book answers locally without health, authentication or analysis r
   h.api.setLast('book');
   await h.api.analyze(state,'book');
   assert.equal(requests,0);
-  assert.equal(h.elements.get('.mg-ev').textContent,'Book');
+  assert.equal(h.elements.get('.mg-ev').textContent,fs.readFileSync(file,'utf8').includes('@name         Tal v12') ? 'Play' : 'Book');
   const first = h.api.localFastResult(state);
   assert.equal(first.source,'BOOK_TAL_LOCAL');
   assert.ok(['e2e4','d2d4','g1f3','c2c4'].includes(first.uci));
