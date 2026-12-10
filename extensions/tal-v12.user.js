@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v12
 // @namespace    chess-overlay
-// @version      12.0.0
+// @version      12.0.1
 // @description  Tal v12 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -715,7 +715,7 @@
     return { x: ox + x * sq + sq / 2, y: oy + y * sq + sq / 2 };
   }
 
-  function arrow(x1,y1,x2,y2,sq) {
+  function arrow(x1,y1,x2,y2,sq,tint) {
     const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
     if (len < 1) return;
     const ux=dx/len,uy=dy/len,px=-uy,py=ux;
@@ -729,7 +729,7 @@
       +' M'+(bx+px*wing).toFixed(2)+' '+(by+py*wing).toFixed(2)+' L'+tx.toFixed(2)+' '+ty.toFixed(2)
       +' L'+(bx-px*wing).toFixed(2)+' '+(by-py*wing).toFixed(2);
     const ns='http://www.w3.org/2000/svg';
-    for (const [color,stroke,opacity] of [['#17231b',width+1.4,standard ? .3 : .2],['#99b3a0',width,standard ? .94 : .76]]) {
+    for (const [color,stroke,opacity] of [['#17231b',width+1.4,standard ? .3 : .2],[tint || '#99b3a0',width,standard ? .94 : .76]]) {
       const path=document.createElementNS(ns,'path');
       path.setAttribute('d',d); path.setAttribute('fill','none'); path.setAttribute('stroke',color);
       path.setAttribute('stroke-width',stroke.toFixed(2)); path.setAttribute('stroke-opacity',String(opacity));
@@ -738,7 +738,7 @@
     }
   }
 
-  let bestMove = null;
+  let bestMove = null, moveTint = null, visualPlan = null;
   function draw() {
     placeSvg();
     svg.replaceChildren();
@@ -748,18 +748,23 @@
     const flipped = isFlipped(board);
     const a = centerOf(board, bestMove.from, flipped);
     const b = centerOf(board, bestMove.to, flipped);
-    arrow(a.x, a.y, b.x, b.y, squareSize(board));
+    arrow(a.x, a.y, b.x, b.y, squareSize(board),moveTint);
+    if (visualPlan && visualPlan.stage === 'prepared') {
+      const c=centerOf(board,visualPlan.move.from,flipped),d=centerOf(board,visualPlan.move.to,flipped);
+      arrow(c.x,c.y,d.x,d.y,squareSize(board),visualPlan.kind==='premove' ? '#f87171' : '#60a5fa');
+    }
   }
 
   function paint(data, fen) {
     const side = (fen.split(/\s+/)[1] || 'w').toLowerCase();
     sideEl.textContent = side === 'b' ? 'Black' : 'White';
     const src = data.source || '';
+    moveTint = data.guide_state==='premove' ? '#f87171' : data.guide_state==='ready' ? '#4ade80' : null;
     const policy = data.policy != null ? Number(data.policy) : null;
     evEl.textContent = src.includes('BOOK') ? 'Book' : src.includes('FORCED') ? 'Forced' : src.includes('MATE') ? 'Mate' : src === 'END' ? 'Finished' : 'Tal';
     evEl.title = src.includes('BOOK') ? 'Historical opening book' : src.includes('FORCED') ? 'Only legal move' : src.includes('MATE') ? 'Mate in one' : 'Tal move choice';
     if (src.startsWith('CONDITIONAL_')) {
-      evEl.textContent = 'Instant';
+      evEl.textContent = data.guide_state==='premove' ? 'Premove' : data.guide_state==='ready' ? 'Ready' : 'Instant';
       evEl.title = 'Conditional suggestion: expected opponent move and full position verified.';
     }
     const best = data.best || '';
@@ -826,28 +831,52 @@
     return JSON.stringify([API,mode,canonicalFen(state.fen),canonicalFen(state.rootFen),state.moves,state.repertoire_seed]);
   }
   function prepareConditionalReplies(state, data) {
-    if (mode !== 'bullet' || !data.uci || !playableFen(state.fen)) return 0;
+    if (!data.uci || !playableFen(state.fen)) return 0;
     const own = resolveUci(state.fen,data.uci);
     if (!own) return 0;
     const afterOwn = advanceFen(state.fen,own), deadline = Date.now()+12;
     const replies = legalMoves(parseFen(afterOwn));
+    const forecast=localFastResult({...state,fen:afterOwn,moves:[...state.moves,data.uci]});
+    visualPlan=null;
     let count = 0;
+    const candidates=[];
     for (const opponent of replies) {
       if (Date.now() >= deadline) break;
       const opponentUci = uciOf(opponent);
       const future = {...state,fen:advanceFen(afterOwn,opponent),moves:[...state.moves,data.uci,opponentUci]};
       const fast = localFastResult(future);
-      if (!fast || !fast.uci) continue;
+      if (!fast || !fast.uci || !resolveUci(future.fen,fast.uci)) continue;
       conditionalReplies.set(stateKey(future), {mode,rootFen:future.rootFen,moves:future.moves,
         fen:future.fen,seed:future.repertoire_seed,
         data:{...fast,source:'CONDITIONAL_'+fast.source,expected_opponent_move:opponentUci}});
       if (conditionalReplies.size > 64) conditionalReplies.delete(conditionalReplies.keys().next().value);
+      candidates.push({key:stateKey(future),opponentUci,future,fast});
+      if (forecast && forecast.uci===opponentUci) {
+        visualPlan={stage:'prepared',kind:'conditional',mode,seed:state.repertoire_seed,rootFen:state.rootFen,
+          originFen:state.fen,afterOwnFen:afterOwn,originMoves:[...state.moves],own:data.uci,
+          expected:opponentUci,futureFen:future.fen,reply:fast.uci,move:resolveUci(future.fen,fast.uci)};
+      }
       count++;
     }
+    // Red premoves require the same fast reply for EVERY legal opponent move.
+    // Partial enumeration or a missing local answer cannot certify a premove.
+    const universal=replies.length>0 && candidates.length===replies.length
+      && candidates.every(c => c.fast.uci===candidates[0].fast.uci);
+    if (universal) {
+      const c=candidates[0];
+      visualPlan={stage:'prepared',kind:'premove',mode,seed:state.repertoire_seed,
+        rootFen:state.rootFen,originFen:state.fen,afterOwnFen:afterOwn,
+        originMoves:[...state.moves],own:data.uci,expected:null,
+        reply:c.fast.uci,move:resolveUci(c.future.fen,c.fast.uci)};
+      for (const c of candidates) conditionalReplies.get(c.key).data.guide_state='premove';
+    } else if (visualPlan) {
+      const selected=candidates.find(c => c.opponentUci===visualPlan.expected);
+      conditionalReplies.get(selected.key).data.guide_state='ready';
+    }
+    draw();
     return count;
   }
   function conditionalReply(state) {
-    if (mode !== 'bullet') { conditionalReplies.clear(); return null; }
     for (const [key, plan] of conditionalReplies) {
       const shared = Math.min(state.moves.length,plan.moves.length);
       if (plan.mode !== mode || plan.seed !== state.repertoire_seed || plan.rootFen !== state.rootFen
@@ -865,13 +894,21 @@
   }
   function scheduleConditionalReplies(state,data,key) {
     if (conditionalTimer !== null) clearTimeout(conditionalTimer);
-    if (mode !== 'bullet') return;
     conditionalTimer = setTimeout(() => {
       conditionalTimer = null;
       if (!disposed && last === key) prepareConditionalReplies(state,data);
     },0);
   }
-  function clearMove() { bestMove = null; svg.replaceChildren(); }
+  function preparedState(state) {
+    const p=visualPlan;
+    if (!p) return null;
+    const same=p.mode===mode && p.seed===state.repertoire_seed && p.rootFen===state.rootFen;
+    const prefix=JSON.stringify(state.moves.slice(0,p.originMoves.length))===JSON.stringify(p.originMoves);
+    if (same && prefix && state.moves.length===p.originMoves.length && canonicalFen(state.fen)===canonicalFen(p.originFen)) { p.stage='prepared'; return 'prepared'; }
+    if (same && prefix && state.moves.length===p.originMoves.length+1 && state.moves.at(-1)===p.own && canonicalFen(state.fen)===canonicalFen(p.afterOwnFen)) return 'waiting';
+    visualPlan=null;return null;
+  }
+  function clearMove() { bestMove = null; moveTint=null; svg.replaceChildren(); }
   function invalidate() {
     if (conditionalTimer !== null) clearTimeout(conditionalTimer);
     conditionalTimer = null;
@@ -997,7 +1034,7 @@
     const board = findBoard();
     const contextKey = gameContextKey(board);
     if (board !== currentBoard || contextKey !== pageKey) {
-      invalidate(); tracked = null; snapshots.clear(); results.clear(); conditionalReplies.clear();
+      invalidate(); tracked = null; snapshots.clear(); results.clear(); conditionalReplies.clear(); visualPlan=null;
       currentBoard = board; pageKey = contextKey;
       gameSeed = seedForContext(contextKey.startsWith('game:') ? contextKey : contextKey+':board:'+(++boardContextNumber));
       observeBoard(board);
@@ -1009,6 +1046,17 @@
     }
     const state = {...position,repertoire_seed:gameSeed};
     const key = stateKey(state);
+    const preparation=preparedState(state);
+    if (preparation==='waiting') {
+      if (key!==last) { invalidate();last=key; }
+      visualPlan.stage='waiting';bestMove=visualPlan.move;
+      moveTint=visualPlan.kind==='premove' ? '#f87171' : '#60a5fa';
+      mvEl.textContent=visualPlan.reply;
+      evEl.textContent=visualPlan.kind==='premove' ? 'Premove' : 'Prepared';
+      evEl.title=visualPlan.kind==='premove' ? 'Red premove suggestion; no automatic execution.'
+        : 'Blue: prepared reply only if '+visualPlan.expected+' arrives. Green means verified.';
+      draw();return;
+    }
     if (key !== last) {
       invalidate(); last = key;
       if (results.has(key)) {

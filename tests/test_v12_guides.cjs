@@ -1,0 +1,45 @@
+const fs=require('node:fs'),path=require('node:path'),test=require('node:test'),assert=require('node:assert/strict');
+process.env.TAL10_SCRIPT=process.env.TAL12_SCRIPT || path.resolve('extensions/tal-v12.user.js');
+let body=fs.readFileSync('extensions/test-tal-v10.cjs','utf8').split("test('v11 conditional Bullet")[0];
+body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,preparedState, getGuide(){return {visualPlan,moveTint};}, setFast(fn){localFastResult=fn;},');
+const harness=new Function('require','process','__dirname',body+'\nreturn harness;')(require,process,path.resolve('extensions'));
+const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+function fixture(universal=false){
+ const h=harness();h.api.selectMode('rapid');h.context.Date={now:()=>1000};
+ const a=h.api;const state={fen:START,rootFen:START,moves:[],repertoire_seed:'fixture_seed_123456'};
+ const own=a.advanceFen(START,a.resolveUci(START,'e2e4'));
+ const future=a.advanceFen(own,a.resolveUci(own,'e7e5'));
+ a.setFast(s=>s.fen===own?{uci:'e7e5',source:'BOOK_TEST'}:(universal||s.fen===future)?{uci:'g1f3',source:'BOOK_TEST'}:null);
+ return {h,a,state,own,future};
+}
+test('blue prepared move becomes green only after exact expected reply',()=>{
+ const {h,a,state,own,future}=fixture();assert.equal(a.prepareConditionalReplies(state,{uci:'e2e4'}),1);
+ assert.equal(a.getGuide().visualPlan.kind,'conditional');assert.equal(a.preparedState({...state,fen:own,moves:['e2e4']}),'waiting');
+ const data=a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']});assert.equal(data.guide_state,'ready');
+ a.paint(data,future);assert.equal(a.getGuide().moveTint,'#4ade80');assert.equal(h.board.fen,START);
+});
+test('red universal premove remains red after opponent reply',()=>{
+ const {a,state,own,future}=fixture(true);assert.equal(a.prepareConditionalReplies(state,{uci:'e2e4'}),20);
+ assert.equal(a.getGuide().visualPlan.kind,'premove');
+ const data=a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']});assert.equal(data.guide_state,'premove');
+ a.paint(data,future);assert.equal(a.getGuide().moveTint,'#f87171');
+});
+test('unexpected reply never activates green and removes blue plan',()=>{
+ const {a,state,own,future}=fixture();a.prepareConditionalReplies(state,{uci:'e2e4'});
+ const other=a.advanceFen(own,a.resolveUci(own,'c7c5'));
+ const s={...state,fen:other,moves:['e2e4','c7c5']};assert.equal(a.preparedState(s),null);assert.equal(a.conditionalReply(s),null);
+ assert.equal(a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']}),null);
+});
+test('mode, seed, root and counters invalidate preparation',()=>{
+ for(const field of ['mode','seed','root','counter']){
+  const {a,state,own}=fixture();a.prepareConditionalReplies(state,{uci:'e2e4'});
+  const s={...state,fen:own,moves:['e2e4']};
+  if(field==='mode')a.selectMode('blitz');if(field==='seed')s.repertoire_seed='different';if(field==='root')s.rootFen=own;
+  if(field==='counter')s.fen=own.replace(' 0 1',' 1 1');
+  assert.equal(a.preparedState(s),null);
+ }
+});
+test('waiting uses blue for conditionals and red for premoves',()=>{
+ const source=fs.readFileSync(process.env.TAL10_SCRIPT,'utf8');
+ assert.match(source,/moveTint=visualPlan.kind==='premove' \? '#f87171' : '#60a5fa'/);
+});

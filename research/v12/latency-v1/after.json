@@ -1,0 +1,180 @@
+[
+  {
+    "fen": "1r3k2/2n1p1b1/p2p2QR/2pq1pN1/bp6/7P/2P2PP1/4RBK1 w - - 0 30",
+    "move": "h6h8",
+    "seconds": 3.640964166999993,
+    "version": "12.0.1-research",
+    "source": "TAL12_PROVEN_MATE_FAST",
+    "search": {
+      "depth": 3,
+      "evaluated_boards": 0,
+      "inference_calls": 0,
+      "fast_path": "proved_mate",
+      "proof": {
+        "first": "h6h8",
+        "defenses": [
+          {
+            "opponent": "g7h8",
+            "mate": "g5h7"
+          },
+          {
+            "opponent": "d5g8",
+            "mate": "g6f7"
+          }
+        ],
+        "attacking_moves": 2
+      },
+      "proof_nodes": 24,
+      "server_total_ms": 10.232,
+      "elapsed_ms": 10.232,
+      "mode": "rapid"
+    }
+  },
+  {
+    "fen": "n5k1/4r1pp/2r3p1/1K1p2P1/4p1BP/b3P3/5P2/R4R2 b - - 7 38",
+    "move": "c6b6",
+    "seconds": 0.06006886099999065,
+    "version": "12.0.1-research",
+    "source": "TAL12_PROVEN_MATE_FAST",
+    "search": {
+      "depth": 3,
+      "evaluated_boards": 0,
+      "inference_calls": 0,
+      "fast_path": "proved_mate",
+      "proof": {
+        "first": "c6b6",
+        "defenses": [
+          {
+            "opponent": "b5a5",
+            "mate": "e7a7"
+          },
+          {
+            "opponent": "b5a4",
+            "mate": "e7a7"
+          }
+        ],
+        "attacking_moves": 2
+      },
+      "proof_nodes": 91,
+      "server_total_ms": 8.472,
+      "elapsed_ms": 8.472,
+      "mode": "rapid"
+    }
+  },
+  {
+    "fen": "5krR/3p1p2/p7/2PPQ3/3P4/6P1/5PK1/qq6 w - - 0 40",
+    "move": "e5d6",
+    "seconds": 0.05845884300003945,
+    "version": "12.0.1-research",
+    "source": "TAL12_PROVEN_MATE_FAST",
+    "search": {
+      "depth": 3,
+      "evaluated_boards": 0,
+      "inference_calls": 0,
+      "fast_path": "proved_mate",
+      "proof": {
+        "first": "e5d6",
+        "defenses": [
+          {
+            "opponent": "f8e8",
+            "mate": "h8g8"
+          },
+          {
+            "opponent": "f8g7",
+            "mate": "d6h6"
+          }
+        ],
+        "attacking_moves": 2
+      },
+      "proof_nodes": 170,
+      "server_total_ms": 12.757,
+      "elapsed_ms": 12.757,
+      "mode": "rapid"
+    }
+  },
+  {
+    "fen": "r4k2/pp1rRp2/3P4/3B1p1p/2P3bq/1P2Q2P/P3n2K/B4R2 w - - 0 35",
+    "move": "e3h6",
+    "seconds": 0.0632307910000236,
+    "version": "12.0.1-research",
+    "source": "TAL12_PROVEN_MATE_FAST",
+    "search": {
+      "depth": 3,
+      "evaluated_boards": 0,
+      "inference_calls": 0,
+      "fast_path": "proved_mate",
+      "proof": {
+        "first": "e3h6",
+        "defenses": [
+          {
+            "opponent": "f8g8",
+            "mate": "h6h8"
+          }
+        ],
+        "attacking_moves": 2
+      },
+      "proof_nodes": 138,
+      "server_total_ms": 9.242,
+      "elapsed_ms": 9.242,
+      "mode": "rapid"
+    }
+  },
+  {
+    "fen": "2r4k/1p3pp1/p3bN1p/2q1P2R/4r3/P2PQ3/1P4PP/4R2K w - - 7 30",
+    "move": "h5h6",
+    "seconds": 0.04836632199999258,
+    "version": "12.0.1-research",
+    "source": "TAL12_PROVEN_MATE_FAST",
+    "search": {
+      "depth": 3,
+      "evaluated_boards": 0,
+      "inference_calls": 0,
+      "fast_path": "proved_mate",
+      "proof": {
+        "first": "h5h6",
+        "defenses": [
+          {
+            "opponent": "g7h6",
+            "mate": "e3h6"
+          }
+        ],
+        "attacking_moves": 2
+      },
+      "proof_nodes": 18,
+      "server_total_ms": 2.853,
+      "elapsed_ms": 2.853,
+      "mode": "rapid"
+    }
+  },
+  {
+    "fen": "6k1/5ppp/Q1b3q1/2P5/PP6/5NB1/3r2rP/5R1K b - - 1 37",
+    "move": "g2h2",
+    "seconds": 0.049523802000010164,
+    "version": "12.0.1-research",
+    "source": "TAL12_PROVEN_MATE_FAST",
+    "search": {
+      "depth": 3,
+      "evaluated_boards": 0,
+      "inference_calls": 0,
+      "fast_path": "proved_mate",
+      "proof": {
+        "first": "g2h2",
+        "defenses": [
+          {
+            "opponent": "h1g1",
+            "mate": "g6g3"
+          },
+          {
+            "opponent": "g3h2",
+            "mate": "g6g2"
+          }
+        ],
+        "attacking_moves": 2
+      },
+      "proof_nodes": 54,
+      "server_total_ms": 2.434,
+      "elapsed_ms": 2.434,
+      "mode": "rapid"
+    }
+  }
+]

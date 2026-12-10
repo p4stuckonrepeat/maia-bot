@@ -32,3 +32,6 @@ jobs:
           python extensions/audit_v10_moves.py --output "$RUNNER_TEMP/tal-move-audit.json"
           TAL10_SCRIPT="$RUNNER_TEMP/tal-v11.user.js" node --test tests/test_v11_extension_clock.cjs tests/test_v11_isolation_compat.cjs
           TAL10_SCRIPT="$RUNNER_TEMP/tal-v11.user.js" TAL10_AUDIT="$RUNNER_TEMP/tal-move-audit.json" TAL11_TEST=1 node --test extensions/test-tal-v10.cjs
+
+      - name: V12 prepared move color states
+        run: node --test tests/test_v12_guides.cjs
