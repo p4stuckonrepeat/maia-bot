@@ -100,6 +100,19 @@ for reproducibility. Memoized timing is not a production latency claim.
 
 ## Separate neural experiment
 
+Before seeing a trained checkpoint, `neural-qualification-v1/manifest.json`
+freezes **180 decisions from 30 new games**, 15 games per color, six contiguous
+own decisions per game. Previously evaluated v10/v11 games, all train opening
+prefixes, fitted exact positions and repeated qualification opening prefixes
+are excluded. Its SHA256 is
+`d701ee7e28f033c9e2bbe06a80fca7864a6fd5d01a6ad6ca4663bc12076b2c60`.
+`qualify_neural.py` checks the actual training manifest against the frozen
+training fingerprint before it loads an adapter, then compares untouched base
+and adapted policies on the same histories. It records game-bootstrap
+uncertainty and the historical gate; it never automatically promotes a model.
+This test has been frozen, **not yet evaluated**. No second training run was
+started. Earlier research and upstream pretraining exposure remain unknown.
+
 `train_neural.py` trains rank-4 adapters in the last two transformer blocks and
 the policy query/key projections, on up to 12,000 post-opening Tal decisions.
 It groups intact consecutive three-own-decision sequences, penalizes the weakest

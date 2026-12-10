@@ -62,6 +62,17 @@ No numerical undetectability claim is supported or promised.
 
 ## Next autonomous iteration
 
+The neural qualification suite is now frozen at
+`neural-qualification-v1/manifest.json`: 180 positions, 30 games, 15 per color,
+six consecutive own decisions each; SHA256
+`d701ee7e28f033c9e2bbe06a80fca7864a6fd5d01a6ad6ca4663bc12076b2c60`.
+Use `python -m research.v11.qualify_neural --stage evaluate --checkpoint ...
+--adapter ... --training-manifest ...` after the existing training run finishes
+and exports an eligible candidate. The script checks training data identity
+and the frozen exclusions before inference. No new training or evaluation was
+launched when freezing this suite. Root qualification is only one gate;
+autonomous/tactical validation remains required for promotion.
+
 The paired Insights-style development diagnosis is in style-diagnostics.md/json.
 Run `python -m research.v11.style_diagnostics` to reproduce from raw development
 evidence or its committed shards. It compares identical positions by phase and

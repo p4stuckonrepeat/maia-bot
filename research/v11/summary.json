@@ -42,10 +42,13 @@
         "finished_games": 3
       },
       "rapid": {
-        "games": 0,
-        "complete": false,
-        "finished_score": 0.0,
-        "finished_games": 0
+        "games": 4,
+        "win": 1,
+        "draw": 2,
+        "unfinished": 1,
+        "complete": true,
+        "finished_score": 2.0,
+        "finished_games": 3
       },
       "classical": {
         "games": 0,
@@ -150,6 +153,54 @@
         "elapsed_s": 8.048,
         "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
         "v11_outcome": "unfinished"
+      },
+      {
+        "mode": "rapid",
+        "opening": "french_advance",
+        "v11_white": false,
+        "result": "0-1",
+        "termination": "CHECKMATE",
+        "prefix_plies": 10,
+        "plies": 90,
+        "elapsed_s": 345.316,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "win"
+      },
+      {
+        "mode": "rapid",
+        "opening": "french_advance",
+        "v11_white": true,
+        "result": "1/2-1/2",
+        "termination": "optional_draw_claim_native_value_le_half",
+        "prefix_plies": 10,
+        "plies": 68,
+        "elapsed_s": 220.605,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "draw"
+      },
+      {
+        "mode": "rapid",
+        "opening": "sicilian_najdorf",
+        "v11_white": false,
+        "result": "*",
+        "termination": "ply_cap",
+        "prefix_plies": 10,
+        "plies": 100,
+        "elapsed_s": 429.633,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "unfinished"
+      },
+      {
+        "mode": "rapid",
+        "opening": "sicilian_najdorf",
+        "v11_white": true,
+        "result": "1/2-1/2",
+        "termination": "optional_draw_claim_native_value_le_half",
+        "prefix_plies": 10,
+        "plies": 38,
+        "elapsed_s": 50.115,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "draw"
       }
     ],
     "latency": [
@@ -272,6 +323,102 @@
         "moves": 137,
         "p50_ms": 95.858,
         "p95_ms": 101.8312
+      },
+      {
+        "mode": "rapid",
+        "version": "v10",
+        "source": "BOOK_TAL_HISTORICAL",
+        "moves": 12,
+        "p50_ms": 0.7525,
+        "p95_ms": 0.98935
+      },
+      {
+        "mode": "rapid",
+        "version": "v10",
+        "source": "FORCED",
+        "moves": 2,
+        "p50_ms": 0.2945,
+        "p95_ms": 0.31385
+      },
+      {
+        "mode": "rapid",
+        "version": "v10",
+        "source": "TAL10_NATIVE_0PLY",
+        "moves": 23,
+        "p50_ms": 178.885,
+        "p95_ms": 182.8918
+      },
+      {
+        "mode": "rapid",
+        "version": "v10",
+        "source": "TAL10_NATIVE_2PLY",
+        "moves": 21,
+        "p50_ms": 1622.649,
+        "p95_ms": 1738.545
+      },
+      {
+        "mode": "rapid",
+        "version": "v10",
+        "source": "TAL10_NATIVE_4PLY",
+        "moves": 21,
+        "p50_ms": 4797.832,
+        "p95_ms": 7664.776
+      },
+      {
+        "mode": "rapid",
+        "version": "v10",
+        "source": "TAL10_NATIVE_6PLY",
+        "moves": 49,
+        "p50_ms": 7864.24,
+        "p95_ms": 8131.8568
+      },
+      {
+        "mode": "rapid",
+        "version": "v11",
+        "source": "BOOK_TAL_HISTORICAL",
+        "moves": 13,
+        "p50_ms": 0.903,
+        "p95_ms": 1.0608
+      },
+      {
+        "mode": "rapid",
+        "version": "v11",
+        "source": "MATE_IN_ONE",
+        "moves": 1,
+        "p50_ms": 1.601,
+        "p95_ms": 1.601
+      },
+      {
+        "mode": "rapid",
+        "version": "v11",
+        "source": "TAL11_NATIVE_0PLY",
+        "moves": 27,
+        "p50_ms": 178.805,
+        "p95_ms": 183.3723
+      },
+      {
+        "mode": "rapid",
+        "version": "v11",
+        "source": "TAL11_NATIVE_2PLY",
+        "moves": 22,
+        "p50_ms": 1631.0555,
+        "p95_ms": 1748.4676499999998
+      },
+      {
+        "mode": "rapid",
+        "version": "v11",
+        "source": "TAL11_NATIVE_4PLY",
+        "moves": 56,
+        "p50_ms": 7154.5135,
+        "p95_ms": 7451.196
+      },
+      {
+        "mode": "rapid",
+        "version": "v11",
+        "source": "TAL11_NATIVE_6PLY",
+        "moves": 9,
+        "p50_ms": 7775.984,
+        "p95_ms": 9369.6564
       }
     ],
     "evidence": [
@@ -338,6 +485,38 @@
       {
         "path": "research/v11/arena-v1/bullet-sicilian_najdorf-white.pgn",
         "sha256": "5f84e632f9b0b401eaf64122769967af11a323a5572468ed92eed1f179e008aa"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-french_advance-black.json",
+        "sha256": "bd731eccc9868087fce4be3db282e3125dfafc7c13d2e60f6fc6e01f754e4c8d"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-french_advance-black.pgn",
+        "sha256": "7b04ee857c99d9eaa05d6ecbfc46a2482915b1acf1dffaa04b150e4324770e2a"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-french_advance-white.json",
+        "sha256": "16be112d34634c429661feea2532470a25f5405deca36950e0c985d4a7f7c56c"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-french_advance-white.pgn",
+        "sha256": "723351f9dad919f872b62fad8b934e7f81791430087238554c6be4edf0951434"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-sicilian_najdorf-black.json",
+        "sha256": "f933d917ac772a5498bdabf4bc6a6c2ebb560d59bfe59ca923921169a9132696"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-sicilian_najdorf-black.pgn",
+        "sha256": "bb287426efb17f26032b002922812f3e80d217bc67d23932e34924d837f26787"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-sicilian_najdorf-white.json",
+        "sha256": "c319b7a93975a4cb4f4d8c6a801700f3d1e1d9b0d8ff89b61f25bdb5a08022cf"
+      },
+      {
+        "path": "research/v11/arena-v1/rapid-sicilian_najdorf-white.pgn",
+        "sha256": "f61e3e2c5ae8bc1320f512ac6ec5feea45ac3ae5ccc3d3e93ed3d9c6fdc887df"
       }
     ]
   },

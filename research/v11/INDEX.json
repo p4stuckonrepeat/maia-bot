@@ -175,6 +175,38 @@
     {
       "path": "research/v11/arena-v1/bullet-sicilian_najdorf-white.pgn",
       "sha256": "5f84e632f9b0b401eaf64122769967af11a323a5572468ed92eed1f179e008aa"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-french_advance-black.json",
+      "sha256": "bd731eccc9868087fce4be3db282e3125dfafc7c13d2e60f6fc6e01f754e4c8d"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-french_advance-black.pgn",
+      "sha256": "7b04ee857c99d9eaa05d6ecbfc46a2482915b1acf1dffaa04b150e4324770e2a"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-french_advance-white.json",
+      "sha256": "16be112d34634c429661feea2532470a25f5405deca36950e0c985d4a7f7c56c"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-french_advance-white.pgn",
+      "sha256": "723351f9dad919f872b62fad8b934e7f81791430087238554c6be4edf0951434"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-sicilian_najdorf-black.json",
+      "sha256": "f933d917ac772a5498bdabf4bc6a6c2ebb560d59bfe59ca923921169a9132696"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-sicilian_najdorf-black.pgn",
+      "sha256": "bb287426efb17f26032b002922812f3e80d217bc67d23932e34924d837f26787"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-sicilian_najdorf-white.json",
+      "sha256": "c319b7a93975a4cb4f4d8c6a801700f3d1e1d9b0d8ff89b61f25bdb5a08022cf"
+    },
+    {
+      "path": "research/v11/arena-v1/rapid-sicilian_najdorf-white.pgn",
+      "sha256": "f61e3e2c5ae8bc1320f512ac6ec5feea45ac3ae5ccc3d3e93ed3d9c6fdc887df"
     }
   ]
 }

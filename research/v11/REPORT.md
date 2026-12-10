@@ -25,7 +25,7 @@ A separate neural adaptation experiment is reported independently.
 |---|---:|---:|---:|---:|
 | bullet | 0 | 1 | 0 | 3 |
 | blitz | 1 | 1 | 1 | 1 |
-| rapid | 0 | 0 | 0 | 0 |
+| rapid | 1 | 2 | 0 | 1 |
 | classical | 0 | 0 | 0 | 0 |
 
 Unfinished games remain unadjudicated. These unrated games establish no platform/FIDE Elo.
