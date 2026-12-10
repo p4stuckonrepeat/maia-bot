@@ -1,0 +1,123 @@
+{
+  "proof_replay_passed": true,
+  "positions": [
+    {
+      "game": "1b180ee55aabae6c3efdb1a0ee1fbfc0730461a84ca1e302c532bbdc9d7b1777",
+      "fen": "1r3k2/2n1p1b1/p2p2QR/2pq1pN1/bp6/7P/2P2PP1/4RBK1 w - - 0 30",
+      "history": [
+        "e2e4",
+        "c7c5",
+        "g1f3",
+        "g7g6",
+        "d2d4",
+        "f8g7",
+        "d4d5",
+        "d7d6",
+        "b1c3",
+        "g8f6",
+        "f1b5",
+        "b8d7",
+        "a2a4",
+        "e8g8",
+        "e1g1",
+        "a7a6",
+        "b5e2",
+        "a8b8",
+        "f1e1",
+        "f6e8",
+        "c1f4",
+        "e8c7",
+        "e2f1",
+        "b7b5",
+        "d1d2",
+        "f8e8",
+        "h2h3",
+        "d7f6",
+        "a1d1",
+        "c8d7",
+        "e4e5",
+        "b5b4",
+        "c3e4",
+        "f6e4",
+        "e1e4",
+        "d7a4",
+        "f4h6",
+        "g7h8",
+        "d1e1",
+        "f7f6",
+        "e5e6",
+        "f6f5",
+        "e4h4",
+        "h8b2",
+        "h6f8",
+        "e8f8",
+        "d2h6",
+        "f8f7",
+        "e6f7",
+        "g8f7",
+        "h6h7",
+        "b2g7",
+        "h4h6",
+        "d8g8",
+        "h7g6",
+        "f7f8",
+        "f3g5",
+        "g8d5"
+      ],
+      "actual": "h6h8",
+      "baseline_move": "h6h7",
+      "candidate_move": "h6h8",
+      "baseline_seconds": 2.4180126390001533,
+      "baseline_stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 2417.804,
+        "style_enabled": false,
+        "native_time_control": "rapid",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "h6h7": 0.9892665544901429,
+          "e1e6": 0.9773886004439809,
+          "e1e7": 0.9768742480400037
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 429,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 5.904
+        }
+      },
+      "proof": {
+        "proven_wins": {
+          "h6h8": [
+            {
+              "opponent": "g7h8",
+              "mate": "g5h7"
+            },
+            {
+              "opponent": "d5g8",
+              "mate": "g6f7"
+            }
+          ]
+        },
+        "checked_roots": [
+          "g5h7",
+          "h6h8",
+          "g5e6"
+        ],
+        "nodes": 114,
+        "budget_stop": false,
+        "changed_move": true,
+        "limits": "Only complete mate-in-one/two proofs override existing preferences."
+      }
+    }
+  ]
+}

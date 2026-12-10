@@ -1,0 +1,29 @@
+{
+  "files_sha256": {
+    "tal/v12_policy.py": "bfc693ca349a0587df032286dcad830355287d6e6f0c72395b490856008bda5e",
+    "tests/test_v12_policy.py": "572a0c84f42fa4aa2d1789ef0b1718c01f2320dd759c936e60d2f11cdabd2677",
+    "research/v12/README.md": "36ee2d6dc46c517b88d971ba387e9cd5a02b0b077cb4acb920f1ff2dd25a0763",
+    "research/v12/attack_screen.py": "b26768d65afd3655978a96252cfc3e91bcdfc9b62fb13bd893784303ee6fb4d7",
+    "research/v12/evaluate_policy.py": "efe289860c58d34ee1159124614a0fb2b846b4b6e3e75792b2ebee6707ec601a",
+    "research/v12/policy-v1/attack-screen.json": "84dc84b51989a8763d3f07b9fe6e07445933a49203c666a517ec0ec891ebc7f9",
+    "research/v12/policy-v1/attack-screen.jsonl": "8985b62bb0c5b8da9b6baa3c07dcf366abb46094d891d5b521799d88bff6b420",
+    "research/v12/policy-v1/development-01.jsonl": "3be2626bcc4d560ec7bfa5fe5acf05016548e74db6b24a0e91cad7ecb3b17855",
+    "research/v12/policy-v1/development-02.jsonl": "147d48f7725ecb4058f697a6e088712c8bab27e7159e789c4283b2712e01076c",
+    "research/v12/policy-v1/development-03.jsonl": "32752d872ea9a5a0b410fc417562a49996347ac479f87c5db58e8749e8cbc352",
+    "research/v12/policy-v1/development-04.jsonl": "847f77d9d80ec9e5545041e688a644e8f6ba6b5437e8bc7a953a3270ad689ab7",
+    "research/v12/policy-v1/development-05.jsonl": "371fdf52757c1dc8c3cafdc2c338330c5a04bad17a5713017b1448b86b7cc7c8",
+    "research/v12/policy-v1/development-06.jsonl": "d716e0c66a8855dd4966df5ddf5a48a284e4032eb5fad715d0fff047738b9a43",
+    "research/v12/policy-v1/development-07.jsonl": "de866c43e880dd9116970b5fe1c12bed1830f5540b2ecd712aa1ed6e47290373",
+    "research/v12/policy-v1/development-08.jsonl": "7d963e2a26945bd993a2cc28ac534d1ef8ed193d8fa57bb01f6517959eadf762",
+    "research/v12/policy-v1/development-09.jsonl": "725d09c203e2ffb57eebd50a69ac854cb44c5ac69b1d8c766df883f3cfe95773",
+    "research/v12/policy-v1/development-10.jsonl": "d305d990675a7e590847bbbc16c45a5a52e0d3c9ff259c5b0d8cfced9f99cfc9",
+    "research/v12/policy-v1/full-search-followup.json": "0eb90069771abcbee7ca0d5c5415d3d078292a1b933d8da2be54e5489d610f28",
+    "research/v12/policy-v1/manifest.json": "396cd2a257699051a46b0513e1118d3f84e16014a1e799662f97c146bebbdc27",
+    "research/v12/policy-v1/report.json": "64caa4600ee33e0fac954a092d477c73ecc1e263a1bd309e6547e8552bad67ec",
+    "research/v12/policy-v1/tactics.jsonl": "f375df7232b1bda277bbfd60cb6c054817a061a36003b68953defdf9148ab0d2",
+    "research/v12/verify_followup.py": "4b514107fa9fe679cf27b2dc69473d9fed9c2fdd0d4b118a017bf6e6cb46567e"
+  },
+  "regressions_passed": 114,
+  "live_runtime_changed": false,
+  "hikaru_changed": false
+}

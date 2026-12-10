@@ -1,0 +1,16 @@
+{
+  "protocol": "tal12-forcing-repair-v1",
+  "development_positions": 60,
+  "tactical_mining": "first32 fully verified checking-mate-in-two positions from training-bucket completed Tal wins only",
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "source_sha256": {
+    "tal/v12_policy.py": "bfc693ca349a0587df032286dcad830355287d6e6f0c72395b490856008bda5e",
+    "tal/v11_policy.py": "e8a7d314b0ac60628d36a392a2d97439f2c339161da5c9272f73bae232572505",
+    "tal/v11_tactics.py": "fdb94b1924d3b46d56edc03fefaa48bcc1ca2385b5532504834e04096f94136c"
+  },
+  "limits": [
+    "Development screen only; no new qualification labels consumed.",
+    "No learned weights, Stockfish or aggression/material bonuses.",
+    "Only complete mating proofs override prior choices; no Elo or evasion claim."
+  ]
+}

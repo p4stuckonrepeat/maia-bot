@@ -1,0 +1,9 @@
+{
+  "positions": 21,
+  "training_games_scanned": 768,
+  "checking_roots_verified": 1091,
+  "additional_proofs": 1,
+  "changed_moves": 1,
+  "total_seconds": 10.234369454999978,
+  "limits": "Training-only mating-opportunity screen of native policy plus guard; not full search, unbiased tactical accuracy, qualification or Elo."
+}

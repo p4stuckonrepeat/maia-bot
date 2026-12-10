@@ -1,0 +1,88 @@
+{
+  "protocol": "tal12-forcing-repair-v1",
+  "development": {
+    "baseline": {
+      "positions": 60,
+      "games": 10,
+      "exact": 40,
+      "nll": 1.106611436529705,
+      "sequences": {
+        "3": {
+          "windows": 39,
+          "exact": 10,
+          "rate": 0.2564102564102564
+        },
+        "5": {
+          "windows": 19,
+          "exact": 2,
+          "rate": 0.10526315789473684
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 9,
+          "exact": 8,
+          "nll": 0.42042273034093347
+        },
+        "middle": {
+          "positions": 51,
+          "exact": 32,
+          "nll": 1.227703561151253
+        }
+      }
+    },
+    "candidate": {
+      "positions": 60,
+      "games": 10,
+      "exact": 40,
+      "nll": 1.106611436529705,
+      "sequences": {
+        "3": {
+          "windows": 39,
+          "exact": 10,
+          "rate": 0.2564102564102564
+        },
+        "5": {
+          "windows": 19,
+          "exact": 2,
+          "rate": 0.10526315789473684
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 9,
+          "exact": 8,
+          "nll": 0.42042273034093347
+        },
+        "middle": {
+          "positions": 51,
+          "exact": 32,
+          "nll": 1.227703561151253
+        }
+      }
+    }
+  },
+  "paired": {
+    "top1_delta": 0.0,
+    "top1_delta_game_bootstrap95": [
+      0.0,
+      0.0
+    ],
+    "nll_delta": 0.0,
+    "nll_delta_game_bootstrap95": [
+      0.0,
+      0.0
+    ]
+  },
+  "changed_development_moves": 0,
+  "tactical_positions": 6,
+  "new_completed_proofs": 0,
+  "tactical_move_changes": 0,
+  "promoted": false,
+  "limits": [
+    "Development screen only; no new qualification labels consumed.",
+    "No learned weights, Stockfish or aggression/material bonuses.",
+    "Only complete mating proofs override prior choices; no Elo or evasion claim.",
+    "Tactical comparison isolates the proof layer on native priors, not full search or games."
+  ]
+}
