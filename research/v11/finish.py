@@ -186,6 +186,18 @@ def main():
             r = json.loads(path.read_text())
             lines.append(f"| {r['mode']} | {'White' if r['conditioned_white'] else 'Black'} | {r['initial_s']:g}+{r['increment_s']:g} | {r['result']} | {r['termination']} |")
         lines += ['', 'Current search, selected-mode versus classical input, no learned adapter. Startup excluded; clocks include local inference and IPC. Caps remain unfinished; these pairs establish no Elo.', '']
+    relative_files = sorted((root/'relative-strength-v1').glob('*-report.json'))
+    if relative_files:
+        lines += ['', '## Separate v11 versus v10 clocked pilot', '',
+                  '| Mode | Wins | Draws | Losses | Pending / unfinished | Relative performance Elo | Gain established on suite |',
+                  '|---|---:|---:|---:|---:|---|---|']
+        for path in relative_files:
+            r = json.loads(path.read_text()); c = r['games']
+            mode = path.name.removesuffix('-report.json')
+            point = r['relative_performance_elo']
+            point = f'{point:.2f}' if isinstance(point, (int, float)) else str(point)
+            lines.append(f"| {mode} | {c.get('win',0)} | {c.get('draw',0)} | {c.get('loss',0)} | {c.get('pending',0)+c.get('unfinished',0)} | {point} | {r['gain_supported_on_this_suite']} |")
+        lines += ['', 'Offsets are relative to frozen v10 under the fixed opening/clock protocol, not calibrated website ratings. Pair-level uncertainty can be very wide. No learned adapter is used. See CLAIM-STATUS.md.', '']
     lines += ['', '## Neural adaptation', '']
     if neural:
         lines.append(f"{neural['train_positions']} training positions; {neural['validation_positions']} development positions; selected step {neural['selected_step']}. A retained checkpoint still needs independent qualification and tactical/strength validation.")

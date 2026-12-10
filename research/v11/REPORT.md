@@ -54,6 +54,16 @@ Small held-out native-context pilot, not mode-specific neural training or a rele
 Current search, selected-mode versus classical input, no learned adapter. Startup excluded; clocks include local inference and IPC. Caps remain unfinished; these pairs establish no Elo.
 
 
+## Separate v11 versus v10 clocked pilot
+
+| Mode | Wins | Draws | Losses | Pending / unfinished | Relative performance Elo | Gain established on suite |
+|---|---:|---:|---:|---:|---|---|
+| bullet | 3 | 8 | 5 | 0 | -43.66 | False |
+| rapid | 0 | 1 | 0 | 3 | None | False |
+
+Offsets are relative to frozen v10 under the fixed opening/clock protocol, not calibrated website ratings. Pair-level uncertainty can be very wide. No learned adapter is used. See CLAIM-STATUS.md.
+
+
 ## Neural adaptation
 
 Neural run pending. No learned improvement claimed.

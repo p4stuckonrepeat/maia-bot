@@ -1,0 +1,29 @@
+{
+  "planned_opening_pairs": 2,
+  "complete_opening_pairs": 0,
+  "games": {
+    "draw": 1,
+    "pending": 3
+  },
+  "score_completion_bounds": [
+    0.125,
+    0.875
+  ],
+  "conservative_pair_score95": [
+    0.0,
+    1.0
+  ],
+  "relative_performance_elo": null,
+  "relative_performance_elo95": [
+    "-inf",
+    "+inf"
+  ],
+  "gain_supported_on_this_suite": false,
+  "uncertainty_method": "Two-sided Hoeffding bound on opening-pair scores; unfinished/pending outcomes retain [0,1] bounds.",
+  "limits": [
+    "Offsets are relative to frozen v10 under this arena protocol, never Chess.com, Lichess or FIDE ratings.",
+    "Confidence interpretation assumes independent opening-pair observations; eight chosen families are a narrow suite.",
+    "Small pilots can remain inconclusive even with a positive point estimate.",
+    "No learned adapter, Tal identity or platform detection result is inferred."
+  ]
+}

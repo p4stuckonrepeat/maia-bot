@@ -1,0 +1,48 @@
+{
+  "protocol": "tal11-relative-strength-v1",
+  "mode": "rapid",
+  "starts": [
+    {
+      "name": "sicilian_najdorf",
+      "moves": [
+        "e4",
+        "c5",
+        "Nf3",
+        "d6",
+        "d4",
+        "cxd4",
+        "Nxd4",
+        "Nf6",
+        "Nc3",
+        "a6"
+      ]
+    },
+    {
+      "name": "ruy_lopez_closed",
+      "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bb5",
+        "a6",
+        "Ba4",
+        "Nf6",
+        "O-O",
+        "Be7"
+      ]
+    }
+  ],
+  "max_game_seconds": 480,
+  "checkpoint_sha256": "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+  "source_sha256": {
+    "tal/v10_policy.py": "308104256b450e0cfdfe35646d4d4ca6e24fb52e71c60d69a8772342db9061f6",
+    "tal/v11_policy.py": "49072b51c88b7fe97a2eaa6f77f3cdd6bd9e16a3dc90a0c45e9ccd3641cb72c0",
+    "tal/v11_tactics.py": "7fd459509f626fba8be286918956197be3a0e37c75eb62351f51928779aad8f4",
+    "research/v11/clock_arena.py": "fada916d2136a17a2e85ca5a6bd67d190daa44c8e6785a5ea63491baf3660537"
+  },
+  "baseline_commit": "36b602851acc86b8caed047578d900c9366838e2",
+  "comparison": "v10",
+  "adapter": null,
+  "clocks_start_after_fixed_prefix": true
+}

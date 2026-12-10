@@ -1,0 +1,140 @@
+{
+  "protocol": "tal11-relative-strength-v1",
+  "mode": "bullet",
+  "starts": [
+    {
+      "name": "sicilian_najdorf",
+      "moves": [
+        "e4",
+        "c5",
+        "Nf3",
+        "d6",
+        "d4",
+        "cxd4",
+        "Nxd4",
+        "Nf6",
+        "Nc3",
+        "a6"
+      ]
+    },
+    {
+      "name": "ruy_lopez_closed",
+      "moves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nc6",
+        "Bb5",
+        "a6",
+        "Ba4",
+        "Nf6",
+        "O-O",
+        "Be7"
+      ]
+    },
+    {
+      "name": "french_advance",
+      "moves": [
+        "e4",
+        "e6",
+        "d4",
+        "d5",
+        "e5",
+        "c5",
+        "c3",
+        "Nc6",
+        "Nf3",
+        "Qb6"
+      ]
+    },
+    {
+      "name": "queens_gambit_declined",
+      "moves": [
+        "d4",
+        "d5",
+        "c4",
+        "e6",
+        "Nc3",
+        "Nf6",
+        "Bg5",
+        "Be7",
+        "e3",
+        "O-O"
+      ]
+    },
+    {
+      "name": "kings_indian_classical",
+      "moves": [
+        "d4",
+        "Nf6",
+        "c4",
+        "g6",
+        "Nc3",
+        "Bg7",
+        "e4",
+        "d6",
+        "Nf3",
+        "O-O"
+      ]
+    },
+    {
+      "name": "scandinavian_qa5",
+      "moves": [
+        "e4",
+        "d5",
+        "exd5",
+        "Qxd5",
+        "Nc3",
+        "Qa5",
+        "d4",
+        "Nf6",
+        "Nf3",
+        "c6"
+      ]
+    },
+    {
+      "name": "english_symmetrical",
+      "moves": [
+        "c4",
+        "c5",
+        "Nc3",
+        "Nc6",
+        "g3",
+        "g6",
+        "Bg2",
+        "Bg7",
+        "Nf3",
+        "Nf6"
+      ]
+    },
+    {
+      "name": "caro_kann_classical",
+      "moves": [
+        "e4",
+        "c6",
+        "d4",
+        "d5",
+        "Nc3",
+        "dxe4",
+        "Nxe4",
+        "Bf5",
+        "Ng3",
+        "Bg6",
+        "h4",
+        "h6"
+      ]
+    }
+  ],
+  "max_game_seconds": 150,
+  "checkpoint_sha256": "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+  "source_sha256": {
+    "tal/v10_policy.py": "308104256b450e0cfdfe35646d4d4ca6e24fb52e71c60d69a8772342db9061f6",
+    "tal/v11_policy.py": "49072b51c88b7fe97a2eaa6f77f3cdd6bd9e16a3dc90a0c45e9ccd3641cb72c0",
+    "tal/v11_tactics.py": "7fd459509f626fba8be286918956197be3a0e37c75eb62351f51928779aad8f4",
+    "research/v11/clock_arena.py": "fada916d2136a17a2e85ca5a6bd67d190daa44c8e6785a5ea63491baf3660537"
+  },
+  "baseline_commit": "36b602851acc86b8caed047578d900c9366838e2",
+  "comparison": "v10",
+  "adapter": null,
+  "clocks_start_after_fixed_prefix": true
+}

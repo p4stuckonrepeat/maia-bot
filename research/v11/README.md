@@ -2,6 +2,17 @@
 
 Status: **experimental; no promotion and no change to the live v10 service**.
 
+## Direct measurement status
+
+See [CLAIM-STATUS.md](CLAIM-STATUS.md) for what the evidence can establish.
+A new clocked v11-versus-v10 Bullet pilot completed 16 games: **3 wins, 8 draws,
+5 losses** for v11, point performance offset **-43.66 relative Elo**. Its
+conservative opening-pair interval remains too wide to establish a clear gain
+or regression. This is not a website rating. All moves, PGNs and clocks were
+verified. A four-game Rapid screen is running; unknown outcomes are not draws.
+The neural checkpoint is still pending its separate frozen Tal-fidelity test.
+Client source retains page-visible DOM elements; undetectability is unproven.
+
 ## Focused tactical work after the frozen experiments
 
 `tal/v11_tactics.py` adds bounded legal proofs instead of another parameter

@@ -1,0 +1,36 @@
+{
+  "protocol": "tal11-claim-evidence-v1",
+  "client_source_sha256": "9e8827b406280e22521d242181641d23400240a6811061fb76e7fb197588844f",
+  "undetectability": {
+    "status": "not_established",
+    "live_platform_detector_test_performed": false,
+    "observations": [
+      {
+        "surface": "page DOM",
+        "present": true,
+        "consequence": "The overlay creates page-visible DOM elements that same-page scripts can query. This does not show whether Chess.com checks or flags them."
+      },
+      {
+        "surface": "window hook",
+        "present": true,
+        "consequence": "A disposal hook is declared on window; exposure to page JavaScript depends on the userscript execution world."
+      }
+    ],
+    "limits": [
+      "No access to the private platform detector, future rule changes or all observation channels.",
+      "Humanlike move statistics do not prove detector evasion.",
+      "No concealment modification or live-account test was performed."
+    ]
+  },
+  "exact_tal_replication": {
+    "status": "not_established",
+    "historical_agreement": "Measured on finite historical suites; not a claim about all positions or Tal mental processes.",
+    "pending_measurement": "Frozen neural qualification on 180 decisions/30 games after the existing trained checkpoint is available."
+  },
+  "elo_gain": {
+    "status": "paired_clock_measurement_started",
+    "baseline": "frozen v10",
+    "platform_elo": "not_calibrated",
+    "protocol": "relative-strength-v1; capped/pending games remain unknown and opening pairs are the uncertainty units."
+  }
+}

@@ -62,6 +62,30 @@ No numerical undetectability claim is supported or promised.
 
 ## Next autonomous iteration
 
+User explicitly requested establishing gains, overriding the earlier request
+to avoid unnecessary benchmarks for these necessary measurements. A bounded
+latest-v11 versus frozen-v10 clocked pilot is now running, not a parameter sweep:
+16 Bullet games / 8 paired opening families (150s safety cap/game) and four
+Rapid games / 2 pairs (480s cap/game). Local logs are
+`/workspace/scratch/b5416dc49872/tal11-relative-bullet.log` and
+`/workspace/scratch/b5416dc49872/tal11-relative-rapid.log`; outputs are under
+relative-strength-v1/. Do not start duplicates. Immutable mode manifests bind
+model, policy and clock-arena source hashes; changing those files prevents resume.
+Use the same CLI with --report-only after completion to generate current JSON
+and Markdown summaries. Point offsets are only relative to v10; unfinished
+games stay unknown and confidence uses opening-pair units. See CLAIM-STATUS.md
+and claim-evidence.json for explicit strength/fidelity/detection claim scope.
+The neural checkpoint is still pending; its frozen qualification is not consumed.
+Hourly automations remain paused to conserve usage.
+
+Bullet version pilot has now completed: 3 v11 wins, 8 draws, 5 losses, all 16
+games completed. Point performance offset is -43.66 relative Elo versus v10;
+the conservative pair interval is extremely wide and does not establish a
+gain or definite regression. All Bullet PGNs and clock deductions were verified.
+Rapid screening is still running; do not score pending/capped games as draws.
+The source audit confirms page-visible client DOM. This does not show whether
+the platform detects/flags it, but undetectability is not established.
+
 Latest user direction: stop unnecessary benchmark sweeps; prioritize concrete
 tactical reasoning without Stockfish and sensible Bullet replies. The user
 explicitly selected **show conditional instant replies**, not automatic moves.

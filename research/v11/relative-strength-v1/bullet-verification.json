@@ -1,0 +1,21 @@
+{
+  "verified_complete_games": [
+    "bullet-scandinavian_qa5-black.json",
+    "bullet-queens_gambit_declined-white.json",
+    "bullet-caro_kann_classical-white.json",
+    "bullet-english_symmetrical-white.json",
+    "bullet-english_symmetrical-black.json",
+    "bullet-french_advance-white.json",
+    "bullet-caro_kann_classical-black.json",
+    "bullet-kings_indian_classical-white.json",
+    "bullet-sicilian_najdorf-white.json",
+    "bullet-scandinavian_qa5-white.json",
+    "bullet-ruy_lopez_closed-white.json",
+    "bullet-ruy_lopez_closed-black.json",
+    "bullet-kings_indian_classical-black.json",
+    "bullet-french_advance-black.json",
+    "bullet-sicilian_najdorf-black.json",
+    "bullet-queens_gambit_declined-black.json"
+  ],
+  "clock_and_legal_replay": true
+}

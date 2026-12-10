@@ -48,17 +48,21 @@ def flag_result(board, loser):
     return '0-1' if loser else '1-0'
 
 
-def _worker(pipe, checkpoint, mode):
+def _worker(pipe, checkpoint, mode, comparison='mode_context'):
     try:
         from dataclasses import replace
         from research.v6_independent.foundation_loader import load
         from tal.v11_policy import Tal11
+        from tal.v10_policy import Tal10
         from chessds_dsc.predictor import PositionInput
         ref = load(checkpoint, 'dsc-150m', threads=2)
         ref.net.predict_batch([PositionInput(chess.Board(), time_control=m) for m in ('classical', mode)])
-        models = {'classical_context': Tal11(ref), 'mode_context': Tal11(ref)}
-        for name, model in models.items():
-            model.policies[mode].condition_mode = name == 'mode_context'
+        if comparison == 'v10':
+            models = {'classical_context': Tal10(ref), 'mode_context': Tal11(ref)}
+        else:
+            models = {'classical_context': Tal11(ref), 'mode_context': Tal11(ref)}
+            for name, model in models.items():
+                model.policies[mode].condition_mode = name == 'mode_context'
         pipe.send({'ready': True})
         while True:
             command = pipe.recv()
@@ -90,20 +94,29 @@ def _worker(pipe, checkpoint, mode):
         pipe.close()
 
 
-def play(checkpoint, mode, conditioned_white, max_seconds, max_plies=600, *, _worker_target=_worker):
+def play(checkpoint, mode, conditioned_white, max_seconds, max_plies=600, *, _worker_target=_worker,
+         comparison='mode_context', prefix=(), seed_tag=''):
+    if comparison not in ('mode_context', 'v10'):
+        raise ValueError('unknown arena comparison')
     ctx = mp.get_context('spawn')
     parent, child = ctx.Pipe()
-    process = ctx.Process(target=_worker_target, args=(child, str(checkpoint), mode))
+    args = (child, str(checkpoint), mode) if comparison == 'mode_context' else (child, str(checkpoint), mode, comparison)
+    process = ctx.Process(target=_worker_target, args=args)
     process.start()
     child.close()
     initial, increment = CONTROLS[mode]
     clock = Clocks(initial, increment)
-    board, game, rows = chess.Board(), chess.pgn.Game(), []
+    board, rows = chess.Board(), []
+    for san in prefix:
+        board.push_san(san)
+    game = chess.pgn.Game.from_board(board)
+    candidate_name = 'Tal v11' if comparison == 'v10' else 'Mode context'
+    baseline_name = 'Tal v10' if comparison == 'v10' else 'Classical context'
     game.headers.update(Event='Tal v11 clocked context ablation', TimeControl=f'{int(initial)}+{int(increment)}',
-                        White='Mode context' if conditioned_white else 'Classical context',
-                        Black='Classical context' if conditioned_white else 'Mode context')
-    node, result, reason, error = game, '*', 'safety_cap', None
-    seed = hashlib.sha256(('tal11-clock-v1:'+mode).encode()).hexdigest()[:32]
+                        White=candidate_name if conditioned_white else baseline_name,
+                        Black=baseline_name if conditioned_white else candidate_name)
+    node, result, reason, error = game.end(), '*', 'safety_cap', None
+    seed = hashlib.sha256(('tal11-clock-v1:'+mode+':'+seed_tag).encode()).hexdigest()[:32]
     started = None
     try:
         if not parent.poll(60):
@@ -164,10 +177,12 @@ def play(checkpoint, mode, conditioned_white, max_seconds, max_plies=600, *, _wo
     game.headers['Result'] = result
     game.headers['Termination'] = reason
     record = {'protocol': 'tal11-clock-ablation-v1', 'mode': mode, 'conditioned_white': conditioned_white,
+              'comparison': comparison, 'prefix_plies': len(prefix), 'seed_tag': seed_tag,
               'initial_s': initial, 'increment_s': increment, 'result': result, 'termination': reason,
               'plies': len(board.move_stack), 'remaining_s': clock.remaining, 'decisions': rows,
               'elapsed_s': time.monotonic()-started if started else None, 'error': error,
-              'limits': ['Same current v11 search on both sides; context is the intended difference. No trained adapter.',
+              'limits': [('Frozen v10 versus current v11, no trained adapter.' if comparison == 'v10' else
+                          'Same current v11 search on both sides; context is the intended difference. No trained adapter.'),
                          'Startup/warmup excluded; move clocks include inference, history replay and local IPC, not network/phone latency.',
                          'Automatic endings only; optional claims are not forced. Clock allocation is an explicit heuristic.',
                          'Timeout draw rule uses conservative python-chess insufficient-material detection.',
