@@ -1,0 +1,12 @@
+{
+  "files_sha256": {
+    "research/v12/train_personalized.py": "d40196f537a7de045b1ddac007790a12c317cc2a44f71db823099c84f735136c",
+    "tal/v11_adapter.py": "c96876d1cfa8bd722bb3b06df66ec0f37bfaeb8839907fa547884f5e4c73d626",
+    "research/v11/train_neural.py": "963cd7194eb584ac8103bbd2f4b6bd07fddb6d9f872ba98711e56b2d0fd81428"
+  },
+  "checkpoint_sha256": "66b21d7882bb3fb9737bc798e709671325838e5469ed6bfcf114b3abbcb48e24",
+  "torch_version": "2.15.0+cpu",
+  "seed": 120012,
+  "sampling_seed": 120013,
+  "live_changed": false
+}
