@@ -1,3 +1,5 @@
+engine_free: true      # Tal: never start or call an external evaluation engine
+
 # TAL PROFILE: plays as close to Mikhail Tal as we can measure. Maia-3 Lichess bot settings. Edit on github.com; most changes apply within ~30 s, even mid-session.
 
 maia:
@@ -75,7 +77,7 @@ assist:                # quality filter: only between Maia's own natural candida
   brilliant_margin_cp: 40  # "nearly best" = at most 0.4 pawns below the best natural candidate
 
 tal_rules2:            # rules fitted on 46,000 Tal positions: Tal model + Stockfish's verdict on its natural moves
-  enabled: true        # (Tal was much more accurate than the model: 17 vs 29 cp average loss)
+  enabled: false        # (Tal was much more accurate than the model: 17 vs 29 cp average loss)
   file: tal/tal-rules2.json
   candidates: 10       # only Maia's 10 most natural moves are considered (stays human)
   temperature: 0.65    # favor the fitted ranking; retain some variation (not calibrated)
@@ -97,7 +99,7 @@ tal_rules2:            # rules fitted on 46,000 Tal positions: Tal model + Stock
       queen_trade: -0.3  # keep the queens on
 
 brilliant:             # Tal mode: always go for sacrifices that keep the position at least equal
-  enabled: true
+  enabled: false
   chance: 0.43         # historical study: 43% of available sound sacrifices; approximate here
   min_eval_cp: -30     # position after the sacrifice must be at least equal (Stockfish, -0.3 or better)
   min_prob: 0.02       # only moves Maia gives 2%+ (a human could find them)
@@ -110,7 +112,7 @@ brilliant:             # Tal mode: always go for sacrifices that keep the positi
   min_now_cp: -200
 
 guard:                 # Stockfish blunder guard. Maia still chooses every move.
-  enabled: true        # true = ON, false = OFF (applies mid-game within ~30 s)
+  enabled: false        # true = ON, false = OFF (applies mid-game within ~30 s)
   playable_cp: -150    # only check moves when the position is at least this good for the bot
   lost_cp: -250        # veto a move only if it leaves the bot at this evaluation or worse...
   min_drop_cp: 300     # ...and it costs at least this much

@@ -1,0 +1,14 @@
+{
+  "run_id": 48506631908,
+  "job_id": 149014080460,
+  "source_commit": "e61d436ffb60913fcd1f3af31e3cf62ede6c4e13",
+  "artifact_id": 16395825211,
+  "artifact_name": "tal-v11-neural",
+  "artifact_created_utc": "2026-12-10T10:35:32Z",
+  "artifact_sha256": "dac348d6d3fa7ff164a77c9a5f04e9baabf1ce9980ea5566f909f11f8d2577f6",
+  "training_manifest_sha256": "f72bedd1ff298c79330b779bf4803ef5bb3122f8687cbeab186b433b1e5698f2",
+  "report_sha256": "2dceb9405b081280c018e8f4db3f2efa8528ae96c04f01832691dcec173d58ea",
+  "candidate_exported": false,
+  "qualification_consumed": false,
+  "new_training_started": false
+}

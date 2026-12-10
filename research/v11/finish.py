@@ -121,6 +121,10 @@ def main():
     reports = {}
     for role in ('development', 'qualification'):
         raw, report_path = experiment/(role+'.jsonl'), experiment/(role+'-report.json')
+        if not raw.exists():
+            shards = sorted(experiment.glob(role+'-[0-9][0-9].jsonl'))
+            if shards:
+                raw.write_text(''.join(p.read_text() for p in shards))
         if not raw.exists() or not report_path.exists():
             continue
         selected = [r for r in manifest['fixtures'] if r['role'] == role]
@@ -142,7 +146,7 @@ def main():
     complete = bool(qualified and all(r['complete'] for r in arena['modes'].values()) and neural and 'final' in neural)
     # Historical success alone never promotes a candidate. The neural model
     # has its own independent qualification and tactical checks still to pass.
-    summary = {'status': 'bounded experiments complete' if complete else 'experiments pending',
+    summary = {'status': 'bounded experiments complete' if complete else 'evidence collection incomplete',
                'promoted': False, 'historical_gates': gates, 'arena': arena,
                'neural': neural, 'limits': ['No platform detection measurement or calibrated Elo.',
                                            'Small unrated, capped arena; neural exports require separate qualification.']}
@@ -150,6 +154,10 @@ def main():
     index.extend(arena['evidence'])
     if neural_path.exists():
         index.append({'path': str(neural_path), 'sha256': sha(neural_path)})
+        for name in ('artifact.zip', 'provenance.json'):
+            path = root/'neural-v1'/name
+            if path.exists():
+                index.append({'path': str(path), 'sha256': sha(path)})
     (root/'INDEX.json').write_text(json.dumps({'files': index}, indent=2)+'\n')
     lines = ['# Tal v11 measured status', '', '**'+summary['status']+'. No live promotion.**', '',
              'The first candidate changes search and model input context; its foundation weights remain frozen.',
@@ -200,7 +208,23 @@ def main():
         lines += ['', 'Offsets are relative to frozen v10 under the fixed opening/clock protocol, not calibrated website ratings. Pair-level uncertainty can be very wide. No learned adapter is used. See CLAIM-STATUS.md.', '']
     lines += ['', '## Neural adaptation', '']
     if neural:
-        lines.append(f"{neural['train_positions']} training positions; {neural['validation_positions']} development positions; selected step {neural['selected_step']}. A retained checkpoint still needs independent qualification and tactical/strength validation.")
+        lines.append(f"{neural['train_positions']} training positions; {neural['validation_positions']} development positions; selected step {neural['selected_step']}.")
+        if 'final' in neural:
+            lines += ['', f"Training completed {neural['completed_steps']} steps in {neural['elapsed_s']} seconds; budget stop: {neural['budget_stop']}.", '',
+                      '| Development metric | Frozen foundation | Final trained state |',
+                      '|---|---:|---:|']
+            base, final = neural['baseline'], neural['final']['metrics']
+            lines.append(f"| Tal move matches | {base['exact']}/{base['positions']} | {final['exact']}/{final['positions']} |")
+            for k in ('3', '5'):
+                b, c = base['sequences'][k], final['sequences'][k]
+                lines.append(f"| Exact {k}-decision sequences | {b['exact']}/{b['windows']} | {c['exact']}/{c['windows']} |")
+            lines.append(f"| Move NLL (lower is better) | {base['nll']:.6f} | {final['nll']:.6f} |")
+            if neural['selected_step'] == 0:
+                lines += ['', 'No snapshot passed the predeclared selection gate. No candidate checkpoint was exported or deployed. The frozen independent neural qualification remains unused. A small NLL improvement does not compensate for fewer exact moves and sequences.', '']
+            else:
+                lines += ['', 'A retained checkpoint still needs independent qualification and tactical/strength validation.', '']
+        else:
+            lines.append('Neural final report pending.')
     else:
         lines.append('Neural run pending. No learned improvement claimed.')
     lines += ['', '## Reference and limits', '',

@@ -10,7 +10,10 @@ A new clocked v11-versus-v10 Bullet pilot completed 16 games: **3 wins, 8 draws,
 conservative opening-pair interval remains too wide to establish a clear gain
 or regression. This is not a website rating. All moves, PGNs and clocks were
 verified. A four-game Rapid screen is running; unknown outcomes are not draws.
-The neural checkpoint is still pending its separate frozen Tal-fidelity test.
+The neural run completed two epochs / 2,000 steps. No snapshot passed selection:
+Tal matches fell from 173/300 to 170/300, three-decision sequences 42 to 40,
+and five-decision sequences 10 to 9. No checkpoint was exported or deployed;
+the frozen independent qualification remains unused. See [the neural result](neural-v1/README.md).
 Client source retains page-visible DOM elements; undetectability is unproven.
 
 ## Focused tactical work after the frozen experiments

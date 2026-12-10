@@ -270,7 +270,7 @@ class Bot:
                 top = self.maia.choose(board, mcfg, opp_rating, candidates=8)[1]
             move, calc_note = self.mcts.think(board, move, top, mc, int(mcfg["elo"]), opp, budget)
         low_clock = clock is not None and clock < gcfg.get("min_clock_seconds", 15) * 1000
-        if self.guard is None or low_clock:
+        if self.cfg.get("engine_free", False) or self.guard is None or low_clock:
             return move, calc_note, None, top_prob
         notes = [calc_note] if calc_note else []
         rcfg = self.cfg.get("tal_rules2", {})
@@ -340,11 +340,12 @@ def main():
             raise SystemExit(1)
 
     maia = Maia(cfg["maia"]["model"], cfg["maia"].get("checkpoint"))
-    guard = Guard()
+    guard = None if cfg.get("engine_free", False) else Guard()
     try:
         run(settings, api, maia, guard, acc, me, args)
     finally:
-        guard.close()
+        if guard is not None:
+            guard.close()
 
 
 def run(settings, api, maia, guard, acc, me, args):

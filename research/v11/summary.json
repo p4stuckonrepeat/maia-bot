@@ -1,5 +1,5 @@
 {
-  "status": "experiments pending",
+  "status": "evidence collection incomplete",
   "promoted": false,
   "historical_gates": {
     "v11": {
@@ -520,7 +520,395 @@
       }
     ]
   },
-  "neural": null,
+  "neural": {
+    "protocol": "tal11-neural-sequence-v1",
+    "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+    "skipped": {
+      "unsupported_or_uncompleted": 1
+    },
+    "train_positions": 12000,
+    "train_games": 1334,
+    "validation_positions": 300,
+    "validation_games": 34,
+    "train_results": {
+      "0-1": 2775,
+      "1-0": 4419,
+      "1/2-1/2": 4806
+    },
+    "trainable_parameters": 114688,
+    "baseline": {
+      "positions": 300,
+      "games": 34,
+      "exact": 173,
+      "nll": 1.1758976468190394,
+      "sequences": {
+        "3": {
+          "windows": 232,
+          "exact": 42,
+          "rate": 0.1810344827586207
+        },
+        "5": {
+          "windows": 165,
+          "exact": 10,
+          "rate": 0.06060606060606061
+        }
+      },
+      "by_phase": {
+        "ending": {
+          "positions": 48,
+          "exact": 29,
+          "nll": 0.9971808127683008
+        },
+        "middle": {
+          "positions": 252,
+          "exact": 144,
+          "nll": 1.209938948542989
+        }
+      }
+    },
+    "snapshots": [
+      {
+        "step": 300,
+        "epoch": 1,
+        "metrics": {
+          "positions": 300,
+          "games": 34,
+          "exact": 172,
+          "nll": 1.175027784082688,
+          "sequences": {
+            "3": {
+              "windows": 232,
+              "exact": 41,
+              "rate": 0.17672413793103448
+            },
+            "5": {
+              "windows": 165,
+              "exact": 9,
+              "rate": 0.05454545454545454
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 48,
+              "exact": 28,
+              "nll": 0.9964972225146459
+            },
+            "middle": {
+              "positions": 252,
+              "exact": 144,
+              "nll": 1.2090336053337427
+            }
+          }
+        },
+        "paired": {
+          "top1_delta": -0.0033333333333333335,
+          "top1_delta_game_bootstrap95": [
+            -0.01020408163265306,
+            0.0
+          ],
+          "nll_delta": -0.0008698627363527286,
+          "nll_delta_game_bootstrap95": [
+            -0.0020631233386550433,
+            0.0003256179968026947
+          ]
+        },
+        "eligible": false
+      },
+      {
+        "step": 600,
+        "epoch": 1,
+        "metrics": {
+          "positions": 300,
+          "games": 34,
+          "exact": 172,
+          "nll": 1.173331705110003,
+          "sequences": {
+            "3": {
+              "windows": 232,
+              "exact": 41,
+              "rate": 0.17672413793103448
+            },
+            "5": {
+              "windows": 165,
+              "exact": 9,
+              "rate": 0.05454545454545454
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 48,
+              "exact": 28,
+              "nll": 0.9974453770079688
+            },
+            "middle": {
+              "positions": 252,
+              "exact": 144,
+              "nll": 1.2068338628437236
+            }
+          }
+        },
+        "paired": {
+          "top1_delta": -0.0033333333333333335,
+          "top1_delta_game_bootstrap95": [
+            -0.01020408163265306,
+            0.0
+          ],
+          "nll_delta": -0.0025659417090365413,
+          "nll_delta_game_bootstrap95": [
+            -0.005797466426011308,
+            0.0007082157321279581
+          ]
+        },
+        "eligible": false
+      },
+      {
+        "step": 900,
+        "epoch": 1,
+        "metrics": {
+          "positions": 300,
+          "games": 34,
+          "exact": 170,
+          "nll": 1.1711100511962185,
+          "sequences": {
+            "3": {
+              "windows": 232,
+              "exact": 39,
+              "rate": 0.16810344827586207
+            },
+            "5": {
+              "windows": 165,
+              "exact": 9,
+              "rate": 0.05454545454545454
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 48,
+              "exact": 28,
+              "nll": 0.9985544999867599
+            },
+            "middle": {
+              "positions": 252,
+              "exact": 142,
+              "nll": 1.2039777752361158
+            }
+          }
+        },
+        "paired": {
+          "top1_delta": -0.01,
+          "top1_delta_game_bootstrap95": [
+            -0.02287581699346405,
+            0.0
+          ],
+          "nll_delta": -0.004787595622820773,
+          "nll_delta_game_bootstrap95": [
+            -0.011632138426723723,
+            0.0020150532789508777
+          ]
+        },
+        "eligible": false
+      },
+      {
+        "step": 1200,
+        "epoch": 2,
+        "metrics": {
+          "positions": 300,
+          "games": 34,
+          "exact": 169,
+          "nll": 1.1703627734253916,
+          "sequences": {
+            "3": {
+              "windows": 232,
+              "exact": 39,
+              "rate": 0.16810344827586207
+            },
+            "5": {
+              "windows": 165,
+              "exact": 9,
+              "rate": 0.05454545454545454
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 48,
+              "exact": 28,
+              "nll": 1.0000106586882165
+            },
+            "middle": {
+              "positions": 252,
+              "exact": 141,
+              "nll": 1.2028107952800917
+            }
+          }
+        },
+        "paired": {
+          "top1_delta": -0.013333333333333334,
+          "top1_delta_game_bootstrap95": [
+            -0.02666666666666667,
+            -0.0032679738562091504
+          ],
+          "nll_delta": -0.0055348733936480005,
+          "nll_delta_game_bootstrap95": [
+            -0.014605633658820727,
+            0.003526322974750721
+          ]
+        },
+        "eligible": false
+      },
+      {
+        "step": 1500,
+        "epoch": 2,
+        "metrics": {
+          "positions": 300,
+          "games": 34,
+          "exact": 169,
+          "nll": 1.168940327371572,
+          "sequences": {
+            "3": {
+              "windows": 232,
+              "exact": 39,
+              "rate": 0.16810344827586207
+            },
+            "5": {
+              "windows": 165,
+              "exact": 9,
+              "rate": 0.05454545454545454
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 48,
+              "exact": 28,
+              "nll": 0.9999662402452038
+            },
+            "middle": {
+              "positions": 252,
+              "exact": 141,
+              "nll": 1.2011258677765944
+            }
+          }
+        },
+        "paired": {
+          "top1_delta": -0.013333333333333334,
+          "top1_delta_game_bootstrap95": [
+            -0.02666666666666667,
+            -0.0032679738562091504
+          ],
+          "nll_delta": -0.00695731944746822,
+          "nll_delta_game_bootstrap95": [
+            -0.017937412500861286,
+            0.0038899256812882136
+          ]
+        },
+        "eligible": false
+      },
+      {
+        "step": 1800,
+        "epoch": 2,
+        "metrics": {
+          "positions": 300,
+          "games": 34,
+          "exact": 170,
+          "nll": 1.1685243284540339,
+          "sequences": {
+            "3": {
+              "windows": 232,
+              "exact": 40,
+              "rate": 0.1724137931034483
+            },
+            "5": {
+              "windows": 165,
+              "exact": 9,
+              "rate": 0.05454545454545454
+            }
+          },
+          "by_phase": {
+            "ending": {
+              "positions": 48,
+              "exact": 28,
+              "nll": 1.0010334829521856
+            },
+            "middle": {
+              "positions": 252,
+              "exact": 142,
+              "nll": 1.2004273466448625
+            }
+          }
+        },
+        "paired": {
+          "top1_delta": -0.01,
+          "top1_delta_game_bootstrap95": [
+            -0.02485572243081629,
+            0.0033333333333333335
+          ],
+          "nll_delta": -0.007373318365004666,
+          "nll_delta_game_bootstrap95": [
+            -0.020796406770692687,
+            0.00611225955763141
+          ]
+        },
+        "eligible": false
+      }
+    ],
+    "selected_step": 0,
+    "promoted": false,
+    "limits": [
+      "Development validation only; original test is never loaded for evaluation or tuning.",
+      "Unknown historical time controls; training context is explicitly classical.",
+      "Unknown upstream pretraining overlap. A trained adapter is not yet a qualified opponent.",
+      "Selection needs independent qualification, tactical negatives and autonomous games.",
+      "No engine labels, detector score, invented mistakes or timing imitation."
+    ],
+    "elapsed_s": 5081,
+    "final": {
+      "step": 2000,
+      "metrics": {
+        "positions": 300,
+        "games": 34,
+        "exact": 170,
+        "nll": 1.16824506916969,
+        "sequences": {
+          "3": {
+            "windows": 232,
+            "exact": 40,
+            "rate": 0.1724137931034483
+          },
+          "5": {
+            "windows": 165,
+            "exact": 9,
+            "rate": 0.05454545454545454
+          }
+        },
+        "by_phase": {
+          "ending": {
+            "positions": 48,
+            "exact": 28,
+            "nll": 1.0018879761118094
+          },
+          "middle": {
+            "positions": 252,
+            "exact": 142,
+            "nll": 1.1999321345140481
+          }
+        }
+      },
+      "eligible": false,
+      "paired": {
+        "top1_delta": -0.01,
+        "top1_delta_game_bootstrap95": [
+          -0.02485572243081629,
+          0.0033333333333333335
+        ],
+        "nll_delta": -0.007652577649350098,
+        "nll_delta_game_bootstrap95": [
+          -0.021906985887439702,
+          0.006599176602962316
+        ]
+      }
+    },
+    "completed_steps": 2000,
+    "budget_stop": false
+  },
   "limits": [
     "No platform detection measurement or calibrated Elo.",
     "Small unrated, capped arena; neural exports require separate qualification."

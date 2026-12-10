@@ -37,8 +37,14 @@ evaluation would be needed for that. No extra training was started.
 
 ## Tal fidelity
 
-The 180-position / 30-game neural qualification is already frozen. It will
-compare the retained trained checkpoint, when available, with its untouched
+The first neural run completed two epochs / 2,000 steps and failed its
+development selection gate: exact moves 173 to 170, exact three-decision
+sequences 42 to 40, five-decision sequences 10 to 9. None of the snapshots
+qualified; no checkpoint was exported or deployed. The lower final NLL did
+not establish an improvement with its game-bootstrap interval.
+
+The 180-position / 30-game neural qualification remains frozen and unused. It
+would compare a future eligible retained checkpoint with its untouched
 foundation on identical causal histories, move likelihood and exact 3/5-decision
 sequences. It is separate from the clocked strength match. Eight game-disjoint
 Blitz games previously supported a native context-conditioning pilot, not a

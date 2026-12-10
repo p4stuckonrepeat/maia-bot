@@ -1,6 +1,8 @@
 # maia-bot
 
-A human-like Lichess bot powered by [Maia-3](https://github.com/CSSLab/maia3) (79M model).
+The config-driven Tal Lichess bot loads `maia3-79m` with `tal-79m.pt` from `config-tal.yml` through `bot.engine.Maia`. The separate v11 research API uses its existing DSC-150M loader. Neither model was changed.
+
+See [Tal engine-removal audit](research/v11/TAL-ENGINE-REMOVAL.md) for scope, Bullet isolation limits, and the two distinct search paths.
 
 ## Start / stop
 - **Start:** Actions → *Run bot* → Run workflow (mode `play`, hours up to 5.5).

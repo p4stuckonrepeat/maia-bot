@@ -1,6 +1,6 @@
 # Tal v11 measured status
 
-**experiments pending. No live promotion.**
+**evidence collection incomplete. No live promotion.**
 
 The first candidate changes search and model input context; its foundation weights remain frozen.
 A separate neural adaptation experiment is reported independently.
@@ -66,7 +66,19 @@ Offsets are relative to frozen v10 under the fixed opening/clock protocol, not c
 
 ## Neural adaptation
 
-Neural run pending. No learned improvement claimed.
+12000 training positions; 300 development positions; selected step 0.
+
+Training completed 2000 steps in 5081 seconds; budget stop: False.
+
+| Development metric | Frozen foundation | Final trained state |
+|---|---:|---:|
+| Tal move matches | 173/300 | 170/300 |
+| Exact 3-decision sequences | 42/232 | 40/232 |
+| Exact 5-decision sequences | 10/165 | 9/165 |
+| Move NLL (lower is better) | 1.175898 | 1.168245 |
+
+No snapshot passed the predeclared selection gate. No candidate checkpoint was exported or deployed. The frozen independent neural qualification remains unused. A small NLL improvement does not compensate for fewer exact moves and sequences.
+
 
 ## Reference and limits
 

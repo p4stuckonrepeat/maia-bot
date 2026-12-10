@@ -207,6 +207,18 @@
     {
       "path": "research/v11/arena-v1/rapid-sicilian_najdorf-white.pgn",
       "sha256": "f61e3e2c5ae8bc1320f512ac6ec5feea45ac3ae5ccc3d3e93ed3d9c6fdc887df"
+    },
+    {
+      "path": "research/v11/neural-v1/report.json",
+      "sha256": "2dceb9405b081280c018e8f4db3f2efa8528ae96c04f01832691dcec173d58ea"
+    },
+    {
+      "path": "research/v11/neural-v1/artifact.zip",
+      "sha256": "dac348d6d3fa7ff164a77c9a5f04e9baabf1ce9980ea5566f909f11f8d2577f6"
+    },
+    {
+      "path": "research/v11/neural-v1/provenance.json",
+      "sha256": "4a3465f2c65edc2d1052f7d16e09341b3cc7b532b5ec891d098c2c3331f04b8a"
     }
   ]
 }

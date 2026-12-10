@@ -25,7 +25,7 @@
   "exact_tal_replication": {
     "status": "not_established",
     "historical_agreement": "Measured on finite historical suites; not a claim about all positions or Tal mental processes.",
-    "pending_measurement": "Frozen neural qualification on 180 decisions/30 games after the existing trained checkpoint is available."
+    "pending_measurement": "Not run: the completed neural experiment exported no eligible checkpoint; the frozen 180-position/30-game qualification remains unused."
   },
   "elo_gain": {
     "status": "paired_clock_measurement_started",

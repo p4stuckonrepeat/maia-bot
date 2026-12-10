@@ -8,6 +8,17 @@ No numerical undetectability claim is supported or promised.
 
 ## Current durable state
 
+- Latest collected neural result: run 48506631908 / job149014080460 completed
+  successfully, artifact16395825211 created 2026-12-10T10:35:32Z (11:35 CET).
+  Two full epochs / 2,000 steps / 5,081 seconds in the training loop; not a
+  time-budget stop. 12,000 train positions from1,334 games; validation300/34.
+  No snapshot passed selection; final exact173->170, three-decision42->40,
+  five-decision10->9, NLL1.175898->1.168245 with difference CI crossing zero.
+  selected_step=0, no candidate.pt exported, no deployment, no neural holdout
+  consumed. The original verified artifact, report and provenance are committed
+  in neural-v1/. No replacement training or automatic polling was started.
+  Older pending statements below are historical checkpoints, not current state.
+
 - Repository `p4stuckonrepeat/maia-bot`, branch `tal-v11`.
 - Frozen baseline branch `tal-v10`, commit
   `36b602851acc86b8caed047578d900c9366838e2`.
