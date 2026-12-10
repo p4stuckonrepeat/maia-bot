@@ -1,0 +1,138 @@
+{
+  "limits": [
+    "Previously exposed cohort, not fresh qualification.",
+    "Native policy distributions, not full v12 search or clocked games.",
+    "Training is not mode-specific; mode is used only for evaluation and Bullet exclusion."
+  ],
+  "training_overlap_games_excluded": 0,
+  "modes": {
+    "blitz": {
+      "baseline": {
+        "positions": 48,
+        "games": 8,
+        "exact": 31,
+        "nll": 0.8427068184147638,
+        "sequences": {
+          "3": {
+            "windows": 32,
+            "exact": 6,
+            "rate": 0.1875
+          },
+          "5": {
+            "windows": 16,
+            "exact": 2,
+            "rate": 0.125
+          }
+        },
+        "by_phase": {
+          "ending": {
+            "positions": 24,
+            "exact": 18,
+            "nll": 0.6056960082992131
+          },
+          "middle": {
+            "positions": 24,
+            "exact": 13,
+            "nll": 1.0797176285303147
+          }
+        }
+      },
+      "candidate": {
+        "positions": 48,
+        "games": 8,
+        "exact": 31,
+        "nll": 0.8479623461463931,
+        "sequences": {
+          "3": {
+            "windows": 32,
+            "exact": 6,
+            "rate": 0.1875
+          },
+          "5": {
+            "windows": 16,
+            "exact": 2,
+            "rate": 0.125
+          }
+        },
+        "by_phase": {
+          "ending": {
+            "positions": 24,
+            "exact": 18,
+            "nll": 0.6057624507145859
+          },
+          "middle": {
+            "positions": 24,
+            "exact": 13,
+            "nll": 1.0901622415782002
+          }
+        }
+      },
+      "changed_moves": 1,
+      "paired": {
+        "top1_delta": 0.0,
+        "top1_delta_game_bootstrap95": [
+          0.0,
+          0.0
+        ],
+        "nll_delta": 0.005255527731629204,
+        "nll_delta_game_bootstrap95": [
+          0.0009113309913231206,
+          0.01029732201677087
+        ]
+      }
+    },
+    "rapid": {
+      "baseline": {
+        "positions": 6,
+        "games": 1,
+        "exact": 5,
+        "nll": 0.4731927207860775,
+        "sequences": {
+          "3": {
+            "windows": 4,
+            "exact": 1,
+            "rate": 0.25
+          },
+          "5": {
+            "windows": 2,
+            "exact": 0,
+            "rate": 0.0
+          }
+        },
+        "by_phase": {
+          "middle": {
+            "positions": 6,
+            "exact": 5,
+            "nll": 0.4731927207860775
+          }
+        }
+      },
+      "candidate": {
+        "positions": 6,
+        "games": 1,
+        "exact": 5,
+        "nll": 0.46315932319637215,
+        "sequences": {
+          "3": {
+            "windows": 4,
+            "exact": 1,
+            "rate": 0.25
+          },
+          "5": {
+            "windows": 2,
+            "exact": 0,
+            "rate": 0.0
+          }
+        },
+        "by_phase": {
+          "middle": {
+            "positions": 6,
+            "exact": 5,
+            "nll": 0.46315932319637215
+          }
+        }
+      },
+      "changed_moves": 0
+    }
+  }
+}

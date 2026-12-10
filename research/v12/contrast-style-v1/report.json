@@ -1,0 +1,83 @@
+{
+  "baseline": {
+    "positions": 60,
+    "games": 10,
+    "exact": 40,
+    "nll": 1.106611436529705,
+    "sequences": {
+      "3": {
+        "windows": 39,
+        "exact": 10,
+        "rate": 0.2564102564102564
+      },
+      "5": {
+        "windows": 19,
+        "exact": 2,
+        "rate": 0.10526315789473684
+      }
+    },
+    "by_phase": {
+      "ending": {
+        "positions": 9,
+        "exact": 8,
+        "nll": 0.42042273034093347
+      },
+      "middle": {
+        "positions": 51,
+        "exact": 32,
+        "nll": 1.227703561151253
+      }
+    }
+  },
+  "candidate": {
+    "positions": 60,
+    "games": 10,
+    "exact": 40,
+    "nll": 1.1015579736132532,
+    "sequences": {
+      "3": {
+        "windows": 39,
+        "exact": 10,
+        "rate": 0.2564102564102564
+      },
+      "5": {
+        "windows": 19,
+        "exact": 2,
+        "rate": 0.10526315789473684
+      }
+    },
+    "by_phase": {
+      "ending": {
+        "positions": 9,
+        "exact": 8,
+        "nll": 0.41176792052017747
+      },
+      "middle": {
+        "positions": 51,
+        "exact": 32,
+        "nll": 1.2232856300414432
+      }
+    }
+  },
+  "paired": {
+    "top1_delta": 0.0,
+    "top1_delta_game_bootstrap95": [
+      0.0,
+      0.0
+    ],
+    "nll_delta": -0.00505346291645183,
+    "nll_delta_game_bootstrap95": [
+      -0.010691412568786285,
+      0.0005686274071217669
+    ]
+  },
+  "changed_moves": 0,
+  "training_pairs": 12630,
+  "training_games": 584,
+  "promoted": false,
+  "limits": [
+    "Cached full-v11 search outputs; not fresh live-v12 inference.",
+    "No qualification or clocked games; no Elo or detection claim.",
+    "Historical foundation pretraining overlap unknown."
+  ]
+}
