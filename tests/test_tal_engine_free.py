@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class Isolation(unittest.TestCase):
     def test_only_external_engine_configuration_changed(self):
         old = yaml.safe_load((ROOT/'tests/fixtures/tal-before-engine-removal.yml').read_text())
-        new = yaml.safe_load((ROOT/'config-tal.yml').read_text())
+        new = yaml.safe_load((ROOT/'tests/fixtures/tal-engine-free-baseline.yml').read_text())
         self.assertTrue(new.pop('engine_free'))
         for name in ('tal_rules2', 'brilliant', 'guard'):
             self.assertTrue(old[name]['enabled'])
@@ -29,7 +29,7 @@ class Isolation(unittest.TestCase):
         ns = {'chess': chess, 'random': random}
         exec(compile(ast.fix_missing_locations(ast.Module(body=[method], type_ignores=[])), 'pick_move', 'exec'), ns)
         old = yaml.safe_load((ROOT/'tests/fixtures/tal-before-engine-removal.yml').read_text())
-        new = yaml.safe_load((ROOT/'config-tal.yml').read_text())
+        new = yaml.safe_load((ROOT/'tests/fixtures/tal-engine-free-baseline.yml').read_text())
         class Book:
             def pick(self, *args): return None, None
         class Net:

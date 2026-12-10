@@ -1,3 +1,8 @@
+tal_recovery:
+  enabled: true
+  max_nodes: 1024
+  soft_seconds: 0.02
+
 engine_free: true      # Tal: never start or call an external evaluation engine
 
 # TAL PROFILE: plays as close to Mikhail Tal as we can measure. Maia-3 Lichess bot settings. Edit on github.com; most changes apply within ~30 s, even mid-session.
@@ -10,9 +15,11 @@ maia:
   top_p: 1.0           # only sample from the most likely moves covering this probability
   oppo_elo: 2600       # opponent rating Maia assumes; "opponent" = real rating (plays sloppier vs weak players)
 
-search:                # light human-like calculation with Maia's own judgement (no Stockfish)
-  enabled: false
-  candidates: 4        # natural moves considered (Maia's most likely)
+search:                # existing Maia WDL search; no external evaluation
+  enabled: true
+  max_calls: 4
+  soft_seconds: 1.0
+  candidates: 3        # natural moves considered (Maia's most likely)
   depth: 1             # 1 = check the opponent's likely replies; 2 = also our answer (slower)
   widths: [3, 2]       # replies considered at each level
   margin: 0.10         # moves within 10% expected score of the best line stay eligible

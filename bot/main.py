@@ -26,6 +26,9 @@ class Bot:
         self.settings, self.api, self.maia, self.guard, self.me = settings, api, maia, guard, me
         self.book = book or Book()
         self.search = Search(maia)
+        if settings.cfg.get("tal_recovery", {}).get("enabled", False):
+            from bot.tal_recovery import TalSearch
+            self.search = TalSearch(maia)
         self.mcts = MCTS(maia)
         self.lock = threading.Lock()
         self.active = set()     # game ids being played
@@ -269,6 +272,11 @@ class Bot:
             if len(top) < 2:
                 top = self.maia.choose(board, mcfg, opp_rating, candidates=8)[1]
             move, calc_note = self.mcts.think(board, move, top, mc, int(mcfg["elo"]), opp, budget)
+        recovery = self.cfg.get("tal_recovery", {})
+        if recovery.get("enabled", False):
+            from bot.tal_recovery import safety
+            move, safety_note = safety(board, move, top, recovery)
+            calc_note = "; ".join(n for n in (calc_note, safety_note) if n) or None
         low_clock = clock is not None and clock < gcfg.get("min_clock_seconds", 15) * 1000
         if self.cfg.get("engine_free", False) or self.guard is None or low_clock:
             return move, calc_note, None, top_prob
