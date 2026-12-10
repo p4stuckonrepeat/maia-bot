@@ -62,6 +62,23 @@ No numerical undetectability claim is supported or promised.
 
 ## Next autonomous iteration
 
+Latest source is 11.0.3-research. A separate local worktree,
+`/workspace/scratch/b5416dc49872/maia-bot-v11-strength`, keeps the running Rapid
+pilot's original code intact in `maia-bot-v11`. Bullet and Blitz now use the
+remaining existing tactical allowance for checking mate-in-two proofs, both
+defensive and attacking. No budget/profile/weight increase was made.
+`strength-fix-v1/fixture.json` stores the original neural probabilities and full
+history for the Scandinavian Bullet loss at ply79. A complete legal proof
+refutes 40...Kb4; the new guard selects 40...Ka6 in 10/10 focused replays.
+`replay_strength_fix.py` reproduces this without another neural run or match.
+All 94 Python regressions passed, including three new tactical tests. This is
+post-hoc development evidence; do not score it as a new win or Elo gain, and
+do not tune on the untouched neural qualification suite. The source change is
+not live. The original match must finish with its frozen source; collect/report
+from that original checkout or its manifest-bound commit, without pooling
+the new guard into the old results. Neural training was still in progress at
+the latest check; no new run or hourly automation was started.
+
 User explicitly requested establishing gains, overriding the earlier request
 to avoid unnecessary benchmarks for these necessary measurements. A bounded
 latest-v11 versus frozen-v10 clocked pilot is now running, not a parameter sweep:

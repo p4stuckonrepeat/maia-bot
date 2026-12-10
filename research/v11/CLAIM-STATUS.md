@@ -29,7 +29,11 @@ establish a gain or a definite regression, and is not an absolute account rating
 Every game and its clock deductions were replay-verified. Rapid remains pending.
 
 Clocks start after the fixed opening prefixes, equally for both versions.
-No candidate tuning or extra training is performed using these results.
+The recorded pilot is now development evidence for `strength-fix-v1`: a later
+Bullet/Blitz tactical change was diagnosed from a loss in these games. The
+published scores describe the earlier frozen candidate only. Replaying a fixed
+mistake does not qualify the new version or establish a new Elo gain. Fresh
+evaluation would be needed for that. No extra training was started.
 
 ## Tal fidelity
 

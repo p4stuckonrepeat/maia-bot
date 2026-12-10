@@ -93,25 +93,24 @@ def guard(board, probabilities, mode):
             reply = mate_one(child, budget)
             if reply is not None:
                 refuted[u] = reply
-        # A promising attack is irrelevant if the opponent has a forced
-        # checking mate. Keep this inside the existing mode budget; Bullet
-        # retains the cheaper immediate-refutation path.
-        if mode in ('rapid', 'classical'):
-            for u in roots:
-                if u in refuted or u in wins:
-                    continue
-                threat = forced_mate_two(pushed(board, chess.Move.from_uci(u)), budget)
-                if threat is not None:
-                    long_refuted[u] = threat
-        if mode != 'bullet':
-            for u in roots:
-                if u in refuted or u in long_refuted or u in wins:
-                    continue
-                move = chess.Move.from_uci(u)
-                if board.gives_check(move):
-                    branches = mate_two_after(pushed(board, move), budget)
-                    if branches is not None:
-                        wins[u] = branches
+        # Bullet has no neural continuation search. A concrete checking mate
+        # can still be proved cheaply, so spend the remaining SAME node/time
+        # allowance on it in every mode. Finish immediate refutations first;
+        # never trade that coverage for an incomplete longer proof.
+        for u in roots:
+            if u in refuted or u in wins:
+                continue
+            threat = forced_mate_two(pushed(board, chess.Move.from_uci(u)), budget)
+            if threat is not None:
+                long_refuted[u] = threat
+        for u in roots:
+            if u in refuted or u in long_refuted or u in wins:
+                continue
+            move = chess.Move.from_uci(u)
+            if board.gives_check(move):
+                branches = mate_two_after(pushed(board, move), budget)
+                if branches is not None:
+                    wins[u] = branches
     except ProofBudget:
         stopped = True
     out = dict(probabilities)

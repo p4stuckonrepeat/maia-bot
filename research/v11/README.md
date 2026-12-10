@@ -15,18 +15,31 @@ Client source retains page-visible DOM elements; undetectability is unproven.
 
 ## Focused tactical work after the frozen experiments
 
+Source backend **11.0.3-research** extends the existing checking-mate-in-two
+proofs to Bullet and Blitz. Bullet previously skipped these proofs entirely;
+its one-board neural profile had no continuation search to catch the omission.
+The recorded Scandinavian loss at 40...Kb4 allows 41.Rb6+ Ka5 42.Rc5#.
+The updated guard excludes that move and selects 40...Ka6, which escapes this
+checking-mate-in-two class. All original node/time/root limits are unchanged.
+The replay corrected this one development case 10/10 times, with a ~2.4ms
+median guard time on the local CPU; this is not end-to-end move latency.
+See [strength-fix-v1/README.md](strength-fix-v1/README.md) for reproduction,
+frozen neural probabilities and the complete legal proof. Existing v10 live
+service and the already-running match use their original source snapshots.
+The old match scores do not evaluate this new change.
+
 `tal/v11_tactics.py` adds bounded legal proofs instead of another parameter
-sweep. It checks examined choices for an opponent mate in one. In slower modes
+sweep. It checks examined choices for an opponent mate in one. In all modes
 it can prove a checking mate in two by verifying every legal defender response.
 Only completed proofs affect selection; partial calculations make no tactical
 claim. There is no material/aggression bonus or Stockfish dependency. Node and
 small soft-time limits differ by mode. Book/forced/mate-in-one shortcuts remain.
 
-The next targeted defense change also checks Rapid/Classical candidates for
+The targeted defense change checks candidates in every mode for
 an opponent's forced checking mate in two. Every legal defense must be refuted
 before a candidate is excluded; stopped or incomplete branches do not count as
 proof. This shares the existing node/time ceilings, rather than adding another
-search budget. Bullet retains the cheaper immediate-threat checks. When no
+search budget. Immediate-mate checks have priority in every mode. When no
 tactic is proven, the native Tal-policy preferences remain unchanged. This is
 code-level tactical reasoning, not evidence of exact Tal cognition or higher Elo.
 

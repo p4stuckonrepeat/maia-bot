@@ -1,0 +1,277 @@
+{
+  "protocol": "tal11-strength-fix-development-v1",
+  "baseline_commit": "d13a2c594bf6b25d4ce0694f4830c3c3d2d172f9",
+  "fixture_sha256": "cd3c27c7a672800fa4e89d953e659a639dece0c280d515879d8e267d59b67d59",
+  "tactics_sha256": "fdb94b1924d3b46d56edc03fefaa48bcc1ca2385b5532504834e04096f94136c",
+  "bullet_limits": {
+    "nodes": 96,
+    "soft_seconds": 0.006,
+    "roots": 2
+  },
+  "before": "a5b4",
+  "replacement": "a5a6",
+  "old_choice_forced_mating_tree": {
+    "first": "d6b6",
+    "defenses": [
+      {
+        "opponent": "b4a5",
+        "mate": "c1c5"
+      }
+    ],
+    "attacking_moves": 2
+  },
+  "replacement_escapes_checking_mate_in_two": true,
+  "corrected_replays": 10,
+  "replays": 10,
+  "median_guard_ms": 2.3874285002420947,
+  "max_guard_ms": 2.6741740002762526,
+  "samples": [
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.6741740002762526,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.641233999383985,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.476036000189197,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.566653000030783,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.3943539999891073,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.3722209998595645,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.348004999475961,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.3107489996618824,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.3390209998979117,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    },
+    {
+      "move": "a5a6",
+      "elapsed_ms": 2.3805030004950822,
+      "proof": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {
+          "a5b4": {
+            "first": "d6b6",
+            "defenses": [
+              {
+                "opponent": "b4a5",
+                "mate": "c1c5"
+              }
+            ],
+            "attacking_moves": 2
+          }
+        },
+        "proven_mates": {},
+        "changed_move": true,
+        "visited_nodes": 96,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe."
+      }
+    }
+  ],
+  "limits": [
+    "Post-hoc development regression using one recorded loss, not an unseen strength evaluation.",
+    "Frozen probabilities from the original neural evaluation are replayed; no new model inference.",
+    "Replacement escapes checking mate-in-two, not every possible loss or longer threat.",
+    "Real wall-clock budgets may stop earlier on a busy machine; only complete proofs affect choices.",
+    "No Elo, exact historical identity or detector-evasion conclusion follows."
+  ]
+}
