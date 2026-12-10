@@ -1,0 +1,58 @@
+{
+  "version": {
+    "status": "ready",
+    "api_version": "13.0.0-research"
+  },
+  "abandoned_request": {
+    "error": "ReadTimeout",
+    "seconds": 0.25163399799976105
+  },
+  "following_request": {
+    "status": 200,
+    "seconds": 6.855952027000058,
+    "source": "TAL13_NATIVE_2PLY",
+    "search": {
+      "depth": 2,
+      "evaluated_boards": 13,
+      "triggers": [
+        "close",
+        "forcing",
+        "quiet_pressure"
+      ],
+      "budget_stop": "time",
+      "elapsed_ms": 2687.2008499925973,
+      "style_enabled": false,
+      "native_time_control": "blitz",
+      "own_branching": true,
+      "claim_options": true,
+      "continuation_evidence": [],
+      "root_scores": {
+        "g3f5": 0.6744541267494022,
+        "c4f7": 0.595910981475984,
+        "c4a6": 0.6978648366855336
+      },
+      "tactical_proofs": {
+        "refuted_by_mate_in_one": {},
+        "refuted_by_forced_mate": {},
+        "proven_mates": {},
+        "changed_move": false,
+        "visited_nodes": 256,
+        "budget_stop": true,
+        "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+        "elapsed_ms": 5.998
+      },
+      "v12_forcing_repair": {
+        "skipped": true,
+        "reason": "no spare budget or baseline already proves a win"
+      },
+      "mode": "blitz",
+      "history_plies": 56,
+      "cache_hit": false,
+      "server_total_ms": 2695.241,
+      "lock_wait_ms": 0.008,
+      "policy_ms": 2692.65
+    },
+    "detail": null
+  },
+  "limits": "One induced-disconnect pilot, not a latency distribution or Elo benchmark."
+}

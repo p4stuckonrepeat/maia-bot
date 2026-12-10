@@ -15,9 +15,16 @@ from tal.v13_policy import Tal13
 
 def load_practice(checkpoint, threads=2):
     from research.v6_independent.foundation_loader import load
-    return Tal13(load(checkpoint, "dsc-150m", threads=threads))
+    ref=load(checkpoint,"dsc-150m",threads=threads)
+    # Pay first-forward initialization at startup, before readiness or game clocks.
+    import torch
+    from chessds_dsc.predictor import PositionInput
+    with torch.inference_mode():
+        for size in (1,2):
+            ref.net.predict_batch([PositionInput(chess.Board(),time_control='blitz') for _ in range(size)])
+    return Tal13(ref)
 
-VERSION="13.0.0-research"
+VERSION="13.0.1-research"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16

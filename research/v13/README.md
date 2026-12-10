@@ -38,3 +38,9 @@ python -m unittest tests.test_v13_runtime tests.test_v13_training -v
 ```
 
 Manifests and decisions are gzip-compressed in Git, with complete original histories retained. Training logs and exact reports are stored alongside. No background training job remains after completion.
+
+## Deployment probes and startup follow-up
+
+V13.0.0 deployment reached SUCCESS and returned readiness version13.0.0-research. Its first induced-disconnect pilot still produced503 (5.403s end-to-end). The warmed repeat returned200 with a legal native two-ply answer, 6.856s end-to-end, 2.695s measured server choice time and **0.008ms inference-lock wait**. This supports the warmed queue-lifecycle repair in one sample; it does not prove a general latency distribution. The remaining end-to-end overhead is unlocalized.
+
+V13.0.1 adds one- and two-board Blitz warmup forwards at model initialization, before readiness and before game clocks. Book requests still perform zero model calls. No depth reduction or new weights are involved. It is intended to address first-forward initialization; a cold deployment probe is required before claiming that first-request delay is solved. Startup warmup cannot preempt an in-flight call or guarantee delivery before a game flag.
