@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v14
 // @namespace    chess-overlay
-// @version      14.0.1
+// @version      14.0.2
 // @description  Tal v14 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -758,13 +758,13 @@
     return { x: ox + x * sq + sq / 2, y: oy + y * sq + sq / 2 };
   }
 
-  function arrow(x1,y1,x2,y2,sq,tint) {
+  function arrow(x1,y1,x2,y2,sq,tint,scale=1) {
     const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy);
     if (len < 1) return;
     const ux=dx/len,uy=dy/len,px=-uy,py=ux;
     const standard=arrowStyle === 'standard';
-    const width=Math.max(1.3,Math.min(standard ? 3 : 1.9,sq*(standard ? .058 : .034)));
-    const head=Math.max(5,Math.min(standard ? 11 : 8,sq*(standard ? .21 : .145)));
+    const width=scale*Math.max(2.2,Math.min(standard ? 4.2 : 3.2,sq*(standard ? .085 : .065)));
+    const head=scale*Math.max(7,Math.min(standard ? 13 : 10,sq*(standard ? .25 : .20)));
     const start=Math.min(sq*.25,len*.22),end=Math.min(sq*.24,len*.22);
     const sx=x1+ux*start,sy=y1+uy*start,tx=x2-ux*end,ty=y2-uy*end;
     const bx=tx-ux*head,by=ty-uy*head,wing=head*.55;
@@ -772,12 +772,12 @@
       +' M'+(bx+px*wing).toFixed(2)+' '+(by+py*wing).toFixed(2)+' L'+tx.toFixed(2)+' '+ty.toFixed(2)
       +' L'+(bx-px*wing).toFixed(2)+' '+(by-py*wing).toFixed(2);
     const ns='http://www.w3.org/2000/svg';
-    for (const [color,stroke,opacity] of [['#17231b',width+1.4,standard ? .3 : .2],[tint || '#99b3a0',width,standard ? .94 : .76]]) {
+    for (const [color,stroke,opacity] of [['#17231b',width+1.4,standard ? .3 : .2],[tint || '#f3f4f6',width,standard ? .94 : .76]]) {
       const path=document.createElementNS(ns,'path');
       path.setAttribute('d',d); path.setAttribute('fill','none'); path.setAttribute('stroke',color);
       path.setAttribute('stroke-width',stroke.toFixed(2)); path.setAttribute('stroke-opacity',String(opacity));
       path.setAttribute('stroke-linecap','round'); path.setAttribute('stroke-linejoin','round');
-      if (tint==='#60a5fa') path.setAttribute('stroke-dasharray','5 4');
+      if (tint==='#60a5fa' || tint==='#9ca3af') path.setAttribute('stroke-dasharray','5 4');
       svg.appendChild(path);
     }
   }
@@ -794,9 +794,14 @@
     const a = centerOf(board, bestMove.from, flipped);
     const b = centerOf(board, bestMove.to, flipped);
     const size=squareSize(board);
-    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight]);
+    const expected=visualPlan && visualPlan.stage==='waiting' && visualPlan.kind==='conditional' && moveTint==='#60a5fa' ? resolveUci(visualPlan.afterOwnFen,visualPlan.expected) : null;
+    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight,expected ? visualPlan.expected : null]);
     if (key===lastDrawKey) return;
     placeSvg();svg.replaceChildren();lastDrawKey=key;
+    if (expected) {
+      const x=centerOf(board,expected.from,flipped),y=centerOf(board,expected.to,flipped);
+      arrow(x.x,x.y,y.x,y.y,size,'#9ca3af',.65);
+    }
     arrow(a.x, a.y, b.x, b.y,size,moveTint);
 
   }

@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),test=require('node:test'),assert=require('node:assert/strict');
 process.env.TAL10_SCRIPT=process.env.TAL12_SCRIPT || path.resolve('extensions/tal-v12.user.js');
 let body=fs.readFileSync('extensions/test-tal-v10.cjs','utf8').split("test('v11 conditional Bullet")[0];
-body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,draw,pollTick,setTick(fn){tick=fn;},preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, setFast(fn){localFastResult=fn;},');
+body=body.replace('analyze,invalidate,tick,dispose,paint,','analyze,invalidate,tick,dispose,paint,draw,pollTick,setTick(fn){tick=fn;},preparedState, getGuide(){return {visualPlan,moveTint};}, getSvg(){return svg;}, waitPreview(){visualPlan.stage="waiting";bestMove=visualPlan.move;moveTint="#60a5fa";draw();}, setFast(fn){localFastResult=fn;},');
 body=body.replace('appendChild() {}','appendChild(child) { (this.children ||= []).push(child); }').replace('replaceChildren() {}','replaceChildren() { this.children=[]; this.redraws=(this.redraws || 0)+1; }').replace('setAttribute() {}','setAttribute(k,v) { (this.attrs ||= {})[k]=v; }');
 const harness=new Function('require','process','__dirname',body+'\nreturn harness;')(require,process,path.resolve('extensions'));
 const START='rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -67,4 +67,11 @@ test('Bullet polls every timer tick; slower modes retain 600ms throttle',()=>{
  a.pollTick();now+=100;a.pollTick();assert.equal(calls,2);
  a.selectMode('rapid');now+=100;a.pollTick();assert.equal(calls,2);
  now+=500;a.pollTick();assert.equal(calls,3);
+});
+
+test('waiting shows expected reply plus prepared move; Ready clears expected arrow',{skip:!fs.readFileSync(process.env.TAL10_SCRIPT,'utf8').includes("'#9ca3af',.65")},()=>{
+ const {h,a,state,future}=fixture();h.board.querySelector=()=>null;
+ a.prepareConditionalReplies(state,{uci:'e2e4'});a.waitPreview();assert.equal(a.getSvg().children.length,4);
+ const data=a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']});a.paint(data,future);
+ assert.equal(a.getSvg().children.length,2);assert.equal(a.getGuide().moveTint,'#4ade80');
 });
