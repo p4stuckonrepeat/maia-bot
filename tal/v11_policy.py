@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import time
+import random
 
 from research.v6_independent.adaptive_research_v72 import reply_pool
 from research.v6_independent.long_horizon import legal_distribution, push, ranked
@@ -56,6 +57,9 @@ class TalSearch11(TalSearch):
         self.own_branches = own_branches
         self.claim_options = claim_options
         self.continuation_evidence = []
+        self.clock_allocation = None
+        self.last_call_seconds = .5
+        self.completed_root = None
 
     def batch(self, boards):
         if self.last_boards + len(boards) > self.profile.max_boards:
@@ -63,11 +67,18 @@ class TalSearch11(TalSearch):
         result = []
         size = MODEL_BATCH_SIZE[self.mode]
         for start in range(0, len(boards), size):
-            if self.last_boards and time.monotonic() >= self.deadline:
+            if (self.last_boards or self.clock_allocation is not None) and time.monotonic() >= self.deadline:
                 raise BudgetReached("time")
             chunk = boards[start:start+size]
             self.last_boards += len(chunk)
-            result.extend(self.predict(chunk))
+            started = time.monotonic()
+            part = self.predict(chunk)
+            self.last_call_seconds = max(self.last_call_seconds,time.monotonic()-started)
+            if self.last_boards == 1 and len(part)==1:
+                self.completed_root = legal_distribution(chunk[0],part[0])
+            result.extend(part)
+            if self.clock_allocation is not None and time.monotonic() >= self.deadline:
+                raise BudgetReached("time")
         # A partial group never reaches the search: BudgetReached discards it
         # and the caller retains its last fully evaluated horizon. The soft
         # deadline can still overshoot by one small, indivisible model call.
@@ -160,8 +171,18 @@ class TalSearch11(TalSearch):
                 [selected[i][2] for i in range(len(lines))])
 
     def weights(self, board):
+        weights_started=time.monotonic()
         self.continuation_evidence = []
-        p = super().weights(board)
+        self.completed_root = None
+        try:
+            p = super().weights(board)
+        except BudgetReached:
+            if self.completed_root is None:
+                raise
+            p = self.completed_root
+            self.last_depth = 0
+            self.last_stats = {'depth':0,'evaluated_boards':self.last_boards,
+                               'elapsed_ms':1000*(time.monotonic()-weights_started),'budget_stop':'time','fast_path':'completed_root'}
         from tal.v11_tactics import guard
         tactical_started = time.monotonic()
         p, tactical = guard(board, p, self.mode)
@@ -185,6 +206,35 @@ class Tal11(Tal10):
         super().__init__(ref, style, book)
         self.policies = {mode: TalSearch11(ref, self.style, mode) for mode in PROFILES}
         self.last_source = "TAL11"
+
+    def select_clocked(self, board, mode, seed, clock):
+        from tal.v11_clock import allocate
+        from tal.v11_tactics import guard
+        allocation=allocate(board,clock,random.lognormvariate(0,.25))
+        policy=self.policies[mode]
+        if allocation['budget_seconds'] <= policy.last_call_seconds:
+            quick, reason=immediate_choice(board)
+            if quick is None:
+                native={m.uci():1/board.legal_moves.count() for m in board.legal_moves}
+                p,proof=guard(board,native,mode)
+                quick=min(p,key=lambda u:(-p[u],u));reason='CLOCK_EMERGENCY'
+            self.last_source='TAL11_'+reason
+            self.last_stats={'depth':0,'evaluated_boards':0,'clock':allocation,
+                             'fast_path':'clock_emergency','inference_calls':0}
+            self.last_policy=None
+            return quick
+        original=policy.profile
+        policy.clock_allocation=allocation
+        policy.profile=Profile(original.max_depth,original.root_k,original.reply_k,
+                               max(original.max_boards,256) if mode in ('rapid','classical') else original.max_boards,
+                               allocation['budget_seconds'])
+        try:
+            u=self.select(board,mode,seed)
+            self.last_stats={**self.last_stats,'clock':allocation}
+            return u
+        finally:
+            policy.profile=original
+            policy.clock_allocation=None
 
     def select(self, board, mode="rapid", seed=None):
         move = super().select(board, mode, seed)

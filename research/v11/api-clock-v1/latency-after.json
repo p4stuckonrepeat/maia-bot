@@ -1,0 +1,445 @@
+{
+  "scope": "Local CPU, one sample/control, not live Railway or complete games",
+  "rows": [
+    {
+      "clock": "60+0",
+      "mode": "bullet",
+      "seconds": 0.22508316099992953,
+      "uci": "e2f3",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": "boards",
+        "elapsed_ms": 221.954,
+        "style_enabled": false,
+        "native_time_control": "bullet",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {},
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 96,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 1.254
+        },
+        "mode": "bullet",
+        "history_plies": 30,
+        "cache_hit": false,
+        "clock": {
+          "remaining_seconds": 60.0,
+          "increment_seconds": 0.0,
+          "moves_left": 34.0,
+          "reserve_seconds": 0.8999999999999999,
+          "fair_share_seconds": 1.738235294117647,
+          "complexity": 0.8166666666666667,
+          "target_seconds": 2.4106443932863404,
+          "budget_seconds": 2.4106443932863404,
+          "stall_seconds": 5.214705882352941
+        }
+      }
+    },
+    {
+      "clock": "180+2",
+      "mode": "blitz",
+      "seconds": 2.484821118999662,
+      "uci": "e2f3",
+      "stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 2483.744,
+        "style_enabled": false,
+        "native_time_control": "blitz",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "e2f3": 0.6238388140254564,
+          "a1d1": 0.6275423130780295,
+          "e2d3": 0.6050201312426444
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 256,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 2.444
+        },
+        "mode": "blitz",
+        "history_plies": 30,
+        "cache_hit": false,
+        "clock": {
+          "remaining_seconds": 180.0,
+          "increment_seconds": 2.0,
+          "moves_left": 34.0,
+          "reserve_seconds": 2.0,
+          "fair_share_seconds": 6.835294117647059,
+          "complexity": 0.8166666666666667,
+          "target_seconds": 9.479420592212279,
+          "budget_seconds": 9.479420592212279,
+          "stall_seconds": 20.50588235294118
+        }
+      }
+    },
+    {
+      "clock": "300+3",
+      "mode": "blitz",
+      "seconds": 2.9142391179998413,
+      "uci": "e2f3",
+      "stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 2913.344,
+        "style_enabled": false,
+        "native_time_control": "blitz",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "e2f3": 0.6238388140254564,
+          "a1d1": 0.6275423130780295,
+          "e2d3": 0.6050201312426444
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 256,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 3.044
+        },
+        "mode": "blitz",
+        "history_plies": 30,
+        "cache_hit": false,
+        "clock": {
+          "remaining_seconds": 300.0,
+          "increment_seconds": 3.0,
+          "moves_left": 34.0,
+          "reserve_seconds": 2.0,
+          "fair_share_seconds": 11.164705882352942,
+          "complexity": 0.8166666666666667,
+          "target_seconds": 15.483597490549833,
+          "budget_seconds": 15.483597490549833,
+          "stall_seconds": 33.49411764705883
+        }
+      }
+    },
+    {
+      "clock": "600+0",
+      "mode": "rapid",
+      "seconds": 3.3263726310001402,
+      "uci": "e2f3",
+      "stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 3325.307,
+        "style_enabled": false,
+        "native_time_control": "rapid",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "e2f3": 0.638821074778879,
+          "a1d1": 0.6443390937610088,
+          "e2d3": 0.6200892397812512
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 617,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 6.707
+        },
+        "mode": "rapid",
+        "history_plies": 30,
+        "cache_hit": false,
+        "clock": {
+          "remaining_seconds": 600.0,
+          "increment_seconds": 0.0,
+          "moves_left": 34.0,
+          "reserve_seconds": 2.0,
+          "fair_share_seconds": 17.58823529411765,
+          "complexity": 0.8166666666666667,
+          "target_seconds": 24.39196864949631,
+          "budget_seconds": 24.39196864949631,
+          "stall_seconds": 52.76470588235294
+        }
+      }
+    },
+    {
+      "clock": "900+10",
+      "mode": "rapid",
+      "seconds": 2.8359643329999926,
+      "uci": "e2f3",
+      "stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 2835.052,
+        "style_enabled": false,
+        "native_time_control": "rapid",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "e2f3": 0.638821074778879,
+          "a1d1": 0.6443390937610088,
+          "e2d3": 0.6200892397812512
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 617,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 7.052
+        },
+        "mode": "rapid",
+        "history_plies": 30,
+        "cache_hit": false,
+        "clock": {
+          "remaining_seconds": 900.0,
+          "increment_seconds": 10.0,
+          "moves_left": 34.0,
+          "reserve_seconds": 2.0,
+          "fair_share_seconds": 34.41176470588235,
+          "complexity": 0.8166666666666667,
+          "target_seconds": 47.723416922927555,
+          "budget_seconds": 47.723416922927555,
+          "stall_seconds": 103.23529411764704
+        }
+      }
+    },
+    {
+      "clock": "900+10",
+      "case": "sharp_depth_probe",
+      "seconds": 14.209330383999713,
+      "uci": "a5a6",
+      "stats": {
+        "depth": 6,
+        "evaluated_boards": 84,
+        "triggers": [
+          "imbalance"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 14208.152,
+        "style_enabled": false,
+        "native_time_control": "rapid",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [
+          [
+            {
+              "root": "a5b4",
+              "own_move": "b4a5",
+              "defender_reply": "c1c5",
+              "native_prior": 1.0,
+              "worst_sampled_value": 0.0,
+              "own_alternatives": 1
+            },
+            {
+              "root": "a5b4",
+              "own_move": "b4b3",
+              "defender_reply": "c4c3",
+              "native_prior": 0.8273400664329529,
+              "worst_sampled_value": 0.002371065434999764,
+              "own_alternatives": 1
+            },
+            {
+              "root": "a5b4",
+              "own_move": "b4a5",
+              "defender_reply": "c1c6",
+              "native_prior": 0.6329196095466614,
+              "worst_sampled_value": 0.005951523082330823,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a5a6",
+              "own_move": "a6a7",
+              "defender_reply": "a4a5",
+              "native_prior": 0.5207778811454773,
+              "worst_sampled_value": 0.008927286369726062,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a5a6",
+              "own_move": "a6b7",
+              "defender_reply": "c1c7",
+              "native_prior": 0.4197695851325989,
+              "worst_sampled_value": 0.0075622794684022665,
+              "own_alternatives": 1
+            },
+            {
+              "root": "a5a6",
+              "own_move": "h2h1",
+              "defender_reply": "b1a2",
+              "native_prior": 0.48970887064933777,
+              "worst_sampled_value": 0.0022632572799921036,
+              "own_alternatives": 1
+            },
+            {
+              "root": "h2h5",
+              "own_move": "h5d5",
+              "defender_reply": "b6b5",
+              "native_prior": 0.44303983449935913,
+              "worst_sampled_value": 0.006825207266956568,
+              "own_alternatives": 1
+            },
+            {
+              "root": "h2h5",
+              "own_move": "a5b4",
+              "defender_reply": "b1a2",
+              "native_prior": 0.6467388868331909,
+              "worst_sampled_value": 0.002413745620287955,
+              "own_alternatives": 2
+            },
+            {
+              "root": "h2h5",
+              "own_move": "h5c5",
+              "defender_reply": "d8b6",
+              "native_prior": 0.6494385004043579,
+              "worst_sampled_value": 0.003340823110193014,
+              "own_alternatives": 1
+            }
+          ],
+          [
+            {
+              "root": "a5b4",
+              "own_move": null,
+              "defender_reply": null,
+              "native_prior": 1.0,
+              "worst_sampled_value": 0.0,
+              "own_alternatives": 1
+            },
+            {
+              "root": "a5b4",
+              "own_move": "b3a4",
+              "defender_reply": "d6b6",
+              "native_prior": 0.7625601887702942,
+              "worst_sampled_value": 0.0027080982690677047,
+              "own_alternatives": 1
+            },
+            {
+              "root": "a5b4",
+              "own_move": "a5a6",
+              "defender_reply": "c6b6",
+              "native_prior": 0.2908429503440857,
+              "worst_sampled_value": 0.006801255512982607,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a5a6",
+              "own_move": "h2d2",
+              "defender_reply": "c1c7",
+              "native_prior": 0.27987605333328247,
+              "worst_sampled_value": 0.005154524813406169,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a5a6",
+              "own_move": "b7a6",
+              "defender_reply": "c7a7",
+              "native_prior": 0.6976079344749451,
+              "worst_sampled_value": 0.0,
+              "own_alternatives": 1
+            },
+            {
+              "root": "a5a6",
+              "own_move": "a6a5",
+              "defender_reply": "d8b6",
+              "native_prior": 0.2000845968723297,
+              "worst_sampled_value": 0.00449353433214128,
+              "own_alternatives": 2
+            },
+            {
+              "root": "h2h5",
+              "own_move": "a5a6",
+              "defender_reply": "c1c6",
+              "native_prior": 1.0,
+              "worst_sampled_value": 0.008888465818017721,
+              "own_alternatives": 1
+            },
+            {
+              "root": "h2h5",
+              "own_move": "h5d5",
+              "defender_reply": "c1c4",
+              "native_prior": 0.33919480443000793,
+              "worst_sampled_value": 0.0,
+              "own_alternatives": 1
+            },
+            {
+              "root": "h2h5",
+              "own_move": "a5b4",
+              "defender_reply": "d6d4",
+              "native_prior": 0.9440511465072632,
+              "worst_sampled_value": 0.00752961216494441,
+              "own_alternatives": 1
+            }
+          ]
+        ],
+        "root_scores": {
+          "a5b4": 0.0011059062748706658,
+          "a5a6": 0.003356062746598717,
+          "h2h5": 0.002946468101328552
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {
+            "a5b4": {
+              "first": "d6b6",
+              "defenses": [
+                {
+                  "opponent": "b4a5",
+                  "mate": "c1c5"
+                }
+              ],
+              "attacking_moves": 2
+            }
+          },
+          "proven_mates": {},
+          "changed_move": true,
+          "visited_nodes": 563,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 12.052
+        },
+        "mode": "rapid",
+        "history_plies": 79,
+        "cache_hit": false,
+        "clock": {
+          "remaining_seconds": 900.0,
+          "increment_seconds": 10.0,
+          "moves_left": 12.0,
+          "reserve_seconds": 2.0,
+          "fair_share_seconds": 82.83333333333333,
+          "complexity": 0.36929824561403507,
+          "target_seconds": 66.6961631252721,
+          "budget_seconds": 66.6961631252721,
+          "stall_seconds": 224.5
+        }
+      }
+    }
+  ]
+}

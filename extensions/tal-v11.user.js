@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v11
 // @namespace    chess-overlay
-// @version      11.0.0
+// @version      11.0.1
 // @description  Tal v11 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -881,6 +881,33 @@
     capabilities = await response.json();
     return capabilities;
   }
+  function readLiveClock(fen) {
+    if (typeof document.querySelector !== "function") return null;
+    // Require explicit side and increment metadata. Never infer them from mode
+    // or board orientation; missing/ambiguous DOM means clock unavailable.
+    const side = String(fen).split(' ')[1] === 'w' ? 'white' : 'black';
+    const node = document.querySelector('.clock-'+side+' .clock-time-monospace, .clock-'+side+' .clock-time');
+    if (!node) return null;
+    const text = String(node.textContent || '').trim();
+    const match = /^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$/.exec(text);
+    if (!match || Number(match[3]) >= 60 || (match[1] && Number(match[2]) >= 60)) return null;
+    const remaining = ((Number(match[1] || 0)*60+Number(match[2]))*60+Number(match[3]))*1000
+      + Number((match[4] || '').padEnd(3,'0'));
+    const control = document.querySelector('[data-increment-ms], [data-cy="time-control"], .time-control');
+    if (!control) return null;
+    const explicit = control.getAttribute('data-increment-ms');
+    let increment;
+    if (explicit !== null && /^\d+$/.test(explicit)) increment = Number(explicit);
+    else {
+      const tc = /^\s*\d+(?:\.\d+)?\s*[+|]\s*(\d+)\s*$/.exec(String(control.textContent || ''));
+      if (!tc) return null;
+      increment = Number(tc[1])*1000;
+    }
+    if (!Number.isFinite(remaining) || remaining < 0 || remaining > 86400000
+        || !Number.isFinite(increment) || increment > 3600000) return null;
+    return {remaining_ms:remaining, increment_ms:increment, age_ms:0};
+  }
+
   async function analyze(state, requestKey) {
     if (inflight) inflight.abort();
     inflight = null; busy = false;
@@ -898,7 +925,9 @@
     inflight = ctrl; busy = true;
     clearMove();
     dot.className = 'mg-dot wait'; mvEl.textContent = 'Thinking';
-    const timeout = setTimeout(() => ctrl.abort(), 25000);
+    const initialClock = readLiveClock(state.fen);
+    const requestLimit = initialClock ? Math.max(50,Math.min(120000,initialClock.remaining_ms-250)) : 25000;
+    const timeout = setTimeout(() => ctrl.abort(), requestLimit);
     if (!API_KEY) {
       busy = false; inflight = null; clearTimeout(timeout);
       mvEl.textContent = 'Key needed'; dot.className = 'mg-dot'; retryAt = Infinity;
@@ -913,7 +942,8 @@
       let url = API+'/analyze';
       if (supportsModes) {
         options.method = 'POST'; options.headers['Content-Type'] = 'application/json';
-        options.body = JSON.stringify({fen:state.rootFen, moves:state.moves, expected_fen:state.fen, mode,repertoire_seed:state.repertoire_seed});
+        const clock = readLiveClock(state.fen);
+        options.body = JSON.stringify({fen:state.rootFen, moves:state.moves, expected_fen:state.fen, mode,repertoire_seed:state.repertoire_seed,...(clock ? {clock} : {})});
       } else {
         url += '?fen='+encodeURIComponent(state.fen);
       }

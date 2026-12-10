@@ -1,0 +1,872 @@
+{
+  "scope": "local CPU; not Railway or GitHub runner latency",
+  "model_load_seconds": 1.9493799120000403,
+  "rows": [
+    {
+      "mode": "bullet",
+      "case": "book",
+      "seconds": 0.000510415999997349,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "bullet",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "bullet",
+      "case": "book",
+      "seconds": 0.00037705599993387295,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "bullet",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "bullet",
+      "case": "book",
+      "seconds": 0.00033010499987540243,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "bullet",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "bullet",
+      "case": "book",
+      "seconds": 0.0003448180000305001,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "bullet",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "bullet",
+      "case": "book",
+      "seconds": 0.00036260399997445347,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "bullet",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "bullet",
+      "case": "midgame",
+      "seconds": 0.34759289699991314,
+      "forward_calls": 1,
+      "forward_seconds": 0.33655326000007335,
+      "source": "TAL11_NATIVE_0PLY",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": "boards",
+        "elapsed_ms": 344.149,
+        "style_enabled": false,
+        "native_time_control": "bullet",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {},
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 96,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 1.249
+        },
+        "mode": "bullet",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "bullet",
+      "case": "midgame",
+      "seconds": 0.30937123100011377,
+      "forward_calls": 1,
+      "forward_seconds": 0.3027542149998226,
+      "source": "TAL11_NATIVE_0PLY",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 1,
+        "triggers": [],
+        "budget_stop": "boards",
+        "elapsed_ms": 308.831,
+        "style_enabled": false,
+        "native_time_control": "bullet",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {},
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 96,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 1.131
+        },
+        "mode": "bullet",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "book",
+      "seconds": 0.0005456199999116507,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "blitz",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "book",
+      "seconds": 0.0004514980000749347,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "blitz",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "book",
+      "seconds": 0.00042000099983852124,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "blitz",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "book",
+      "seconds": 0.0004378880000786012,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "blitz",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "book",
+      "seconds": 0.00040760199999567703,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "blitz",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "midgame",
+      "seconds": 2.8500110390000373,
+      "forward_calls": 7,
+      "forward_seconds": 2.8205042390000017,
+      "source": "TAL11_NATIVE_0PLY",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 12,
+        "triggers": [],
+        "budget_stop": "time",
+        "elapsed_ms": 2849.298,
+        "style_enabled": false,
+        "native_time_control": "blitz",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {},
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 256,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 3.198
+        },
+        "mode": "blitz",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "blitz",
+      "case": "midgame",
+      "seconds": 2.8276056189999963,
+      "forward_calls": 7,
+      "forward_seconds": 2.7989385279997805,
+      "source": "TAL11_NATIVE_0PLY",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 12,
+        "triggers": [],
+        "budget_stop": "time",
+        "elapsed_ms": 2826.801,
+        "style_enabled": false,
+        "native_time_control": "blitz",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {},
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 256,
+          "budget_stop": true,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 2.901
+        },
+        "mode": "blitz",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "book",
+      "seconds": 0.0004534299998795177,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "rapid",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "book",
+      "seconds": 0.00033726600008776586,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "rapid",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "book",
+      "seconds": 0.00032864299987522827,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "rapid",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "book",
+      "seconds": 0.00035082600015812204,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "rapid",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "book",
+      "seconds": 0.0003362649999871792,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "rapid",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "midgame",
+      "seconds": 3.061246532000041,
+      "forward_calls": 5,
+      "forward_seconds": 3.0241963940000005,
+      "source": "TAL11_NATIVE_2PLY",
+      "stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 3060.663,
+        "style_enabled": false,
+        "native_time_control": "rapid",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "e2f3": 0.638821074778879,
+          "a1d1": 0.6443390937610088,
+          "e2d3": 0.6200892397812512
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 617,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 6.963
+        },
+        "mode": "rapid",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "rapid",
+      "case": "midgame",
+      "seconds": 3.0193745299998227,
+      "forward_calls": 5,
+      "forward_seconds": 2.9839145960002043,
+      "source": "TAL11_NATIVE_2PLY",
+      "stats": {
+        "depth": 2,
+        "evaluated_boards": 13,
+        "triggers": [],
+        "budget_stop": null,
+        "elapsed_ms": 3018.68,
+        "style_enabled": false,
+        "native_time_control": "rapid",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [],
+        "root_scores": {
+          "e2f3": 0.638821074778879,
+          "a1d1": 0.6443390937610088,
+          "e2d3": 0.6200892397812512
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 617,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 7.28
+        },
+        "mode": "rapid",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "book",
+      "seconds": 0.0006072310000035941,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.5,
+        "mode": "classical",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "book",
+      "seconds": 0.0003970660000049975,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "classical",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "book",
+      "seconds": 0.0006957439998132031,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.6,
+        "mode": "classical",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "book",
+      "seconds": 0.0003710669998326921,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.3,
+        "mode": "classical",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "book",
+      "seconds": 0.0005220939999617258,
+      "forward_calls": 0,
+      "forward_seconds": 0,
+      "source": "BOOK_TAL_HISTORICAL",
+      "stats": {
+        "depth": 0,
+        "evaluated_boards": 0,
+        "style_enabled": false,
+        "elapsed_ms": 0.4,
+        "mode": "classical",
+        "history_plies": 0,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "midgame",
+      "seconds": 12.877044012999932,
+      "forward_calls": 12,
+      "forward_seconds": 12.614992493000045,
+      "source": "TAL11_NATIVE_4PLY",
+      "stats": {
+        "depth": 4,
+        "evaluated_boards": 67,
+        "triggers": [
+          "close"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 12876.064,
+        "style_enabled": false,
+        "native_time_control": "classical",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [
+          [
+            {
+              "root": "e2f3",
+              "own_move": "a1d1",
+              "defender_reply": "h4d8",
+              "native_prior": 0.6681822538375854,
+              "worst_sampled_value": 0.580415666103363,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2f3",
+              "own_move": "e3f2",
+              "defender_reply": "h4h5",
+              "native_prior": 0.47347745299339294,
+              "worst_sampled_value": 0.6792889833450317,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2f3",
+              "own_move": "e3f2",
+              "defender_reply": "e4g5",
+              "native_prior": 0.3660518527030945,
+              "worst_sampled_value": 0.652868390083313,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a1d1",
+              "own_move": "d5f6",
+              "defender_reply": "h4f6",
+              "native_prior": 0.5015129446983337,
+              "worst_sampled_value": 0.557471752166748,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a1d1",
+              "own_move": "e2c4",
+              "defender_reply": "g8h8",
+              "native_prior": 0.5864627361297607,
+              "worst_sampled_value": 0.6962428987026215,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a1d1",
+              "own_move": "f1f2",
+              "defender_reply": "e4c3",
+              "native_prior": 0.3906300663948059,
+              "worst_sampled_value": 0.7232034504413605,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2d3",
+              "own_move": "e3f2",
+              "defender_reply": "h4h5",
+              "native_prior": 0.4102960526943207,
+              "worst_sampled_value": 0.6535027027130127,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2d3",
+              "own_move": "e3c5",
+              "defender_reply": "d6c5",
+              "native_prior": 0.552729606628418,
+              "worst_sampled_value": 0.5984265804290771,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2d3",
+              "own_move": "e3f2",
+              "defender_reply": "e4c5",
+              "native_prior": 0.4471837282180786,
+              "worst_sampled_value": 0.8395121768116951,
+              "own_alternatives": 2
+            }
+          ]
+        ],
+        "root_scores": {
+          "e2f3": 0.5984279870619378,
+          "a1d1": 0.5908264007720007,
+          "e2d3": 0.6048222814519075
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 773,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 8.664
+        },
+        "mode": "classical",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    },
+    {
+      "mode": "classical",
+      "case": "midgame",
+      "seconds": 11.825292113999922,
+      "forward_calls": 12,
+      "forward_seconds": 11.704050981999899,
+      "source": "TAL11_NATIVE_4PLY",
+      "stats": {
+        "depth": 4,
+        "evaluated_boards": 67,
+        "triggers": [
+          "close"
+        ],
+        "budget_stop": null,
+        "elapsed_ms": 11824.472,
+        "style_enabled": false,
+        "native_time_control": "classical",
+        "own_branching": true,
+        "claim_options": true,
+        "continuation_evidence": [
+          [
+            {
+              "root": "e2f3",
+              "own_move": "a1d1",
+              "defender_reply": "h4d8",
+              "native_prior": 0.6681822538375854,
+              "worst_sampled_value": 0.580415666103363,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2f3",
+              "own_move": "e3f2",
+              "defender_reply": "h4h5",
+              "native_prior": 0.47347745299339294,
+              "worst_sampled_value": 0.6792889833450317,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2f3",
+              "own_move": "e3f2",
+              "defender_reply": "e4g5",
+              "native_prior": 0.3660518527030945,
+              "worst_sampled_value": 0.652868390083313,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a1d1",
+              "own_move": "d5f6",
+              "defender_reply": "h4f6",
+              "native_prior": 0.5015129446983337,
+              "worst_sampled_value": 0.557471752166748,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a1d1",
+              "own_move": "e2c4",
+              "defender_reply": "g8h8",
+              "native_prior": 0.5864627361297607,
+              "worst_sampled_value": 0.6962428987026215,
+              "own_alternatives": 2
+            },
+            {
+              "root": "a1d1",
+              "own_move": "f1f2",
+              "defender_reply": "e4c3",
+              "native_prior": 0.3906300663948059,
+              "worst_sampled_value": 0.7232034504413605,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2d3",
+              "own_move": "e3f2",
+              "defender_reply": "h4h5",
+              "native_prior": 0.4102960526943207,
+              "worst_sampled_value": 0.6535027027130127,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2d3",
+              "own_move": "e3c5",
+              "defender_reply": "d6c5",
+              "native_prior": 0.552729606628418,
+              "worst_sampled_value": 0.5984265804290771,
+              "own_alternatives": 2
+            },
+            {
+              "root": "e2d3",
+              "own_move": "e3f2",
+              "defender_reply": "e4c5",
+              "native_prior": 0.4471837282180786,
+              "worst_sampled_value": 0.8395121768116951,
+              "own_alternatives": 2
+            }
+          ]
+        ],
+        "root_scores": {
+          "e2f3": 0.5984279870619378,
+          "a1d1": 0.5908264007720007,
+          "e2d3": 0.6048222814519075
+        },
+        "tactical_proofs": {
+          "refuted_by_mate_in_one": {},
+          "refuted_by_forced_mate": {},
+          "proven_mates": {},
+          "changed_move": false,
+          "visited_nodes": 773,
+          "budget_stop": false,
+          "limits": "Only completed proofs affect moves; untested moves are not certified safe.",
+          "elapsed_ms": 7.672
+        },
+        "mode": "classical",
+        "history_plies": 30,
+        "cache_hit": false
+      }
+    }
+  ],
+  "torch_forward_seconds": [
+    0.33655326000007335,
+    0.3027542149998226,
+    0.27594371100008175,
+    0.4750214129999222,
+    0.29483288000005814,
+    0.4535811220000596,
+    0.43633760400007304,
+    0.4360745719998249,
+    0.44871293699998205,
+    0.30106190199990124,
+    0.4622458920000554,
+    0.26308557299989843,
+    0.41097353300006034,
+    0.4701565609998397,
+    0.4153497550000793,
+    0.47606531199994606,
+    0.28328498900009436,
+    0.6619597920000615,
+    0.9228675449999173,
+    0.8767601150000246,
+    0.27932395299990276,
+    0.29031574099985846,
+    0.7191618380002183,
+    0.8243044220000684,
+    0.8071136999999453,
+    0.34301889500011384,
+    0.31300785000007636,
+    0.5906669029998284,
+    1.4960832750000463,
+    0.27163866099999723,
+    1.3605152400000406,
+    1.385591470999998,
+    0.4865478000001531,
+    1.46918291399993,
+    1.640531466000084,
+    1.3913544429999547,
+    1.429668897000056,
+    0.7802035729998806,
+    0.25976651300015874,
+    0.6349483729998155,
+    1.450596436000069,
+    0.31596150199993644,
+    1.3377602980001484,
+    1.4894689210000251,
+    0.36167514799990386,
+    1.1739345539999704,
+    1.2015869470001235,
+    1.3688995269999396,
+    1.3197445659998266,
+    0.7897081969999817
+  ],
+  "midgame_history": [
+    "e2e4",
+    "c7c5",
+    "g1f3",
+    "d7d6",
+    "d2d4",
+    "c5d4",
+    "f3d4",
+    "g8f6",
+    "b1c3",
+    "a7a6",
+    "a2a4",
+    "b8c6",
+    "f1e2",
+    "g7g6",
+    "c1e3",
+    "f8g7",
+    "e1g1",
+    "e8g8",
+    "f2f4",
+    "c8g4",
+    "d4c6",
+    "g4e2",
+    "c6e7",
+    "d8e7",
+    "d1e2",
+    "f6e4",
+    "c3d5",
+    "e7h4",
+    "c2c3",
+    "a8e8"
+  ]
+}

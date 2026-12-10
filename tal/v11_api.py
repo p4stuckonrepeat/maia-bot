@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from tal.v11_policy import PROFILES, load_practice, immediate_choice
 
-VERSION="11.0.3-research"
+VERSION="11.0.4-research"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
@@ -43,11 +43,18 @@ class Review(BaseModel):
 class CompletedGame(Review):
     max_positions:int=Field(default=8,ge=1,le=8)
 
+class LiveClock(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    remaining_ms:int=Field(ge=0,le=86400000)
+    increment_ms:int=Field(ge=0,le=3600000)
+    age_ms:int=Field(default=0,ge=0,le=60000)
+
 class StudyPosition(BaseModel):
     model_config=ConfigDict(extra="forbid")
     fen:str=Field(default=chess.STARTING_FEN,min_length=1,max_length=160)
     moves:list[str]=Field(default_factory=list,max_length=400)
     mode:Mode="rapid"
+    clock:LiveClock|None=None
     expected_fen:str|None=Field(default=None,min_length=1,max_length=160)
     repertoire_seed:str|None=Field(default=None,min_length=16,max_length=64,pattern=r"^[A-Za-z0-9_-]+$")
 
@@ -144,7 +151,7 @@ def create_app(policy,api_key,cors_origins=None):
                 "result":end.result() if end is not None else ("1/2-1/2" if b.ply()>=MAX_PLIES else "*"),
                 "api_version":VERSION,"style":"tal-book-adaptive"}
 
-    def choose(b,seed=None,mode="rapid"):
+    def choose(b,seed=None,mode="rapid",clock=None):
         started=time.monotonic()
         quick,reason=immediate_choice(b)
         if quick is not None:
@@ -152,9 +159,35 @@ def create_app(policy,api_key,cors_origins=None):
                      "mode":mode,"history_plies":len(b.move_stack),"cache_hit":False,
                      "elapsed_ms":round(1000*(time.monotonic()-started),1)}
             return chess.Move.from_uci(quick),reason,details,None
-        if not infer_lock.acquire(timeout=2):raise HTTPException(503,"Inference busy")
+        book_data=getattr(getattr(policy,'book',None),'data',None)
+        if book_data is not None:
+            from tal.v10_book import historical_choice
+            book_move=historical_choice(book_data,b,seed)
+            if book_move is not None:
+                return chess.Move.from_uci(book_move),'BOOK_TAL_HISTORICAL',{
+                    'depth':0,'evaluated_boards':0,'fast_path':'book','mode':mode,
+                    'elapsed_ms':round(1000*(time.monotonic()-started),3)},None
+        wait_seconds=2.
+        if clock is not None:
+            from tal.v11_clock import allocate
+            allocation=allocate(b,clock)
+            wait_seconds=min(wait_seconds,allocation['budget_seconds'])
+        if not infer_lock.acquire(timeout=max(0.,wait_seconds)):
+            if clock is None:
+                raise HTTPException(503,"Inference busy")
+            from tal.v11_tactics import guard
+            p={m.uci():1/b.legal_moves.count() for m in b.legal_moves}
+            p,proof=guard(b,p,mode)
+            u=min(p,key=lambda u:(-p[u],u))
+            return chess.Move.from_uci(u),'TAL11_CLOCK_BUSY_FALLBACK',{
+                'depth':0,'evaluated_boards':0,'fast_path':'clock_busy',
+                'clock':allocation,'tactical_proofs':proof},None
         try:
-            u=policy.select(b,mode,seed) if hasattr(policy,'select') else policy(b)
+            if clock is not None and hasattr(policy,'select_clocked'):
+                current={**clock,'age_ms':clock.get('age_ms',0)+int((time.monotonic()-started)*1000)}
+                u=policy.select_clocked(b,mode,seed,current)
+            else:
+                u=policy.select(b,mode,seed) if hasattr(policy,'select') else policy(b)
             m=b.parse_uci(u)
             if m not in b.legal_moves:raise ValueError("illegal opponent move")
             return m,getattr(policy,"last_source","TAL11"),dict(getattr(policy,"last_stats",{})),getattr(policy,"last_policy",None)
@@ -189,6 +222,8 @@ def create_app(policy,api_key,cors_origins=None):
                 "modes":{name:{"max_depth":p.max_depth,"max_boards":p.max_boards,
                                "soft_budget_ms":int(1000*p.soft_seconds)} for name,p in PROFILES.items()},
                 "history_input":"POST /analyze: fen (initial), moves (UCI), expected_fen (current)",
+                "clock_input":{"field":"clock","units":"milliseconds","source":"client snapshot","required":["remaining_ms","increment_ms"]},
+                "deadline_semantics":"checks between native batches; in-flight forwards are not preempted",
                 "style_adjustment_enabled":bool(getattr(getattr(policy,"style",None),"strength",0))}
 
     @app.get("/healthz")
@@ -274,7 +309,7 @@ def create_app(policy,api_key,cors_origins=None):
                 "review_policy":"deterministic_completed_game_aggregate",
                 "matches":matches,"match_rate":matches/reviewed if reviewed else None,
                 "api_version":VERSION}
-    def analyze_position(fen, moves, mode="rapid", expected_fen=None, repertoire_seed=None):
+    def analyze_position(fen, moves, mode="rapid", expected_fen=None, repertoire_seed=None, clock=None):
         limit()
         try:
             if len(fen.split())!=6:raise ValueError("Provide all six FEN fields")
@@ -299,7 +334,7 @@ def create_app(policy,api_key,cors_origins=None):
         if board.is_game_over(claim_draw=False):
             best,uci,source=None,None,"END"
         else:
-            predicted,source,details,probability=choose(board,seed=repertoire_seed,mode=mode)
+            predicted,source,details,probability=choose(board,seed=repertoire_seed,mode=mode,clock=clock)
             best,uci=board.san(predicted),predicted.uci()
         return {"ok":True,"mode":"position_analysis","fen":board.fen(),
                 "best":best,"uci":uci,"source":source,"policy":probability,
@@ -312,7 +347,7 @@ def create_app(policy,api_key,cors_origins=None):
     @app.post("/study",dependencies=[Depends(auth)])
     def study(position:StudyPosition,response:Response):
         response.headers["Cache-Control"]="no-store"
-        return analyze_position(position.fen,position.moves,position.mode,position.expected_fen,position.repertoire_seed)
+        return analyze_position(position.fen,position.moves,position.mode,position.expected_fen,position.repertoire_seed,position.clock.model_dump() if position.clock else None)
 
     @app.post("/analyze",dependencies=[Depends(auth)])
     def analyze_post(body:CompletedGame|StudyPosition,response:Response):
