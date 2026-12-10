@@ -11,6 +11,14 @@ Only completed proofs affect selection; partial calculations make no tactical
 claim. There is no material/aggression bonus or Stockfish dependency. Node and
 small soft-time limits differ by mode. Book/forced/mate-in-one shortcuts remain.
 
+The next targeted defense change also checks Rapid/Classical candidates for
+an opponent's forced checking mate in two. Every legal defense must be refuted
+before a candidate is excluded; stopped or incomplete branches do not count as
+proof. This shares the existing node/time ceilings, rather than adding another
+search budget. Bullet retains the cheaper immediate-threat checks. When no
+tactic is proven, the native Tal-policy preferences remain unchanged. This is
+code-level tactical reasoning, not evidence of exact Tal cognition or higher Elo.
+
 `tactical-failure-diagnosis.json` examines the final decisions in the old clocked
 Blitz pair. Both games were losses for mode context. In the Black game there
 were three legal alternatives not refuted by immediate mate; in the White game,

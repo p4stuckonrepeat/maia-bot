@@ -175,7 +175,7 @@ class TalSearch11(TalSearch):
             root_scores=self.last_continuation_scores or {},
             tactical_proofs=tactical,
         )
-        if tactical['refuted_by_mate_in_one'] or tactical['proven_mates']:
+        if tactical['refuted_by_mate_in_one'] or tactical['refuted_by_forced_mate'] or tactical['proven_mates']:
             self.last_stats.pop('same_search_winner_guaranteed', None)
         return p
 

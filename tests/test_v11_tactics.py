@@ -2,10 +2,33 @@ import unittest
 
 import chess
 
-from tal.v11_tactics import Budget, ProofBudget, guard, mate_one, mate_two_after, pushed
+from tal.v11_tactics import Budget, ProofBudget, guard, mate_one, mate_two_after, forced_mate_two, pushed
 
 
 class TacticalTests(unittest.TestCase):
+    def test_no_proven_tactic_leaves_native_preferences_unchanged(self):
+        b = chess.Board()
+        p = {m.uci(): 1/b.legal_moves.count() for m in b.legal_moves}
+        q, proof = guard(b, p, 'rapid')
+        self.assertEqual(q, p)
+        self.assertFalse(proof['changed_move'])
+
+    def test_counterattack_proof_accounts_for_every_legal_defense(self):
+        b = chess.Board('k7/8/2K5/8/8/8/8/5Q2 w - - 0 1')
+        original = b.fen(), list(b.move_stack)
+        proof = forced_mate_two(b, Budget(10000, 1.))
+        self.assertEqual(proof['attacking_moves'], 2)
+        child = pushed(b, chess.Move.from_uci(proof['first']))
+        self.assertEqual({r['opponent'] for r in proof['defenses']}, {m.uci() for m in child.legal_moves})
+        for r in proof['defenses']:
+            after = pushed(child, chess.Move.from_uci(r['opponent']))
+            self.assertTrue(pushed(after, chess.Move.from_uci(r['mate'])).is_checkmate())
+        self.assertEqual((b.fen(), b.move_stack), original)
+
+    def test_counterattack_budget_exhaustion_cannot_return_a_partial_proof(self):
+        with self.assertRaises(ProofBudget):
+            forced_mate_two(chess.Board(), Budget(0, 1.))
+
     def test_forced_mate_in_two_checks_every_defender_reply(self):
         b = chess.Board('k7/8/2K5/8/8/8/8/5Q2 w - - 0 1')
         self.assertIsNone(mate_one(b, Budget(1000, 1.)))

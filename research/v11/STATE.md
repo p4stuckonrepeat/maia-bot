@@ -73,6 +73,15 @@ two mode-context losses. The last-move diagnosis found three non-mate1-refuted
 alternatives in the Black game, none in the White game; see the diagnosis JSON.
 Keep the new guard/client work separate from old results and unreleased weights.
 
+Further focused strength work adds opponent forced checking mate-in-two
+refutations in Rapid/Classical under the SAME proof node/time ceilings. The
+proof records all defender branches, rejects draw escapes, and never uses an
+unfinished result. Bullet keeps its cheaper immediate check. New tests verify
+the entire mating tree, budget interruption and unchanged native probabilities
+when no proof exists. Backend API source is 11.0.2-research, not a live release.
+No additional benchmark sweep, training run, concealment mechanism or detector
+claim was introduced. The trained checkpoint still requires its existing gates.
+
 Latest direct mode measurement: see mode-holdout-v1/REPORT.md. Native Blitz
 conditioning matched 31/48 versus classical 28/48 across eight adaptation-disjoint
 games and improved NLL/3/5-decision agreement. One Rapid game is inadequate for

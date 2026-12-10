@@ -55,6 +55,23 @@ def mate_two_after(child, budget):
     return branches or None
 
 
+def forced_mate_two(board, budget):
+    """Find a checking mate-in-two threat, retaining every legal defense."""
+    if board.is_game_over(claim_draw=False):
+        return None
+    for attack in board.legal_moves:
+        budget.step()
+        if not board.gives_check(attack):
+            continue
+        child = pushed(board, attack)
+        if child.is_checkmate():
+            return {'first': attack.uci(), 'defenses': [], 'attacking_moves': 1}
+        branches = mate_two_after(child, budget)
+        if branches is not None:
+            return {'first': attack.uci(), 'defenses': branches, 'attacking_moves': 2}
+    return None
+
+
 LIMITS = {'bullet': (96, .006, 2), 'blitz': (256, .015, 3),
           'rapid': (768, .035, 4), 'classical': (1536, .060, 5)}
 
@@ -63,7 +80,7 @@ def guard(board, probabilities, mode):
     nodes, seconds, count = LIMITS[mode]
     budget = Budget(nodes, seconds)
     roots = sorted(probabilities, key=lambda u: (-probabilities[u], u))[:count]
-    refuted, wins, stopped = {}, {}, False
+    refuted, long_refuted, wins, stopped = {}, {}, {}, False
     try:
         # Refutation checks run first so the proof budget does not get spent
         # on an attractive attack while overlooking immediate counter-mate.
@@ -76,9 +93,19 @@ def guard(board, probabilities, mode):
             reply = mate_one(child, budget)
             if reply is not None:
                 refuted[u] = reply
-        if mode != 'bullet':
+        # A promising attack is irrelevant if the opponent has a forced
+        # checking mate. Keep this inside the existing mode budget; Bullet
+        # retains the cheaper immediate-refutation path.
+        if mode in ('rapid', 'classical'):
             for u in roots:
                 if u in refuted or u in wins:
+                    continue
+                threat = forced_mate_two(pushed(board, chess.Move.from_uci(u)), budget)
+                if threat is not None:
+                    long_refuted[u] = threat
+        if mode != 'bullet':
+            for u in roots:
+                if u in refuted or u in long_refuted or u in wins:
                     continue
                 move = chess.Move.from_uci(u)
                 if board.gives_check(move):
@@ -91,11 +118,13 @@ def guard(board, probabilities, mode):
     if wins:
         selected = min(wins, key=lambda u: (-probabilities[u], u))
         out = {u: float(u == selected) for u in out}
-    elif refuted:
-        total = sum(v for u, v in out.items() if u not in refuted)
+    elif refuted or long_refuted:
+        excluded = set(refuted) | set(long_refuted)
+        total = sum(v for u, v in out.items() if u not in excluded)
         if total > 0:
-            out = {u: 0. if u in refuted else p/total for u, p in out.items()}
+            out = {u: 0. if u in excluded else p/total for u, p in out.items()}
     changed = min(out, key=lambda u: (-out[u], u)) != min(probabilities, key=lambda u: (-probabilities[u], u))
-    return out, {'refuted_by_mate_in_one': refuted, 'proven_mates': wins, 'changed_move': changed,
+    return out, {'refuted_by_mate_in_one': refuted, 'refuted_by_forced_mate': long_refuted,
+                 'proven_mates': wins, 'changed_move': changed,
                  'visited_nodes': budget.visited, 'budget_stop': stopped,
                  'limits': 'Only completed proofs affect moves; untested moves are not certified safe.'}
