@@ -72,6 +72,14 @@ No CAPS/ACPL/accuracy statistic is fabricated. Official Insights/Advanced Stats
 documentation is linked in the protocol, including the limits of accuracy as a
 player-strength indicator.
 
+A later header audit found **60 explicitly event-labeled Blitz games and 11
+Rapid games** despite the missing clock fields. See
+[event-mode-reference.md](event-mode-reference.md) for separate, deduplicated
+training-cohort profiles and uncertainty. These historical event categories
+support mode-specific style references, but do not supply exact clocks, modern
+platform ratings or a Bullet reference. This evidence was found after the
+current neural run began; its classical input assumption remains documented.
+
 ## Frozen experiment
 
 `experiment-v1/manifest.json` freezes 120 decisions from 20 games: 60 development

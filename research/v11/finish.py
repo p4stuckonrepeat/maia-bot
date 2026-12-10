@@ -172,7 +172,8 @@ def main():
     else:
         lines.append('Neural run pending. No learned improvement claimed.')
     lines += ['', '## Reference and limits', '',
-              'The Insights reference covers 69,039 Tal moves from 1,927 completed training games. The source has no clock/time-control labels, so per-mode historical fidelity is unverified.',
+              'The Insights reference covers 69,039 Tal moves from 1,927 completed training games. Clock and TimeControl fields are absent. A later Event-header audit identifies historical Blitz/Rapid categories; see event-mode-reference.md for separate training-cohort profiles and their limits. No exact timing or Bullet profile is inferred.',
+              'A new 180-position/30-game neural qualification suite is frozen in neural-qualification-v1/manifest.json. It has not yet evaluated the learned checkpoint; see qualify_neural.py.',
               'Game-level confidence intervals and prior research/pretraining exposure limitations remain in the JSON reports.',
               'Evidence shard ordering and exact hashes are recorded in INDEX.json. No undetectability claim is supported.', '']
     (root/'REPORT.md').write_text('\n'.join(lines))

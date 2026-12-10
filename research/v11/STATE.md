@@ -62,6 +62,14 @@ No numerical undetectability claim is supported or promised.
 
 ## Next autonomous iteration
 
+New mode evidence: PGN Event labels explicitly identify 60 raw Blitz games and
+11 Rapid games. `event_mode_reference.py` extracts descriptive original-training
+cohorts only; see event-mode-reference.md/json for counts and phase/piece profiles.
+Clock and TimeControl fields remain absent. No genuine Bullet reference exists
+in these labels. Do not equate event categories with exact modern time controls.
+The current immutable training run already assumes classical input even for
+these games; keep that limitation visible rather than relabeling its results.
+
 The neural qualification suite is now frozen at
 `neural-qualification-v1/manifest.json`: 180 positions, 30 games, 15 per color,
 six consecutive own decisions each; SHA256
@@ -117,6 +125,7 @@ Git push over unauthenticated HTTPS is unavailable in this environment; the
 connected GitHub Git-data tools can publish blobs/trees/commits and update the
 branch with an expected-head lease. Never publish private configured API keys.
 
-The Tal archive has no clock or time-control labels. The frozen DSC model is
+The Tal archive has no clock or TimeControl fields; some Event names explicitly
+label Blitz/Rapid categories, now extracted above. The frozen DSC model is
 conditioned on time control; that alone does not establish historical per-mode
 authenticity. All prior-research/pretraining overlap limitations remain explicit.
