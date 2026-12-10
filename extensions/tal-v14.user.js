@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v14
 // @namespace    chess-overlay
-// @version      14.0.0
+// @version      14.0.1
 // @description  Tal v14 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -109,13 +109,14 @@
   let sideOverride='auto', detectedSide=null;
   function playerSide(board) {
     if (sideOverride!=='auto') return sideOverride;
-    if (!/\/game\/live\/|\/play\/online|\/live\b/.test(location.pathname)) return null;
+    if (!/^\/(?:play(?:\/|$)|game\/(?:live\/)?\d+|live(?:\/|$))/.test(location.pathname)) return null;
     for (const attr of ['data-player-color','player-color']) {
       let value='';try { value=String(board.getAttribute(attr) || '').toLowerCase(); } catch (_) {}
       if (value==='white' || value==='w') return detectedSide='w';
       if (value==='black' || value==='b') return detectedSide='b';
     }
-    if (!detectedSide) detectedSide=isFlipped(board) ? 'b' : 'w';
+    // Do not latch the initial unflipped loading state as White forever.
+    detectedSide=isFlipped(board) ? 'b' : 'w';
     return detectedSide;
   }
   for (const button of menu.querySelectorAll('[data-side]')) button.onclick=()=>{
@@ -123,11 +124,36 @@
     for (const b of menu.querySelectorAll('[data-side]')) b.setAttribute('aria-pressed',String(b===button));
     invalidate();tick();
   };
+  let autoMode=true;
+  function modeFromControl(text) {
+    text=String(text || '').trim().toLowerCase();
+    if (MODE_NAMES.includes(text)) return text;
+    const pair=/^(\d+(?:\.\d+)?)\s*[+|]\s*(\d+)$/.exec(text);
+    const minutes=/^(\d+(?:\.\d+)?)\s*(?:min|minutes?)$/.exec(text);
+    if (!pair && !minutes) return null;
+    const seconds=Number((pair || minutes)[1])*60+(pair ? Number(pair[2])*40 : 0);
+    if (!(seconds>0) || seconds>86400) return null;
+    return seconds<180 ? 'bullet' : seconds<600 ? 'blitz' : 'rapid';
+  }
+  function detectMode(board) {
+    for (const attr of ['data-time-control-type','data-game-type']) {
+      let v;try { v=board.getAttribute(attr); } catch (_) {}
+      if (v && MODE_NAMES.includes(String(v).toLowerCase())) return String(v).toLowerCase();
+    }
+    if (typeof document.querySelector!=='function') return null;
+    const node=document.querySelector('[data-cy="game-time-control"], [data-cy="time-control"], .game-time-control, .time-control');
+    if (!node) return null;
+    return modeFromControl(node.textContent);
+  }
+  const autoButton=document.createElement('button');autoButton.type='button';
+  autoButton.className='mg-mode-row';autoButton.textContent='Auto time control';
+  autoButton.setAttribute('aria-pressed','true');menu.querySelector('.mg-mode-list').appendChild(autoButton);
+  autoButton.onclick=()=>{autoMode=true;autoButton.setAttribute('aria-pressed','true');invalidate();tick();};
   let supportedModes = null;
 
   function refreshControls() {
     modeLabel.textContent = MODE_COPY[mode][0]; modeEl.value = mode;
-    modeEl.setAttribute('aria-label','Time control: '+MODE_COPY[mode][0]);
+    modeEl.setAttribute('aria-label',(autoMode ? 'Auto time control: ' : 'Manual time control: ')+MODE_COPY[mode][0]);
     for (const row of modeRows) {
       const selected = row.getAttribute('data-mode') === mode;
       row.setAttribute('aria-checked',String(selected)); row.tabIndex = selected ? 0 : -1;
@@ -153,7 +179,7 @@
   function setMode(value) {
     if (!MODE_NAMES.includes(value) || (supportedModes !== null && !supportedModes.includes(value))) return;
     const changed = mode !== value;
-    mode = value;
+    mode = value;autoMode=false;autoButton.setAttribute('aria-pressed','false');
     try { localStorage.setItem('tal10-mode',mode); } catch (_) {}
     refreshControls(); closeMenu(true);
     if (changed) { invalidate(); tick(); }
@@ -1058,6 +1084,12 @@
       currentBoard = board; pageKey = contextKey;
       gameSeed = seedForContext(contextKey.startsWith('game:') ? contextKey : contextKey+':board:'+(++boardContextNumber));
       observeBoard(board);
+    }
+    if (autoMode && board) {
+      const found=detectMode(board);
+      if (found && found!==mode && (supportedModes===null || supportedModes.includes(found))) {
+        mode=found;visualPlan=null;conditionalReplies.clear();invalidate();refreshControls();
+      }
     }
     const position = readPosition();
     if (!position) {
