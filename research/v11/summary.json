@@ -32,10 +32,14 @@
         "finished_games": 1
       },
       "blitz": {
-        "games": 0,
-        "complete": false,
-        "finished_score": 0.0,
-        "finished_games": 0
+        "games": 4,
+        "draw": 1,
+        "win": 1,
+        "unfinished": 1,
+        "loss": 1,
+        "complete": true,
+        "finished_score": 1.5,
+        "finished_games": 3
       },
       "rapid": {
         "games": 0,
@@ -51,6 +55,54 @@
       }
     },
     "games": [
+      {
+        "mode": "blitz",
+        "opening": "french_advance",
+        "v11_white": false,
+        "result": "1/2-1/2",
+        "termination": "optional_draw_claim_native_value_le_half",
+        "prefix_plies": 10,
+        "plies": 68,
+        "elapsed_s": 116.658,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "draw"
+      },
+      {
+        "mode": "blitz",
+        "opening": "french_advance",
+        "v11_white": true,
+        "result": "1-0",
+        "termination": "CHECKMATE",
+        "prefix_plies": 10,
+        "plies": 75,
+        "elapsed_s": 96.828,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "win"
+      },
+      {
+        "mode": "blitz",
+        "opening": "sicilian_najdorf",
+        "v11_white": false,
+        "result": "*",
+        "termination": "ply_cap",
+        "prefix_plies": 10,
+        "plies": 100,
+        "elapsed_s": 181.523,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "unfinished"
+      },
+      {
+        "mode": "blitz",
+        "opening": "sicilian_najdorf",
+        "v11_white": true,
+        "result": "0-1",
+        "termination": "CHECKMATE",
+        "prefix_plies": 10,
+        "plies": 82,
+        "elapsed_s": 144.916,
+        "limits": "Unrated v10 opponent; capped games unadjudicated; no Elo or detection claim.",
+        "v11_outcome": "loss"
+      },
       {
         "mode": "bullet",
         "opening": "french_advance",
@@ -102,6 +154,94 @@
     ],
     "latency": [
       {
+        "mode": "blitz",
+        "version": "v10",
+        "source": "BOOK_TAL_HISTORICAL",
+        "moves": 7,
+        "p50_ms": 0.904,
+        "p95_ms": 1.0911
+      },
+      {
+        "mode": "blitz",
+        "version": "v10",
+        "source": "FORCED",
+        "moves": 3,
+        "p50_ms": 0.244,
+        "p95_ms": 0.2494
+      },
+      {
+        "mode": "blitz",
+        "version": "v10",
+        "source": "MATE_IN_ONE",
+        "moves": 1,
+        "p50_ms": 2.419,
+        "p95_ms": 2.419
+      },
+      {
+        "mode": "blitz",
+        "version": "v10",
+        "source": "TAL10_NATIVE_0PLY",
+        "moves": 32,
+        "p50_ms": 180.644,
+        "p95_ms": 211.06295
+      },
+      {
+        "mode": "blitz",
+        "version": "v10",
+        "source": "TAL10_NATIVE_2PLY",
+        "moves": 95,
+        "p50_ms": 2698.685,
+        "p95_ms": 2867.3778999999995
+      },
+      {
+        "mode": "blitz",
+        "version": "v10",
+        "source": "TAL10_NATIVE_4PLY",
+        "moves": 4,
+        "p50_ms": 4211.657999999999,
+        "p95_ms": 4341.855350000001
+      },
+      {
+        "mode": "blitz",
+        "version": "v11",
+        "source": "BOOK_TAL_HISTORICAL",
+        "moves": 12,
+        "p50_ms": 0.9515,
+        "p95_ms": 1.1283999999999998
+      },
+      {
+        "mode": "blitz",
+        "version": "v11",
+        "source": "MATE_IN_ONE",
+        "moves": 1,
+        "p50_ms": 1.81,
+        "p95_ms": 1.81
+      },
+      {
+        "mode": "blitz",
+        "version": "v11",
+        "source": "TAL11_NATIVE_0PLY",
+        "moves": 33,
+        "p50_ms": 178.011,
+        "p95_ms": 183.63119999999998
+      },
+      {
+        "mode": "blitz",
+        "version": "v11",
+        "source": "TAL11_NATIVE_2PLY",
+        "moves": 94,
+        "p50_ms": 3040.791,
+        "p95_ms": 3228.7458999999994
+      },
+      {
+        "mode": "blitz",
+        "version": "v11",
+        "source": "TAL11_NATIVE_4PLY",
+        "moves": 3,
+        "p50_ms": 3762.616,
+        "p95_ms": 3929.323
+      },
+      {
         "mode": "bullet",
         "version": "v10",
         "source": "BOOK_TAL_HISTORICAL",
@@ -135,6 +275,38 @@
       }
     ],
     "evidence": [
+      {
+        "path": "research/v11/arena-v1/blitz-french_advance-black.json",
+        "sha256": "d7bfbe5e34dfadeb560fced1d967157ac0e1cfdb3354311dae7a9c5458ada49a"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-french_advance-black.pgn",
+        "sha256": "f97b0d4339e7d2fb3eba33932fed4742d5572360efeb4e0174e7ecaf6051033e"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-french_advance-white.json",
+        "sha256": "0fb22ed9ce40f8e4e417cbc318bf4669fe41d2b54703fec9f43910a37e6aacde"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-french_advance-white.pgn",
+        "sha256": "d15acecbfe19b61769be0f91d7d23b6751efcb94a8f250497bacf0eca86a46ee"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-sicilian_najdorf-black.json",
+        "sha256": "e18058222c93037b3b26a61b231a3e08ec1703419a21998d9a59c158af447fdc"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-sicilian_najdorf-black.pgn",
+        "sha256": "d026f53455eda6f3f2a92c3a484322ed7ac8d8495ce85db442310486bb96fa65"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-sicilian_najdorf-white.json",
+        "sha256": "9b6571a087b901162cceb6f453c23452ff8a6ef08a48305c66086c8e0bb75a0c"
+      },
+      {
+        "path": "research/v11/arena-v1/blitz-sicilian_najdorf-white.pgn",
+        "sha256": "e9b670d0af42aaca188672a3603c59035a77031cd423f8141cf429d60e898fa4"
+      },
       {
         "path": "research/v11/arena-v1/bullet-french_advance-black.json",
         "sha256": "4e81ae456b54c2b1271ff49d582cf7e7c75159a3ba086989e246e1df9d7ece57"

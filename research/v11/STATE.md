@@ -48,8 +48,17 @@ No numerical undetectability claim is supported or promised.
   run's `tal-v11-bullet` artifact and replay-verified: one draw, three unfinished
   at 100 plies. Native v11 Bullet median was ~96 ms on the runner; book median
   ~.44 ms. These are isolated-run compute times, not end-to-end phone latency.
-- Six bounded hourly autonomous follow-ups were created after resumption.
-  Stop them when results are documented; do not duplicate finished work.
+- The user subsequently prioritized minimizing usage and avoiding a ten-hour
+  research session. The six hourly follow-ups are now PAUSED. An attempted
+  one-shot reschedule failed and was verified not saved. Do not silently resume
+  polling, create repeated tasks, or launch new sweeps. Existing bounded GitHub
+  jobs continue independently; collect their results on the next requested pass.
+- Blitz's four games completed: one win, one draw, one loss, one capped game.
+  The measured original candidate used large batches and could exceed its 2.5s
+  soft budget (~3.23s p95 at depth2). A later runtime fix splits model batches
+  by mode (1/2/4/8), checks the deadline between chunks and discards incomplete
+  horizons. This is NOT included in the already-running immutable experiment;
+  do not relabel old timings as evidence for the fix or start a full rerun.
 
 ## Next autonomous iteration
 

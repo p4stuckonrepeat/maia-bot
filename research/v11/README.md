@@ -9,6 +9,14 @@ improved held-out NLL. It remains a failed research control, not a release.
 See [REPORT.md](REPORT.md) for paired evidence and ongoing standalone/neural
 results. The separate sequence-trained adapter has not yet been qualified.
 
+After the frozen experiment began, a separate runtime fix split model batches
+into 1/2/4/8 positions for Bullet/Blitz/Rapid/Classical, checking the soft deadline
+between calls and retaining only complete search horizons. The older Blitz
+measurement (~3.23s depth2 p95) does not measure this fix. It is unit-tested but
+has not earned a latency or playing-strength claim from a new full benchmark.
+Repeated automatic check-ins are paused to conserve the user's usage; the
+existing bounded jobs continue without starting another research sweep.
+
 The first candidate fixes time-control conditioning, explores plausible own
 continuations rather than a single greedy rollout, and correctly values optional
 draw claims. It preserves full causal history, instant historical book/forced/

@@ -21,6 +21,22 @@ class Search(TalSearch11):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_blitz_checks_time_between_small_batches(self):
+        s = Search('blitz')
+        s.last_boards, s.deadline = 0, .25
+        now, sizes = [0.], []
+        def predict(boards):
+            sizes.append(len(boards))
+            now[0] += .1*len(boards)
+            return [None]*len(boards)
+        s.predict = predict
+        with patch('tal.v11_policy.time.monotonic', side_effect=lambda: now[0]):
+            with self.assertRaisesRegex(BudgetReached, 'time'):
+                s.batch([chess.Board() for _ in range(9)])
+        self.assertEqual(sizes, [2, 2])
+        self.assertEqual(s.last_boards, 4)
+        self.assertEqual(s.continuation_evidence, [])
+
     def test_all_modes_are_legal_bounded_and_keep_history(self):
         b = chess.Board()
         for u in ("e2e4", "c7c5", "g1f3", "d7d6"):

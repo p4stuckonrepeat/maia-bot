@@ -20,6 +20,7 @@ from tal.v10_style import HistoricalStyle
 
 PROFILES = {**V10_PROFILES, "classical": Profile(6, 3, 3, 129, 15.)}
 EXTRA_OWN_BRANCHES = {"bullet": 0, "blitz": 3, "rapid": 3, "classical": 9}
+MODEL_BATCH_SIZE = {"bullet": 1, "blitz": 2, "rapid": 4, "classical": 8}
 
 
 def leaf_value(board, side, pred):
@@ -55,6 +56,22 @@ class TalSearch11(TalSearch):
         self.own_branches = own_branches
         self.claim_options = claim_options
         self.continuation_evidence = []
+
+    def batch(self, boards):
+        if self.last_boards + len(boards) > self.profile.max_boards:
+            raise BudgetReached("boards")
+        result = []
+        size = MODEL_BATCH_SIZE[self.mode]
+        for start in range(0, len(boards), size):
+            if self.last_boards and time.monotonic() >= self.deadline:
+                raise BudgetReached("time")
+            chunk = boards[start:start+size]
+            self.last_boards += len(chunk)
+            result.extend(self.predict(chunk))
+        # A partial group never reaches the search: BudgetReached discards it
+        # and the caller retains its last fully evaluated horizon. The soft
+        # deadline can still overshoot by one small, indivisible model call.
+        return result
 
     def predict(self, boards):
         import torch

@@ -24,7 +24,7 @@ A separate neural adaptation experiment is reported independently.
 | Mode | Wins | Draws | Losses | Unfinished |
 |---|---:|---:|---:|---:|
 | bullet | 0 | 1 | 0 | 3 |
-| blitz | 0 | 0 | 0 | 0 |
+| blitz | 1 | 1 | 1 | 1 |
 | rapid | 0 | 0 | 0 | 0 |
 | classical | 0 | 0 | 0 | 0 |
 
