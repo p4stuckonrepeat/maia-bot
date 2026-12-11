@@ -1,0 +1,103 @@
+{
+  "archive_sha256": "4fef900575a39450bfe953fd60ede363c2d72994fdf388494374d68708588afd",
+  "conflicting_game_labels_excluded": 0,
+  "validation_sequences_removed": 0,
+  "games": 10,
+  "positions": 90,
+  "game_mean_nll_delta": -0.005308922935283766,
+  "exact_delta": 0,
+  "passes_pilot_gate": true,
+  "promoted": false,
+  "folds": [
+    {
+      "game": "2c6a9be8876d443987e4b5e78ee77b99568335680ad73695495f5b602eb297ea",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 9,
+      "candidate_exact": 9,
+      "baseline_nll": 0.3620366741799646,
+      "candidate_nll": 0.36412284212807816
+    },
+    {
+      "game": "3e2f0fe4ed4dd599e7c8cca6a9c94ecef2f2b225897f62e34e46a58bfeacef3d",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 5,
+      "candidate_exact": 6,
+      "baseline_nll": 0.849333048528125,
+      "candidate_nll": 0.7950903778497984
+    },
+    {
+      "game": "67907a0787bf071538ed423055ce73fb4d8268d140f90efa06bb3888039f08b9",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 7,
+      "candidate_exact": 7,
+      "baseline_nll": 0.6845905568269598,
+      "candidate_nll": 0.7094559897409959
+    },
+    {
+      "game": "84c6697a30ef10039e92f7e1164c373d4e68f0959db1b7f091b25332a0b19325",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 7,
+      "candidate_exact": 7,
+      "baseline_nll": 0.6581516961256664,
+      "candidate_nll": 0.6425649705860349
+    },
+    {
+      "game": "a050c1df518a310ca65f2697578e4e0c8455570d2b8e94e06749a8df3c6951a7",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 5,
+      "candidate_exact": 5,
+      "baseline_nll": 1.3365866312136254,
+      "candidate_nll": 1.3451168023877675
+    },
+    {
+      "game": "bb92537196a67d875ed0281ef9d780ffb551a4ac09747292c4edf9ab45abaa31",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 6,
+      "candidate_exact": 5,
+      "baseline_nll": 1.4215612709522247,
+      "candidate_nll": 1.4460541009902952
+    },
+    {
+      "game": "e352a018aa78e4c2984076f80a3a13abbd364f43df65ed81f2ea225505c45b98",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 4,
+      "candidate_exact": 4,
+      "baseline_nll": 1.6763746572865381,
+      "candidate_nll": 1.754478381739722
+    },
+    {
+      "game": "eaee9e04876ca441ae7a6a76c8eac282e9ff46e82da54a6c8c5b9e6d8f3e1344",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 6,
+      "candidate_exact": 6,
+      "baseline_nll": 0.8023835499253539,
+      "candidate_nll": 0.7576508393718137
+    },
+    {
+      "game": "fd08b393f556bb871305c8e9f4a022791e1e85c7d56a3663b20142aa0445ca4c",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 5,
+      "candidate_exact": 5,
+      "baseline_nll": 1.3565265933672588,
+      "candidate_nll": 1.289369569884406
+    },
+    {
+      "game": "ff56036e43cc5608c693c9e3ab236411dbb778113d7999e357bf737bf13839df",
+      "training_positions": 81,
+      "positions": 9,
+      "baseline_exact": 7,
+      "candidate_exact": 7,
+      "baseline_nll": 0.8706520960165814,
+      "candidate_nll": 0.8612036703905486
+    }
+  ]
+}

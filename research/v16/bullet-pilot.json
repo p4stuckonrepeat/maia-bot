@@ -1,0 +1,37 @@
+{
+  "positions": 212,
+  "games": 47,
+  "weighted_nll_delta": -0.1049043357653437,
+  "exact_delta": 1,
+  "passes_pilot_gate": true,
+  "promoted": false,
+  "folds": [
+    {
+      "player": "danielnaroditsky",
+      "games": 18,
+      "positions": 89,
+      "baseline_exact": 21,
+      "candidate_exact": 25,
+      "baseline_nll": 2.624961878811376,
+      "candidate_nll": 2.5320837276705195
+    },
+    {
+      "player": "hikaru",
+      "games": 12,
+      "positions": 49,
+      "baseline_exact": 17,
+      "candidate_exact": 16,
+      "baseline_nll": 2.4468515624805365,
+      "candidate_nll": 2.3157190054046866
+    },
+    {
+      "player": "penguingm1",
+      "games": 17,
+      "positions": 74,
+      "baseline_exact": 20,
+      "candidate_exact": 18,
+      "baseline_nll": 2.6269377103528457,
+      "candidate_nll": 2.524936785569062
+    }
+  ]
+}
