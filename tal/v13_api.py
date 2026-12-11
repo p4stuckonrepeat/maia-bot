@@ -20,9 +20,11 @@ def load_practice(checkpoint, threads=2):
     # Pay first-forward initialization at startup, before readiness or game clocks.
     import torch
     from chessds_dsc.predictor import PositionInput
-    from research.v6_independent.adaptive_research_v72 import DiverseBook
+    import json
+    from types import SimpleNamespace
     from tal.hikaru_bullet import HikaruBullet
-    policy = Tal13(ref, hikaru_book=DiverseBook("book-hikaru.json"), hikaru_style=HikaruBullet())
+    book = SimpleNamespace(data=json.loads(Path("book-hikaru.json").read_text()))
+    policy = Tal13(ref, hikaru_book=book, hikaru_style=HikaruBullet())
     with torch.inference_mode():
         for size in (1,2):
             ref.net.predict_batch([PositionInput(chess.Board(),time_control='blitz') for _ in range(size)])
