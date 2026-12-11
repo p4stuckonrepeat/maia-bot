@@ -88,3 +88,36 @@ stayed at 32 and mean negative log likelihood worsened from 0.9600 to 0.9954.
 This Bullet-only adapter was not promoted. A follow-up should compare
 Hikaru Blitz-only training against Bullet pretraining followed by Blitz
 fine-tuning, using a fresh chronologically separated Blitz holdout.
+
+### Bullet pretraining with Blitz fine-tuning
+
+The next comparison uses native Blitz predictions to train the calibration
+stage. It compares four arms on the same positions: native Blitz, Bullet
+pretraining alone, Blitz training from scratch, and Bullet pretraining
+followed by Blitz fine-tuning. The two Blitz-trained arms use the same
+192 games, optimizer schedule, and legal-move features.
+
+The calibration set is July–September 2026. A separate October-or-later
+set contains 96 games and excludes the 48 previously evaluated games.
+Training excludes matching held-out board positions. Each game contributes
+one deterministic post-opening decision. Intervals use a paired bootstrap
+across the sampled games against the native policy. This evaluation
+does not measure full search or interactive play.
+
+```sh
+python -m research.v16.hikaru_blitz_calibration --archive /path/to/local/archive --checkpoint /path/to/dsc-150m-v1.safetensors --output research/v16/hikaru-blitz-calibration.json
+```
+
+| Arm | Exact moves / 96 | Mean negative log likelihood |
+|---|---:|---:|
+| Native Blitz | 63 | 0.9863 |
+| Bullet only | 62 | 1.0126 |
+| Blitz only | 62 | 0.9840 |
+| Bullet then Blitz | 63 | 1.0066 |
+
+Fine-tuning recovered one exact match from the Bullet-only model, but the
+pretrained arm still gave the recorded moves less probability than native
+Blitz. Its paired 95% interval against native Blitz was +0.0023 to +0.0390 nats.
+Blitz-only training was statistically inconclusive. Keep the native policy
+and evaluate the Bullet data under its own clock instead of rolling this
+transfer candidate into Blitz.

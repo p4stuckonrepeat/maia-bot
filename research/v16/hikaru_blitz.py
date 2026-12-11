@@ -15,14 +15,21 @@ from research.v6_independent.foundation_loader import load
 from tal.v11_policy import bullet_emergency_prior
 
 
-def positions(archives, cutoff):
+def positions(archives, cutoff, *, blitz_calibration_start=None):
     seen = set()
     for path in archives:
         month = path.name[:7]
         with gzip.open(path, "rt", encoding="utf-8") as handle:
             for record in json.load(handle):
                 mode = record["time_class"]
-                if mode != ("bullet" if month < cutoff else "blitz"):
+                if month < cutoff:
+                    accepted = mode == "bullet" or (
+                        mode == "blitz" and blitz_calibration_start is not None
+                        and month >= blitz_calibration_start
+                    )
+                else:
+                    accepted = mode == "blitz"
+                if not accepted:
                     continue
                 game = chess.pgn.read_game(io.StringIO(record["pgn"]))
                 if game is None or game.errors:
@@ -46,7 +53,7 @@ def positions(archives, cutoff):
                 for move in moves[:pick]:
                     board.push(move)
                 if board.legal_moves.count() > 1:
-                    yield mode, gid, board, moves[pick]
+                    yield ("blitz_calibration" if mode == "blitz" and month < cutoff else mode), gid, board, moves[pick]
 
 
 def encode(board, actual, prior=None):
@@ -70,13 +77,14 @@ def encode(board, actual, prior=None):
     return logits, torch.tensor(rows), moves.index(actual.uci())
 
 
-def fit(rows):
+def fit(rows, *, model=None, epochs=3, learning_rate=.008):
     torch.manual_seed(1616)
-    model = torch.nn.Sequential(torch.nn.Linear(rows[0][1].shape[-1], 12),
-                                torch.nn.Tanh(), torch.nn.Linear(12, 1, bias=False))
-    torch.nn.init.zeros_(model[-1].weight)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=.008, weight_decay=.05)
-    for _ in range(3):
+    if model is None:
+        model = torch.nn.Sequential(torch.nn.Linear(rows[0][1].shape[-1], 12),
+                                    torch.nn.Tanh(), torch.nn.Linear(12, 1, bias=False))
+        torch.nn.init.zeros_(model[-1].weight)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=.05)
+    for _ in range(epochs):
         order = torch.randperm(len(rows)).tolist()
         for start in range(0, len(rows), 128):
             batch = [rows[i] for i in order[start:start + 128]]

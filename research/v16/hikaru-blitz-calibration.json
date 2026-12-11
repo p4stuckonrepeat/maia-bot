@@ -1,0 +1,44 @@
+{
+  "archive_months": 156,
+  "blitz_calibration_start": "2026-07",
+  "blitz_holdout_start": "2026-10",
+  "excluded_prior_holdout_games": 48,
+  "bullet_training_games": 20048,
+  "blitz_calibration_games": 192,
+  "blitz_holdout_games": 96,
+  "scores": {
+    "native": {
+      "exact": 63,
+      "nll": 0.9863334010446275,
+      "delta_vs_native_nll_ci95": [
+        0.0,
+        0.0
+      ]
+    },
+    "bullet_only": {
+      "exact": 62,
+      "nll": 1.0126113436106152,
+      "delta_vs_native_nll_ci95": [
+        0.004726896218926413,
+        0.04765969555955962
+      ]
+    },
+    "blitz_only": {
+      "exact": 62,
+      "nll": 0.9840349011062699,
+      "delta_vs_native_nll_ci95": [
+        -0.0053449169839344295,
+        0.0007969474972924218
+      ]
+    },
+    "bullet_then_blitz": {
+      "exact": 63,
+      "nll": 1.0066488482159457,
+      "delta_vs_native_nll_ci95": [
+        0.0023041092417770415,
+        0.03899763397839706
+      ]
+    }
+  },
+  "promoted": false
+}
