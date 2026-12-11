@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from tal.v11_policy import PROFILES, immediate_choice
 from tal.v13_policy import Tal13
 from tal.v15_bullet import bullet_followups
+from tal.practice_bullet import practice_choice
 
 def load_practice(checkpoint, threads=2):
     from research.v6_independent.foundation_loader import load
@@ -34,7 +35,7 @@ def load_practice(checkpoint, threads=2):
         policy.policies["bullet"].last_call_seconds = time.monotonic() - started
     return policy
 
-VERSION="16.0.0"
+VERSION="16.0.1"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
@@ -259,6 +260,13 @@ def create_app(policy,api_key,cors_origins=None):
         if b.is_game_over(claim_draw=True) or b.ply()>=MAX_PLIES:return None
         if b.turn==human:raise HTTPException(409,"Not the opponent's turn")
         m,source,details,probability=choose(b,seed,mode)
+        if mode == "bullet":
+            sampled, session_probability = practice_choice(b, m, details, seed)
+            if session_probability is not None:
+                details = {**details, "practice_variety": True}
+                if sampled != m:
+                    details.pop("continuations", None)
+                m, probability, source = sampled, session_probability, "HIKARU16_PRACTICE"
         row={"san":b.san(m),"uci":m.uci(),"source":source,"policy":probability,"by":"tal","search":details}
         b.push(m);history.append(row)
         return row
