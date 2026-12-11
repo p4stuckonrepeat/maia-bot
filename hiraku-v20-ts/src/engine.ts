@@ -24,7 +24,7 @@ export class Engine {
   private stopped = false;
   private started = 0;
 
-  constructor(public maxDepth = 6, public maxMs = 2000, public maxNodes = 300000) {}
+  constructor(public maxDepth = 4, public maxMs = 2000, public maxNodes = 300000) {}
 
   evaluate(chess: Chess): number {
     const board = chess.board();

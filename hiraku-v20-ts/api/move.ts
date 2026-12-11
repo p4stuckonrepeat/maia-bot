@@ -32,6 +32,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     san: result.san,
     eval_cp: result.eval_cp,
     depth,
+    root_scores: [
+      { uci: result.uci, eval_cp: result.eval_cp, depth },
+    ],
     nodes: eng.nodes,
     ms: Date.now() - t0,
   });

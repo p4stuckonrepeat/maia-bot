@@ -10,7 +10,7 @@ app.get('/health', (c) => c.json({ status: 'ok', engine: 'hiraku-v20-ts' }));
 
 app.post('/move', async (c) => {
   const body = await c.req.json();
-  const { fen, board, side, castle, depth = 6, max_seconds = 2.0 } = body;
+  const { fen, board, side, castle, depth = 4, max_seconds = 2.0 } = body;
   let chess: Chess;
   try {
     if (fen) chess = new Chess(fen);
