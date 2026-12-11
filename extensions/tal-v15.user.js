@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v15
 // @namespace    chess-overlay
-// @version      15.0.0
+// @version      15.1.0
 // @description  Tal v15 move guide with all four modes and position-verified Bullet replies
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -41,6 +41,8 @@
     .mg-notch,.mg-menu,.mg-notch *,.mg-menu * { box-sizing:border-box; }
     .mg-notch,.mg-menu { position:fixed; left:50%; transform:translateX(-50%); color:#e5ebe7; font:500 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; letter-spacing:0; -webkit-font-smoothing:antialiased; isolation:isolate; color-scheme:dark; }
     .mg-notch { z-index:2147483646; top:calc(env(safe-area-inset-top,0px) + 8px); display:flex; align-items:center; width:272px; max-width:calc(100vw - 24px); height:44px; padding:0 3px 0 12px; border:1px solid #303731; border-radius:14px; background:#181d1a; box-shadow:0 5px 16px #0000001f; }
+    .mg-followup { position:absolute; top:calc(100% + 4px); left:50%; transform:translateX(-50%); pointer-events:none; white-space:nowrap; padding:4px 8px; border-radius:8px; background:#181d1a; border:1px solid #303731; font-size:12px; }
+    .mg-followup[hidden] { display:none; }
     .mg-notch button,.mg-menu button { appearance:none; -webkit-appearance:none; margin:0; border:0; box-shadow:none; text-transform:none; font:inherit; letter-spacing:inherit; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
     .mg-notch button:focus-visible,.mg-menu button:focus-visible { outline:2px solid #a2b9a8; outline-offset:-3px; }
     .mg-brand { flex:none; margin-right:12px; color:#d5ded7; font-size:13px; font-weight:650; letter-spacing:-.03em; user-select:none; }
@@ -89,6 +91,9 @@
   notch.setAttribute('role','group');
   notch.setAttribute('aria-label','Tal move guide');
   notch.innerHTML = '<span class="mg-brand">Tal</span><button class="mg-mode" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="tal-mode-panel"><span class="mg-mode-label"></span>'+icon('m6 8 4 4 4-4')+'</button><i class="mg-rule" aria-hidden="true"></i><output class="mg-readout" aria-live="polite" aria-atomic="true"><i class="mg-dot" aria-hidden="true"></i><b class="mg-mv">Ready</b></output><button class="mg-guide-toggle" type="button">'+guideIcon+'</button>';
+  const followup = document.createElement('span');
+  followup.className = 'mg-followup'; followup.hidden = true;
+  notch.appendChild(followup);
   const menu = document.createElement('div');
   menu.className = 'mg-menu'; menu.id = 'tal-mode-panel'; menu.hidden = true;
   menu.setAttribute('role','dialog'); menu.setAttribute('aria-labelledby','tal-mode-heading');
@@ -632,7 +637,7 @@
     if (!source) return null;
     return {ok:true,fen:state.fen,uci:move ? uciOf(move) : null,
       best:move ? sanOf(pos,move,all)+(source === 'MATE_IN_ONE_LOCAL' ? '#' : '') : null,
-      source,api_version:'15.0.0-local',time_control:mode,history_plies:state.moves.length};
+      source,api_version:'15.1.0-local',time_control:mode,history_plies:state.moves.length};
   }
   function transition(target, exact) {
     if (!tracked) return null;
@@ -788,6 +793,10 @@
 
   let bestMove = null, moveTint = null, visualPlan = null, lastDrawKey = null;
   function draw() {
+    const plan = showArrow && bestMove && mode === 'bullet' && visualPlan;
+    followup.hidden = !plan;
+    const label = plan ? (plan.kind === 'premove' ? 'Premove: ' : 'If '+plan.expectedLabel+': ') + plan.replyLabel : '';
+    if (followup.textContent !== label) followup.textContent = label;
     if (!showArrow || !bestMove) {
       if (lastDrawKey !== null) svg.replaceChildren();
       lastDrawKey=null; return;
@@ -799,12 +808,18 @@
     const b = centerOf(board, bestMove.to, flipped);
     const size=squareSize(board);
     const expected=visualPlan && visualPlan.stage==='waiting' && visualPlan.kind==='conditional' && moveTint==='#60a5fa' ? resolveUci(visualPlan.afterOwnFen,visualPlan.expected) : null;
-    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight,expected ? visualPlan.expected : null]);
+    const preview = plan && plan.stage === 'prepared' ? plan.move : null;
+    const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight,
+      expected ? visualPlan.expected : null, preview ? [plan.kind, preview.from, preview.to] : null]);
     if (key===lastDrawKey) return;
     placeSvg();svg.replaceChildren();lastDrawKey=key;
     if (expected) {
       const x=centerOf(board,expected.from,flipped),y=centerOf(board,expected.to,flipped);
       arrow(x.x,x.y,y.x,y.y,size,'#9ca3af',.65);
+    }
+    if (preview) {
+      const x=centerOf(board,preview.from,flipped),y=centerOf(board,preview.to,flipped);
+      arrow(x.x,x.y,y.x,y.y,size,plan.kind==='premove' ? '#f87171' : '#60a5fa',.65);
     }
     arrow(a.x, a.y, b.x, b.y,size,moveTint);
 
@@ -891,10 +906,11 @@
     if (!own) return 0;
     const afterOwn = advanceFen(state.fen,own), deadline = Date.now()+12;
     const replies = legalMoves(parseFen(afterOwn));
-    const showPreview = mode !== 'bullet';
-    const forecast = showPreview
-      ? localFastResult({...state,fen:afterOwn,moves:[...state.moves,data.uci]})
-      : null;
+    const forecast = localFastResult({...state,fen:afterOwn,moves:[...state.moves,data.uci]});
+    const supplied = data.search && Array.isArray(data.search.bullet_followups)
+      ? data.search.bullet_followups.filter(line => line && line.after_move === data.uci)
+      : [];
+    const serverLines = new Map(supplied.map(line => [line.opponent,line]));
     visualPlan=null;
     let count = 0;
     const candidates=[];
@@ -902,14 +918,23 @@
       if (Date.now() >= deadline) break;
       const opponentUci = uciOf(opponent);
       const future = {...state,fen:advanceFen(afterOwn,opponent),moves:[...state.moves,data.uci,opponentUci]};
-      const fast = localFastResult(future);
+      const line = serverLines.get(opponentUci);
+      let fast = null;
+      if (line && typeof line.fen === 'string' && canonicalFen(line.fen) === canonicalFen(future.fen)) {
+        const reply = typeof line.reply === 'string' ? resolveUci(future.fen,line.reply) : null;
+        if (reply && !localDrawMayApply(future,parseFen(future.fen))) {
+          const pos = parseFen(future.fen);
+          fast = {uci:line.reply,best:sanOf(pos,reply,legalMoves(pos)),source:'SERVER_BULLET',fen:future.fen};
+        }
+      }
+      fast = fast || localFastResult(future);
       if (!fast || !fast.uci || !resolveUci(future.fen,fast.uci)) continue;
       conditionalReplies.set(stateKey(future), {mode,rootFen:future.rootFen,moves:future.moves,
         fen:future.fen,seed:future.repertoire_seed,
         data:{...fast,source:'CONDITIONAL_'+fast.source,expected_opponent_move:opponentUci}});
       if (conditionalReplies.size > 64) conditionalReplies.delete(conditionalReplies.keys().next().value);
       candidates.push({key:stateKey(future),opponentUci,future,fast});
-      if (forecast && forecast.uci===opponentUci) {
+      if ((!visualPlan && line && fast.source==='SERVER_BULLET') || (forecast && forecast.uci===opponentUci)) {
         visualPlan={stage:'prepared',kind:'conditional',mode,seed:state.repertoire_seed,rootFen:state.rootFen,
           originFen:state.fen,afterOwnFen:afterOwn,originMoves:[...state.moves],own:data.uci,
           expected:opponentUci,expectedLabel:sanOf(parseFen(afterOwn),opponent,replies),futureFen:future.fen,reply:fast.uci,replyLabel:fast.best || fast.uci,move:resolveUci(future.fen,fast.uci)};
@@ -918,15 +943,15 @@
     }
     // Red premoves require the same fast reply for EVERY legal opponent move.
     // Partial enumeration or a missing local answer cannot certify a premove.
-    const universal=showPreview && replies.length>0 && candidates.length===replies.length
+    const universal=replies.length>0 && candidates.length===replies.length
       && candidates.every(c => c.fast.uci===candidates[0].fast.uci);
     if (universal) {
       const c=candidates[0];
       visualPlan={stage:'prepared',kind:'premove',mode,seed:state.repertoire_seed,
         rootFen:state.rootFen,originFen:state.fen,afterOwnFen:afterOwn,
         originMoves:[...state.moves],own:data.uci,expected:null,
-        reply:c.fast.uci,replyLabel:c.fast.best || c.fast.uci,move:resolveUci(c.future.fen,c.fast.uci)};
-      for (const c of candidates) conditionalReplies.get(c.key).data.guide_state='premove';
+        reply:c.fast.uci,replyLabel:replies.length===1 ? (c.fast.best || c.fast.uci) : c.fast.uci,move:resolveUci(c.future.fen,c.fast.uci)};
+      for (const c of candidates) conditionalReplies.get(c.key).data.guide_state=mode==='bullet' ? 'ready' : 'premove';
     } else if (visualPlan) {
       const selected=candidates.find(c => c.opponentUci===visualPlan.expected);
       conditionalReplies.get(selected.key).data.guide_state='ready';
@@ -966,7 +991,7 @@
     if (same && prefix && state.moves.length===p.originMoves.length+1 && state.moves.at(-1)===p.own && canonicalFen(state.fen)===canonicalFen(p.afterOwnFen)) return 'waiting';
     visualPlan=null;return null;
   }
-  function clearMove() { bestMove = null; moveTint=null; lastDrawKey=null; svg.replaceChildren(); }
+  function clearMove() { followup.hidden = true; bestMove = null; moveTint=null; lastDrawKey=null; svg.replaceChildren(); }
   function invalidate() {
     if (conditionalTimer !== null) clearTimeout(conditionalTimer);
     conditionalTimer = null;
@@ -1068,8 +1093,11 @@
       mvEl.textContent = err.name === 'AbortError' ? 'Timed out' : err.status === 401 ? 'Key needed' : err.status === 429 || err.status === 503 ? 'Busy' : /mismatch/.test(err.message) ? 'Position changed' : err.status ? 'Connection error' : 'Offline';
       dot.className = 'mg-dot';
       failures++;
+      const retryDelay = mode === 'bullet' && err.status === 503
+        ? Math.min(1000, 250 * 2**Math.min(failures-1,2))
+        : Math.min(30000, 1500 * 2**Math.min(failures-1,4));
       retryAt = err.status === 401 || err.status === 400 || err.status === 422 ? Infinity
-        : Date.now()+Math.min(30000, 1500*2**Math.min(failures-1,4));
+        : Date.now()+retryDelay;
     } finally {
       clearTimeout(timeout);
       if (inflight === ctrl) { inflight = null; busy = false; }
@@ -1105,7 +1133,7 @@
     }
     const position = readPosition();
     if (!position) {
-      invalidate(); mvEl.textContent = board ? 'Waiting' : 'No board'; dot.className = 'mg-dot';
+      visualPlan=null; invalidate(); mvEl.textContent = board ? 'Waiting' : 'No board'; dot.className = 'mg-dot';
       return;
     }
     const state = {...position,repertoire_seed:gameSeed};

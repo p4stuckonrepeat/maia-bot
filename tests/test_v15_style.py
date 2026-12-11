@@ -5,6 +5,8 @@ import chess
 from bot.book import key
 from tal.v10_book import historical_choice
 from tal.v11_policy import bullet_emergency_prior
+from tal.v15_bullet import bullet_followups
+from tal.v11_tactics import Budget, mate_two_after
 from tal.v15_style import MODE_STYLE, coordinated_threat, initiative_policy
 
 
@@ -43,3 +45,23 @@ class InitiativeTests(unittest.TestCase):
         data = {"white": {key(board): {"h2h4": 2}}}
         self.assertEqual(historical_choice(data, board, mode="blitz"), "h2h4")
         self.assertIsNone(historical_choice(data, board, mode="bullet"))
+
+    def test_bullet_guides_cover_proved_defenses_with_exact_positions(self):
+        board = chess.Board("k7/8/2K5/8/8/8/8/5Q2 w - - 0 1")
+        own = board.parse_uci("f1a6")
+        after = board.copy()
+        after.push(own)
+        proof = mate_two_after(after, Budget(1000, 1.))
+        self.assertTrue(proof)
+        guides = bullet_followups(board, own, {"tactical_proofs": {"proven_mates": {own.uci(): proof}}})
+        self.assertEqual({line["opponent"] for line in guides}, {m.uci() for m in after.legal_moves})
+        for line in guides:
+            future = after.copy()
+            future.push_uci(line["opponent"])
+            self.assertEqual(line["fen"], future.fen())
+            future.push_uci(line["reply"])
+            self.assertTrue(future.is_checkmate())
+
+    def test_bullet_does_not_guess_at_opening_defenses(self):
+        board = chess.Board()
+        self.assertEqual(bullet_followups(board, board.parse_uci("e2e4"), {}), [])

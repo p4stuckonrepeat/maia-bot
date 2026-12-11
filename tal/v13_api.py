@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 from tal.v11_policy import PROFILES, immediate_choice
 from tal.v13_policy import Tal13
+from tal.v15_bullet import bullet_followups
 
 def load_practice(checkpoint, threads=2):
     from research.v6_independent.foundation_loader import load
@@ -19,12 +20,17 @@ def load_practice(checkpoint, threads=2):
     # Pay first-forward initialization at startup, before readiness or game clocks.
     import torch
     from chessds_dsc.predictor import PositionInput
+    policy = Tal13(ref)
     with torch.inference_mode():
         for size in (1,2):
             ref.net.predict_batch([PositionInput(chess.Board(),time_control='blitz') for _ in range(size)])
-    return Tal13(ref)
+        bullet_sample = [PositionInput(chess.Board(), time_control="bullet")]
+        started = time.monotonic()
+        ref.net.predict_batch(bullet_sample)
+        policy.policies["bullet"].last_call_seconds = time.monotonic() - started
+    return policy
 
-VERSION="15.0.0"
+VERSION="15.1.0"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
@@ -385,6 +391,8 @@ def create_app(policy,api_key,cors_origins=None):
         else:
             predicted,source,details,probability=choose(board,seed=repertoire_seed,mode=mode,clock=clock,cancel=cancel)
             best,uci=board.san(predicted),predicted.uci()
+            if mode == "bullet":
+                details = {**details, "bullet_followups": bullet_followups(board, predicted, details)}
         return {"ok":True,"mode":"position_analysis","fen":board.fen(),
                 "best":best,"uci":uci,"source":source,"policy":probability,
                 "time_control":mode,"search":details,"history_plies":len(board.move_stack),

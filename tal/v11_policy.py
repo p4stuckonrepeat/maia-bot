@@ -75,7 +75,12 @@ class TalSearch11(TalSearch):
             self.last_boards += len(chunk)
             started = time.monotonic()
             part = self.predict(chunk)
-            self.last_call_seconds = max(self.last_call_seconds,time.monotonic()-started)
+            elapsed = time.monotonic() - started
+            if self.mode == "bullet":
+                # One slow forward should not force emergency play forever.
+                self.last_call_seconds = max(elapsed, .85 * self.last_call_seconds)
+            else:
+                self.last_call_seconds = max(self.last_call_seconds, elapsed)
             if self.last_boards == 1 and len(part)==1:
                 self.completed_root = legal_distribution(chunk[0],part[0])
             result.extend(part)
