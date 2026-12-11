@@ -274,7 +274,7 @@ class Tal10:
                      "fast_path": immediate_reason.lower()}
         else:
             rng = random.Random(f"tal10:{seed or ''}:{history_key(board)}")
-            u = historical_choice(self.book.data,board,seed) if hasattr(self.book,'data') else self.book.pick(board,rng)
+            u = historical_choice(self.book.data,board,seed,mode=mode) if hasattr(self.book,'data') else self.book.pick(board,rng)
         if not immediate_reason and u is not None:
             source = "BOOK_TAL_HISTORICAL"
             stats = {"depth": 0, "evaluated_boards": 0, "style_enabled": False}

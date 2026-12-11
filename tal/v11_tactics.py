@@ -81,6 +81,7 @@ def guard(board, probabilities, mode):
     budget = Budget(nodes, seconds)
     roots = sorted(probabilities, key=lambda u: (-probabilities[u], u))[:count]
     refuted, long_refuted, wins, stopped = {}, {}, {}, False
+    checked = []
     try:
         # Refutation checks run first so the proof budget does not get spent
         # on an attractive attack while overlooking immediate counter-mate.
@@ -91,6 +92,7 @@ def guard(board, probabilities, mode):
                 wins[u] = []
                 continue
             reply = mate_one(child, budget)
+            checked.append(u)
             if reply is not None:
                 refuted[u] = reply
         # Bullet has no neural continuation search. A concrete checking mate
@@ -125,5 +127,6 @@ def guard(board, probabilities, mode):
     changed = min(out, key=lambda u: (-out[u], u)) != min(probabilities, key=lambda u: (-probabilities[u], u))
     return out, {'refuted_by_mate_in_one': refuted, 'refuted_by_forced_mate': long_refuted,
                  'proven_mates': wins, 'changed_move': changed,
+                 'checked_for_mate_in_one': checked,
                  'visited_nodes': budget.visited, 'budget_stop': stopped,
                  'limits': 'Only completed proofs affect moves; untested moves are not certified safe.'}

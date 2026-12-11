@@ -3,12 +3,15 @@ import math
 from bot.book import key
 
 
-def historical_choice(data, board, seed=None):
+def historical_choice(data, board, seed=None, *, mode=None):
     if board.fullmove_number > 12:
         return None
     entries = data['white' if board.turn else 'black'].get(key(board),{})
     legal = {m.uci() for m in board.legal_moves}
     usable = {u:n for u,n in entries.items() if u in legal and isinstance(n,(int,float)) and math.isfinite(n) and n > 0}
+    if usable and mode == "bullet":
+        minimum = max(3, max(usable.values()) * .10)
+        usable = {u: n for u, n in usable.items() if n >= minimum}
     if not usable:
         return None
     options = sorted(usable)

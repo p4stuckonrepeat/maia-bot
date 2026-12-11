@@ -10,6 +10,8 @@ import math
 import time
 import random
 
+import chess
+
 from research.v6_independent.adaptive_research_v72 import reply_pool
 from research.v6_independent.long_horizon import legal_distribution, push, ranked
 from tal.v10_policy import (
@@ -201,6 +203,36 @@ class TalSearch11(TalSearch):
         return p
 
 
+def bullet_emergency_prior(board):
+    """Rank legal moves cheaply when there is no time for inference."""
+    piece_values = (0, 100, 320, 330, 500, 900, 0)
+    scores = {}
+    for move in board.legal_moves:
+        piece = board.piece_type_at(move.from_square)
+        captured = chess.PAWN if board.is_en_passant(move) else board.piece_type_at(move.to_square)
+        score = piece_values[captured or 0]
+        if move.promotion:
+            score += piece_values[move.promotion] - piece_values[chess.PAWN]
+        if board.is_castling(move):
+            score += 45
+        else:
+            child = board.copy(stack=False)
+            child.push(move)
+            if child.is_attacked_by(child.turn, move.to_square):
+                score -= piece_values[move.promotion or piece]
+        file = chess.square_file(move.to_square)
+        rank = chess.square_rank(move.to_square)
+        score += 14 - abs(2 * file - 7) - abs(2 * rank - 7)
+        if piece in (chess.KNIGHT, chess.BISHOP) and chess.square_rank(move.from_square) == (0 if board.turn else 7):
+            score += 8
+        scores[move.uci()] = score
+
+    # Keep every move eligible if the tactical guard disproves the top choice.
+    ordered = sorted(scores, key=lambda u: (-scores[u], u))
+    total = len(ordered) * (len(ordered) + 1) / 2
+    return {u: (len(ordered) - i) / total for i, u in enumerate(ordered)}
+
+
 class Tal11(Tal10):
     def __init__(self, ref, style=None, book=None):
         super().__init__(ref, style, book)
@@ -215,7 +247,11 @@ class Tal11(Tal10):
         if allocation['budget_seconds'] <= policy.last_call_seconds:
             quick, reason=immediate_choice(board)
             if quick is None:
-                native={m.uci():1/board.legal_moves.count() for m in board.legal_moves}
+                if mode == 'bullet':
+                    native = bullet_emergency_prior(board)
+                else:
+                    count = board.legal_moves.count()
+                    native = {m.uci(): 1 / count for m in board.legal_moves}
                 p,proof=guard(board,native,mode)
                 quick=min(p,key=lambda u:(-p[u],u));reason='CLOCK_EMERGENCY'
             self.last_source='TAL11_'+reason

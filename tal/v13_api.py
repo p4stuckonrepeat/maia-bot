@@ -24,7 +24,7 @@ def load_practice(checkpoint, threads=2):
             ref.net.predict_batch([PositionInput(chess.Board(),time_control='blitz') for _ in range(size)])
     return Tal13(ref)
 
-VERSION="13.0.3-research"
+VERSION="15.0.0"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
@@ -115,7 +115,7 @@ def completed_game(pgn):
 def create_app(policy,api_key,cors_origins=None):
     if not api_key or len(api_key)<16:
         raise RuntimeError("Set TAL_API_KEY (at least 16 characters)")
-    app=FastAPI(title="Tal v13",version=VERSION,
+    app=FastAPI(title="Tal v15",version=VERSION,
                 description="Private standalone opponent and aggregate completed-game review",
                 docs_url=None,redoc_url=None,openapi_url=None)
     # Browser access for approved origins; authentication and route contracts remain unchanged.
@@ -176,7 +176,7 @@ def create_app(policy,api_key,cors_origins=None):
         book_data=getattr(getattr(policy,'book',None),'data',None)
         if book_data is not None:
             from tal.v10_book import historical_choice
-            book_move=historical_choice(book_data,b,seed)
+            book_move=historical_choice(book_data,b,seed,mode=mode)
             if book_move is not None:
                 return chess.Move.from_uci(book_move),'BOOK_TAL_HISTORICAL',{
                     'depth':0,'evaluated_boards':0,'fast_path':'book','mode':mode,
@@ -272,6 +272,7 @@ def create_app(policy,api_key,cors_origins=None):
                 "history_input":"POST /analyze: fen (initial), moves (UCI), expected_fen (current)",
                 "clock_input":{"field":"clock","units":"milliseconds","source":"client snapshot","required":["remaining_ms","increment_ms"]},
                 "deadline_semantics":"checks between native batches; in-flight forwards are not preempted",
+                "initiative_profile":"v15",
                 "style_adjustment_enabled":bool(getattr(getattr(policy,"style",None),"strength",0))}
 
     @app.get("/healthz")

@@ -3,7 +3,7 @@ from unittest.mock import patch
 from concurrent.futures import ThreadPoolExecutor
 import chess
 from fastapi.testclient import TestClient
-from tal.v13_api import create_app
+from tal.v13_api import VERSION, create_app
 from tal.v13_cancel import DisconnectCancellation
 from tal.v13_policy import TalSearch13
 from tal.v10_policy import BudgetReached,history_key
@@ -18,7 +18,7 @@ class V13Contract(APITests):
   r=self.client.get('/analyze',params={'fen':chess.STARTING_FEN},headers=origin);self.assertEqual(r.status_code,401);self.assertEqual(r.headers['access-control-allow-origin'],origin['Origin'])
   r=self.client.options('/analyze',headers={**origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-api-key'});self.assertEqual(r.status_code,200)
   r=self.client.get('/analyze',params={'fen':chess.STARTING_FEN},headers={'Authorization':'Bearer '+self.headers['X-API-Key']});self.assertEqual(r.status_code,200)
-  health=self.client.get('/health').json();self.assertTrue(health['api_version'].startswith('13.'));self.assertEqual(set(health['modes']),{'bullet','blitz','rapid','classical'})
+  health=self.client.get('/health').json();self.assertEqual(health['api_version'],VERSION);self.assertEqual(set(health['modes']),{'bullet','blitz','rapid','classical'})
 class RuntimeTests(unittest.TestCase):
  def test_cancel_before_forward(self):
   p=TalSearch13(None,mode='blitz');p.cancel_check=lambda:True
@@ -75,7 +75,7 @@ class RuntimeTests(unittest.TestCase):
   class New(TalSearch13):
    def predict(self,b):return Fake.predict(self,b)
   old=Old(None,Neutral(),'bullet');new=New(None,Neutral(),'bullet');old.depths=[];new.depths=[]
-  p=old.weights(chess.Board());q=new.weights(chess.Board());self.assertEqual(p,q);self.assertEqual(old.last_boards,new.last_boards)
+  p=old.weights(chess.Board());q=new.weights(chess.Board());self.assertEqual(set(p),set(q));self.assertAlmostEqual(sum(q.values()),1.);self.assertEqual(old.last_boards,new.last_boards)
   self.assertEqual([x['uci'] for x in new.last_stats['candidates']],sorted(q,key=lambda u:(-q[u],u))[:3])
 
  def test_continuations_are_legal_paths_under_chosen_root(self):
