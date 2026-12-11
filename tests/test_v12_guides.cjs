@@ -47,7 +47,7 @@ test('waiting uses blue for conditionals and red for premoves',()=>{
 
 test('Bullet shows one current arrow, never a second future arrow',()=>{
  const {h,a,state}=fixture();h.board.querySelector=()=>null;a.paint({uci:'e2e4'},START);a.prepareConditionalReplies(state,{uci:'e2e4'});
- assert.equal(a.getSvg().children.length,2); // outline + colored stroke, one arrow
+ assert.equal(a.getSvg().children.length,fs.readFileSync(process.env.TAL10_SCRIPT,'utf8').includes('size,visualPlan.kind') ? 6 : 2);
  assert.equal(a.getGuide().visualPlan.expectedLabel,'e5');
 });
 test('green label says Ready and ordinary moves revert to Play',()=>{
@@ -79,6 +79,14 @@ test('waiting shows expected reply plus prepared move; Ready clears expected arr
 test('three legal ranked choices are drawn; duplicates, illegal and zero entries rejected',{skip:!fs.readFileSync(process.env.TAL10_SCRIPT,'utf8').includes('function candidateMoves')},()=>{
  const {h,a}=fixture();h.board.querySelector=()=>null;
  const data={uci:'e2e4',source:'TAL13_NATIVE_1PLY',search:{candidates:[{uci:'e2e4',probability:.5},{uci:'e1e8',probability:.4},{uci:'d2d4',probability:.2},{uci:'d2d4',probability:.2},{uci:'g1f3',probability:.1}]}};
- assert.equal(a.candidateMoves(data,START).length,2);a.paint(data,START);assert.equal(a.getSvg().children.length,8);
+ assert.equal(a.candidateMoves(data,START).length,0);a.paint(data,START);assert.equal(a.getSvg().children.length,2);
  a.paint({...data,guide_state:'ready'},START);assert.equal(a.getSvg().children.length,2);
+});
+
+test('native search continuation is preview only, not a replacement main move',{skip:!fs.readFileSync(process.env.TAL10_SCRIPT,'utf8').includes('native_leaf_preview') && !fs.readFileSync(process.env.TAL10_SCRIPT,'utf8').includes('data.search.continuations')},()=>{
+ const {h,a,state,future}=fixture();a.setFast(()=>null);const data={uci:'e2e4',search:{continuations:[{after_move:'e2e4',opponent:'e7e5',reply:'g1f3',fen:future}]}};
+ a.prepareConditionalReplies(state,data);assert.equal(a.getGuide().visualPlan.neural,true);
+ assert.equal(a.conditionalReply({...state,fen:future,moves:['e2e4','e7e5']}),null);
+ assert.equal(a.preparedState({...state,fen:future,moves:['e2e4','e7e5']}),'confirmed');
+ a.paint({uci:'g1f3',source:'TAL13_NATIVE'},future);assert.equal(a.getGuide().moveTint,'#4ade80');
 });

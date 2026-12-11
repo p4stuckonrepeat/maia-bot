@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v14
 // @namespace    chess-overlay
-// @version      14.0.3
+// @version      14.0.4
 // @description  Tal v14 client with conditional Bullet replies; backend version is reported separately with Bullet, Blitz, Rapid and Classical profiles
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -795,7 +795,7 @@
     const a = centerOf(board, bestMove.from, flipped);
     const b = centerOf(board, bestMove.to, flipped);
     const size=squareSize(board);
-    const expected=visualPlan && visualPlan.stage==='waiting' && visualPlan.kind==='conditional' && moveTint==='#60a5fa' ? resolveUci(visualPlan.afterOwnFen,visualPlan.expected) : null;
+    const expected=visualPlan && (visualPlan.stage==='waiting' || visualPlan.stage==='prepared') && visualPlan.kind==='conditional' ? resolveUci(visualPlan.afterOwnFen,visualPlan.expected) : null;
     const key=JSON.stringify([a.x,a.y,b.x,b.y,size,moveTint,arrowStyle,window.innerWidth,window.innerHeight,expected ? visualPlan.expected : null,alternatives.map(x=>x.uci)]);
     if (key===lastDrawKey) return;
     placeSvg();svg.replaceChildren();lastDrawKey=key;
@@ -812,27 +812,22 @@
       badge.setAttribute('paint-order','stroke');badge.setAttribute('font-size',Math.max(11,size*.28));
       badge.setAttribute('font-family','system-ui');badge.setAttribute('font-weight','700');badge.textContent=String(i+2);svg.appendChild(badge);
     }
+    if (visualPlan && visualPlan.stage==='prepared') {
+      const x=centerOf(board,visualPlan.move.from,flipped),y=centerOf(board,visualPlan.move.to,flipped);
+      arrow(x.x,x.y,y.x,y.y,size,visualPlan.kind==='premove' ? '#f87171' : '#60a5fa',.8);
+    }
     arrow(a.x, a.y, b.x, b.y,size,moveTint);
 
   }
 
-  function candidateMoves(data,fen) {
-    if (data.guide_state || String(data.source || '').startsWith('CONDITIONAL_')) return [];
-    let rows=data.search && data.search.candidates || [];
-    if (String(data.source || '').includes('BOOK')) {
-      const entries=LOCAL_BOOK[canonicalFen(fen).split(' ').slice(0,4).join(' ')] || [];
-      rows=entries.slice().sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0])).map(([uci,probability])=>({uci,probability}));
-    }
-    const seen=new Set([data.uci]),out=[];
-    for (const row of rows) {
-      if (!row || seen.has(row.uci) || !Number.isFinite(row.probability) || row.probability<=0) continue;
-      const move=resolveUci(fen,row.uci);if (!move) continue;
-      seen.add(row.uci);out.push({uci:row.uci,move});if (out.length===2) break;
-    }
-    return out;
-  }
+  function candidateMoves(data,fen) { return []; }
   function paint(data, fen) {
-    alternatives=candidateMoves(data,fen);
+    alternatives=[];
+    if (visualPlan && visualPlan.neural && visualPlan.stage==='confirmed') {
+      if (canonicalFen(fen)===canonicalFen(visualPlan.futureFen) && data.uci===visualPlan.reply) data={...data,guide_state:'ready'};
+      visualPlan=null;
+    }
+    if (data.guide_state) visualPlan=null;
     const side = (fen.split(/\s+/)[1] || 'w').toLowerCase();
     sideEl.textContent = side === 'b' ? 'Black' : 'White';
     const src = data.source || '';
@@ -919,7 +914,8 @@
     visualPlan=null;
     let count = 0;
     const candidates=[];
-    for (const opponent of replies) {
+    const ordered=forecast ? replies.slice().sort((a,b)=>Number(uciOf(b)===forecast.uci)-Number(uciOf(a)===forecast.uci)) : replies;
+    for (const opponent of ordered) {
       if (Date.now() >= deadline) break;
       const opponentUci = uciOf(opponent);
       const future = {...state,fen:advanceFen(afterOwn,opponent),moves:[...state.moves,data.uci,opponentUci]};
@@ -951,6 +947,13 @@
     } else if (visualPlan) {
       const selected=candidates.find(c => c.opponentUci===visualPlan.expected);
       conditionalReplies.get(selected.key).data.guide_state='ready';
+    }
+    if (!visualPlan) for (const plan of (data.search && data.search.continuations || [])) {
+      if (plan.after_move!==data.uci) continue;
+      const opponent=resolveUci(afterOwn,plan.opponent);if (!opponent) continue;
+      const fen=advanceFen(afterOwn,opponent);if (canonicalFen(fen)!==canonicalFen(plan.fen)) continue;
+      const move=resolveUci(fen,plan.reply);if (!move) continue;
+      visualPlan={stage:'prepared',kind:'conditional',neural:true,mode,seed:state.repertoire_seed,rootFen:state.rootFen,originFen:state.fen,afterOwnFen:afterOwn,originMoves:[...state.moves],own:data.uci,expected:plan.opponent,expectedLabel:sanOf(parseFen(afterOwn),opponent,replies),futureFen:fen,reply:plan.reply,replyLabel:sanOf(parseFen(fen),move,legalMoves(parseFen(fen))),move};break;
     }
     draw();
     return count;
@@ -985,6 +988,7 @@
     const prefix=JSON.stringify(state.moves.slice(0,p.originMoves.length))===JSON.stringify(p.originMoves);
     if (same && prefix && state.moves.length===p.originMoves.length && canonicalFen(state.fen)===canonicalFen(p.originFen)) { p.stage='prepared'; return 'prepared'; }
     if (same && prefix && state.moves.length===p.originMoves.length+1 && state.moves.at(-1)===p.own && canonicalFen(state.fen)===canonicalFen(p.afterOwnFen)) return 'waiting';
+    if (same && prefix && p.neural && state.moves.length===p.originMoves.length+2 && state.moves.at(-2)===p.own && state.moves.at(-1)===p.expected && canonicalFen(state.fen)===canonicalFen(p.futureFen)) { p.stage='confirmed';return 'confirmed'; }
     visualPlan=null;return null;
   }
   function clearMove() { alternatives=[];bestMove = null; moveTint=null; lastDrawKey=null; svg.replaceChildren(); }

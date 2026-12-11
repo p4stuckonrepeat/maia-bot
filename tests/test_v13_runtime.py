@@ -77,3 +77,13 @@ class RuntimeTests(unittest.TestCase):
   old=Old(None,Neutral(),'bullet');new=New(None,Neutral(),'bullet');old.depths=[];new.depths=[]
   p=old.weights(chess.Board());q=new.weights(chess.Board());self.assertEqual(p,q);self.assertEqual(old.last_boards,new.last_boards)
   self.assertEqual([x['uci'] for x in new.last_stats['candidates']],sorted(q,key=lambda u:(-q[u],u))[:3])
+
+ def test_continuations_are_legal_paths_under_chosen_root(self):
+  from tal.v12_policy import TalSearch12
+  from research.v6_independent.test_long_horizon import Fake
+  from tests.test_v10_policy import Neutral
+  p=TalSearch13(None,Neutral(),'rapid');p.depths=[];board=chess.Board()
+  with patch.object(TalSearch12,'predict',Fake.predict):weights=p.weights(board)
+  chosen=min(weights,key=lambda u:(-weights[u],u));plans=p.last_stats['continuations'];self.assertTrue(plans)
+  for plan in plans:
+   self.assertEqual(plan['after_move'],chosen);b=board.copy();b.push_uci(chosen);b.push_uci(plan['opponent']);self.assertEqual(b.fen(),plan['fen']);self.assertIn(chess.Move.from_uci(plan['reply']),b.legal_moves)

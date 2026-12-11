@@ -24,7 +24,7 @@ def load_practice(checkpoint, threads=2):
             ref.net.predict_batch([PositionInput(chess.Board(),time_control='blitz') for _ in range(size)])
     return Tal13(ref)
 
-VERSION="13.0.2-research"
+VERSION="13.0.3-research"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
