@@ -54,3 +54,37 @@ the [Tal archive](../v11/assets/README.md), and the [v14 sequence pilot](../v14/
 python -m research.v16.rapid_personality --checkpoint /path/to/dsc-150m-v1.safetensors --output research/v16/rapid-pilot.json
 python -m research.v16.bullet_personality --archive /path/to/filtered-archives --output research/v16/bullet-pilot.json
 ```
+
+## Personality routing
+
+Target profile for v16 research:
+
+| Mode | Personality target | Evidence |
+|---|---|---|
+| Bullet | Existing clock-aware Bullet experiment | Modern clock-annotated Bullet |
+| Blitz | Hikaru | Learn move preferences from Hikaru Bullet and measure transfer on separate, later Hikaru Blitz games |
+| Rapid | Tal | Explicitly labeled archival Rapid games |
+| Classical | Tal | Historical Tal game scores, with event and clock metadata limits documented separately |
+
+The Hikaru archive collector caches each public month and can resume without
+re-fetching completed months. The transfer pilot uses one deterministic
+post-opening decision per game. Games before the cutoff provide Bullet
+training; actual Blitz games at or after the cutoff provide evaluation.
+The adapter receives move and board features with no Bullet clock or other
+time-control input. Evaluation adds it to the native model conditioned on Blitz.
+The native Blitz root baseline isolates the transfer effect. This is not a
+full search, clock-allocation, or strength test.
+
+```sh
+python -m research.v16.hikaru_archive /path/to/local/archive
+python -m research.v16.hikaru_blitz --archive /path/to/local/archive --checkpoint /path/to/dsc-150m-v1.safetensors --output research/v16/hikaru-blitz-pilot.json
+```
+
+The published index returned 156 months, all downloaded successfully. The local
+cache contains 21,178 standard Bullet games and 47,662 standard Blitz games.
+After cutoff, deduplication, and position selection, 20,048 Bullet games
+contributed one position each. On the 48 later Blitz games, exact matches
+stayed at 32 and mean negative log likelihood worsened from 0.9600 to 0.9954.
+This Bullet-only adapter was not promoted. A follow-up should compare
+Hikaru Blitz-only training against Bullet pretraining followed by Blitz
+fine-tuning, using a fresh chronologically separated Blitz holdout.

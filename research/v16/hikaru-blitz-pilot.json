@@ -1,0 +1,17 @@
+{
+  "cutoff": "2026-10",
+  "cached_months": 156,
+  "bullet_training_games": 20048,
+  "blitz_holdout_games": 48,
+  "scores": {
+    "baseline": {
+      "exact": 32,
+      "nll": 0.9599912794710689
+    },
+    "candidate": {
+      "exact": 32,
+      "nll": 0.9953853145591818
+    }
+  },
+  "promoted": false
+}
