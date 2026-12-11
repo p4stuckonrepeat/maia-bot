@@ -1,0 +1,3 @@
+name = "hiraku-v20-ts"
+main = "src/worker.ts"
+compatibility_date = "2024-10-01"

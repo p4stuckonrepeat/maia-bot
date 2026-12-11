@@ -1,0 +1,21 @@
+{
+  "name": "hiraku-v20-ts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod",
+    "deploy:cf": "wrangler deploy"
+  },
+  "dependencies": {
+    "chess.js": "^1.0.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.5.0",
+    "vercel": "^37.0.0",
+    "wrangler": "^3.80.0"
+  }
+}
