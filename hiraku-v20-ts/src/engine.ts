@@ -16,8 +16,11 @@ const INF = 100000;
 
 type Move = { from: string; to: string; san: string; captured?: string; promotion?: string };
 
+type TTBound = 'exact' | 'lower' | 'upper';
+type TTEntry = { value: number; bound: TTBound };
+
 export class Engine {
-  private tt = new Map<string, number>();
+  private tt = new Map<string, TTEntry>();
   private killers: string[][] = Array.from({ length: 24 }, () => []);
   private history = new Map<string, number>();
   public nodes = 0;
@@ -56,12 +59,20 @@ export class Engine {
     this.nodes++;
     if (this.tick()) return 0;
     if (depth === 0) return this.evaluate(chess);
+
     const key = chess.fen() + '|' + depth;
     const hit = this.tt.get(key);
-    if (hit !== undefined) return hit;
+    if (hit) {
+      if (hit.bound === 'exact') return hit.value;
+      if (hit.bound === 'lower' && hit.value >= beta) return hit.value;
+      if (hit.bound === 'upper' && hit.value <= alpha) return hit.value;
+    }
+
     const moves = chess.moves({ verbose: true }) as Move[];
     if (moves.length === 0) return chess.inCheck() ? -MATE + ply : 0;
     this.order(moves, ply);
+
+    const alphaOrig = alpha;
     let best = -INF;
     for (const m of moves) {
       chess.move(m);
@@ -81,7 +92,9 @@ export class Engine {
         break;
       }
     }
-    this.tt.set(key, best);
+
+    const bound: TTBound = best >= beta ? 'lower' : best <= alphaOrig ? 'upper' : 'exact';
+    this.tt.set(key, { value: best, bound });
     return best;
   }
 
@@ -106,23 +119,23 @@ export class Engine {
     this.started = Date.now();
     const root = chess.moves({ verbose: true }) as Move[];
     if (root.length === 0) return null;
+
     let ranked: Array<{ move: Move; score: number }> = [];
-    let alpha = -INF;
+
     for (let d = 1; d <= this.maxDepth; d++) {
       const scores: Array<{ move: Move; score: number }> = [];
       for (const m of root) {
         chess.move(m);
-        const s = -this.search(chess, d - 1, -INF, -alpha, 1);
+        const s = -this.search(chess, d - 1, -INF, INF, 1);
         chess.undo();
         if (this.stopped) break;
         scores.push({ move: m, score: s });
-        if (s > alpha) alpha = s;
       }
       if (this.stopped) break;
       scores.sort((a, b) => b.score - a.score);
       ranked = scores;
-      if (ranked.length) alpha = ranked[0].score - 50;
     }
+
     if (!ranked.length) {
       for (const m of root) {
         chess.move(m);
@@ -132,6 +145,7 @@ export class Engine {
       }
       ranked.sort((a, b) => b.score - a.score);
     }
+
     let top = ranked[0];
     if (ranked.length >= 3 && top.score - ranked[1].score > dropMargin && Math.random() < dropProb) {
       top = ranked[1];
