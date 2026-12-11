@@ -121,3 +121,17 @@ Blitz. Its paired 95% interval against native Blitz was +0.0023 to +0.0390 nats.
 Blitz-only training was statistically inconclusive. Keep the native policy
 and evaluate the Bullet data under its own clock instead of rolling this
 transfer candidate into Blitz.
+
+## Release routing
+
+The v16 mixed-personality client uses Hikaru for Bullet and Tal for the other
+modes. This release uses the Bullet data in Bullet, separately from the
+failed Blitz transfer experiment. A compact client-side Hikaru book handles
+common openings. The backend uses the full existing Hikaru repertoire and a
+bounded move preference layer fitted on the public Bullet archive. The
+extension and backend retain the existing tactical checks and prepared reply
+validation. Rapid stays on the v15.1 Tal policy.
+
+```sh
+python -m research.v16.export_hikaru_bullet --archive /path/to/local/archive --output tal/hikaru_bullet_style.json
+```

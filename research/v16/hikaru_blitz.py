@@ -10,6 +10,7 @@ from pathlib import Path
 import chess
 import chess.pgn
 import torch
+from tal.hikaru_bullet import move_features
 
 from research.v6_independent.foundation_loader import load
 from tal.v11_policy import bullet_emergency_prior
@@ -61,20 +62,7 @@ def encode(board, actual, prior=None):
         prior = bullet_emergency_prior(board)
     moves = sorted(prior)
     logits = torch.tensor([math.log(max(prior[u], 1e-12)) for u in moves])
-    rows = []
-    previous = board.peek() if board.move_stack else None
-    for uci in moves:
-        move = chess.Move.from_uci(uci)
-        piece = board.piece_type_at(move.from_square)
-        victim = board.piece_type_at(move.to_square) or 0
-        rows.append([
-            min(board.fullmove_number, 50) / 50, len(moves) / 60,
-            float(board.is_check()), float(board.gives_check(move)), float(board.is_capture(move)),
-            victim / 6, float(bool(previous and previous.to_square == move.to_square)),
-            float(board.is_castling(move)), float(move.to_square in chess.SquareSet(chess.BB_CENTER)),
-            *(float(piece == n) for n in range(1, 7)),
-        ])
-    return logits, torch.tensor(rows), moves.index(actual.uci())
+    return logits, torch.tensor(move_features(board, moves)), moves.index(actual.uci())
 
 
 def fit(rows, *, model=None, epochs=3, learning_rate=.008):

@@ -254,6 +254,9 @@ class Tal10:
         self.last_stats = {}
         self.last_policy = None
 
+    def opening_book(self, mode):
+        return self.book
+
     def select(self, board, mode="rapid", seed=None):
         if mode not in PROFILES:
             raise ValueError("unknown time-control mode")
@@ -274,9 +277,10 @@ class Tal10:
                      "fast_path": immediate_reason.lower()}
         else:
             rng = random.Random(f"tal10:{seed or ''}:{history_key(board)}")
-            u = historical_choice(self.book.data,board,seed,mode=mode) if hasattr(self.book,'data') else self.book.pick(board,rng)
+            book = self.opening_book(mode)
+            u = historical_choice(book.data,board,seed,mode=mode) if hasattr(book,'data') else book.pick(board,rng)
         if not immediate_reason and u is not None:
-            source = "BOOK_TAL_HISTORICAL"
+            source = "BOOK_HIKARU_HISTORICAL" if book is not self.book else "BOOK_TAL_HISTORICAL"
             stats = {"depth": 0, "evaluated_boards": 0, "style_enabled": False}
         elif not immediate_reason:
             policy = self.policies[mode]

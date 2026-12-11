@@ -20,7 +20,9 @@ def load_practice(checkpoint, threads=2):
     # Pay first-forward initialization at startup, before readiness or game clocks.
     import torch
     from chessds_dsc.predictor import PositionInput
-    policy = Tal13(ref)
+    from research.v6_independent.adaptive_research_v72 import DiverseBook
+    from tal.hikaru_bullet import HikaruBullet
+    policy = Tal13(ref, hikaru_book=DiverseBook("book-hikaru.json"), hikaru_style=HikaruBullet())
     with torch.inference_mode():
         for size in (1,2):
             ref.net.predict_batch([PositionInput(chess.Board(),time_control='blitz') for _ in range(size)])
@@ -30,7 +32,7 @@ def load_practice(checkpoint, threads=2):
         policy.policies["bullet"].last_call_seconds = time.monotonic() - started
     return policy
 
-VERSION="15.1.0"
+VERSION="16.0.0"
 MODEL="ChessDS DSC-150M v1 / historical Tal book + bounded native reasoning + legal tactical proofs (unqualified candidate)"
 TTL=7200
 MAX_SESSIONS=16
@@ -121,7 +123,7 @@ def completed_game(pgn):
 def create_app(policy,api_key,cors_origins=None):
     if not api_key or len(api_key)<16:
         raise RuntimeError("Set TAL_API_KEY (at least 16 characters)")
-    app=FastAPI(title="Tal v15",version=VERSION,
+    app=FastAPI(title="MaiaBot v16",version=VERSION,
                 description="Private standalone opponent and aggregate completed-game review",
                 docs_url=None,redoc_url=None,openapi_url=None)
     # Browser access for approved origins; authentication and route contracts remain unchanged.
@@ -179,12 +181,14 @@ def create_app(policy,api_key,cors_origins=None):
                      "mode":mode,"history_plies":len(b.move_stack),"cache_hit":False,
                      "elapsed_ms":round(1000*(time.monotonic()-started),1)}
             return chess.Move.from_uci(quick),reason,details,None
-        book_data=getattr(getattr(policy,'book',None),'data',None)
+        default_book = getattr(policy, 'book', None)
+        book = policy.opening_book(mode) if hasattr(policy, 'opening_book') else default_book
+        book_data = getattr(book, 'data', None)
         if book_data is not None:
             from tal.v10_book import historical_choice
             book_move=historical_choice(book_data,b,seed,mode=mode)
             if book_move is not None:
-                return chess.Move.from_uci(book_move),'BOOK_TAL_HISTORICAL',{
+                return chess.Move.from_uci(book_move),('BOOK_HIKARU_HISTORICAL' if book is not default_book else 'BOOK_TAL_HISTORICAL'),{
                     'depth':0,'evaluated_boards':0,'fast_path':'book','mode':mode,
                     'elapsed_ms':round(1000*(time.monotonic()-started),3)},None
         # A complete local mate proof needs no neural evaluation or inference lock.
@@ -278,7 +282,8 @@ def create_app(policy,api_key,cors_origins=None):
                 "history_input":"POST /analyze: fen (initial), moves (UCI), expected_fen (current)",
                 "clock_input":{"field":"clock","units":"milliseconds","source":"client snapshot","required":["remaining_ms","increment_ms"]},
                 "deadline_semantics":"checks between native batches; in-flight forwards are not preempted",
-                "initiative_profile":"v15",
+                "initiative_profile":"v16",
+                "personalities":{"bullet":"Hikaru","blitz":"Tal","rapid":"Tal","classical":"Tal"},
                 "style_adjustment_enabled":bool(getattr(getattr(policy,"style",None),"strength",0))}
 
     @app.get("/healthz")

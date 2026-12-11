@@ -254,6 +254,8 @@ class Tal11(Tal10):
             if quick is None:
                 if mode == 'bullet':
                     native = bullet_emergency_prior(board)
+                    if getattr(policy, "personality", None):
+                        native = policy.personality.apply(board, native)
                 else:
                     count = board.legal_moves.count()
                     native = {m.uci(): 1 / count for m in board.legal_moves}
