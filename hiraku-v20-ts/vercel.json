@@ -1,6 +1,11 @@
 {
   "buildCommand": "npm install",
+  "rewrites": [
+    { "source": "/health", "destination": "/api/health" },
+    { "source": "/move", "destination": "/api/move" }
+  ],
   "functions": {
-    "api/index.ts": { "maxDuration": 10, "memory": 1024 }
+    "api/health.ts": { "maxDuration": 10, "memory": 1024 },
+    "api/move.ts": { "maxDuration": 10, "memory": 1024 }
   }
 }
