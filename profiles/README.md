@@ -2,23 +2,43 @@
 
 Run from the repository root. This is a standalone position API. No account connection, browser overlay or automatic play. The existing bot and YAML stay unchanged. Only use in games that explicitly allow engine assistance.
 
-## Codespaces (iPhone / no paste)
+## Mobile one-command deploy
 
-Thumb-type these only (each ≤ 30 characters):
+Requires the two-profile-calibration branch and a Codespaces or Linux shell with Docker.
 
-```
-export MOVE_KEY=mykey12345
-bash scripts/setup.sh
-bash scripts/run.sh
-```
+**One-time setup per session:**
 
-`setup.sh` builds the image as `chess-hiraku`. `run.sh` starts a detached container named `hiraku` on port 8080 with `POSTURE=rated-target` and `PONDER=1`. Then:
+    export MOVE_KEY=mykey12345
+    bash scripts/setup.sh
 
-```
-docker logs hiraku
-```
+Wait for `=== BUILD OK ===` (5-15 minutes first time, 2 min after cache).
 
-Stop with `docker rm -f hiraku`.
+**Start the server:**
+
+    bash scripts/run.sh
+
+Wait for `=== RUN OK ===`. Then check:
+
+    curl localhost:8080/health
+
+Expected: `{"ok": true, "posture": "rated-target", "loaded": true}`
+
+If `loaded: false`, wait 60 seconds (model loading), retry.
+
+**Make port public (Codespaces only):**
+
+1. Bottom panel → Ports tab
+2. Find port 8080
+3. Right-click → Port Visibility → Public
+4. Copy the forwarded URL
+
+**Stop the server:**
+
+    docker stop hiraku
+
+**Restart without rebuilding:**
+
+    bash scripts/run.sh
 
 ## Phone deployment
 
