@@ -1,0 +1,33 @@
+name: Deploy chess profiles
+on:
+  push:
+    branches: [two-profile-calibration]
+    paths: [profiles/fly.toml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: profiles-fly
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/two-profile-calibration' && vars.PROFILES_DEPLOY == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy one machine
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          MOVE_KEY: ${{ secrets.PROFILES_MOVE_KEY }}
+          FLY_ORG: ${{ vars.PROFILES_CREATE_ORG }}
+        run: |
+          set -eu
+          : "${FLY_API_TOKEN:?Set FLY_API_TOKEN}"
+          : "${MOVE_KEY:?Set PROFILES_MOVE_KEY}"
+          APP=$(python -c 'import tomllib; print(tomllib.load(open("profiles/fly.toml","rb"))["app"])')
+          test "$APP" != change-me-unique-maia-name
+          if [ -n "$FLY_ORG" ] && ! flyctl status -a "$APP" >/dev/null 2>&1; then
+            flyctl apps create "$APP" --org "$FLY_ORG"
+          fi
+          flyctl secrets set --stage -a "$APP" "MOVE_KEY=$MOVE_KEY"
+          flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --remote-only --ha=false --strategy immediate

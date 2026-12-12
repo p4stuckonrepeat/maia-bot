@@ -1,0 +1,11 @@
+**
+!profiles/
+!profiles/*.py
+!profiles/requirements.txt
+!config-tal.yml
+!config-hikaru.yml
+!tal/
+!tal/*.py
+!tal/tal-motifs.json
+!bot/
+!bot/*.py

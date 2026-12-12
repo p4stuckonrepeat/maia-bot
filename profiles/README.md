@@ -1,0 +1,62 @@
+# Tal rapid and Hiraku bullet
+
+Run from the repository root. This is a standalone position API. No account connection, browser overlay or automatic play. The existing bot and YAML stay unchanged. Only use in games that explicitly allow engine assistance.
+
+## Phone deployment
+
+1. In Safari sign in to [Fly](https://fly.io/dashboard), choose a billed organization and check regional rates. Use a new app name. If your dashboard offers an organization access token, create a short-lived one and note the organization slug. For an existing empty app you can use its deploy token and skip the creation variable.
+2. If the dashboard lacks token creation, open this branch in GitHub **Code → Codespaces → Create codespace** in Safari. In the browser terminal run `curl -L https://fly.io/install.sh | sh`, then `~/.fly/bin/flyctl auth login`, `~/.fly/bin/flyctl apps create YOUR-UNIQUE-NAME --org YOUR-SLUG` and `~/.fly/bin/flyctl tokens create deploy -a YOUR-UNIQUE-NAME`. Copy the token privately and stop the Codespace. No local build is needed.
+3. In [GitHub Actions settings](https://github.com/p4stuckonrepeat/maia-bot/settings/secrets/actions) create repository secrets **FLY_API_TOKEN** and **PROFILES_MOVE_KEY**. Use an independently generated long random value for the latter. Never paste either into source. Under Variables set **PROFILES_DEPLOY** to **yes**. For automatic first-time creation only, set **PROFILES_CREATE_ORG** to the organization slug with an org token.
+4. Open [fly.toml in the web editor](https://github.com/p4stuckonrepeat/maia-bot/edit/two-profile-calibration/profiles/fly.toml). Replace the placeholder name. Frankfurt is the default. Choose POSTURE below. Commit to two-profile-calibration. A change to this file triggers **Deploy chess profiles** on that branch. No merge required.
+5. Check [Actions](https://github.com/p4stuckonrepeat/maia-bot/actions) for the remote build and six tests. Check Fly Machines for one shared CPU and 1 GB. After initial creation remove PROFILES_CREATE_ORG and replace the org token with an app deploy token. Set PROFILES_DEPLOY to no to prevent further deploys. A redeploy briefly interrupts service.
+6. Visit https://YOUR-UNIQUE-NAME.fly.dev/health and then /docs in Safari. Use POST /precompute, Try it out, enter the X-Move-Key header and the JSON below. Repeat with /move. The first call loads weights. Health reports process liveness, model name, policy cache statistics and timing overruns. A healthy process can still have cold weights.
+7. For redeployment re-enable PROFILES_DEPLOY and commit a fly.toml change. Destroy the dedicated app in Fly when finished to stop ongoing charges.
+
+Fly's [pricing example](https://fly.io/docs/about/pricing/) is $6.70/month in Ashburn for continuous 1 GB compute. Check Frankfurt separately. Idle stop is enabled. There is no $5 hard cap. Allow for storage while stopped, builds, traffic and tax. Avoid dedicated IPv4, extra machines and volumes. A stopped machine needs a cold start. Keep one worker. [Fly deployment documentation](https://fly.io/docs/launch/continuous-deployment-with-github-actions/).
+
+## API
+
+```json
+{"fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","personality":"hiraku","target_elo":3200,"style_version":"tuned-v1"}
+```
+
+POST /move returns uci, style_version, src equal to maia, and think_ms covering server computation and pacing. X-Compute-Ms excludes pacing. POST /precompute takes the same body and caches the current position. Requests need X-Move-Key when MOVE_KEY is set. Local runs without it are open. Concurrent compute is serialized with a bounded wait, then HTTP 429. Invalid or terminal positions get 422. FEN cannot encode repetition history or the prior positions from the original UCI wrapper.
+
+| POSTURE | Tal target → UCI | Hiraku target → UCI | Versions |
+|---|---|---|---|
+| demo | 2720 → 2700 or 1800 → 1800 | 3200 → 3190 or 1600 → 1600 | tuned-v1 by default, astral-v1 opt-in |
+| rated-reduced | 1800 → 1800 | 1600 → 1600 | tuned-v1 |
+| rated-target | 2720 → 2700 | 3200 → 3190 | tuned-v1 |
+
+Posture only restricts allowed inputs. The API has no game or account metadata. These numbers are unverified targets. [Stockfish's FAQ](https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html) describes weakening at final move choice. Sampling the analysis lines discards that choice. Changing UCI_Elo alone may have little effect. No ±50 claim follows from these settings.
+
+## Implementation and measurements
+
+Server-side Stockfish keeps the five lines and evaluations together with the policy, avoiding a second network round trip, a WASM download and an iOS worker. One thread, 16 MiB hash, MultiPV 5 or all legal moves if fewer. Fixed search budgets of 350 ms and 100 ms are starting assumptions. The model runs once per FEN, using every legal log probability including moves outside the old top 20. Both release assets are SHA-256 checked, converted via model.half() during build and memory mapped one profile at a time. No fallback to generic weights.
+
+The 5,000-entry LRU separates profiles. PONDER=1 warms the FEN after the chosen move and the predicted reply if available. A different reply misses. A short PV can leave no prediction. A pending prediction can delay another request. A cached policy still requires a new search. The random delay target excludes the previous target for that profile. Actual elapsed milliseconds can repeat or exceed 800–4000 for Tal and 150–800 for Hiraku. No deadline is concealed.
+
+Local CPU with Stockfish 17.1 and CPU Torch 2.8, using python -m profiles.benchmark, measured cold 1646 ms, fresh median 594.5 ms, peak 642 ms and hit median 102.5 ms, peak 105 ms across 12 warm positions. Prediction alone took a median 496 ms. The benchmark follows a long PV deliberately, so these hits say nothing about prediction accuracy. Sampled combined process RSS peaked at 690 MiB. Fly, full cache, network, CPU throttling and simultaneous games are unmeasured.
+
+Build from root with `docker build -f profiles/Dockerfile -t chess-profiles .`. The build runs `REAL_MODELS=1 python -m unittest -v profiles.test_service`. Run with `docker run --rm -p 127.0.0.1:8080:8080 chess-profiles`. Run the benchmark with `docker run --rm chess-profiles python -m profiles.benchmark`.
+
+## Style protocol
+
+The historical opening books are frequency maps, 20,616 Tal and 130,478 Hikaru positions. They do not override the five-move pipeline. Tal uses 2600/2600 conditioning, temperature 0.60 and top-p 1.0. Hiraku uses raw policy as requested. The 0.65 Tal rules sampler, 25% relative plan gate, legacy blunder guard and disabled 40 cp assist margin do not filter these lines.
+
+There is no sacrifice_threshold scalar in config-tal.yml. The new mapping uses Guard.sacrifice and the active brilliant profile. Require a non-pawn piece taken on its destination with at least two pawns still lost after the continuation, raw probability ≥2% and best root evaluation in [−200,600]. Use the existing −30 and −150 cp floors, attacking or motif requirement for speculative offers and 0.43/0.02 chances as **multipliers**. This changes their meaning from override probabilities. Other moves keep their base weight. Attack points are 100 times bot.style._king_pressure. The resulting bonus is pawns lost × ring contacts × multiplier. Short PVs can miss sacrifices. This interpretation needs validation against the original bot.
+
+Hiraku uses the supplied session values because hiraku.user.js was unavailable. The zone uses Chebyshev distance and 0.15 times weighted proximity. The separate evaluation function preserves the supplied material and attack curve, queen multipliers, pawn, rook and bishop values. It assumes human ranks, one leading pawn per file and the queen bonus gated at +150. These diagnostics do not enter the requested sampler.
+
+| Parameter and evidence | Experiment and reason | Success criterion | Decision |
+|---|---|---|---|
+| Tal chance mapping above, original YAML and Guard | Compare the new mapping with the old selector on identical opportunities | Absolute sound and speculative acceptance errors each ≤3 pp against held-out Tal games | TEST FIRST before claiming equivalence |
+| Zone 18/12/7 from supplied 40+ sessions | With ≥2 pieces multiply by 1 + 0.20 × fraction of distinct ring squares covered to reward complementary attacks | Mean distinct attacked ring squares +5% on eligible turns | TEST FIRST, astral-v1 |
+| Tal static ring contacts, new baseline above | Add our checks through ply three and nearby non-pawn attackers at line end to reward follow-through | +5% relative in sacrifices maintaining at least the initial ring pressure after the reply | TEST FIRST, astral-v1 |
+| Rook lifts 16/22, supplied sessions | 16/28 queenless to favor active endgame rooks | +5% relative agreement with human rook choices in queenless positions | TEST FIRST, diagnostic only |
+| Storm 10 + 5 per advance, supplied sessions | ×1.25 for neighboring pawns both advanced ≥2 ranks and within one rank of each other | +5% relative agreement on held-out storm choices | TEST FIRST, diagnostic only |
+| 40 cp in disabled assist | Treating 40 as a dimensionless multiplier has no calibration evidence | No supported test for that unit conversion | REJECT |
+
+For each proposed change use 100 paired openings with colors reversed per arm, fixed opponent, matching clock and hardware, 2700 Tal or 3190 Hiraku. Record game IDs, moves, profile, version, clock losses and eligible opportunities. For diagnostic experiments compare the shadow ranking with and without only the relevant feature on held-out human positions. They cannot change actual game choices without a separate sampler proposal. Use a fixed independent deeper analysis to bin move losses into 0–20, 21–50, 51–100, 101–200 and >200 cp. Reject if total variation distance to the held-out human histogram increases over 0.01. Require a positive paired 95% lower bound for the intended improvement. Insufficient opportunities give an inconclusive result. No A/B games have been claimed.
+
+For strength use an independently calibrated fixed opponent in the same pool and time control. Predeclare sample size and hold out openings. Include flags as losses. Export CSV with columns white,black and one pair per row with scores 1, 0.5 or 0 from the profile's perspective. Run `python -m profiles.calibrate pairs.csv 2700 2720` or substitute the actual anchor and target. The pair bootstrap assumes independent openings and a known anchor. Require the entire 95% interval within ±50 and repeat against other anchors. An uncertain anchor requires including its uncertainty. A style A/B win alone cannot certify strength.

@@ -1,0 +1,13 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0+cpu
+chess==1.11.2
+python-chess==1.999
+numpy==2.2.6
+huggingface-hub==0.36.0
+requests>=2.32,<3
+PyYAML==6.0.2
+fastapi==0.116.1
+uvicorn==0.35.0
+httpx==0.28.1
+psutil==7.0.0
+maia3 @ git+https://github.com/CSSLab/maia3@1e13597c42d4858b7cfd7cfdae01e297263364b2
