@@ -2,6 +2,24 @@
 
 Run from the repository root. This is a standalone position API. No account connection, browser overlay or automatic play. The existing bot and YAML stay unchanged. Only use in games that explicitly allow engine assistance.
 
+## Codespaces (iPhone / no paste)
+
+Thumb-type these only (each ≤ 30 characters):
+
+```
+export MOVE_KEY=mykey12345
+bash scripts/setup.sh
+bash scripts/run.sh
+```
+
+`setup.sh` builds the image as `chess-hiraku`. `run.sh` starts a detached container named `hiraku` on port 8080 with `POSTURE=rated-target` and `PONDER=1`. Then:
+
+```
+docker logs hiraku
+```
+
+Stop with `docker rm -f hiraku`.
+
 ## Phone deployment
 
 1. In Safari sign in to [Fly](https://fly.io/dashboard), choose a billed organization and check regional rates. Use a new app name. If your dashboard offers an organization access token, create a short-lived one and note the organization slug. For an existing empty app you can use its deploy token and skip the creation variable.
@@ -46,7 +64,10 @@ The 5,000-entry LRU separates profiles. PONDER=1 warms the FEN after the chosen 
 
 Local CPU with Stockfish 17.1 and CPU Torch 2.8, using python -m profiles.benchmark, measured cold 1646 ms, fresh median 594.5 ms, peak 642 ms and hit median 102.5 ms, peak 105 ms across 12 warm positions. Prediction alone took a median 496 ms. The benchmark follows a long PV deliberately, so these hits say nothing about prediction accuracy. Sampled combined process RSS peaked at 690 MiB. Fly, full cache, network, CPU throttling and simultaneous games are unmeasured.
 
-Build from root with `docker build -f profiles/Dockerfile -t chess-profiles .`. The build runs `REAL_MODELS=1 python -m unittest -v profiles.test_service`. Run with `docker run --rm -p 127.0.0.1:8080:8080 chess-profiles`. Run the benchmark with `docker run --rm chess-profiles python -m profiles.benchmark`.
+Build from root with the short scripts above (`bash scripts/setup.sh` then `bash scripts/run.sh`), or manually:
+`docker build -f profiles/Dockerfile -t chess-hiraku .`
+`docker run -d --name hiraku -e POSTURE=rated-target -e PONDER=1 -e MOVE_KEY=$MOVE_KEY -p 8080:8080 chess-hiraku`
+The build runs `REAL_MODELS=1 python -m unittest -v profiles.test_service`. Benchmark with `docker run --rm chess-hiraku python -m profiles.benchmark`.
 
 ## Style protocol
 
