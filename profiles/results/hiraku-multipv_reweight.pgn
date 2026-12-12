@@ -1,0 +1,27 @@
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "hiraku-3200-multipv_reweight"]
+[Black "Stockfish 17.1 UCI 3190"]
+[Result "0-1"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "40"]
+[Slow "5"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. d3 Qf6 6. Be3 Bd6 7. d4 Bg4 8. dxe5 Bxe5 9. c3 Bh5 10. Nbd2 Bf4 11. Qe2 Qh6 12. Bxf4 Qxf4 13. O-O O-O-O 14. Rad1 Nf6 15. Rfe1 Rhe8 16. e5 Nd7 17. Qe3 Qxe3 18. Rxe3 Nxe5 19. Rde1 Nxf3+ 20. Nxf3 Rxe3 21. fxe3 Bxf3 22. gxf3 Rd2 23. Rb1 b5 24. e4 g5 25. a4 h6 26. a5 Kd7 27. Kf1 Rxh2 28. Kg1 Re2 29. Kf1 Rh2 30. Rd1+ Ke8 31. b4 Ke7 32. Rd3 f6 33. Kg1 Rc2 34. Kf1 h5 35. Ke1 h4 36. f4 g4 37. Kd1 Ra2 38. e5 g3 39. exf6+ Kf7 40. Rd7+ Kxf6 41. Rd8 g2 42. Rf8+ Kg7 43. f5 g1=R# 0-1
+
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1 UCI 3190"]
+[Black "hiraku-3200-multipv_reweight"]
+[Result "1-0"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "30"]
+[Slow "0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. d4 exd4 6. O-O Be7 7. e5 Ne4 8. Nxd4 Nc5 9. Nf5 O-O 10. Qg4 g6 11. Bxc6 bxc6 12. Bh6 Re8 13. Nd2 d5 14. Nxe7+ Qxe7 15. Qg3 Bf5 16. Nf3 Bxc2 17. Rac1 Be4 18. Nd4 Nd3 19. Nxc6 Qe6 20. Qh4 Nxe5 21. f3 Nxc6 22. fxe4 dxe4 23. Rf6 Qxa2 24. Rfxc6 Qxb2 25. Rf1 Qd4+ 26. Kh1 Rac8 27. Rcf6 Qc4 28. Rxf7 Qxf7 29. Rxf7 Kxf7 30. Qf4+ Kg8 31. Qf6 Re7 32. Qxe7 c5 33. Qe6+ Kh8 34. Qxc8# 1-0

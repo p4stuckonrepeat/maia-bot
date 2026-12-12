@@ -66,3 +66,43 @@ class Service(unittest.TestCase):
                     self.assertEqual(r.json()["style_version"], version)
                     self.assertGreaterEqual(r.json()["think_ms"], api.WINDOW[p][0])
             self.assertGreaterEqual(c.get("/health").json()["cache"]["hits"], 4)
+
+class Vetting(unittest.TestCase):
+    def test_limit_and_fallback(self):
+        import random
+        from profiles.vet import vet
+        rng = random.Random(72)
+        weights = {"a": .9, "b": .1}
+        self.assertEqual(vet(weights, {"a": -21, "b": 0}, 3200, rng), ("b", 1))
+        self.assertEqual(vet(weights, {"a": -20, "b": 0}, 3200, rng)[1], 2)
+        self.assertEqual(vet(weights, {"a": -31, "b": -30, "outside": 0}, 3200, rng), ("b", 0))
+        self.assertEqual(vet(dict.fromkeys(range(40), 1.), dict.fromkeys(range(40), 0), 2720, rng)[1], 20)
+
+    def test_compare(self):
+        from profiles.calibrate import compare, PIPELINES, TARGETS
+        rows = [dict(target=t, pipeline=p, opening_id=str(i), anchor_id="test", clock="test",
+                     pool="test", anchor_elo=t, white=i%2, black=i%2)
+                for t in TARGETS for p in PIPELINES for i in range(100)]
+        result = compare(rows)
+        self.assertEqual(len(result), 4)
+        self.assertTrue(all(r["error"] == 0 and not r["within_50"] for r in result))
+        with self.assertRaises(ValueError):
+            compare(rows[:-1])
+
+    @unittest.skipUnless(os.getenv("REAL_MODELS"), "set REAL_MODELS=1 for integration")
+    def test_demo_vet(self):
+        with patch.dict(os.environ, PONDER="1", MOVE_KEY="demo-test"), TestClient(api.app) as c:
+            self.assertEqual(c.get("/health").json()["posture"], "demo")
+            for p, targets in api.TARGETS.items():
+                for target in targets:
+                    body = dict(fen=chess.STARTING_FEN, personality=p, target_elo=target,
+                                pipeline_version="maia_sample_vet")
+                    h = {"X-Move-Key": "demo-test"}
+                    self.assertEqual(c.post("/precompute", json=body, headers=h).status_code, 200)
+                    r = c.post("/move", json=body, headers=h)
+                    self.assertEqual(r.status_code, 200)
+                    self.assertEqual(r.headers["X-Pipeline"], "maia_sample_vet")
+                    self.assertIn(chess.Move.from_uci(r.json()["uci"]), chess.Board().legal_moves)
+                    self.assertEqual(int(r.headers["X-K-Cp"]), api.K_CP[target])
+                    if int(r.headers["X-Survivors"]):
+                        self.assertLessEqual(int(r.headers["X-Delta-Cp"]), api.K_CP[target])

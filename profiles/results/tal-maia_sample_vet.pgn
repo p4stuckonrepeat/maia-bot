@@ -1,0 +1,27 @@
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "tal-2720-maia_sample_vet"]
+[Black "Stockfish 17.1 UCI 2700"]
+[Result "1-0"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "49"]
+[Slow "0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Be7 5. O-O d6 6. c3 f5 7. exf5 Nh6 8. d4 Nxf5 9. dxe5 O-O 10. Bb3+ Kh8 11. e6 Na5 12. Re1 Nxb3 13. axb3 Qe8 14. Ra4 b5 15. Rf4 Qg6 16. Qd5 Ra7 17. Nd4 Bb7 18. Nc6 Rf6 19. Nd2 Ba8 20. Nf3 Qe8 21. Rxf5 Bxc6 22. Qd3 h6 23. Nd4 Rxf5 24. Qxf5 Ra8 25. Re3 Bg5 26. Re1 Be7 27. Qf7 Bb7 28. b4 Rc8 29. Nf5 Qxf7 30. exf7 Bf8 31. Re8 Kh7 32. Ne7 Ra8 33. Be3 g5 34. Bd4 h5 35. Bf6 g4 36. f3 gxf3 37. gxf3 h4 38. Kf2 c5 39. f4 a5 40. bxa5 b4 41. f5 bxc3 42. bxc3 c4 43. Ng6 Rxa5 44. Nxf8+ Kh6 45. Nd7 Rxf5+ 46. Ke2 Rxf6 47. Nxf6 Bh1 48. f8=Q+ Kg6 49. Nd7 Kg5 50. Re7 Kg4 51. Rg7+ Kh5 52. Qh8# 1-0
+
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1 UCI 2700"]
+[Black "tal-2720-maia_sample_vet"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "55"]
+[Slow "0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nc3 f6 6. d3 c5 7. Be3 Be6 8. Nd2 Qd7 9. O-O O-O-O 10. Qe2 g5 11. a4 a5 12. Nc4 b6 13. Rfd1 Ne7 14. b4 axb4 15. Nb5 Ng6 16. c3 Kb7 17. a5 Qxb5 18. axb6 cxb6 19. cxb4 Be7 20. bxc5 Nf4 21. Bxf4 Bxc4 22. dxc4 Qxc5 23. Be3 Rxd1+ 24. Rxd1 Qc6 25. h3 Rc8 26. Rb1 Bc5 27. Bxc5 Qxc5 28. Qf3 Rc6 29. Ra1 Qxc4 30. Qa3 Qxe4 31. Qa6+ Kc7 32. Rd1 Rc4 33. Qa7+ Kc6 34. Qd7+ Kc5 35. Qd6+ Kb5 36. Qe6 Rd4 37. Rf1 Qd5 38. Rb1+ Ka4 39. Ra1+ Kb5 40. Qxf6 Rd1+ 41. Rxd1 Qxd1+ 42. Kh2 Qd4 43. Qh8 Qe4 44. f3 Qf4+ 45. Kg1 Qf5 46. Qe8+ Kc5 47. g4 Qf4 48. Qe7+ Kc4 49. Qxh7 Qg3+ 50. Kf1 Qxf3+ 51. Kg1 Qe3+ 52. Kg2 e4 53. Qf7+ Kc3 54. Qc7+ Kd2 55. Qf7 Qe2+ 56. Kg1 Qe3+ 57. Kg2 Qe2+ 58. Kg1 Qe3+ 1/2-1/2

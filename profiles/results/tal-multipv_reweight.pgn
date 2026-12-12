@@ -1,0 +1,27 @@
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "tal-2720-multipv_reweight"]
+[Black "Stockfish 17.1 UCI 2700"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "21"]
+[Slow "0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Be7 5. O-O Nf6 6. Re1 b5 7. Bb3 Bb7 8. d3 O-O 9. c3 Qc8 10. Nbd2 a5 11. a4 bxa4 12. Rxa4 Re8 13. Nf1 h6 14. Ne3 d6 15. Nh4 Qb8 16. Nhf5 Nd8 17. Ng4 Kh7 18. Re3 Ne6 19. Ngxh6 Nf4 20. Nxf7 g6 21. Ng5+ Kh8 22. Nf7+ Kh7 23. Ng5+ Kh8 24. Nf7+ 1/2-1/2
+
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1 UCI 2700"]
+[Black "tal-2720-multipv_reweight"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "62"]
+[Slow "0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. d4 exd4 6. O-O Be7 7. Re1 b5 8. e5 Nxe5 9. Rxe5 d6 10. Re1 bxa4 11. Nxd4 Bd7 12. Qe2 c5 13. Nf3 Be6 14. Nc3 h6 15. Nxa4 O-O 16. Bf4 Re8 17. Qd3 Nd5 18. Bd2 Bf6 19. c3 Ne7 20. Bf4 Qa5 21. b3 Rad8 22. Rac1 c4 23. Qb1 Nd5 24. Bd2 Ne7 25. Nb2 d5 26. Na4 Bf5 27. Qb2 Be4 28. Nd4 Qc7 29. bxc4 Qxc4 30. Qb3 Qc7 31. Be3 Rb8 32. Qd1 Rbc8 33. f3 Bg6 34. Bf2 Bg5 35. Ra1 Qa5 36. h4 Bf6 37. Ne2 Rc6 38. Nb2 Rb8 39. Nd3 Rc4 40. Ndf4 Rb2 41. g4 Be5 42. Nxg6 Nxg6 43. Rb1 Rxa2 44. h5 Nf8 45. Rb7 Ne6 46. Qd3 Ra1 47. Rxa1 Qxa1+ 48. Kg2 Qa2 49. Re7 Kf8 50. Rxe6 fxe6 51. Qe3 Bd6 52. Nc1 Qa3 53. Ne2 e5 54. Qd3 Rc7 55. Qxd5 e4 56. Qa8+ Kf7 57. Qd5+ Kf8 58. fxe4 Be7 59. e5 Qa4 60. Nd4 Rxc3 61. Ne6+ Ke8 62. Nxg7+ Kf8 63. Ne6+ Ke8 64. Ng7+ Kf8 65. Ne6+ Ke8 1/2-1/2

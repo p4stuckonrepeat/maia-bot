@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from profiles.policy import Policy
 from profiles.style import distribution
+from profiles.vet import vet, K_CP
 
 TARGETS = {"tal": {2720: 2700, 1800: 1800}, "hiraku": {3200: 3190, 1600: 1600}}
 WINDOW = {"tal": (800, 4000), "hiraku": (150, 800)}
@@ -32,6 +33,7 @@ class Request(BaseModel):
     fen: str = Field(max_length=128)
     personality: Literal["tal", "hiraku"]
     target_elo: Literal[2720, 3200, 1800, 1600]
+    pipeline_version: Literal["multipv_reweight", "maia_sample_vet"] = "multipv_reweight"
     style_version: Literal["tuned-v1", "astral-v1"] = "tuned-v1"
 
 
@@ -53,23 +55,43 @@ def validate(req, token):
     return board
 
 
-def search(board, elo, ms):
+def search(board, elo, ms, full=False):
     global engine
+    width = board.legal_moves.count() if full else 5
+    options = ({"UCI_LimitStrength": False, "Skill Level": 20} if full else
+               {"UCI_LimitStrength": True, "UCI_Elo": elo})
     if engine is None:
         engine = chess.engine.SimpleEngine.popen_uci(os.getenv("STOCKFISH", "/usr/games/stockfish"))
         engine.configure({"Threads": 1, "Hash": 16, "UCI_LimitStrength": True})
     try:
         data = engine.analyse(board, chess.engine.Limit(time=ms/1000),
-                              multipv=5, options={"UCI_Elo": elo})
+                              multipv=width, options=options)
     except (chess.engine.EngineError, TimeoutError, OSError):
         engine.close()
         engine = None
         raise
     lines = [(i["pv"], i["score"].pov(board.turn).score(mate_score=100000))
              for i in data if i.get("pv") and "score" in i]
-    if len({pv[0] for pv, _ in lines}) != min(5, board.legal_moves.count()):
+    if len({pv[0] for pv, _ in lines}) != min(width, board.legal_moves.count()):
         raise HTTPException(503, "Incomplete MultiPV")
     return lines
+
+
+def select(board, req, rng=random):
+    p = req.personality
+    logits = policy.logits(p, board.fen())
+    full = req.pipeline_version == "maia_sample_vet"
+    # Tal needs the PV before its sacrifice weight can be computed. Evaluate
+    # every legal root once so that the global best is never sample-dependent.
+    lines = search(board, TARGETS[p][req.target_elo], 350 if p == "tal" else 100, full)
+    dist = distribution(board, lines, logits, p, req.style_version)
+    scores = {pv[0].uci(): cp for pv, cp in lines}
+    if full:
+        uci, count = vet(dist, scores, req.target_elo, rng)
+    else:
+        uci, count = rng.choices(list(dist), weights=list(dist.values()))[0], None
+    pv = next(line for line, _ in lines if line[0].uci() == uci)
+    return uci, pv, count, max(scores.values()) - scores[uci]
 
 
 @asynccontextmanager
@@ -133,13 +155,13 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
         while last.get(p) == target:
             target = random.randint(lo, hi)
         last[p] = target
-        logits = policy.logits(p, board.fen())
-        ms = 350 if p == "tal" else 100
-        lines = search(board, TARGETS[p][req.target_elo], ms)
-        dist = distribution(board, lines, logits, p, req.style_version)
-        uci = random.choices(list(dist), weights=list(dist.values()))[0]
+        uci, pv, count, loss = select(board, req)
+        response.headers["X-Pipeline"] = req.pipeline_version
+        if count is not None:
+            response.headers["X-K-Cp"] = str(K_CP[req.target_elo])
+            response.headers["X-Survivors"] = str(count)
+            response.headers["X-Delta-Cp"] = str(loss)
         if os.getenv("PONDER", "1") == "1":
-            pv = next(line for line, _ in lines if line[0].uci() == uci)
             tasks.add_task(predict, p, board, pv)
     finally:
         lock.release()

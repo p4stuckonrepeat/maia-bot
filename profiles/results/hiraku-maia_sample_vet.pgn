@@ -1,0 +1,27 @@
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "hiraku-3200-maia_sample_vet"]
+[Black "Stockfish 17.1 UCI 3190"]
+[Result "1/2-1/2"]
+[TimeControl "-"]
+[Fallback "0"]
+[Turns "53"]
+[Slow "2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O b5 6. Bb3 Be7 7. Re1 O-O 8. c3 d5 9. exd5 e4 10. dxc6 exf3 11. d4 fxg2 12. Bg5 a5 13. Qd3 Nd5 14. Bc2 g6 15. Bxe7 Nxe7 16. Qxb5 Nd5 17. Nd2 Nf4 18. Ne4 Qh4 19. Re3 Bf5 20. Qe5 Bxe4 21. Qxe4 Rae8 22. Qf3 Re6 23. Bb3 Rf6 24. Qg3 Qh6 25. Rae1 Rb8 26. d5 a4 27. Bxa4 Rxb2 28. c4 Kg7 29. Bd1 Rxa2 30. Bg4 g5 31. Re5 Rc2 32. Bd7 Rxc4 33. Qxg5+ Qg6 34. Qg3 Nd3 35. Rg5 Nxe1 36. Rxg6+ hxg6 37. d6 Nf3+ 38. Qxf3 Rxf3 39. dxc7 Rc2 40. Kxg2 Rcxf2+ 41. Kg1 Rf1+ 42. Kg2 R1f2+ 43. Kg1 Ra2 44. c8=Q Rb3 45. Bh3 Ra1+ 46. Kf2 Ra2+ 47. Kg1 Ra1+ 48. Bf1 Rf3 49. Kg2 Raxf1 50. c7 R1f2+ 51. Kg1 Rc2 52. Qd8 Ra3 53. Qd4+ Kg8 54. Qd8+ Kg7 55. Qd4+ Kg8 56. Qd8+ 1/2-1/2
+
+[Event "Untimed pilot"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Stockfish 17.1 UCI 3190"]
+[Black "hiraku-3200-maia_sample_vet"]
+[Result "1-0"]
+[TimeControl "-"]
+[Fallback "1"]
+[Turns "111"]
+[Slow "1"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. d4 exd4 6. e5 Ne4 7. c3 d3 8. Be3 Nc5 9. Bxc5 Bxc5 10. O-O O-O 11. Re1 d6 12. Bxc6 bxc6 13. Qxd3 h6 14. Nbd2 a5 15. Ne4 Be6 16. Rad1 Bb6 17. exd6 cxd6 18. Qxd6 Qxd6 19. Rxd6 Bxa2 20. Rxc6 Rfb8 21. Rd1 Bd8 22. Rd2 a4 23. h3 Be7 24. Nd6 Bf8 25. Nc4 Bxc4 26. Rxc4 a3 27. bxa3 Bxa3 28. g3 Be7 29. Rc2 Rb1+ 30. Kg2 Rb7 31. Nd2 Bf8 32. h4 Rba7 33. Ne4 Be7 34. Rc6 f5 35. Nd6 Bxd6 36. Rxd6 Rc8 37. c4 Rac7 38. Rd4 Rc5 39. Kf3 R8c7 40. Ke3 Kf8 41. Kd3 Ke7 42. Ra2 R5c6 43. Ra5 Kf6 44. Rf4 g6 45. h5 Rd7+ 46. Kc2 gxh5 47. Kc3 Rd1 48. Kc2 Rd7 49. Raxf5+ Kg6 50. Re5 Rcd6 51. Kc3 Rd1 52. c5 Rc1+ 53. Kb2 Rdd1 54. Rh4 Rb1+ 55. Kc3 Rbc1+ 56. Kb2 Rb1+ 57. Kc2 Rdc1+ 58. Kd3 Rb3+ 59. Kd2 Rbc3 60. Rexh5 R1c2+ 61. Ke1 Ra3 62. Rxh6+ Kf7 63. Rf4+ Kg7 64. Rd6 Rc1+ 65. Rd1 Rxc5 66. Rfd4 Rf5 67. Rd5 Rf8 68. R1d3 Ra1+ 69. Rd1 Ra2 70. R1d2 Raa8 71. Kf1 Kg6 72. Rb2 Rf6 73. Rd4 Raa6 74. Rd5 Ra1+ 75. Kg2 Ra3 76. Rbd2 Raf3 77. Rd7 R3f5 78. R7d3 Ra5 79. Rd6 Rxd6 80. Rxd6+ Kf5 81. Rd2 Kg5 82. f3 Rb5 83. Rd4 Kg6 84. Ra4 Kg5 85. Kh3 Rb1 86. Ra5+ Kg6 87. f4 Rh1+ 88. Kg4 Rg1 89. f5+ Kf6 90. Ra6+ Kf7 91. Kh4 Kg7 92. g4 Rb1 93. Kg5 Rb7 94. f6+ Kf7 95. Ra5 Kg8 96. Ra6 Kf7 97. Ra5 Kg8 98. Kg6 Rg7+ 99. Kf5 Rc7 100. g5 Kf7 101. Rd5 Ke8 102. Kg6 Rc1 103. Ra5 Kd7 104. f7 Rc6+ 105. Kg7 Rc8 106. f8=Q Rxf8 107. Kxf8 Kc7 108. Ra6 Kb7 109. Re6 Kc7 110. g6 Kd7 111. Rf6 Kc7 112. g7 Kd7 113. g8=Q Kd8 114. Rc6 Kd7 115. Qd5# 1-0
