@@ -1,0 +1,2589 @@
+{
+  "summary": {
+    "all": {
+      "n": 100,
+      "tal": {
+        "exact": 37,
+        "other": 5,
+        "either": 42
+      },
+      "base": {
+        "exact": 23,
+        "other": 6,
+        "either": 29
+      },
+      "exact_delta_pp": 14.0,
+      "other_delta_pp": -1.0,
+      "either_delta_pp": 13.0,
+      "exact_paired_bootstrap95_pp": [
+        6.0,
+        22.0
+      ],
+      "either_paired_bootstrap95_pp": [
+        6.0,
+        21.0
+      ]
+    },
+    "also_in_engine_line": {
+      "n": 71,
+      "tal": {
+        "exact": 27,
+        "other": 3,
+        "either": 30
+      },
+      "base": {
+        "exact": 17,
+        "other": 6,
+        "either": 23
+      },
+      "exact_delta_pp": 14.08,
+      "other_delta_pp": -4.23,
+      "either_delta_pp": 9.86,
+      "exact_paired_bootstrap95_pp": [
+        7.04,
+        22.54
+      ],
+      "either_paired_bootstrap95_pp": [
+        2.82,
+        18.31
+      ]
+    },
+    "validation": {
+      "n": 21,
+      "tal": {
+        "exact": 5,
+        "other": 1,
+        "either": 6
+      },
+      "base": {
+        "exact": 3,
+        "other": 2,
+        "either": 5
+      },
+      "exact_delta_pp": 9.52,
+      "other_delta_pp": -4.76,
+      "either_delta_pp": 4.76,
+      "exact_paired_bootstrap95_pp": [
+        0.0,
+        23.81
+      ],
+      "either_paired_bootstrap95_pp": [
+        0.0,
+        14.29
+      ]
+    },
+    "train": {
+      "n": 79,
+      "tal": {
+        "exact": 32,
+        "other": 4,
+        "either": 36
+      },
+      "base": {
+        "exact": 20,
+        "other": 4,
+        "either": 24
+      },
+      "exact_delta_pp": 15.19,
+      "other_delta_pp": 0.0,
+      "either_delta_pp": 15.19,
+      "exact_paired_bootstrap95_pp": [
+        6.33,
+        25.32
+      ],
+      "either_paired_bootstrap95_pp": [
+        6.33,
+        25.32
+      ]
+    }
+  },
+  "stockfish": "Stockfish 17.1",
+  "depth": 14,
+  "panel_sha256": "8088d71b991e3c20755d8965d88613045783b1c18f448cdc356cf2f61edc4b56",
+  "base_sha256": "3fc6181d5db789b45a15305732148757ae74efa3e0028e81ba335b462dac45c2",
+  "checkpoint_sha256": "6ad2a5cc37dbc271ad0489837f6299e9221977480a93aaf3d7bc7c5639868834",
+  "torch": "2.8.0+cpu",
+  "chess": "1.11.2",
+  "predictions": [
+    {
+      "game": 164,
+      "split": "validation",
+      "actual": "b6d6",
+      "tal": {
+        "move": "h4g3",
+        "exact": false,
+        "cp": 92,
+        "material_cp": 0,
+        "pv": [
+          "h4g3",
+          "h2g3",
+          "b6d6"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "h4g3",
+        "exact": false,
+        "cp": 92,
+        "material_cp": 0,
+        "pv": [
+          "h4g3",
+          "h2g3",
+          "b6d6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 55,
+      "split": "validation",
+      "actual": "c3d5",
+      "tal": {
+        "move": "e4f5",
+        "exact": false,
+        "cp": -16,
+        "material_cp": 0,
+        "pv": [
+          "e4f5",
+          "e8e3",
+          "d4e3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e4f5",
+        "exact": false,
+        "cp": -16,
+        "material_cp": 0,
+        "pv": [
+          "e4f5",
+          "e8e3",
+          "d4e3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 110,
+      "split": "validation",
+      "actual": "f4f5",
+      "tal": {
+        "move": "f4f5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g5h4",
+        "exact": false,
+        "cp": 30,
+        "material_cp": 0,
+        "pv": [
+          "g5h4",
+          "g7g6",
+          "f4f5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 160,
+      "split": "validation",
+      "actual": "f4h4",
+      "tal": {
+        "move": "c3d5",
+        "exact": false,
+        "cp": 14,
+        "material_cp": 0,
+        "pv": [
+          "c3d5",
+          "c7d8",
+          "f4e3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c3d5",
+        "exact": false,
+        "cp": 14,
+        "material_cp": 0,
+        "pv": [
+          "c3d5",
+          "c7d8",
+          "f4e3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 161,
+      "split": "validation",
+      "actual": "e6g4",
+      "tal": {
+        "move": "a5a4",
+        "exact": false,
+        "cp": 39,
+        "material_cp": 0,
+        "pv": [
+          "a5a4",
+          "a2a3",
+          "c5b5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "a5a4",
+        "exact": false,
+        "cp": 39,
+        "material_cp": 0,
+        "pv": [
+          "a5a4",
+          "a2a3",
+          "c5b5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 233,
+      "split": "validation",
+      "actual": "f6f7",
+      "tal": {
+        "move": "b2c4",
+        "exact": false,
+        "cp": 57,
+        "material_cp": 0,
+        "pv": [
+          "b2c4",
+          "e3e4",
+          "f8d8"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "b2c4",
+        "exact": false,
+        "cp": 57,
+        "material_cp": 0,
+        "pv": [
+          "b2c4",
+          "e3e4",
+          "f8d8"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 19,
+      "split": "validation",
+      "actual": "g8d5",
+      "tal": {
+        "move": "g8d5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g8d5",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 163,
+      "split": "validation",
+      "actual": "c1e3",
+      "tal": {
+        "move": "e2f3",
+        "exact": false,
+        "cp": 231,
+        "material_cp": 0,
+        "pv": [
+          "e2f3",
+          "g6g5",
+          "f3g3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e2f3",
+        "exact": false,
+        "cp": 231,
+        "material_cp": 0,
+        "pv": [
+          "e2f3",
+          "g6g5",
+          "f3g3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 191,
+      "split": "validation",
+      "actual": "b2b3",
+      "tal": {
+        "move": "d2f1",
+        "exact": false,
+        "cp": 103,
+        "material_cp": 0,
+        "pv": [
+          "d2f1",
+          "c6b7",
+          "d4d5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d4d5",
+        "exact": false,
+        "cp": 62,
+        "material_cp": 0,
+        "pv": [
+          "d4d5",
+          "c6b5",
+          "d2f1"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 182,
+      "split": "validation",
+      "actual": "c4c5",
+      "tal": {
+        "move": "a1d1",
+        "exact": false,
+        "cp": 128,
+        "material_cp": 0,
+        "pv": [
+          "a1d1",
+          "h7f6",
+          "c2d2"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "a1d1",
+        "exact": false,
+        "cp": 128,
+        "material_cp": 0,
+        "pv": [
+          "a1d1",
+          "h7f6",
+          "c2d2"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 232,
+      "split": "validation",
+      "actual": "e2g2",
+      "tal": {
+        "move": "e2c2",
+        "exact": false,
+        "cp": 97,
+        "material_cp": 0,
+        "pv": [
+          "e2c2",
+          "g2d5",
+          "g8f8"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d3d2",
+        "exact": false,
+        "cp": 298,
+        "material_cp": 0,
+        "pv": [
+          "d3d2",
+          "g2d5",
+          "g8f8"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 12,
+      "split": "validation",
+      "actual": "b3b6",
+      "tal": {
+        "move": "b3b6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "b3b6",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 15,
+      "split": "validation",
+      "actual": "c3d5",
+      "tal": {
+        "move": "d3a6",
+        "exact": false,
+        "cp": 149,
+        "material_cp": 0,
+        "pv": [
+          "d3a6",
+          "d6b7",
+          "c5f2"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d3a6",
+        "exact": false,
+        "cp": 149,
+        "material_cp": 0,
+        "pv": [
+          "d3a6",
+          "d6b7",
+          "c5f2"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 144,
+      "split": "validation",
+      "actual": "c3d5",
+      "tal": {
+        "move": "d3f3",
+        "exact": false,
+        "cp": 85,
+        "material_cp": 0,
+        "pv": [
+          "d3f3",
+          "h8g8",
+          "c3a4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g2g3",
+        "exact": false,
+        "cp": 88,
+        "material_cp": 0,
+        "pv": [
+          "g2g3",
+          "h4g3",
+          "h2g3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 192,
+      "split": "validation",
+      "actual": "e3e2",
+      "tal": {
+        "move": "e5e4",
+        "exact": false,
+        "cp": 116,
+        "material_cp": 0,
+        "pv": [
+          "e5e4",
+          "c3e4",
+          "f6e4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "h6f4",
+        "exact": false,
+        "cp": 230,
+        "material_cp": 0,
+        "pv": [
+          "h6f4",
+          "g2g3",
+          "f4h6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 170,
+      "split": "validation",
+      "actual": "d2d4",
+      "tal": {
+        "move": "e1c1",
+        "exact": false,
+        "cp": -14,
+        "material_cp": 300,
+        "pv": [
+          "e1c1",
+          "g8g7",
+          "d2c3"
+        ],
+        "different_sacrifice": true
+      },
+      "base": {
+        "move": "e1c1",
+        "exact": false,
+        "cp": -14,
+        "material_cp": 300,
+        "pv": [
+          "e1c1",
+          "g8g7",
+          "d2c3"
+        ],
+        "different_sacrifice": true
+      }
+    },
+    {
+      "game": 117,
+      "split": "validation",
+      "actual": "f3d4",
+      "tal": {
+        "move": "b2b4",
+        "exact": false,
+        "cp": 46,
+        "material_cp": 0,
+        "pv": [
+          "b2b4",
+          "c5d7",
+          "e2f1"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "b2b4",
+        "exact": false,
+        "cp": 46,
+        "material_cp": 0,
+        "pv": [
+          "b2b4",
+          "c5d7",
+          "e2f1"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 223,
+      "split": "validation",
+      "actual": "g6g7",
+      "tal": {
+        "move": "h4g3",
+        "exact": false,
+        "cp": 323,
+        "material_cp": 0,
+        "pv": [
+          "h4g3",
+          "h7h8",
+          "f3f4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g6g2",
+        "exact": false,
+        "cp": 286,
+        "material_cp": 0,
+        "pv": [
+          "g6g2",
+          "d8d7",
+          "f3f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 95,
+      "split": "validation",
+      "actual": "e6d7",
+      "tal": {
+        "move": "e6d7",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e6d6",
+        "exact": false,
+        "cp": 243,
+        "material_cp": 100,
+        "pv": [
+          "e6d6",
+          "e2a2",
+          "f8f7"
+        ],
+        "different_sacrifice": true
+      }
+    },
+    {
+      "game": 20,
+      "split": "validation",
+      "actual": "g4h2",
+      "tal": {
+        "move": "g7d4",
+        "exact": false,
+        "cp": 303,
+        "material_cp": 0,
+        "pv": [
+          "g7d4",
+          "d1d4",
+          "d8d4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g7d4",
+        "exact": false,
+        "cp": 303,
+        "material_cp": 0,
+        "pv": [
+          "g7d4",
+          "d1d4",
+          "d8d4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 115,
+      "split": "validation",
+      "actual": "g8h7",
+      "tal": {
+        "move": "g8h7",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g8h7",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1346,
+      "split": "train",
+      "actual": "f6f3",
+      "tal": {
+        "move": "c5d4",
+        "exact": false,
+        "cp": 109,
+        "material_cp": 0,
+        "pv": [
+          "c5d4",
+          "f3d4",
+          "c6d4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c5d4",
+        "exact": false,
+        "cp": 109,
+        "material_cp": 0,
+        "pv": [
+          "c5d4",
+          "f3d4",
+          "c6d4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1000,
+      "split": "train",
+      "actual": "e7g7",
+      "tal": {
+        "move": "e7g7",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e7g7",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2100,
+      "split": "train",
+      "actual": "g2g5",
+      "tal": {
+        "move": "g2g5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g2g5",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1942,
+      "split": "train",
+      "actual": "f1f5",
+      "tal": {
+        "move": "f1f5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "h2h3",
+        "exact": false,
+        "cp": 196,
+        "material_cp": 0,
+        "pv": [
+          "h2h3",
+          "h5g6",
+          "d5f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2293,
+      "split": "train",
+      "actual": "h5h6",
+      "tal": {
+        "move": "f6g6",
+        "exact": false,
+        "cp": 367,
+        "material_cp": 0,
+        "pv": [
+          "f6g6",
+          "g7h7",
+          "g6e6"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f6g6",
+        "exact": false,
+        "cp": 367,
+        "material_cp": 0,
+        "pv": [
+          "f6g6",
+          "g7h7",
+          "g6e6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 463,
+      "split": "train",
+      "actual": "f2g4",
+      "tal": {
+        "move": "f5h6",
+        "exact": false,
+        "cp": 407,
+        "material_cp": 0,
+        "pv": [
+          "f5h6",
+          "g8h7",
+          "d8f8"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f5h6",
+        "exact": false,
+        "cp": 407,
+        "material_cp": 0,
+        "pv": [
+          "f5h6",
+          "g8h7",
+          "d8f8"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 896,
+      "split": "train",
+      "actual": "d5f6",
+      "tal": {
+        "move": "d1f1",
+        "exact": false,
+        "cp": 164,
+        "material_cp": 0,
+        "pv": [
+          "d1f1",
+          "g4h5",
+          "f7c7"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d1f1",
+        "exact": false,
+        "cp": 164,
+        "material_cp": 0,
+        "pv": [
+          "d1f1",
+          "g4h5",
+          "f7c7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1924,
+      "split": "train",
+      "actual": "d6e6",
+      "tal": {
+        "move": "b3d5",
+        "exact": false,
+        "cp": 220,
+        "material_cp": 0,
+        "pv": [
+          "b3d5",
+          "c6d5",
+          "e4d5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g1f2",
+        "exact": false,
+        "cp": 106,
+        "material_cp": 0,
+        "pv": [
+          "g1f2",
+          "g8f8",
+          "b3d5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2166,
+      "split": "train",
+      "actual": "d3d2",
+      "tal": {
+        "move": "f5e4",
+        "exact": false,
+        "cp": 266,
+        "material_cp": 0,
+        "pv": [
+          "f5e4",
+          "e1e4",
+          "e8e4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f5e4",
+        "exact": false,
+        "cp": 266,
+        "material_cp": 0,
+        "pv": [
+          "f5e4",
+          "e1e4",
+          "e8e4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1645,
+      "split": "train",
+      "actual": "b7b3",
+      "tal": {
+        "move": "b7b3",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "b7b3",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 845,
+      "split": "train",
+      "actual": "g7c7",
+      "tal": {
+        "move": "d4c3",
+        "exact": false,
+        "cp": 220,
+        "material_cp": 0,
+        "pv": [
+          "d4c3",
+          "g3f4",
+          "e5f4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "h3h2",
+        "exact": false,
+        "cp": 146,
+        "material_cp": 0,
+        "pv": [
+          "h3h2",
+          "g3f4",
+          "e5f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1030,
+      "split": "train",
+      "actual": "g5f6",
+      "tal": {
+        "move": "g5f6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d5f6",
+        "exact": false,
+        "cp": 159,
+        "material_cp": 100,
+        "pv": [
+          "d5f6",
+          "g7f6",
+          "g5f6"
+        ],
+        "different_sacrifice": true
+      }
+    },
+    {
+      "game": 2336,
+      "split": "train",
+      "actual": "g8f8",
+      "tal": {
+        "move": "g8f8",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c5e6",
+        "exact": false,
+        "cp": 263,
+        "material_cp": 0,
+        "pv": [
+          "c5e6",
+          "c1b1",
+          "f3f2"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2203,
+      "split": "train",
+      "actual": "f5d6",
+      "tal": {
+        "move": "e1e4",
+        "exact": false,
+        "cp": 181,
+        "material_cp": 0,
+        "pv": [
+          "e1e4",
+          "b7e4",
+          "b3f7"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e1e4",
+        "exact": false,
+        "cp": 181,
+        "material_cp": 0,
+        "pv": [
+          "e1e4",
+          "b7e4",
+          "b3f7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1184,
+      "split": "train",
+      "actual": "h6g4",
+      "tal": {
+        "move": "g8g7",
+        "exact": false,
+        "cp": -141,
+        "material_cp": 0,
+        "pv": [
+          "g8g7",
+          "d1d4",
+          "f7f6"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g8g7",
+        "exact": false,
+        "cp": -141,
+        "material_cp": 0,
+        "pv": [
+          "g8g7",
+          "d1d4",
+          "f7f6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1299,
+      "split": "train",
+      "actual": "d3g3",
+      "tal": {
+        "move": "d3g3",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e6f7",
+        "exact": false,
+        "cp": -17,
+        "material_cp": 0,
+        "pv": [
+          "e6f7",
+          "a7f7",
+          "f4d2"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1169,
+      "split": "train",
+      "actual": "c2c1",
+      "tal": {
+        "move": "c2c3",
+        "exact": false,
+        "cp": 310,
+        "material_cp": 0,
+        "pv": [
+          "c2c3",
+          "d3e4",
+          "f5e4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c2c3",
+        "exact": false,
+        "cp": 310,
+        "material_cp": 0,
+        "pv": [
+          "c2c3",
+          "d3e4",
+          "f5e4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 996,
+      "split": "train",
+      "actual": "g4g5",
+      "tal": {
+        "move": "g4g5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g4g5",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1866,
+      "split": "train",
+      "actual": "f6d7",
+      "tal": {
+        "move": "a7a5",
+        "exact": false,
+        "cp": 57,
+        "material_cp": 0,
+        "pv": [
+          "a7a5",
+          "c1d2",
+          "c5a7"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "b7b5",
+        "exact": false,
+        "cp": 102,
+        "material_cp": 0,
+        "pv": [
+          "b7b5",
+          "a4d4",
+          "c5e7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1835,
+      "split": "train",
+      "actual": "a4d4",
+      "tal": {
+        "move": "e4c3",
+        "exact": false,
+        "cp": 48,
+        "material_cp": 0,
+        "pv": [
+          "e4c3",
+          "e2d3",
+          "e5c5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e4c3",
+        "exact": false,
+        "cp": 48,
+        "material_cp": 0,
+        "pv": [
+          "e4c3",
+          "e2d3",
+          "e5c5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2096,
+      "split": "train",
+      "actual": "c6c5",
+      "tal": {
+        "move": "f4f3",
+        "exact": false,
+        "cp": 165,
+        "material_cp": 0,
+        "pv": [
+          "f4f3",
+          "b3a5",
+          "f5f4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f4f3",
+        "exact": false,
+        "cp": 165,
+        "material_cp": 0,
+        "pv": [
+          "f4f3",
+          "b3a5",
+          "f5f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 428,
+      "split": "train",
+      "actual": "g6f5",
+      "tal": {
+        "move": "e5f5",
+        "exact": false,
+        "cp": 444,
+        "material_cp": 0,
+        "pv": [
+          "e5f5",
+          "b1b2",
+          "e8e5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e5f5",
+        "exact": false,
+        "cp": 444,
+        "material_cp": 0,
+        "pv": [
+          "e5f5",
+          "b1b2",
+          "e8e5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1387,
+      "split": "train",
+      "actual": "g1e2",
+      "tal": {
+        "move": "c4d5",
+        "exact": false,
+        "cp": 65,
+        "material_cp": 0,
+        "pv": [
+          "c4d5",
+          "c6d5",
+          "h2h4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c4d5",
+        "exact": false,
+        "cp": 65,
+        "material_cp": 0,
+        "pv": [
+          "c4d5",
+          "c6d5",
+          "h2h4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1685,
+      "split": "train",
+      "actual": "g3h5",
+      "tal": {
+        "move": "d1d5",
+        "exact": false,
+        "cp": 174,
+        "material_cp": 0,
+        "pv": [
+          "d1d5",
+          "g8h8",
+          "a1e1"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d1d5",
+        "exact": false,
+        "cp": 174,
+        "material_cp": 0,
+        "pv": [
+          "d1d5",
+          "g8h8",
+          "a1e1"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2253,
+      "split": "train",
+      "actual": "g4g3",
+      "tal": {
+        "move": "g4g3",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g4g3",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2141,
+      "split": "train",
+      "actual": "f1f6",
+      "tal": {
+        "move": "f1f6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f1f6",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 280,
+      "split": "train",
+      "actual": "f1f8",
+      "tal": {
+        "move": "e1c1",
+        "exact": false,
+        "cp": 175,
+        "material_cp": 0,
+        "pv": [
+          "e1c1",
+          "h6h5",
+          "e4e5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e1c1",
+        "exact": false,
+        "cp": 175,
+        "material_cp": 0,
+        "pv": [
+          "e1c1",
+          "h6h5",
+          "e4e5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2038,
+      "split": "train",
+      "actual": "b3f7",
+      "tal": {
+        "move": "d2c4",
+        "exact": false,
+        "cp": 103,
+        "material_cp": 0,
+        "pv": [
+          "d2c4",
+          "b6e6",
+          "b3c2"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d2c4",
+        "exact": false,
+        "cp": 103,
+        "material_cp": 0,
+        "pv": [
+          "d2c4",
+          "b6e6",
+          "b3c2"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 431,
+      "split": "train",
+      "actual": "d4d5",
+      "tal": {
+        "move": "h5g6",
+        "exact": false,
+        "cp": 92,
+        "material_cp": 0,
+        "pv": [
+          "h5g6",
+          "d8d7",
+          "g6f5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "h5g6",
+        "exact": false,
+        "cp": 92,
+        "material_cp": 0,
+        "pv": [
+          "h5g6",
+          "d8d7",
+          "g6f5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2272,
+      "split": "train",
+      "actual": "f1e2",
+      "tal": {
+        "move": "f1e2",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f1e2",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2008,
+      "split": "train",
+      "actual": "a1b1",
+      "tal": {
+        "move": "a1b1",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "a1b1",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1954,
+      "split": "train",
+      "actual": "f6e4",
+      "tal": {
+        "move": "f6d5",
+        "exact": false,
+        "cp": 61,
+        "material_cp": 0,
+        "pv": [
+          "f6d5",
+          "c4d6",
+          "c8c7"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f6d5",
+        "exact": false,
+        "cp": 61,
+        "material_cp": 0,
+        "pv": [
+          "f6d5",
+          "c4d6",
+          "c8c7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1544,
+      "split": "train",
+      "actual": "c4c5",
+      "tal": {
+        "move": "c3d5",
+        "exact": false,
+        "cp": -27,
+        "material_cp": 0,
+        "pv": [
+          "c3d5",
+          "f6d5",
+          "d1d5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c3d5",
+        "exact": false,
+        "cp": -27,
+        "material_cp": 0,
+        "pv": [
+          "c3d5",
+          "f6d5",
+          "d1d5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1740,
+      "split": "train",
+      "actual": "g4g5",
+      "tal": {
+        "move": "f2f4",
+        "exact": false,
+        "cp": 129,
+        "material_cp": 0,
+        "pv": [
+          "f2f4",
+          "e5f4",
+          "e4f4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f2f4",
+        "exact": false,
+        "cp": 129,
+        "material_cp": 0,
+        "pv": [
+          "f2f4",
+          "e5f4",
+          "e4f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 979,
+      "split": "train",
+      "actual": "e5e6",
+      "tal": {
+        "move": "c1g5",
+        "exact": false,
+        "cp": 124,
+        "material_cp": 0,
+        "pv": [
+          "c1g5",
+          "c8b7",
+          "g5e7"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c1f4",
+        "exact": false,
+        "cp": 123,
+        "material_cp": 0,
+        "pv": [
+          "c1f4",
+          "c8b7",
+          "c3e4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1152,
+      "split": "train",
+      "actual": "c8c7",
+      "tal": {
+        "move": "c8c7",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c8c7",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1232,
+      "split": "train",
+      "actual": "g5h6",
+      "tal": {
+        "move": "g5e3",
+        "exact": false,
+        "cp": 291,
+        "material_cp": 0,
+        "pv": [
+          "g5e3",
+          "e6f5",
+          "e4f5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g5h6",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 935,
+      "split": "train",
+      "actual": "a3a2",
+      "tal": {
+        "move": "b7b6",
+        "exact": false,
+        "cp": 193,
+        "material_cp": 0,
+        "pv": [
+          "b7b6",
+          "c5b7",
+          "c6e7"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "b7b6",
+        "exact": false,
+        "cp": 193,
+        "material_cp": 0,
+        "pv": [
+          "b7b6",
+          "c5b7",
+          "c6e7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2259,
+      "split": "train",
+      "actual": "c4c5",
+      "tal": {
+        "move": "c4c5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c4c5",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 361,
+      "split": "train",
+      "actual": "g3f5",
+      "tal": {
+        "move": "c2b3",
+        "exact": false,
+        "cp": 188,
+        "material_cp": 0,
+        "pv": [
+          "c2b3",
+          "d7e6",
+          "b3d5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "a1d1",
+        "exact": false,
+        "cp": 95,
+        "material_cp": 0,
+        "pv": [
+          "a1d1",
+          "a6a5",
+          "b2b3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 816,
+      "split": "train",
+      "actual": "f1c1",
+      "tal": {
+        "move": "f1c1",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c5b6",
+        "exact": false,
+        "cp": 5,
+        "material_cp": 0,
+        "pv": [
+          "c5b6",
+          "a7b6",
+          "e4b7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 984,
+      "split": "train",
+      "actual": "h5g3",
+      "tal": {
+        "move": "f5f4",
+        "exact": false,
+        "cp": 231,
+        "material_cp": 0,
+        "pv": [
+          "f5f4",
+          "g3f4",
+          "h5f4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f5f4",
+        "exact": false,
+        "cp": 231,
+        "material_cp": 0,
+        "pv": [
+          "f5f4",
+          "g3f4",
+          "h5f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1543,
+      "split": "train",
+      "actual": "d3c4",
+      "tal": {
+        "move": "g7h8",
+        "exact": false,
+        "cp": 410,
+        "material_cp": 0,
+        "pv": [
+          "g7h8",
+          "e7f8",
+          "a1e1"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g7h8",
+        "exact": false,
+        "cp": 410,
+        "material_cp": 0,
+        "pv": [
+          "g7h8",
+          "e7f8",
+          "a1e1"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 556,
+      "split": "train",
+      "actual": "c1h6",
+      "tal": {
+        "move": "c1h6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c1h6",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1497,
+      "split": "train",
+      "actual": "g2g7",
+      "tal": {
+        "move": "g2g7",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "g2g7",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 624,
+      "split": "train",
+      "actual": "g3f4",
+      "tal": {
+        "move": "g3h2",
+        "exact": false,
+        "cp": 417,
+        "material_cp": 100,
+        "pv": [
+          "g3h2",
+          "f1h2",
+          "f6e4"
+        ],
+        "different_sacrifice": true
+      },
+      "base": {
+        "move": "g3f4",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1959,
+      "split": "train",
+      "actual": "a4b3",
+      "tal": {
+        "move": "a4b3",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "a4b3",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 826,
+      "split": "train",
+      "actual": "g6g5",
+      "tal": {
+        "move": "f7e7",
+        "exact": false,
+        "cp": 71,
+        "material_cp": 0,
+        "pv": [
+          "f7e7",
+          "g3h2",
+          "e7h4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f7e7",
+        "exact": false,
+        "cp": 71,
+        "material_cp": 0,
+        "pv": [
+          "f7e7",
+          "g3h2",
+          "e7h4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2099,
+      "split": "train",
+      "actual": "c3b5",
+      "tal": {
+        "move": "c3b5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "a1d1",
+        "exact": false,
+        "cp": -37,
+        "material_cp": 0,
+        "pv": [
+          "a1d1",
+          "b8d7",
+          "e5f4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2094,
+      "split": "train",
+      "actual": "d4d5",
+      "tal": {
+        "move": "g3g4",
+        "exact": false,
+        "cp": 330,
+        "material_cp": 0,
+        "pv": [
+          "g3g4",
+          "a7a5",
+          "e3f3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c3c7",
+        "exact": false,
+        "cp": 330,
+        "material_cp": 0,
+        "pv": [
+          "c3c7",
+          "f7e8",
+          "c7c4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 551,
+      "split": "train",
+      "actual": "c1d2",
+      "tal": {
+        "move": "c1d2",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c1d2",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1512,
+      "split": "train",
+      "actual": "g2g4",
+      "tal": {
+        "move": "g2g4",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d4e6",
+        "exact": false,
+        "cp": 57,
+        "material_cp": 0,
+        "pv": [
+          "d4e6",
+          "f7e6",
+          "e4e5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2046,
+      "split": "train",
+      "actual": "h3f3",
+      "tal": {
+        "move": "h3f3",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f1g1",
+        "exact": false,
+        "cp": 293,
+        "material_cp": 0,
+        "pv": [
+          "f1g1",
+          "g7d4",
+          "g1h1"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1537,
+      "split": "train",
+      "actual": "f3d5",
+      "tal": {
+        "move": "f5g6",
+        "exact": false,
+        "cp": 358,
+        "material_cp": 0,
+        "pv": [
+          "f5g6",
+          "h7g6",
+          "d1f1"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f5f6",
+        "exact": false,
+        "cp": 240,
+        "material_cp": 0,
+        "pv": [
+          "f5f6",
+          "b2e5",
+          "d1d8"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 882,
+      "split": "train",
+      "actual": "e7e6",
+      "tal": {
+        "move": "f8f6",
+        "exact": false,
+        "cp": 73,
+        "material_cp": 100,
+        "pv": [
+          "f8f6",
+          "c1c5",
+          "e5d3"
+        ],
+        "different_sacrifice": true
+      },
+      "base": {
+        "move": "f8f6",
+        "exact": false,
+        "cp": 73,
+        "material_cp": 100,
+        "pv": [
+          "f8f6",
+          "c1c5",
+          "e5d3"
+        ],
+        "different_sacrifice": true
+      }
+    },
+    {
+      "game": 1647,
+      "split": "train",
+      "actual": "h5h6",
+      "tal": {
+        "move": "c2c3",
+        "exact": false,
+        "cp": 322,
+        "material_cp": 0,
+        "pv": [
+          "c2c3",
+          "e7d6",
+          "g3e3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c2c3",
+        "exact": false,
+        "cp": 322,
+        "material_cp": 0,
+        "pv": [
+          "c2c3",
+          "e7d6",
+          "g3e3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1235,
+      "split": "train",
+      "actual": "f4f3",
+      "tal": {
+        "move": "d7f5",
+        "exact": false,
+        "cp": 54,
+        "material_cp": 0,
+        "pv": [
+          "d7f5",
+          "d4c3",
+          "e4e3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d7f5",
+        "exact": false,
+        "cp": 54,
+        "material_cp": 0,
+        "pv": [
+          "d7f5",
+          "d4c3",
+          "e4e3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 759,
+      "split": "train",
+      "actual": "f7f5",
+      "tal": {
+        "move": "c8c2",
+        "exact": false,
+        "cp": 19,
+        "material_cp": 0,
+        "pv": [
+          "c8c2",
+          "g2g3",
+          "c2c5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c8c2",
+        "exact": false,
+        "cp": 19,
+        "material_cp": 0,
+        "pv": [
+          "c8c2",
+          "g2g3",
+          "c2c5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2185,
+      "split": "train",
+      "actual": "c4e6",
+      "tal": {
+        "move": "c4e6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c4e6",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 503,
+      "split": "train",
+      "actual": "b4b7",
+      "tal": {
+        "move": "b4b7",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d3e1",
+        "exact": false,
+        "cp": 207,
+        "material_cp": 0,
+        "pv": [
+          "d3e1",
+          "d7c5",
+          "b4b8"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1472,
+      "split": "train",
+      "actual": "b1b5",
+      "tal": {
+        "move": "f2f4",
+        "exact": false,
+        "cp": 319,
+        "material_cp": 0,
+        "pv": [
+          "f2f4",
+          "g5d5",
+          "b1b5"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f2f4",
+        "exact": false,
+        "cp": 319,
+        "material_cp": 0,
+        "pv": [
+          "f2f4",
+          "g5d5",
+          "b1b5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2114,
+      "split": "train",
+      "actual": "d5e4",
+      "tal": {
+        "move": "d5e4",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d5e4",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2147,
+      "split": "train",
+      "actual": "f5e4",
+      "tal": {
+        "move": "f5e4",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f5e4",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1400,
+      "split": "train",
+      "actual": "c2g6",
+      "tal": {
+        "move": "a1d1",
+        "exact": false,
+        "cp": 360,
+        "material_cp": 0,
+        "pv": [
+          "a1d1",
+          "b4c3",
+          "d1d8"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "h3h6",
+        "exact": false,
+        "cp": 172,
+        "material_cp": 300,
+        "pv": [
+          "h3h6",
+          "b4c3",
+          "a1d1"
+        ],
+        "different_sacrifice": true
+      }
+    },
+    {
+      "game": 1246,
+      "split": "train",
+      "actual": "f6e4",
+      "tal": {
+        "move": "f6e4",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d8e7",
+        "exact": false,
+        "cp": -110,
+        "material_cp": 0,
+        "pv": [
+          "d8e7",
+          "g5f6",
+          "e7e4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1076,
+      "split": "train",
+      "actual": "c4c5",
+      "tal": {
+        "move": "e8f8",
+        "exact": false,
+        "cp": 312,
+        "material_cp": 0,
+        "pv": [
+          "e8f8",
+          "a3c3",
+          "c2d2"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e8f8",
+        "exact": false,
+        "cp": 312,
+        "material_cp": 0,
+        "pv": [
+          "e8f8",
+          "a3c3",
+          "c2d2"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1664,
+      "split": "train",
+      "actual": "f6e8",
+      "tal": {
+        "move": "b7b6",
+        "exact": false,
+        "cp": 77,
+        "material_cp": 100,
+        "pv": [
+          "b7b6",
+          "b5a7",
+          "c8a8"
+        ],
+        "different_sacrifice": true
+      },
+      "base": {
+        "move": "a7a6",
+        "exact": false,
+        "cp": 128,
+        "material_cp": 0,
+        "pv": [
+          "a7a6",
+          "b5d6",
+          "c8c7"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 2382,
+      "split": "train",
+      "actual": "e5f6",
+      "tal": {
+        "move": "e5f6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c4d6",
+        "exact": false,
+        "cp": -173,
+        "material_cp": 0,
+        "pv": [
+          "c4d6",
+          "e6d6",
+          "e5d6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1142,
+      "split": "train",
+      "actual": "d1e2",
+      "tal": {
+        "move": "e1g1",
+        "exact": false,
+        "cp": 75,
+        "material_cp": 0,
+        "pv": [
+          "e1g1",
+          "e8g8",
+          "a2a4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e1g1",
+        "exact": false,
+        "cp": 75,
+        "material_cp": 0,
+        "pv": [
+          "e1g1",
+          "e8g8",
+          "a2a4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1914,
+      "split": "train",
+      "actual": "d4c6",
+      "tal": {
+        "move": "d4c6",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d4c6",
+        "exact": true,
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1970,
+      "split": "train",
+      "actual": "g3f3",
+      "tal": {
+        "move": "g3f3",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f2f4",
+        "exact": false,
+        "cp": 420,
+        "material_cp": 0,
+        "pv": [
+          "f2f4",
+          "f7f6",
+          "f4g5"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 495,
+      "split": "train",
+      "actual": "a1b1",
+      "tal": {
+        "move": "e1d1",
+        "exact": false,
+        "cp": 34,
+        "material_cp": 100,
+        "pv": [
+          "e1d1",
+          "d8d5",
+          "a1b1"
+        ],
+        "different_sacrifice": true
+      },
+      "base": {
+        "move": "e1d1",
+        "exact": false,
+        "cp": 34,
+        "material_cp": 100,
+        "pv": [
+          "e1d1",
+          "d8d5",
+          "a1b1"
+        ],
+        "different_sacrifice": true
+      }
+    },
+    {
+      "game": 2361,
+      "split": "train",
+      "actual": "e5e7",
+      "tal": {
+        "move": "e5d5",
+        "exact": false,
+        "cp": 226,
+        "material_cp": 0,
+        "pv": [
+          "e5d5",
+          "a6e6",
+          "d1d4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e5d5",
+        "exact": false,
+        "cp": 226,
+        "material_cp": 0,
+        "pv": [
+          "e5d5",
+          "a6e6",
+          "d1d4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1973,
+      "split": "train",
+      "actual": "f3h4",
+      "tal": {
+        "move": "e5f6",
+        "exact": false,
+        "cp": 126,
+        "material_cp": 0,
+        "pv": [
+          "e5f6",
+          "e7f6",
+          "g3e4"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e5f6",
+        "exact": false,
+        "cp": 126,
+        "material_cp": 0,
+        "pv": [
+          "e5f6",
+          "e7f6",
+          "g3e4"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1503,
+      "split": "train",
+      "actual": "a1b1",
+      "tal": {
+        "move": "d3d2",
+        "exact": false,
+        "cp": 316,
+        "material_cp": 0,
+        "pv": [
+          "d3d2",
+          "e6e5",
+          "c5c6"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "d3e3",
+        "exact": false,
+        "cp": 357,
+        "material_cp": 0,
+        "pv": [
+          "d3e3",
+          "a7a6",
+          "b5a6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 708,
+      "split": "train",
+      "actual": "c3d5",
+      "tal": {
+        "move": "c3b5",
+        "exact": false,
+        "cp": 498,
+        "material_cp": 0,
+        "pv": [
+          "c3b5",
+          "d6b4",
+          "c2c6"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c3b5",
+        "exact": false,
+        "cp": 498,
+        "material_cp": 0,
+        "pv": [
+          "c3b5",
+          "d6b4",
+          "c2c6"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1010,
+      "split": "train",
+      "actual": "f1b5",
+      "tal": {
+        "move": "f1b5",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "f1e2",
+        "exact": false,
+        "cp": -119,
+        "material_cp": 0,
+        "pv": [
+          "f1e2",
+          "b8c6",
+          "h1d1"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 1090,
+      "split": "train",
+      "actual": "d4d5",
+      "tal": {
+        "move": "e4f6",
+        "exact": false,
+        "cp": 50,
+        "material_cp": 0,
+        "pv": [
+          "e4f6",
+          "d8f6",
+          "c2b3"
+        ],
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "e4f6",
+        "exact": false,
+        "cp": 50,
+        "material_cp": 0,
+        "pv": [
+          "e4f6",
+          "d8f6",
+          "c2b3"
+        ],
+        "different_sacrifice": false
+      }
+    },
+    {
+      "game": 329,
+      "split": "train",
+      "actual": "c6b4",
+      "tal": {
+        "move": "c6b4",
+        "exact": true,
+        "different_sacrifice": false
+      },
+      "base": {
+        "move": "c7d7",
+        "exact": false,
+        "cp": 370,
+        "material_cp": 0,
+        "pv": [
+          "c7d7",
+          "b6b2",
+          "d7d6"
+        ],
+        "different_sacrifice": false
+      }
+    }
+  ]
+}
