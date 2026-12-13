@@ -1,0 +1,11 @@
+{
+  "name": "maia-bot-demo",
+  "forwardPorts": [8081],
+  "portsAttributes": {
+    "8081": {
+      "label": "chess-hiraku-demo",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "bash scripts/boot.sh"
+}
