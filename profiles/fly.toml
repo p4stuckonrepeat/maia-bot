@@ -1,12 +1,15 @@
-app = "change-me-unique-maia-name"
+app = "maia-bot"
 primary_region = "iad"
 
 [build]
   dockerfile = "profiles/Dockerfile"
 
 [env]
-  POSTURE = "demo"
+  POSTURE = "rated-reduced"
   PONDER = "1"
+
+[[restart]]
+  policy = "always"
 
 [http_service]
   internal_port = 8080
