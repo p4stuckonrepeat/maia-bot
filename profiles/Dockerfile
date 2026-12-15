@@ -23,11 +23,15 @@ import re
 p = Path("/src/profiles/server.py")
 text = p.read_text()
 
-if "CORSMiddleware" not in text:
-    text = text.replace(
-        "from fastapi import FastAPI",
-        "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware"
+if "from fastapi.middleware.cors import CORSMiddleware" not in text:
+    text, import_count = re.subn(
+        r"(?m)^(from fastapi import [^\n]*\bFastAPI\b[^\n]*)$",
+        lambda match: match.group(1) + "\nfrom fastapi.middleware.cors import CORSMiddleware",
+        text,
+        count=1,
     )
+    if import_count != 1:
+        raise SystemExit("Could not find the FastAPI import in profiles/server.py")
 
 if "app.add_middleware(CORSMiddleware" not in text:
     cors_block = '''
