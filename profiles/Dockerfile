@@ -2,7 +2,6 @@ FROM python:3.12-slim-trixie AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates
 WORKDIR /app
 
-# Pull the source (works even with empty build context in Fly web UI)
 RUN git clone --depth 1 --branch two-profile-calibration \
       https://github.com/p4stuckonrepeat/maia-bot.git /src \
     && cp /src/profiles/requirements.txt /src/profiles/pack.py ./
@@ -15,6 +14,41 @@ RUN mkdir /models && for name in tal hikaru; do \
         -o "/models/$name-79m.pt" || exit 1; \
     done \
     && python pack.py /models && rm /models/*-79m.pt
+
+# Enable CORS so the chess.com userscript can talk to the server
+RUN python - <<'EOF'
+from pathlib import Path
+import re
+
+p = Path("/src/profiles/server.py")
+text = p.read_text()
+
+if "CORSMiddleware" not in text:
+    text = text.replace(
+        "from fastapi import FastAPI",
+        "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware"
+    )
+
+if "app.add_middleware(CORSMiddleware" not in text:
+    cors_block = '''
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+'''
+    text = re.sub(
+        r'(app\s*=\s*FastAPI\([^)]*\))',
+        r'\1\n' + cors_block,
+        text,
+        count=1
+    )
+
+p.write_text(text)
+print("CORS middleware added")
+EOF
 
 FROM python:3.12-slim-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends stockfish libgomp1 \
