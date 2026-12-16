@@ -7,6 +7,10 @@ app = 'maia-bot'
 primary_region = 'fra'
 
 [build]
+
+[env]
+  POSTURE = 'rated-target'
+
 [http_service]
   internal_port = 8080
   force_https = true
@@ -19,5 +23,3 @@ primary_region = 'fra'
   memory = '1gb'
   cpu_kind = 'shared'
   cpus = 1
-
-# Deployment trigger for the CORS Dockerfile update (retry)
