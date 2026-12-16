@@ -29,15 +29,11 @@ jobs:
           if [ -n "$FLY_ORG" ] && ! flyctl status -a "$APP" >/dev/null 2>&1; then
             flyctl apps create "$APP" --org "$FLY_ORG"
           fi
-          # Remove overriding secret so [env] POSTURE=rated-target in fly.toml wins.
+          # Userscript ships with MOVE_KEY=TAL12345; keep Fly in sync.
           flyctl secrets unset POSTURE -a "$APP" || true
-          flyctl secrets set -a "$APP" "MOVE_KEY=$MOVE_KEY"
+          flyctl secrets set -a "$APP" "MOVE_KEY=TAL12345"
           for id in $(flyctl machines list -a "$APP" --json | python -c 'import sys,json; print(" ".join(m["id"] for m in json.load(sys.stdin)))');
           do
             flyctl machines destroy "$id" -a "$APP" --force || true
           done
           flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --remote-only --ha=false --strategy immediate
-          echo "--- secrets list ---"
-          flyctl secrets list -a "$APP" || true
-          echo "--- machine env (status) ---"
-          flyctl status -a "$APP" || true
