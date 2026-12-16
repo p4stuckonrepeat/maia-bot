@@ -1,4 +1,5 @@
 """Two resident compact checkpoints, one forward pass for all legal moves."""
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -38,6 +39,12 @@ class Policy:
         self.verified = set()
         self.active = None
         self.engines = {}
+        cache = ROOT / "opening-logits.json"
+        self.openings = json.loads(cache.read_text()) if cache.exists() else {}
+
+    def opening(self, profile, fen):
+        # Maia consumes board tokens without move counters. Stockfish gets the full FEN.
+        return self.openings.get(profile, {}).get(fen.rsplit(" ", 2)[0])
 
     @staticmethod
     def filename(profile):
@@ -61,6 +68,9 @@ class Policy:
     @lru_cache(maxsize=5000)
     @torch.inference_mode()
     def logits(self, profile, fen):
+        cached = self.opening(profile, fen)
+        if cached is not None:
+            return cached
         e = self.load(profile)
         cfg = CONFIG[profile]["maia"]
         e.cmd_position("position fen " + fen)

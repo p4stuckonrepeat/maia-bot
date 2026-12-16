@@ -99,7 +99,8 @@ def select(board, req, rng=random, timing=None):
     if timing is not None:
         timing.update(resident=was_loaded, maia_ms=round((searched-start)*1000),
                       search_ms=round((time.monotonic()-searched)*1000),
-                      cache_hit=policy.logits.cache_info().hits > hits)
+                      opening_hit=policy.opening(p, board.fen()) is not None,
+                      cache_hit=policy.logits.cache_info().hits > hits or policy.opening(p, board.fen()) is not None)
     if not full and target >= 2000:
         lines = candidates(lines, target)
         dist = style_weights(board, lines, logits, p)
@@ -124,7 +125,9 @@ async def lifespan(app):
         start = time.monotonic()
         board = chess.Board()
         for profile in ("hiraku", "tal"):
-            policy.logits(profile, board.fen())
+            # Exercise each resident model even when the start position is precomputed.
+            probe = chess.Board("7k/8/8/8/4P3/8/8/K7 w - - 0 1")
+            policy.logits(profile, probe.fen())
         search(board, 2700, 100)
         stats["startup_ms"] = round((time.monotonic() - start) * 1000)
     yield

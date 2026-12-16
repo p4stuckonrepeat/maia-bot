@@ -45,12 +45,13 @@ def check():
 
 
 def positions():
-    # All four white openings leave the same 20 legal black replies.
+    # These white openings leave the same 20 legal black replies.
     prefix = "rnbqkbnr/pppppppp/8/8/"
     yield prefix + "8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", (
         ["b1a3", "b1c3", "g1f3", "g1h3"] + [f+"2"+f+n for f in "abcdefgh" for n in "34"])
     for suffix in ("4P3/8/PPPP1PPP/RNBQKBNR", "3P4/8/PPP1PPPP/RNBQKBNR",
-                   "2P5/8/PP1PPPPP/RNBQKBNR", "8/5N2/PPPPPPPP/RNBQKB1R"):
+                   "2P5/8/PP1PPPPP/RNBQKBNR", "8/5N2/PPPPPPPP/RNBQKB1R",
+                   "8/7P/PPPPPPP1/RNBQKBNR"):
         yield prefix + suffix + (" b KQkq - 1 1" if "N2" in suffix else " b KQkq - 0 1"), (
             ["b8a6", "b8c6", "g8f6", "g8h6"] + [f+"7"+f+n for f in "abcdefgh" for n in "56"])
 

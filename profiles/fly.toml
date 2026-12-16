@@ -10,7 +10,7 @@ primary_region = 'fra'
 
 [env]
   POSTURE = 'rated-target'
-  # Target profiles use the tactical and initiative selector.
+  # Opening policies are generated from both checkpoints during the image build.
   PONDER = '0'
   # Keep both compact checkpoints in RAM and expand one layer at a time.
   WARM_PROFILES = '1'
