@@ -119,7 +119,7 @@ def select(board, req, rng=random, timing=None):
 @asynccontextmanager
 async def lifespan(app):
     global engine
-    # Warm both file mappings and Stockfish before dispatching requests.
+    # Warm both resident checkpoints and Stockfish before dispatching requests.
     if MODE == "rated-target" and os.getenv("WARM_PROFILES", "1") == "1":
         start = time.monotonic()
         board = chess.Board()
@@ -140,7 +140,7 @@ REVISION = os.getenv("APP_REVISION", "local")
 
 @app.get("/health")
 def health():
-    return dict(ok=True, revision=REVISION, verified_profiles=sorted(policy.verified), posture=MODE, loaded=policy.active, mapped=sorted(policy.engines), calibrated=False,
+    return dict(ok=True, revision=REVISION, verified_profiles=sorted(policy.verified), posture=MODE, loaded=policy.active, resident_profiles=sorted(policy.engines), calibrated=False,
                 cache=policy.logits.cache_info()._asdict(), **stats)
 
 

@@ -1,4 +1,4 @@
-"""Two file-backed checkpoints, one forward pass for all legal moves."""
+"""Two resident compact checkpoints, one forward pass for all legal moves."""
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -52,7 +52,7 @@ class Policy:
         e = Maia3UCIEngine(parse_args(["--model", cfg["model"], "--device", "cpu"]))
         with torch.device("meta"):
             model = MAIA3Model(e.cfg)
-        model.load_state_dict(torch.load(path, weights_only=True, mmap=True, map_location="cpu"),
+        model.load_state_dict(torch.load(path, weights_only=True, mmap=False, map_location="cpu"),
                               strict=True, assign=True)
         e.model = expand_on_use(model).eval()
         self.engines[profile], self.active = e, profile

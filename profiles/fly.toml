@@ -11,7 +11,7 @@ primary_region = 'fra'
 [env]
   POSTURE = 'rated-target'
   PONDER = '0'
-  # Map both compact checkpoints and expand one layer at a time.
+  # Keep both compact checkpoints in RAM and expand one layer at a time.
   WARM_PROFILES = '1'
 
 [http_service]
