@@ -17,14 +17,12 @@ from profiles.style import distribution
 from profiles.vet import vet, K_CP
 
 TARGETS = {"tal": {2720: 2700, 1800: 1800}, "hiraku": {3200: 3190, 1600: 1600}}
-WINDOW = {"tal": (800, 4000), "hiraku": (150, 800)}
 MODE = os.getenv("POSTURE", "demo")
 if MODE not in ("demo", "rated-reduced", "rated-target"):
     raise ValueError("Invalid POSTURE")
 policy = Policy()
 lock = threading.Lock()
 engine = None
-last = {}
 stats = {"overruns": 0, "moves": 0}
 
 
@@ -83,6 +81,7 @@ def select(board, req, rng=random):
     full = req.pipeline_version == "maia_sample_vet"
     # Tal needs the PV before its sacrifice weight can be computed. Evaluate
     # every legal root once so that the global best is never sample-dependent.
+    # Search budgets unchanged: 350ms Tal, 100ms Hiraku.
     lines = search(board, TARGETS[p][req.target_elo], 350 if p == "tal" else 100, full)
     dist = distribution(board, lines, logits, p, req.style_version)
     scores = {pv[0].uci(): cp for pv, cp in lines}
@@ -148,13 +147,8 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
     start = time.monotonic()
     board = validate(req, x_move_key)
     p = req.personality
-    lo, hi = WINDOW[p]
     enter()
     try:
-        target = random.randint(lo, hi)
-        while last.get(p) == target:
-            target = random.randint(lo, hi)
-        last[p] = target
         uci, pv, count, loss = select(board, req)
         response.headers["X-Pipeline"] = req.pipeline_version
         if count is not None:
@@ -165,10 +159,8 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
             tasks.add_task(predict, p, board, pv)
     finally:
         lock.release()
-    elapsed = lambda: (time.monotonic() - start) * 1000
-    response.headers["X-Compute-Ms"] = str(round(elapsed()))
-    time.sleep(max(0, (target - elapsed()) / 1000))
-    actual = round(elapsed())
+    # No artificial sleep — return as soon as Maia + Stockfish finish.
+    actual = round((time.monotonic() - start) * 1000)
+    response.headers["X-Compute-Ms"] = str(actual)
     stats["moves"] += 1
-    stats["overruns"] += int(actual > hi)
     return dict(uci=uci, style_version=req.style_version, src="maia", think_ms=actual)
