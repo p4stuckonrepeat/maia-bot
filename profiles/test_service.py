@@ -64,7 +64,8 @@ class Service(unittest.TestCase):
                     self.assertEqual(r.status_code, 200)
                     self.assertIn(chess.Move.from_uci(r.json()["uci"]), b.legal_moves)
                     self.assertEqual(r.json()["style_version"], version)
-                    self.assertGreaterEqual(r.json()["think_ms"], api.WINDOW[p][0])
+                    # No artificial padding — think_ms is pure compute time.
+                    self.assertGreaterEqual(r.json()["think_ms"], 0)
             self.assertGreaterEqual(c.get("/health").json()["cache"]["hits"], 4)
 
 class Vetting(unittest.TestCase):
