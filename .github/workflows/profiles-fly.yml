@@ -29,5 +29,5 @@ jobs:
           if [ -n "$FLY_ORG" ] && ! flyctl status -a "$APP" >/dev/null 2>&1; then
             flyctl apps create "$APP" --org "$FLY_ORG"
           fi
-          flyctl secrets set --stage -a "$APP" "MOVE_KEY=$MOVE_KEY"
+          flyctl secrets set --stage -a "$APP" "MOVE_KEY=$MOVE_KEY" "POSTURE=rated-target"
           flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --remote-only --ha=false --strategy immediate
