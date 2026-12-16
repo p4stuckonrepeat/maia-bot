@@ -1,4 +1,4 @@
-"""Prepare file-backed inference weights outside the 1 GB runtime."""
+"""Convert the release weights once, outside the 1 GB runtime."""
 import sys
 import hashlib
 from pathlib import Path
@@ -17,8 +17,7 @@ def pack(folder, name):
             raise RuntimeError(f"Review changed release for {name}")
     cfg = parse_args(["--model", "maia3-79m", "--checkpoint", str(path), "--device", "cpu"])
     model = load_model(cfg).half()
-    # Expand once at build time. Exact same values, no private 300 MB copy per switch.
-    torch.save(model.float().state_dict(), folder / f"{name}.fp32.pt")
+    torch.save(model.state_dict(), folder / f"{name}.half.pt")
 
 if __name__ == "__main__":
     torch.set_num_threads(1)

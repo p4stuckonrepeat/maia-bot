@@ -27,7 +27,7 @@ if __name__ == '__main__':
         changed = [k for k in state if not torch.equal(state[k], base[k])]
         print(len(changed), 'of', len(state), 'changed tensors',
               sorted(set('.'.join(k.split('.')[:3]) for k in changed)))
-        packed = torch.load(directory / f'{name}.fp32.pt', map_location='cpu', weights_only=True, mmap=True)
-        assert state.keys() == packed.keys()
-        assert all(torch.equal(v.half().float() if v.is_floating_point() else v, packed[k]) for k,v in state.items())
-        print('FP32 mapping verified')
+        half = torch.load(directory / f'{name}.half.pt', map_location='cpu', weights_only=True, mmap=True)
+        assert state.keys() == half.keys()
+        assert all(torch.equal(v.half() if v.is_floating_point() else v, half[k]) for k,v in state.items())
+        print('FP16 conversion verified')

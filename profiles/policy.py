@@ -13,6 +13,26 @@ CONFIG = {p: yaml.safe_load((ROOT / f"config-{name}.yml").read_text())
           for p, name in (("tal", "tal"), ("hiraku", "hikaru"))}
 
 
+class FloatWeight(torch.nn.Module):
+    """Expand only the current parameter, keeping both packed models in memory."""
+
+    def forward(self, weight):
+        return weight.float()
+
+
+def expand_on_use(model):
+    # Snapshot before registration adds parametrization submodules.
+    for module in list(model.modules()):
+        for name, weight in list(module.named_parameters(recurse=False)):
+            if weight.dtype == torch.float16:
+                torch.nn.utils.parametrize.register_parametrization(
+                    module, name, FloatWeight(), unsafe=True)
+        for name, buf in list(module.named_buffers(recurse=False)):
+            if buf.dtype == torch.float16:
+                setattr(module, name, buf.float())
+    return model
+
+
 class Policy:
     def __init__(self):
         self.verified = set()
@@ -21,7 +41,7 @@ class Policy:
 
     @staticmethod
     def filename(profile):
-        return CONFIG[profile]["maia"]["checkpoint"].replace("-79m.pt", ".fp32.pt")
+        return CONFIG[profile]["maia"]["checkpoint"].replace("-79m.pt", ".half.pt")
 
     def load(self, profile):
         if profile in self.engines:
@@ -34,7 +54,7 @@ class Policy:
             model = MAIA3Model(e.cfg)
         model.load_state_dict(torch.load(path, weights_only=True, mmap=True, map_location="cpu"),
                               strict=True, assign=True)
-        e.model = model.eval()
+        e.model = expand_on_use(model).eval()
         self.engines[profile], self.active = e, profile
         return e
 

@@ -11,7 +11,7 @@ primary_region = 'fra'
 [env]
   POSTURE = 'rated-target'
   PONDER = '0'
-  # File-backed Tal and Hikaru checkpoints are warmed together.
+  # Map both compact checkpoints and expand one layer at a time.
   WARM_PROFILES = '1'
 
 [http_service]
