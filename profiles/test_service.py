@@ -67,7 +67,7 @@ class Service(unittest.TestCase):
                     self.assertEqual(r.json()["personality"], p)
                     self.assertEqual(r.json()["src"], "maia")
                     self.assertTrue(r.json()["timing"]["cache_hit"])
-                    self.assertEqual(r.json()["model"], {"tal": "tal.half.pt", "hiraku": "hikaru.half.pt"}[p])
+                    self.assertEqual(r.json()["model"], {"tal": "tal.fp32.pt", "hiraku": "hikaru.fp32.pt"}[p])
                     # No artificial padding — think_ms is pure compute time.
                     self.assertGreaterEqual(r.json()["think_ms"], 0)
             self.assertGreaterEqual(c.get("/health").json()["cache"]["hits"], 4)

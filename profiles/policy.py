@@ -1,4 +1,4 @@
-"""One resident FP32 checkpoint, one forward pass for all legal moves."""
+"""Two file-backed checkpoints, one forward pass for all legal moves."""
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -16,25 +16,26 @@ CONFIG = {p: yaml.safe_load((ROOT / f"config-{name}.yml").read_text())
 class Policy:
     def __init__(self):
         self.verified = set()
-        self.active = self.engine = None
+        self.active = None
+        self.engines = {}
 
     @staticmethod
     def filename(profile):
-        return CONFIG[profile]["maia"]["checkpoint"].replace("-79m.pt", ".half.pt")
+        return CONFIG[profile]["maia"]["checkpoint"].replace("-79m.pt", ".fp32.pt")
 
     def load(self, profile):
-        if self.active == profile:
-            return self.engine
+        if profile in self.engines:
+            self.active = profile
+            return self.engines[profile]
         cfg = CONFIG[profile]["maia"]
         path = Path(os.getenv("MODEL_DIR", "/models")) / self.filename(profile)
-        self.active = self.engine = None
         e = Maia3UCIEngine(parse_args(["--model", cfg["model"], "--device", "cpu"]))
         with torch.device("meta"):
             model = MAIA3Model(e.cfg)
         model.load_state_dict(torch.load(path, weights_only=True, mmap=True, map_location="cpu"),
                               strict=True, assign=True)
-        e.model = model.float().eval()
-        self.engine, self.active = e, profile
+        e.model = model.eval()
+        self.engines[profile], self.active = e, profile
         return e
 
     @lru_cache(maxsize=5000)

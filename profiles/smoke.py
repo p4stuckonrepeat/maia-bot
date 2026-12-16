@@ -27,7 +27,7 @@ def check():
     with urlopen(preflight, timeout=10) as r:
         assert r.headers["Access-Control-Allow-Origin"] in ("*", origin)
         assert "x-move-key" in r.headers["Access-Control-Allow-Headers"].lower()
-    for profile, target, model in [("tal", 2720, "tal.half.pt"), ("hiraku", 3200, "hikaru.half.pt")]:
+    for profile, target, model in [("tal", 2720, "tal.fp32.pt"), ("hiraku", 3200, "hikaru.fp32.pt")]:
         for fen, legal in positions():
             start = time.monotonic()
             body = dict(personality=profile, target_elo=target, fen=fen)

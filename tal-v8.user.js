@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v8
 // @namespace    chess-overlay
-// @version      4.4
+// @version      4.5
 // @description  Tal and Hikaru notch and one green move arrow for Chess.com
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -15,7 +15,7 @@
   document.querySelectorAll('.mg-notch, .mg-menu, .mg-arrows').forEach((n) => n.remove());
 
   const API = 'https://maia-bot.fly.dev/move';
-  const profiles = {tal: ['Tal', 2720, 'tal.half.pt'], hiraku: ['Hikaru', 3200, 'hikaru.half.pt']};
+  const profiles = {tal: ['Tal', 2720, 'tal.fp32.pt'], hiraku: ['Hikaru', 3200, 'hikaru.fp32.pt']};
   let profile = 'tal', credential = '';
   const FILES = 'abcdefgh';
 

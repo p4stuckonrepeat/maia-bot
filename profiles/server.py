@@ -87,7 +87,7 @@ def select(board, req, rng=random, timing=None):
     p = req.personality
     start = time.monotonic()
     hits = policy.logits.cache_info().hits
-    was_loaded = policy.active == p
+    was_loaded = p in policy.engines
     logits = policy.logits(p, board.fen())
     searched = time.monotonic()
     full = req.pipeline_version == "maia_sample_vet"
@@ -119,7 +119,7 @@ def select(board, req, rng=random, timing=None):
 @asynccontextmanager
 async def lifespan(app):
     global engine
-    # Warm file pages sequentially, keeping only one expanded model resident.
+    # Warm both file mappings and Stockfish before dispatching requests.
     if MODE == "rated-target" and os.getenv("WARM_PROFILES", "1") == "1":
         start = time.monotonic()
         board = chess.Board()
@@ -140,7 +140,7 @@ REVISION = os.getenv("APP_REVISION", "local")
 
 @app.get("/health")
 def health():
-    return dict(ok=True, revision=REVISION, verified_profiles=sorted(policy.verified), posture=MODE, loaded=policy.active, calibrated=False,
+    return dict(ok=True, revision=REVISION, verified_profiles=sorted(policy.verified), posture=MODE, loaded=policy.active, mapped=sorted(policy.engines), calibrated=False,
                 cache=policy.logits.cache_info()._asdict(), **stats)
 
 
