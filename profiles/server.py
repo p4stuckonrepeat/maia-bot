@@ -14,7 +14,7 @@ from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from profiles.policy import Policy
-from profiles.style import distribution
+from profiles.style import distribution, style_weights
 from profiles.vet import vet, K_CP
 
 TARGETS = {"tal": {2720: 2700, 1800: 1800}, "hiraku": {3200: 3190, 1600: 1600}}
@@ -102,14 +102,14 @@ def select(board, req, rng=random, timing=None):
                       cache_hit=policy.logits.cache_info().hits > hits)
     if not full and target >= 2000:
         lines = candidates(lines, target)
-        best = max(cp for _, cp in lines)
-        # Apply an evaluation penalty before normalizing the style weights.
-        scale = 25 if p == "tal" else 12
-        logits = {pv[0].uci(): logits[pv[0].uci()] - (best-cp)/scale for pv, cp in lines}
-    dist = distribution(board, lines, logits, p, req.style_version)
+        dist = style_weights(board, lines, logits, p)
+    else:
+        dist = distribution(board, lines, logits, p, req.style_version)
     scores = {pv[0].uci(): cp for pv, cp in lines}
     if full:
         uci, count = vet(dist, scores, req.target_elo, rng)
+    elif target >= 2000:
+        uci, count = max(dist, key=dist.get), None
     else:
         uci, count = rng.choices(list(dist), weights=list(dist.values()))[0], None
     pv = next(line for line, _ in lines if line[0].uci() == uci)
@@ -199,5 +199,6 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
     response.headers["X-Compute-Ms"] = str(actual)
     stats["moves"] += 1
     logging.getLogger("uvicorn.error").info("profile=%s revision=%s ms=%s timing=%s", p, REVISION, actual, timing)
-    return dict(uci=uci, personality=p, model=policy.filename(p), revision=REVISION,
+    return dict(uci=uci, personality=p,
+                selector="profiles-v2" if req.pipeline_version == "multipv_reweight" and req.target_elo >= 2000 else "legacy", model=policy.filename(p), revision=REVISION,
                 timing=timing, delta_cp=loss, style_version=req.style_version, src="maia", think_ms=actual)

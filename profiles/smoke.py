@@ -38,6 +38,7 @@ def check():
                 d = json.load(r)
             assert d["revision"] == health["revision"] and d["personality"] == profile
             assert d["src"] == "maia" and d["model"] == model and d["style_version"] == "tuned-v1"
+            assert d["selector"] == "profiles-v2"
             assert d["uci"] in legal
             print(profile, model, d["uci"], d["think_ms"], d["timing"],
                   "roundtrip_ms", round((time.monotonic()-start)*1000))

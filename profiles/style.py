@@ -119,3 +119,53 @@ def distribution(board, lines, policy, profile, version):
     weights = {m: math.exp(v - peak) for m, v in logits.items()}
     mass = sum(weights.values())
     return {m: w / mass for m, w in weights.items()}
+
+
+def ring_pressure(board, side):
+    king = board.king(not side)
+    return sum(len(board.attackers(side, sq))
+               for sq in chess.SquareSet(chess.BB_KING_ATTACKS[king]))
+
+
+def profile_bonus(board, pv, cp, profile):
+    """Log-weight adjustment among moves already inside the engine's safety margin."""
+    side = board.turn
+    move = pv[0]
+    child = board.copy(stack=False)
+    child.push(move)
+    checks = child.is_check()
+    if profile == "tal":
+        pressure = ring_pressure(child, side) - ring_pressure(board, side)
+        initiative = min(3, max(0, pressure)) * .42 + .65 * checks
+        if len(pv) >= 3 and cp >= -45 and GUARD.sacrifice(board, move, pv[1:3]):
+            # Only reward material offers with attacking compensation.
+            if initiative or GUARD.attacking(board, move):
+                initiative += 1.65
+        return initiative
+
+    # Reward new threats to loose pieces, forks and reductions in king danger.
+    def targets(pos):
+        return {sq for sq in chess.SquareSet(pos.occupied_co[not side] & ~pos.pawns & ~pos.kings)
+                if pos.is_attacked_by(side, sq) and not pos.is_attacked_by(not side, sq)}
+
+    attacks = child.attacks(move.to_square) & child.occupied_co[not side] & ~child.pawns
+    relief = ring_pressure(board, not side) - ring_pressure(child, not side)
+    tactics = .65 * bool(targets(child) - targets(board)) + .85 * (len(attacks) >= 2)
+    return tactics + .35 * checks + .32 * max(-2, min(3, relief))
+
+
+def style_weights(board, lines, policy, profile):
+    best = max(cp for _, cp in lines)
+    endgame = profile == "hiraku" and not board.queens and (
+        board.occupied & ~board.pawns & ~board.kings).bit_count() <= 4
+    weights = {}
+    for pv, cp in lines:
+        move = pv[0].uci()
+        gap = best - cp
+        if endgame and gap:
+            continue
+        bonus = profile_bonus(board, pv, cp, profile)
+        scale = 17 if profile == "tal" else 10
+        weights[move] = .85 * policy[move] + bonus - gap / scale
+    peak = max(weights.values())
+    return {move: math.exp(value - peak) for move, value in weights.items()}
