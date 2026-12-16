@@ -2,6 +2,8 @@ FROM python:3.12-slim-trixie AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates
 WORKDIR /app
 
+# Change this when source on the branch must be re-cloned (layer cache bust).
+ARG SRC_REV=5852ea88ebe5aa08c10bbd2fde96771ef481e9ac
 RUN git clone --depth 1 --branch two-profile-calibration \
       https://github.com/p4stuckonrepeat/maia-bot.git /src \
     && cp /src/profiles/requirements.txt /src/profiles/pack.py ./
