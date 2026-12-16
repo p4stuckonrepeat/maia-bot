@@ -87,6 +87,7 @@ def select(board, req, rng=random, timing=None):
     p = req.personality
     start = time.monotonic()
     hits = policy.logits.cache_info().hits
+    was_loaded = policy.active == p
     logits = policy.logits(p, board.fen())
     searched = time.monotonic()
     full = req.pipeline_version == "maia_sample_vet"
@@ -96,7 +97,7 @@ def select(board, req, rng=random, timing=None):
     ms = 350 if p == "tal" and (full or target < 2000) else 100
     lines = search(board, TARGETS[p][target], ms, full)
     if timing is not None:
-        timing.update(maia_ms=round((searched-start)*1000),
+        timing.update(resident=was_loaded, maia_ms=round((searched-start)*1000),
                       search_ms=round((time.monotonic()-searched)*1000),
                       cache_hit=policy.logits.cache_info().hits > hits)
     if not full and target >= 2000:
@@ -118,6 +119,14 @@ def select(board, req, rng=random, timing=None):
 @asynccontextmanager
 async def lifespan(app):
     global engine
+    # Warm file pages sequentially, keeping only one expanded model resident.
+    if MODE == "rated-target" and os.getenv("WARM_PROFILES", "1") == "1":
+        start = time.monotonic()
+        board = chess.Board()
+        for profile in ("hiraku", "tal"):
+            policy.logits(profile, board.fen())
+        search(board, 2700, 100)
+        stats["startup_ms"] = round((time.monotonic() - start) * 1000)
     yield
     if engine:
         engine.close()
@@ -181,7 +190,7 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
             response.headers["X-K-Cp"] = str(K_CP[req.target_elo])
             response.headers["X-Survivors"] = str(count)
             response.headers["X-Delta-Cp"] = str(loss)
-        if os.getenv("PONDER", "1") == "1":
+        if MODE != "rated-target" and os.getenv("PONDER", "0") == "1":
             tasks.add_task(predict, p, board, pv)
     finally:
         lock.release()

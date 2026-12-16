@@ -11,6 +11,7 @@ primary_region = 'fra'
 [env]
   POSTURE = 'rated-target'
   PONDER = '0'
+  WARM_PROFILES = '1'
 
 [http_service]
   internal_port = 8080

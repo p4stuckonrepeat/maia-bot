@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Tal v8
 // @namespace    chess-overlay
-// @version      4.3
+// @version      4.4
 // @description  Tal and Hikaru notch and one green move arrow for Chess.com
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
@@ -585,8 +585,15 @@
     notch.insertBefore(button, dot);
   }
 
+  let wakeSent = false;
   function tick() {
     if (window.__magnusDead) return;
+    // Wake a stopped machine while the user is still choosing a profile.
+    if (!wakeSent && typeof GM_xmlhttpRequest === 'function' && findBoard()) {
+      wakeSent = true;
+      GM_xmlhttpRequest({method: 'GET', url: 'https://maia-bot.fly.dev/health',
+        anonymous: true, redirect: 'error', timeout: 60000});
+    }
     if (!credential) { mvEl.textContent = 'Tap profile'; return; }
     const fen = readFen();
     if (last === fen) return;
@@ -612,7 +619,7 @@
       mvEl.textContent = message;
     }
     const request = inflight = GM_xmlhttpRequest({
-      method: 'POST', url: API, timeout: 10000, anonymous: true, redirect: 'error',
+      method: 'POST', url: API, timeout: 60000, anonymous: true, redirect: 'error',
       headers: {'Content-Type': 'application/json', 'X-Move-Key': credential},
       data: JSON.stringify({fen, personality: id, target_elo, style_version: 'tuned-v1',
                             pipeline_version: 'multipv_reweight'}),
