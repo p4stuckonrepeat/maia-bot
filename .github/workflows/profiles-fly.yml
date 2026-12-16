@@ -29,10 +29,15 @@ jobs:
           if [ -n "$FLY_ORG" ] && ! flyctl status -a "$APP" >/dev/null 2>&1; then
             flyctl apps create "$APP" --org "$FLY_ORG"
           fi
-          # Force POSTURE on the app and wipe machines so no stale process keeps rated-reduced.
-          flyctl secrets set -a "$APP" "POSTURE=rated-target" "MOVE_KEY=$MOVE_KEY"
+          # Remove overriding secret so [env] POSTURE=rated-target in fly.toml wins.
+          flyctl secrets unset POSTURE -a "$APP" || true
+          flyctl secrets set -a "$APP" "MOVE_KEY=$MOVE_KEY"
           for id in $(flyctl machines list -a "$APP" --json | python -c 'import sys,json; print(" ".join(m["id"] for m in json.load(sys.stdin)))');
           do
             flyctl machines destroy "$id" -a "$APP" --force || true
           done
           flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --remote-only --ha=false --strategy immediate
+          echo "--- secrets list ---"
+          flyctl secrets list -a "$APP" || true
+          echo "--- machine env (status) ---"
+          flyctl status -a "$APP" || true
