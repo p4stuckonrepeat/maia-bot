@@ -1,4 +1,4 @@
-"""One resident FP16 checkpoint, one forward pass for all legal moves."""
+"""One resident FP32 checkpoint, one forward pass for all legal moves."""
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -15,20 +15,25 @@ CONFIG = {p: yaml.safe_load((ROOT / f"config-{name}.yml").read_text())
 
 class Policy:
     def __init__(self):
+        self.verified = set()
         self.active = self.engine = None
+
+    @staticmethod
+    def filename(profile):
+        return CONFIG[profile]["maia"]["checkpoint"].replace("-79m.pt", ".half.pt")
 
     def load(self, profile):
         if self.active == profile:
             return self.engine
         cfg = CONFIG[profile]["maia"]
-        path = Path(os.getenv("MODEL_DIR", "/models")) / cfg["checkpoint"].replace("-79m.pt", ".half.pt")
+        path = Path(os.getenv("MODEL_DIR", "/models")) / self.filename(profile)
         self.active = self.engine = None
         e = Maia3UCIEngine(parse_args(["--model", cfg["model"], "--device", "cpu"]))
         with torch.device("meta"):
             model = MAIA3Model(e.cfg)
         model.load_state_dict(torch.load(path, weights_only=True, mmap=True, map_location="cpu"),
                               strict=True, assign=True)
-        e.model = model.half().eval()
+        e.model = model.float().eval()
         self.engine, self.active = e, profile
         return e
 
@@ -38,15 +43,14 @@ class Policy:
         e = self.load(profile)
         cfg = CONFIG[profile]["maia"]
         e.cmd_position("position fen " + fen)
-        tokens = e._tokens_from_history(e.history).unsqueeze(0).half()
-        # FP16 Elo inputs keep the upstream interpolation from promoting
-        # concatenated token features to float32 before token_projection.
-        elos = [torch.tensor([cfg[k]], dtype=torch.float16) for k in ("elo", "oppo_elo")]
+        tokens = e._tokens_from_history(e.history).unsqueeze(0).float()
+        elos = [torch.tensor([cfg[k]], dtype=torch.float32) for k in ("elo", "oppo_elo")]
         raw = e.model(tokens, *elos)[0][0].float()
         mask = get_legal_moves_mask(e.board, e.all_moves_dict)
         ids = mask.nonzero().flatten()
         legal = raw[ids]
         if not legal.isfinite().all() or len(ids) != e.board.legal_moves.count():
             raise RuntimeError("Invalid Maia policy")
+        self.verified.add(profile)
         return {e._move_from_index(i).uci(): value for i, value in
                 zip(ids.tolist(), legal.log_softmax(0).tolist())}

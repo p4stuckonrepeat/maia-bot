@@ -30,5 +30,7 @@ jobs:
             flyctl apps create "$APP" --org "$FLY_ORG"
           fi
           # Secrets already set on the app. Only stage updates here so deploy is the sole machine write.
-          flyctl secrets set --stage -a "$APP" "MOVE_KEY=TAL12345" || true
-          flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --remote-only --ha=false --strategy immediate
+          flyctl secrets set --stage -a "$APP" MOVE_KEY="$MOVE_KEY"
+          flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --build-arg APP_REVISION="$GITHUB_SHA" --remote-only --ha=false --strategy immediate
+
+          python3 profiles/smoke.py

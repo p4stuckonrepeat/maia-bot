@@ -64,6 +64,10 @@ class Service(unittest.TestCase):
                     self.assertEqual(r.status_code, 200)
                     self.assertIn(chess.Move.from_uci(r.json()["uci"]), b.legal_moves)
                     self.assertEqual(r.json()["style_version"], version)
+                    self.assertEqual(r.json()["personality"], p)
+                    self.assertEqual(r.json()["src"], "maia")
+                    self.assertTrue(r.json()["timing"]["cache_hit"])
+                    self.assertEqual(r.json()["model"], {"tal": "tal.half.pt", "hiraku": "hikaru.half.pt"}[p])
                     # No artificial padding — think_ms is pure compute time.
                     self.assertGreaterEqual(r.json()["think_ms"], 0)
             self.assertGreaterEqual(c.get("/health").json()["cache"]["hits"], 4)
@@ -107,3 +111,20 @@ class Vetting(unittest.TestCase):
                     self.assertEqual(int(r.headers["X-K-Cp"]), api.K_CP[target])
                     if int(r.headers["X-Survivors"]):
                         self.assertLessEqual(int(r.headers["X-Delta-Cp"]), api.K_CP[target])
+
+class Bullet(unittest.TestCase):
+    def test_quality_gate(self):
+        lines = [([chess.Move.from_uci(u)], cp) for u, cp in
+                 [('e2e4', 40), ('d2d4', 15), ('g1f3', -250)]]
+        self.assertEqual(api.candidates(lines, 2720), lines[:2])
+        self.assertEqual(api.candidates(lines, 3200), lines[:1])
+        mate = [(lines[0][0], 99999), (lines[1][0], 99997)]
+        self.assertEqual(api.candidates(mate, 2720), mate[:1])
+
+    def test_preflight(self):
+        with TestClient(api.app) as c:
+            r = c.options('/move', headers={'Origin': 'https://www.chess.com',
+                          'Access-Control-Request-Method': 'POST',
+                          'Access-Control-Request-Headers': 'content-type,x-move-key'})
+            self.assertEqual(r.status_code, 200)
+            self.assertIn("access-control-allow-origin", r.headers)

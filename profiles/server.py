@@ -1,4 +1,5 @@
 import logging
+from fastapi.middleware.cors import CORSMiddleware
 import os
 import random
 import secrets
@@ -56,7 +57,7 @@ def validate(req, token):
 def search(board, elo, ms, full=False):
     global engine
     width = board.legal_moves.count() if full else 5
-    options = ({"UCI_LimitStrength": False, "Skill Level": 20} if full else
+    options = ({"UCI_LimitStrength": False, "Skill Level": 20} if full or elo >= 2700 else
                {"UCI_LimitStrength": True, "UCI_Elo": elo})
     if engine is None:
         engine = chess.engine.SimpleEngine.popen_uci(os.getenv("STOCKFISH", "/usr/games/stockfish"))
@@ -75,14 +76,35 @@ def search(board, elo, ms, full=False):
     return lines
 
 
-def select(board, req, rng=random):
+def candidates(lines, target):
+    best = max(cp for _, cp in lines)
+    # Keep the strongest mating line. Otherwise allow close alternatives only.
+    limit = 0 if abs(best) > 90000 else min(30, K_CP[target])
+    return [(pv, cp) for pv, cp in lines if best - cp <= limit]
+
+
+def select(board, req, rng=random, timing=None):
     p = req.personality
+    start = time.monotonic()
+    hits = policy.logits.cache_info().hits
     logits = policy.logits(p, board.fen())
+    searched = time.monotonic()
     full = req.pipeline_version == "maia_sample_vet"
-    # Tal needs the PV before its sacrifice weight can be computed. Evaluate
+    # The vet pipeline needs a PV for each possible sacrifice. Evaluate
     # every legal root once so that the global best is never sample-dependent.
-    # Search budgets unchanged: 350ms Tal, 100ms Hiraku.
-    lines = search(board, TARGETS[p][req.target_elo], 350 if p == "tal" else 100, full)
+    target = req.target_elo
+    ms = 350 if p == "tal" and (full or target < 2000) else 100
+    lines = search(board, TARGETS[p][target], ms, full)
+    if timing is not None:
+        timing.update(maia_ms=round((searched-start)*1000),
+                      search_ms=round((time.monotonic()-searched)*1000),
+                      cache_hit=policy.logits.cache_info().hits > hits)
+    if not full and target >= 2000:
+        lines = candidates(lines, target)
+        best = max(cp for _, cp in lines)
+        # Apply an evaluation penalty before normalizing the style weights.
+        scale = 25 if p == "tal" else 12
+        logits = {pv[0].uci(): logits[pv[0].uci()] - (best-cp)/scale for pv, cp in lines}
     dist = distribution(board, lines, logits, p, req.style_version)
     scores = {pv[0].uci(): cp for pv, cp in lines}
     if full:
@@ -103,11 +125,13 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+REVISION = os.getenv("APP_REVISION", "local")
 
 
 @app.get("/health")
 def health():
-    return dict(ok=True, posture=MODE, loaded=policy.active, calibrated=False,
+    return dict(ok=True, revision=REVISION, verified_profiles=sorted(policy.verified), posture=MODE, loaded=policy.active, calibrated=False,
                 cache=policy.logits.cache_info()._asdict(), **stats)
 
 
@@ -149,7 +173,9 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
     p = req.personality
     enter()
     try:
-        uci, pv, count, loss = select(board, req)
+        timing = dict(queue_ms=round((time.monotonic()-start)*1000))
+        uci, pv, count, loss = select(board, req, timing=timing)
+        response.headers["Cache-Control"] = "no-store"
         response.headers["X-Pipeline"] = req.pipeline_version
         if count is not None:
             response.headers["X-K-Cp"] = str(K_CP[req.target_elo])
@@ -163,4 +189,6 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
     actual = round((time.monotonic() - start) * 1000)
     response.headers["X-Compute-Ms"] = str(actual)
     stats["moves"] += 1
-    return dict(uci=uci, style_version=req.style_version, src="maia", think_ms=actual)
+    logging.getLogger("uvicorn.error").info("profile=%s revision=%s ms=%s timing=%s", p, REVISION, actual, timing)
+    return dict(uci=uci, personality=p, model=policy.filename(p), revision=REVISION,
+                timing=timing, delta_cp=loss, style_version=req.style_version, src="maia", think_ms=actual)

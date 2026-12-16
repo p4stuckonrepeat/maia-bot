@@ -1,20 +1,22 @@
 // ==UserScript==
 // @name         Tal v8
 // @namespace    chess-overlay
-// @version      4.2
-// @description  Tal v8 notch and one green move arrow for Chess.com
+// @version      4.3
+// @description  Tal and Hikaru notch and one green move arrow for Chess.com
 // @match        *://*.chess.com/*
 // @match        *://chess.com/*
 // @run-at       document-idle
-// @grant        none
+// @grant        GM_xmlhttpRequest
+// @connect      maia-bot.fly.dev
 // ==/UserScript==
 
 (function () {
   'use strict';
   document.querySelectorAll('.mg-notch, .mg-menu, .mg-arrows').forEach((n) => n.remove());
 
-  const API = 'https://sheet-johns-unto-rca.trycloudflare.com';
-  const API_KEY = 'c8f19a73e6b24d05a97f31c8e42b609d5f73a1e8c624bd09e35a7f126d98c4b2';
+  const API = 'https://maia-bot.fly.dev/move';
+  const profiles = {tal: ['Tal', 2720, 'tal.half.pt'], hiraku: ['Hikaru', 3200, 'hikaru.half.pt']};
+  let profile = 'tal', credential = '';
   const FILES = 'abcdefgh';
 
   const css = document.createElement('style');
@@ -26,7 +28,7 @@
       left: 50%;
       transform: translateX(-50%);
       height: 32px;
-      max-width: 78vw;
+      max-width: 96vw;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -45,6 +47,8 @@
       -webkit-font-smoothing: antialiased;
       touch-action: manipulation;
     }
+    .mg-profile { color: white; font: inherit; background: transparent; padding: 3px; border: 0; }
+    .mg-profile[aria-pressed=true] { color: #81ffc2; text-decoration: underline; }
     .mg-dot {
       width: 7px; height: 7px; border-radius: 50%; background: #636366; flex: none;
       box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
@@ -403,7 +407,7 @@
     const text = (document.body.innerText || '').slice(0, 12000);
     if (/black to move/i.test(text)) return 'b';
     if (/white to move/i.test(text)) return 'w';
-    return sideFromClocks(board) || sideFromMoves() || 'w';
+    return sideFromClocks(board) || sideFromMoves();
   }
 
   function readFen() {
@@ -443,7 +447,10 @@
       if (empty) body += empty;
       if (row < 7) body += '/';
     }
-    return body + ' ' + sideToMove(board) + ' KQkq - 0 1';
+    // Piece placement alone cannot prove castling or en passant rights.
+    if (body === 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR') return body + ' w KQkq - 0 1';
+    const side = sideToMove(board);
+    return side ? body + ' ' + side + ' - - 0 1' : null;
   }
 
   function rootsOf(board) {
@@ -560,85 +567,81 @@
     arrow(a.x, a.y, b.x, b.y, squareSize(board));
   }
 
-  function paint(data, fen) {
-    const side = (fen.split(/\s+/)[1] || 'w').toLowerCase();
-    sideEl.textContent = side === 'b' ? 'B' : 'W';
-    const src = data.source || '';
-    const policy = data.policy != null ? Number(data.policy) : null;
-    const ev = policy != null && !Number.isNaN(policy)
-      ? (policy >= 0.5 ? '\u2605' : policy.toFixed(2))
-      : (src || '\u2014');
-    evEl.textContent = ev;
-    evEl.className = 'mg-ev' + (src === 'TAL_MODEL' || src === 'TAL' || src === 'BOOK' ? ' up' : '');
-    const best = data.best || '';
-    const uci = data.uci || '';
-    mvEl.textContent = best || uci || 'no move';
-    dot.className = 'mg-dot on';
-    bestMove = null;
-    if (uci) bestMove = resolveUci(fen, uci);
-    if (!bestMove && best) bestMove = resolve(fen, best);
-    draw();
-  }
-
-  function authHeaders() {
-    const h = {};
-    if (API_KEY) {
-      h['X-API-Key'] = API_KEY;
-      h['Authorization'] = 'Bearer ' + API_KEY;
-    }
-    return h;
-  }
-
-  let last = '', inflight = null, busy = false;
-  async function analyze(fen) {
-    if (inflight) inflight.abort();
-    const ctrl = new AbortController();
-    inflight = ctrl;
-    busy = true;
-    dot.className = 'mg-dot wait';
-    mvEl.textContent = 'thinking';
-    if (!API_KEY) {
-      busy = false;
-      mvEl.textContent = 'set API_KEY';
-      dot.className = 'mg-dot';
-      return;
-    }
-    try {
-      const res = await fetch(API + '/analyze?fen=' + encodeURIComponent(fen), {
-        signal: ctrl.signal,
-        headers: authHeaders()
-      });
-      if (inflight !== ctrl || window.__magnusDead) return;
-      busy = false;
-      if (!res.ok) {
-        mvEl.textContent = res.status === 401 ? 'bad key' : ('API ' + res.status);
-        dot.className = 'mg-dot';
-        return;
-      }
-      paint(await res.json(), fen);
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
-      busy = false;
-      if (window.__magnusDead) return;
-      mvEl.textContent = 'offline';
-      dot.className = 'mg-dot';
-    }
+  let last = '', inflight = null;
+  const buttons = {};
+  for (const [id, [label]] of Object.entries(profiles)) {
+    const button = buttons[id] = document.createElement('button');
+    button.className = 'mg-profile';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', String(id === profile));
+    button.onclick = event => {
+      event.stopPropagation();
+      if (!credential) credential = (window.prompt('Fly move key for this tab') || '').trim();
+      profile = id;
+      for (const name in buttons) buttons[name].setAttribute('aria-pressed', String(id === name));
+      last = '';
+      tick();
+    };
+    notch.insertBefore(button, dot);
   }
 
   function tick() {
     if (window.__magnusDead) return;
+    if (!credential) { mvEl.textContent = 'Tap profile'; return; }
     const fen = readFen();
-    if (!fen) {
-      if (!busy) { mvEl.textContent = 'no board'; dot.className = 'mg-dot'; }
-      svg.replaceChildren();
-      return;
+    if (last === fen) return;
+    last = fen;
+    const old = inflight;
+    inflight = null;
+    old?.abort();
+    bestMove = null;
+    draw();
+    evEl.textContent = '';
+    dot.className = 'mg-dot';
+    if (!fen) { mvEl.textContent = 'no board'; return; }
+    if (typeof GM_xmlhttpRequest !== "function") { mvEl.textContent = "Need GM support"; return; }
+    const id = profile, [label, target_elo, model] = profiles[id];
+    sideEl.textContent = fen.split(' ')[1].toUpperCase();
+    dot.className = 'mg-dot wait';
+    mvEl.textContent = 'thinking';
+    const start = performance.now();
+    const current = () => !window.__magnusDead && inflight === request && profile === id && fen === readFen();
+    function fail(message) {
+      if (!current()) return;
+      dot.className = 'mg-dot';
+      mvEl.textContent = message;
     }
-    if (fen !== last) { last = fen; analyze(fen); }
-    else draw();
+    const request = inflight = GM_xmlhttpRequest({
+      method: 'POST', url: API, timeout: 10000, anonymous: true, redirect: 'error',
+      headers: {'Content-Type': 'application/json', 'X-Move-Key': credential},
+      data: JSON.stringify({fen, personality: id, target_elo, style_version: 'tuned-v1',
+                            pipeline_version: 'multipv_reweight'}),
+      onerror: () => fail('offline'), ontimeout: () => fail('timeout'),
+      onload(res) {
+        if (!current()) return;
+        if (res.status === 401) { credential = ''; return fail('bad key'); }
+        if (res.status !== 200) return fail('API ' + res.status);
+        let d;
+        try { d = JSON.parse(res.responseText); } catch { return fail('bad JSON'); }
+        if (d.src !== 'maia' || d.style_version !== 'tuned-v1' ||
+            d.personality !== id || d.model !== model) return fail('check server');
+        bestMove = resolveUci(fen, d.uci);
+        if (!bestMove) return fail('illegal move');
+        const received = performance.now();
+        mvEl.textContent = label + ' ' + d.uci;
+        dot.className = 'mg-dot on';
+        draw();
+        requestAnimationFrame(() => {
+          if (current()) notch.title = JSON.stringify({profile:id, model, revision:d.revision,
+            ...d.timing, server_ms:d.think_ms, transport_ms:Math.round(received-start)-d.think_ms,
+            frame_ms:Math.round(performance.now()-received)});
+        });
+      }
+    });
   }
 
-  setInterval(tick, 600);
-  setTimeout(tick, 200);
+  setInterval(tick, 75);
+  tick();
   window.addEventListener('scroll', draw, true);
   window.addEventListener('resize', draw);
 })();
