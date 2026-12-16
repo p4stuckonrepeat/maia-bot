@@ -30,8 +30,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OMP_NUM_THREADS=1 \
     MKL_NUM_THREADS=1
 
-COPY book-hikaru.json ./
-RUN python -m profiles.openings && rm book-hikaru.json
+COPY book-tal.json book-hikaru.json ./
+RUN python -m profiles.openings
 
 USER 65534:65534
 RUN REAL_MODELS=1 python -m unittest profiles.test_service

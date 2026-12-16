@@ -1,4 +1,5 @@
 import logging
+from uuid import UUID
 from fastapi.middleware.cors import CORSMiddleware
 import os
 import random
@@ -15,7 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from profiles.policy import Policy
 from profiles.style import distribution, style_weights
-from profiles.vet import vet, K_CP
+from profiles.vet import K_CP, vet, base_k
+from profiles.difficulty import clock_factor, daily_form, game_for
 
 TARGETS = {"tal": {2720: 2700, 1800: 1800}, "hiraku": {3200: 3190, 1600: 1600}}
 MODE = os.getenv("POSTURE", "demo")
@@ -29,6 +31,11 @@ stats = {"overruns": 0, "moves": 0}
 
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    session_id: UUID | None = None
+    session_game_number: int | None = None
+    clock_ms: int | None = Field(default=None, ge=0)
+    side: Literal["w", "b"] | None = None
+    account_rating: int | None = Field(default=None, ge=0)
     fen: str = Field(max_length=128)
     personality: Literal["tal", "hiraku"]
     target_elo: Literal[2720, 3200, 1800, 1600]
@@ -62,6 +69,8 @@ def search(board, elo, ms, full=False):
     if engine is None:
         engine = chess.engine.SimpleEngine.popen_uci(os.getenv("STOCKFISH", "/usr/games/stockfish"))
         engine.configure({"Threads": 1, "Hash": 16, "UCI_LimitStrength": True})
+    if "UCI_Elo" in options:
+        options["UCI_Elo"] = max(engine.options["UCI_Elo"].min, elo)
     try:
         data = engine.analyse(board, chess.engine.Limit(time=ms/1000),
                               multipv=width, options=options)
@@ -76,14 +85,14 @@ def search(board, elo, ms, full=False):
     return lines
 
 
-def candidates(lines, target):
+def candidates(lines, target, k=None):
     best = max(cp for _, cp in lines)
     # Keep the strongest mating line. Otherwise allow close alternatives only.
-    limit = 0 if abs(best) > 90000 else min(30, K_CP[target])
+    limit = 0 if abs(best) > 90000 else (min(30, base_k(target)) if k is None else k)
     return [(pv, cp) for pv, cp in lines if best - cp <= limit]
 
 
-def select(board, req, rng=random, timing=None):
+def select(board, req, rng=random, timing=None, *, target=None, k=None):
     p = req.personality
     start = time.monotonic()
     hits = policy.logits.cache_info().hits
@@ -93,22 +102,23 @@ def select(board, req, rng=random, timing=None):
     full = req.pipeline_version == "maia_sample_vet"
     # The vet pipeline needs a PV for each possible sacrifice. Evaluate
     # every legal root once so that the global best is never sample-dependent.
-    target = req.target_elo
+    target = req.target_elo if target is None else target
     ms = 350 if p == "tal" and (full or target < 2000) else 100
-    lines = search(board, TARGETS[p][target], ms, full)
+    lines = search(board, TARGETS[p].get(target, target), ms, full)
     if timing is not None:
         timing.update(resident=was_loaded, maia_ms=round((searched-start)*1000),
                       search_ms=round((time.monotonic()-searched)*1000),
                       opening_hit=policy.opening(p, board.fen()) is not None,
                       cache_hit=policy.logits.cache_info().hits > hits or policy.opening(p, board.fen()) is not None)
+    if not full and (target >= 2000 or k is not None):
+        lines = candidates(lines, target, k)
     if not full and target >= 2000:
-        lines = candidates(lines, target)
         dist = style_weights(board, lines, logits, p)
     else:
         dist = distribution(board, lines, logits, p, req.style_version)
     scores = {pv[0].uci(): cp for pv, cp in lines}
     if full:
-        uci, count = vet(dist, scores, req.target_elo, rng)
+        uci, count = vet(dist, scores, target, rng, k=k)
     elif target >= 2000:
         uci, count = max(dist, key=dist.get), None
     else:
@@ -145,6 +155,12 @@ REVISION = os.getenv("APP_REVISION", "local")
 def health():
     return dict(ok=True, revision=REVISION, verified_profiles=sorted(policy.verified), posture=MODE, loaded=policy.active, resident_profiles=sorted(policy.engines), calibrated=False,
                 cache=policy.logits.cache_info()._asdict(), **stats)
+
+
+@app.get("/admin/form_multiplier")
+def form_multiplier(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return {"form_multiplier": daily_form()}
 
 
 def enter():
@@ -186,11 +202,29 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
     enter()
     try:
         timing = dict(queue_ms=round((time.monotonic()-start)*1000))
-        uci, pv, count, loss = select(board, req, timing=timing)
+        game = None
+        if req.session_id is not None and req.session_game_number is not None:
+            game = game_for(req.session_id, req.session_game_number)
+        mode = game.mode if game else "normal"
+        clock = clock_factor(req.clock_ms)
+        form = daily_form() if game else 1.0
+        target = req.target_elo
+        if req.account_rating is not None:
+            target = min(target, req.account_rating + 150)
+        k = (250 if mode == "reduced" else base_k(target)) * clock * form
+        book = game.opening(p, board) if game else None
+        if book:
+            uci, pv, count, loss = book, [], None, None
+            timing.update(opening_hit=True, cache_hit=False, maia_ms=0, search_ms=0,
+                          resident=p in policy.engines)
+        else:
+            override = game is not None or clock != 1 or target != req.target_elo
+            uci, pv, count, loss = select(board, req, timing=timing, target=target,
+                                          k=k if override else None)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Pipeline"] = req.pipeline_version
         if count is not None:
-            response.headers["X-K-Cp"] = str(K_CP[req.target_elo])
+            response.headers["X-K-Cp"] = f"{k:g}"
             response.headers["X-Survivors"] = str(count)
             response.headers["X-Delta-Cp"] = str(loss)
         if MODE != "rated-target" and os.getenv("PONDER", "0") == "1":
@@ -202,6 +236,7 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
     response.headers["X-Compute-Ms"] = str(actual)
     stats["moves"] += 1
     logging.getLogger("uvicorn.error").info("profile=%s revision=%s ms=%s timing=%s", p, REVISION, actual, timing)
-    return dict(uci=uci, personality=p,
-                selector="profiles-v2" if req.pipeline_version == "multipv_reweight" and req.target_elo >= 2000 else "legacy", model=policy.filename(p), revision=REVISION,
-                timing=timing, delta_cp=loss, style_version=req.style_version, src="maia", think_ms=actual)
+    return dict(uci=uci, personality=p, game_mode=mode, clock_multiplier=clock,
+                form_multiplier=form, effective_target=target, opening_id=game.seed if game else "",
+                selector="book" if book else "profiles-v2" if req.pipeline_version == "multipv_reweight" and target >= 2000 else "legacy", model=policy.filename(p), revision=REVISION,
+                timing=timing, delta_cp=loss, style_version=req.style_version, src="book" if book else "maia", think_ms=actual)
