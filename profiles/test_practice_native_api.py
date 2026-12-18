@@ -58,7 +58,7 @@ class NativePracticeAPI(unittest.TestCase):
             self.assertFalse(cache)
 
     def test_mate_and_fivefold_repetition_use_board_rules(self):
-        req = {"fen": START, "personality": "tal"}
+        req = {"fen": START, "personality": "tal", "mode": "coached"}
         with TestClient(create_app(FakePolicy()), base_url="http://localhost") as client, \
                 patch.dict(os.environ, MOVE_KEY=""), \
                 patch("subprocess.Popen", side_effect=AssertionError("No subprocess")):

@@ -63,6 +63,27 @@ def tal_bonus(board, pv, cp):
     return min(1.35, max(0.0, bonus))
 
 
+def _drops_heavy_piece_elsewhere(board, child, move):
+    """Withhold a coached attack bonus on a clear off-square major-piece drop."""
+    side = board.turn
+    original = _material(board, side)
+    targets = (child.rooks | child.queens) & child.occupied_co[side] & ~chess.BB_SQUARES[move.to_square]
+    for reply in child.generate_legal_captures(to_mask=targets):
+        child.push(reply)
+        recoverable = original - _material(child, side) <= 3
+        if not recoverable:
+            for recover in child.generate_legal_captures(to_mask=chess.BB_SQUARES[reply.to_square]):
+                child.push(recover)
+                recoverable = original - _material(child, side) <= 3
+                child.pop()
+                if recoverable:
+                    break
+        child.pop()
+        if not recoverable:
+            return True
+    return False
+
+
 def tal_native_bonus(board, move):
     """Reward coordinated pressure that survives locally relevant legal replies."""
     if not board.is_legal(move):
@@ -73,7 +94,7 @@ def tal_native_bonus(board, move):
     child.push(move)
     first, units = _pressure(child, side)
     gain = first - base
-    if gain <= 0 or units < 2:
+    if gain <= 0 or units < 2 or _drops_heavy_piece_elsewhere(board, child, move):
         return 0.0
     checking = child.is_check()
     target = chess.BB_SQUARES[move.to_square]

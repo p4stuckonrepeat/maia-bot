@@ -22,6 +22,7 @@ class PracticeRequest(BaseModel):
         default_factory=list, max_length=512
     )
     seed: int | None = None
+    mode: Literal["signature", "raw", "coached"] = "signature"
 
 
 def create_app(policy=None):
@@ -58,7 +59,7 @@ def create_app(policy=None):
         try:
             with runner:
                 rng = None if req.seed is None else random.Random(req.seed)
-                result = runner.pick(board, req.personality, rng=rng)
+                result = runner.pick(board, req.personality, rng=rng, mode=req.mode)
                 data = result_dict(result, req.personality)
                 data["model"] = runner.policy.filename(req.personality)
         except (RuntimeError, ValueError, TimeoutError, OSError, ImportError) as exc:

@@ -39,7 +39,8 @@ def expand_on_use(model):
 
 
 class Policy:
-    def __init__(self):
+    def __init__(self, *, resident_fp32=False):
+        self.resident_fp32 = resident_fp32
         self.verified = set()
         self.active = None
         self.engines = {}
@@ -65,7 +66,7 @@ class Policy:
             model = MAIA3Model(e.cfg)
         model.load_state_dict(torch.load(path, weights_only=True, mmap=False, map_location="cpu"),
                               strict=True, assign=True)
-        e.model = expand_on_use(model).eval()
+        e.model = (model.float() if self.resident_fp32 else expand_on_use(model)).eval()
         self.engines[profile], self.active = e, profile
         return e
 

@@ -49,6 +49,7 @@ class PracticeRequest(BaseModel):
     fen: str = Field(max_length=128)
     personality: Literal["tal", "hiraku"]
     seed: int | None = None
+    mode: Literal["signature", "raw", "coached"] = "signature"
 
 
 def require_key(token):
@@ -271,7 +272,7 @@ def practice_move(req: PracticeRequest, response: Response, x_move_key: str | No
     try:
         rng = None if req.seed is None else random.Random(req.seed)
         with PracticeProfiles(policy=policy) as runner:
-            result = runner.pick(board, req.personality, rng=rng)
+            result = runner.pick(board, req.personality, rng=rng, mode=req.mode)
     except (RuntimeError, ValueError, TimeoutError, OSError) as exc:
         logging.getLogger("uvicorn.error").exception("Local practice selector failed")
         raise HTTPException(503, "Local practice selector unavailable") from exc

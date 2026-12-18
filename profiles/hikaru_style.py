@@ -11,14 +11,18 @@ def _king_danger(board, side):
     return sum(bool(board.attackers_mask(not side, sq)) for sq in chess.scan_forward(ring)) / ring.bit_count()
 
 
-def _exposed(board, side):
+def _exposed(board, side, *, legal_support=False):
     loss = 0
     for sq in chess.scan_forward(board.occupied_co[side] & ~board.kings):
         theirs = board.attackers_mask(not side, sq)
         if not theirs:
             continue
         value = _VALUE[board.piece_type_at(sq)]
-        if not board.attackers_mask(side, sq):
+        target = chess.BB_SQUARES[sq]
+        defenders = board.attackers_mask(side, sq)
+        supported = (any(board.pin_mask(side, piece) & target for piece in chess.scan_forward(defenders))
+                     if legal_support else bool(defenders))
+        if not supported:
             loss += value
         elif theirs & board.pawns and value > 1:
             loss += value - 1
@@ -43,7 +47,8 @@ def hikaru_bonus(board, pv, cp=None):
     at = move.to_square
     moved = child.piece_type_at(at)
     danger = _king_danger(board, side) - _king_danger(child, side)
-    protected = _exposed(board, side) - _exposed(child, side)
+    protected = (_exposed(board, side, legal_support=cp is None)
+                 - _exposed(child, side, legal_support=cp is None))
     score = 0.42 * danger + 0.09 * max(-4, min(4, protected))
     new = _targets(child, at, side) - _targets(board, move.from_square, side)
     if new and moved != chess.KING:

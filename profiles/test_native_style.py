@@ -35,3 +35,11 @@ class NativeStyle(unittest.TestCase):
             self.assertGreater(score, hikaru_bonus(pos, (move(other),)))
             mirror = chess.Move(chess.square_mirror(m.from_square), chess.square_mirror(m.to_square))
             self.assertAlmostEqual(score, hikaru_bonus(pos.mirror(), (mirror,)))
+
+    def test_hikaru_values_unpinning_a_real_defender(self):
+        b = chess.Board('3r2k1/1q6/8/8/4R3/8/P2N4/3K4 w - - 0 1')
+        self.assertGreater(hikaru_bonus(b, (move('d1e1'),)) - hikaru_bonus(b, (move('a2a3'),)), .30)
+
+    def test_coached_tal_no_attack_bonus_for_off_square_queen_drop(self):
+        b = chess.Board('r1b2rk1/1pq2pp1/p2p3p/2n1p3/3NPQ2/2NB4/PPP3PP/2KRR3 w - - 0 17')
+        self.assertEqual(tal_native_bonus(b, move('d3c4')), 0.)

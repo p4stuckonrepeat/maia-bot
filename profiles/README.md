@@ -27,6 +27,29 @@ python -m profiles.practice tal --move e2e4 --move e7e5
 python -m profiles.practice hiraku --move e2e4 --move e7e5
 ```
 
+To actually play a solo game (SAN or UCI input), run:
+
+```bash
+python -m profiles.play tal --side white
+python -m profiles.play hiraku --side black
+```
+
+The default **signature** mode starts with the selected player's Maia
+probabilities. The other profile can only break a close tie among the
+selected model's plausible choices. It never gives either profile an
+engine evaluation, a material or mate veto, or a separately injected
+blunder. The solo CLI samples from that player's plausible moves. A move
+can still be wrong; model preference is not proof the human would have
+played it. `--mode raw` disables the cross-profile tie-break; `--mode coached`
+opts into the older material preferences and immediate-mate rules for
+training. The same values are accepted as `mode` in the HTTP request.
+
+For a faster local CPU path on a machine with at least 2 GiB available to
+the process, set `MAIA_RESIDENT_FP32=1` before starting the standalone CLI or
+API. It retains both checkpoints as float32 after loading. Omit it for
+the lower-memory default. The older engine app and Fly settings are
+unchanged.
+
 The project's wire spelling is `hiraku`. You may pass a FEN after the
 profile, with no moves for position-only review. If you also supply moves,
 the FEN is the **starting** position. The legal history is replayed, and
@@ -49,7 +72,7 @@ curl -sS http://127.0.0.1:8081/practice/move \
 Repeat with the real position and full move list each turn. Optional `seed`
 enables repeatable Maia sampling; omit it for the top adjusted policy
 choice. The result shows the raw Maia favorite, selected UCI, immediate
-mate guard status, history count and timing. `search_calls` is zero and
+mode, whether it used the other profile to break a tie, history count and timing. `search_calls` is zero and
 engine evaluation fields are null. `/health` distinguishes a live HTTP
 process from checkpoints that have actually produced results. Set a local
 `MOVE_KEY` and send `X-Move-Key` if you want request authentication.
@@ -57,20 +80,18 @@ The existing demo server's opt-in `/practice/move` also uses this selector,
 but the legacy `/move`, installed userscript, Fly settings and premoves are
 unchanged.
 
-Tal's adjustment favors coordinated pressure and plausible material
-offers. Hikaru's emphasizes viable tactics, active defense and endgame
-technique. Shared rules take immediate mate and reject moves that allow
-immediate mate when a legal defense exists. A soft, local material
-penalty can discourage some hangs; it can't prove a sacrifice sound,
-find every deeper tactic, or guarantee an Elo or a human style.
+The optional coached mode favors coordinated pressure and plausible
+material offers for Tal, and viable tactics, active defense and endgame
+technique for Hikaru. Its rules catch immediate mate, not arbitrary forcing
+sequences. The default signature mode does not apply those rules.
 
 The audit uses Maia-only by default; `--history` uses each PGN's actual move
 history. Use the same positions and options across backend comparisons.
 
 ```bash
-python -m profiles.audit tal-reference.pgn hikaru-reference.pgn --history
+python -m profiles.audit tal-reference.pgn hikaru-reference.pgn --history --mode signature --deterministic
 REAL_MODELS=1 python -m unittest profiles.test_history profiles.test_native_style \
-  profiles.test_maia_guard profiles.test_practice_native_api \
+  profiles.test_maia_guard profiles.test_signature profiles.test_play profiles.test_practice_native_api \
   profiles.test_practice_service profiles.test_audit
 ```
 
