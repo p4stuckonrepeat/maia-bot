@@ -2,6 +2,69 @@
 
 Run from the repository root. This is a standalone position API. No account connection, browser overlay or automatic play. The existing bot and YAML stay unchanged. Only use in games that explicitly allow engine assistance.
 
+## Profile-first local practice
+
+Tal emphasizes coordinated attacks that survive an opponent's reply and
+offers with compensation. Hikaru emphasizes viable tactical threats, moves
+that solve defensive problems and precise conversion. Both start with their
+own Maia checkpoint's choices. Stockfish reviews at most six Maia roots and
+one unrestricted reference in two searches. It can stop a shallowly detected
+refutation, but it does not rank the surviving Maia moves. If there are no
+safe candidates or the batch is incomplete, the explicit `engine_guard`
+source means Stockfish supplied the move instead. The guardrail is
+finite-depth; it cannot guarantee a blunder-free selection or a target Elo.
+
+Install `profiles/requirements.txt` and Stockfish. Put the pinned release files
+`tal-79m.pt` and `hikaru-79m.pt` in your model directory and run
+`python -m profiles.pack "$MODEL_DIR"`. Packing verifies the original release
+hashes. Then run one position for each profile:
+
+```bash
+export MODEL_DIR=/absolute/path/to/packed-models
+export STOCKFISH=/absolute/path/to/stockfish
+FEN='r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 8'
+python -m profiles.offline tal "$FEN"
+python -m profiles.offline hiraku "$FEN"
+```
+
+The project's wire spelling is `hiraku`, which loads Hikaru's checkpoint. For
+a persistent private HTTP demo, bind to loopback and send the request from a second terminal:
+
+```bash
+ENABLE_LOCAL_PRACTICE=1 POSTURE=demo python -m uvicorn profiles.server:app --host 127.0.0.1
+curl -sS http://127.0.0.1:8000/practice/move \
+  -H 'Content-Type: application/json' \
+  --data "{\"personality\":\"tal\",\"fen\":\"$FEN\"}"
+```
+
+The route is off by default, accepts the existing `X-Move-Key` if configured,
+and is deliberately unavailable in non-demo postures. It reports the raw Maia
+favorite, shortlisted moves, final source and timing. It does not change
+`/move`, the installed userscript, Fly settings or premoves. Use it for solo
+practice, completed-game review, or games that explicitly allow engine assistance.
+
+For a reproducible style audit on your own completed-game PGNs:
+
+```bash
+python -m profiles.audit tal-reference.pgn hikaru-reference.pgn --exclude-pgn known-training.pgn
+```
+
+Use a genuinely game-disjoint sample to assess unseen fidelity. The CLI
+reports same-position agreement with each historical player's move and with
+the raw model, not Elo or playing strength. The current model API is FEN-only:
+it does not recreate move history. Command-line invocations load models cold;
+keep a local server or runner alive to measure warm results. A sampling seed
+controls the policy draw; timed engine eligibility can still vary. The
+[verification report](results/profile-first-smoke.md) records the current comparison and limits.
+
+To exercise both real models and the local HTTP entry point, run:
+
+```bash
+REAL_MODELS=1 python -m unittest profiles.test_profile_first profiles.test_personalities \
+  profiles.test_book_isolation profiles.test_audit profiles.test_offline \
+  profiles.test_practice_service profiles.test_service profiles.test_variation
+```
+
 ## Mobile one-command deploy
 
 Requires the two-profile-calibration branch and a Codespaces or Linux shell with Docker.

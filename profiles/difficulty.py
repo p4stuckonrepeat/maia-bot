@@ -40,18 +40,20 @@ def clock_factor(ms):
 class Game:
     mode: str
     seed: str
-    line: dict = field(default_factory=dict)
-    finished: bool = False
+    # Missing means untried; an empty line is exhausted for that profile only.
+    _opening_lines: dict[str, dict[str, str]] = field(default_factory=dict, init=False, repr=False)
 
     def opening(self, profile, board):
-        if self.finished:
+        if profile not in ("tal", "hiraku"):
+            raise ValueError("Unknown opening profile")
+        line = self._opening_lines.get(profile)
+        if line == {}:
             return None
         key = board.fen().rsplit(" ", 2)[0]
-        # An opponent can deviate into another known branch.
-        if key not in self.line:
-            self.line = sample_line(profile, board, self.seed)
-        self.finished = not self.line
-        return self.line.get(key)
+        if line is None or key not in line:
+            line = sample_line(profile, board, self.seed)
+            self._opening_lines[profile] = line
+        return line.get(key)
 
 
 @lru_cache(maxsize=8192)
