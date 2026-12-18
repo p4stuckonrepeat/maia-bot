@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.3.0
+// @version      5.3.1
 // @description  Tal and Hikaru Maia arrows and a compact dock for Chess.com Play Bots.
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
@@ -19,6 +19,7 @@
   const allowed = () => ['https://www.chess.com','https://chess.com'].includes(location.origin) &&
     /^\/play\/computer\/?$/.test(location.pathname);
   if (!allowed() || window.top !== window || document.getElementById('hk-panel')) return;
+  const hasOwn = (record,key) => Object.prototype.hasOwnProperty.call(record,key);
   const KEY_NAME='hiraku.private.move-key.v1';
   const vault = typeof GM!=='undefined' && GM && typeof GM.getValue==='function' &&
     typeof GM.setValue==='function' && typeof GM.deleteValue==='function' ? GM : null;
@@ -59,7 +60,7 @@
     for(const k of Object.keys(settings)){
       try {
         const v=localStorage.getItem('hk_'+k);
-        if(Object.hasOwn(k==='personality'?profiles:choices[k],v)) settings[k]=v;
+        if(hasOwn(k==='personality'?profiles:choices[k],v)) settings[k]=v;
       } catch {}
     }
     settings.strength='max'; // The currently deployed rated-target API accepts max targets only.
@@ -68,7 +69,7 @@
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
     let saved;
     try{saved=localStorage.getItem('hk_profile_'+settings.mode)}catch{}
-    settings.personality=Object.hasOwn(profiles,saved)?saved:fallback;
+    settings.personality=hasOwn(profiles,saved)?saved:fallback;
   }
   restore();
   restoreProfile();
@@ -86,7 +87,6 @@
   }
   const host = document.createElement('div');
   host.id = 'hk-panel';
-  document.body.append(host);
   const root = host.attachShadow({mode:'closed'});
   function add(parent, tag, cls = '', label = '') {
     const el = document.createElement(tag);
@@ -102,17 +102,17 @@
   }
 
   add(root,'style').textContent=`
-    :host{all:initial;color-scheme:dark;--bg:#181b20;--surface:#22262d;--ink:#f4f4f5;--muted:#a8aeb9;--line:#ffffff1a;--accent:#87e4d2}
+    :host{all:initial;display:block;position:fixed;inset:0;pointer-events:none;z-index:2147483647;color-scheme:dark;--bg:#181b20;--surface:#22262d;--ink:#f4f4f5;--muted:#a8aeb9;--line:#ffffff1a;--accent:#87e4d2}
     :host([hidden]){display:none!important}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    .dock,dialog{font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+    .dock,dialog{pointer-events:auto;font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
     button,input{appearance:none;touch-action:manipulation;font:inherit;color:inherit;border:0;background:none;margin:0;padding:0}
     button{cursor:pointer;font-weight:650}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:active{opacity:.76}
     .dock{position:fixed;z-index:2147483646;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;width:min(342px,calc(100vw - 16px));padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 6px 24px #0003}
     .dock.bottom{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
     .group{display:flex;gap:2px;border-radius:9px;background:var(--surface);padding:3px}
     .group button{flex:1;min-width:0;color:var(--muted);height:34px;border-radius:7px;font-size:13px}.dock .group button{padding:0 11px;flex:auto}
-    .group [aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--accent) 23%,var(--surface))}
+    .group [aria-pressed=true]{color:var(--ink);background:#39494d;background:color-mix(in srgb,var(--accent) 23%,var(--surface))}
     .output{flex:1;min-width:0;display:grid;align-content:center;justify-items:center;gap:1px;min-height:40px}
     .caption{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;white-space:nowrap}.dot{width:6px;height:6px;flex:none;border-radius:50%;background:#88909e}
     [data-state=ready] .dot{background:var(--accent)}[data-state=busy] .dot{background:#ffcf74}[data-state=error] .dot{background:#ff8b89}
@@ -213,9 +213,16 @@
     failed=state==='error';
   }
   function openSettings(){
-    updateSession();if(!dialog.open)dialog.showModal();
+    updateSession();
+    if(dialog.open)return;
+    if(typeof dialog.showModal==='function')dialog.showModal();
+    else dialog.setAttribute('open','');
   }
-  function dismiss(){field.value='';dialog.close()}
+  function dismiss(){
+    field.value='';
+    if(typeof dialog.close==='function')dialog.close();
+    else dialog.removeAttribute('open');
+  }
   gear.onclick=openSettings;close.onclick=dismiss;
   dialog.oncancel=()=>{field.value=''};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
@@ -552,9 +559,11 @@
     if(!allowed()){
       if(lastKey||pending)reset();
       warmController?.abort();
+      if(dialog.open)dismiss();
       host.hidden=true;
       return;
     }
+    if(!host.isConnected && document.documentElement)document.documentElement.append(host);
     host.hidden=false;
     if(document.hidden)return;
     let snap;
@@ -624,10 +633,11 @@
     }
   }
 
-  window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(Object.hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
+  window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
   setInterval(()=>{if(dialog.open)updateSession()},1000);
   function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:170):(ourTurn?120:260))}
+  show('idle','Hiraku','Computer practice');
   syncKey();
   loop();
 })();
