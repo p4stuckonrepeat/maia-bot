@@ -14,6 +14,7 @@ import chess.engine
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from profiles.practice import PracticeProfiles, result_dict
 from profiles.policy import Policy
 from profiles.style import distribution, style_weights
 from profiles.vet import K_CP, vet, base_k
@@ -43,22 +44,38 @@ class Request(BaseModel):
     style_version: Literal["tuned-v1", "astral-v1"] = "tuned-v1"
 
 
-def validate(req, token):
+class PracticeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fen: str = Field(max_length=128)
+    personality: Literal["tal", "hiraku"]
+    seed: int | None = None
+    mode: Literal["signature", "raw", "coached"] = "signature"
+
+
+def require_key(token):
     key = os.getenv("MOVE_KEY")
     if key and not secrets.compare_digest(key.encode(), (token or "").encode()):
         raise HTTPException(401, "Invalid X-Move-Key")
-    if req.target_elo not in TARGETS[req.personality]:
-        raise HTTPException(422, "Profile and rating mismatch")
-    if MODE != "demo" and (req.style_version != "tuned-v1" or
-                           (MODE == "rated-reduced") != (req.target_elo < 2000)):
-        raise HTTPException(403, "Preset disabled by POSTURE")
+
+
+def parse_position(fen):
     try:
-        board = chess.Board(req.fen)
+        board = chess.Board(fen)
     except ValueError:
         raise HTTPException(422, "Malformed FEN")
     if not board.is_valid() or board.is_game_over():
         raise HTTPException(422, "Invalid or finished position")
     return board
+
+
+def validate(req, token):
+    require_key(token)
+    if req.target_elo not in TARGETS[req.personality]:
+        raise HTTPException(422, "Profile and rating mismatch")
+    if MODE != "demo" and (req.style_version != "tuned-v1" or
+                           (MODE == "rated-reduced") != (req.target_elo < 2000)):
+        raise HTTPException(403, "Preset disabled by POSTURE")
+    return parse_position(req.fen)
 
 
 def search(board, elo, ms, full=False):
@@ -140,10 +157,12 @@ async def lifespan(app):
             policy.logits(profile, probe.fen())
         search(board, 2700, 100)
         stats["startup_ms"] = round((time.monotonic() - start) * 1000)
-    yield
-    if engine:
-        engine.close()
-        engine = None
+    try:
+        yield
+    finally:
+        if engine:
+            engine.close()
+            engine = None
 
 
 app = FastAPI(lifespan=lifespan)
@@ -240,3 +259,24 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
                 form_multiplier=form, effective_target=target, opening_id=game.seed if game else "",
                 selector="book" if book else "profiles-v2" if req.pipeline_version == "multipv_reweight" and target >= 2000 else "legacy", model=policy.filename(p), revision=REVISION,
                 timing=timing, delta_cp=loss, style_version=req.style_version, src="book" if book else "maia", think_ms=actual)
+
+
+@app.post("/practice/move")
+def practice_move(req: PracticeRequest, response: Response, x_move_key: str | None = Header(None)):
+    """Opt-in local demo. The legacy /move contract and default are unchanged."""
+    if MODE != "demo" or os.getenv("ENABLE_LOCAL_PRACTICE") != "1":
+        raise HTTPException(404, "Local practice is disabled")
+    require_key(x_move_key)
+    board = parse_position(req.fen)
+    enter()
+    try:
+        rng = None if req.seed is None else random.Random(req.seed)
+        with PracticeProfiles(policy=policy) as runner:
+            result = runner.pick(board, req.personality, rng=rng, mode=req.mode)
+    except (RuntimeError, ValueError, TimeoutError, OSError) as exc:
+        logging.getLogger("uvicorn.error").exception("Local practice selector failed")
+        raise HTTPException(503, "Local practice selector unavailable") from exc
+    finally:
+        lock.release()
+    response.headers["Cache-Control"] = "no-store"
+    return dict(result_dict(result, req.personality), model=policy.filename(req.personality))

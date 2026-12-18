@@ -2,6 +2,106 @@
 
 Run from the repository root. This is a standalone position API. No account connection, browser overlay or automatic play. The existing bot and YAML stay unchanged. Only use in games that explicitly allow engine assistance.
 
+## Stockfish-free local practice
+
+Tal and Hikaru can now play using only their Maia checkpoints and legal
+board rules. This is the default backend for the local practice and PGN
+audit tools. The standalone service does not import the separate
+Stockfish-assisted runner or start any engine subprocess.
+
+1. Install Python 3.12 and run `python -m pip install -r profiles/requirements.txt`
+   in a virtual environment.
+2. Set `MODEL_DIR` to an absolute directory. Download the original
+   [Tal](https://github.com/p4stuckonrepeat/maia-bot/releases/tag/tal-model) and
+   [Hikaru](https://github.com/p4stuckonrepeat/maia-bot/releases/tag/hikaru-model)
+   release weights as `tal-79m.pt` and `hikaru-79m.pt` in that directory.
+3. Run `python -m profiles.pack "$MODEL_DIR"`. It verifies both original
+   SHA-256 digests and creates the compact weights. Neither setup nor
+   gameplay requires a Stockfish installation.
+
+Try both profiles from the opening, passing move history where you have it:
+
+```bash
+export MODEL_DIR=/absolute/path/to/packed-models
+python -m profiles.practice tal --move e2e4 --move e7e5
+python -m profiles.practice hiraku --move e2e4 --move e7e5
+```
+
+To actually play a solo game (SAN or UCI input), run:
+
+```bash
+python -m profiles.play tal --side white
+python -m profiles.play hiraku --side black
+```
+
+The default **signature** mode starts with the selected player's Maia
+probabilities. The other profile can only break a close tie among the
+selected model's plausible choices. It never gives either profile an
+engine evaluation, a material or mate veto, or a separately injected
+blunder. The solo CLI samples from that player's plausible moves. A move
+can still be wrong; model preference is not proof the human would have
+played it. `--mode raw` disables the cross-profile tie-break; `--mode coached`
+opts into the older material preferences and immediate-mate rules for
+training. The same values are accepted as `mode` in the HTTP request.
+
+For a faster local CPU path on a machine with at least 2 GiB available to
+the process, set `MAIA_RESIDENT_FP32=1` before starting the standalone CLI or
+API. It retains both checkpoints as float32 after loading. Omit it for
+the lower-memory default. The older engine app and Fly settings are
+unchanged.
+
+The project's wire spelling is `hiraku`. You may pass a FEN after the
+profile, with no moves for position-only review. If you also supply moves,
+the FEN is the **starting** position. The legal history is replayed, and
+Maia sees the final eight boards; it does not invent history for a bare FEN.
+
+For a persistent HTTP service, bind to loopback:
+
+```bash
+python -m uvicorn profiles.practice_api:app --host 127.0.0.1 --port 8081
+```
+
+Send a request from a second terminal:
+
+```bash
+curl -sS http://127.0.0.1:8081/practice/move \
+  -H 'Content-Type: application/json' \
+  --data '{"personality":"tal","fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","moves":["e2e4","e7e5"]}'
+```
+
+Repeat with the real position and full move list each turn. Optional `seed`
+enables repeatable Maia sampling; omit it for the top adjusted policy
+choice. The result shows the raw Maia favorite, selected UCI, immediate
+mode, whether it used the other profile to break a tie, history count and timing. `search_calls` is zero and
+engine evaluation fields are null. `/health` distinguishes a live HTTP
+process from checkpoints that have actually produced results. Set a local
+`MOVE_KEY` and send `X-Move-Key` if you want request authentication.
+The existing demo server's opt-in `/practice/move` also uses this selector,
+but the legacy `/move`, installed userscript, Fly settings and premoves are
+unchanged.
+
+The optional coached mode favors coordinated pressure and plausible
+material offers for Tal, and viable tactics, active defense and endgame
+technique for Hikaru. Its rules catch immediate mate, not arbitrary forcing
+sequences. The default signature mode does not apply those rules.
+
+The audit uses Maia-only by default; `--history` uses each PGN's actual move
+history. Use the same positions and options across backend comparisons.
+
+```bash
+python -m profiles.audit tal-reference.pgn hikaru-reference.pgn --history --mode signature --deterministic
+REAL_MODELS=1 python -m unittest profiles.test_history profiles.test_native_style \
+  profiles.test_maia_guard profiles.test_signature profiles.test_play profiles.test_practice_native_api \
+  profiles.test_practice_service profiles.test_audit
+```
+
+The previous Stockfish-assisted comparator is **optional**, runnable via
+`python -m profiles.offline tal "$FEN"` or audit option
+`--backend stockfish-review --stockfish /path/to/stockfish`.
+See [native verification](results/maia-native-smoke.md) and the separate
+[earlier baseline](results/profile-first-smoke.md). This practice path is
+for solo or authorized bot play and completed-game review.
+
 ## Mobile one-command deploy
 
 Requires the two-profile-calibration branch and a Codespaces or Linux shell with Docker.

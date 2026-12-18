@@ -1,60 +1,70 @@
-"""Authenticated post-deploy check. Never log request headers or error bodies."""
+"""Authenticated post-deploy check. No real-game data or secrets in logs."""
 import json
 import os
 import time
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-base = "https://maia-bot.fly.dev"
-origin = "https://www.chess.com"
+BASE = "https://maia-bot.fly.dev"
+ORIGIN = "https://www.chess.com"
+FEN = "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 8"
+LEGAL = set("a1b1 a2a3 a2a4 b2b3 b2b4 c1d2 c1e3 c1f4 c1g5 c1h6 c3a4 c3b1 c3b5 c3d5 c3e2 c4a6 c4b3 c4b5 c4d5 c4e6 c4f7 d1d2 d1e1 d1e2 d3d4 f1e1 f3d2 f3d4 f3e1 f3e5 f3g5 f3h4 g1h1 g2g3 g2g4 h2h3 h2h4".split())
+
+
+def request(path, data=None, key=None, **kw):
+    headers = {"Origin": ORIGIN}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(data).encode()
+    req = Request(BASE + path, data=data, headers=headers, **kw)
+    if key is not None:
+        req.add_unredirected_header("X-Move-Key", key)
+    return urlopen(req, timeout=25)
 
 
 def check():
     for _ in range(12):
         try:
-            with urlopen(base + "/health", timeout=10) as r:
+            with request("/health") as r:
                 health = json.load(r)
-            if health.get("revision") == os.environ["GITHUB_SHA"] and health["ok"]:
+            if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
+                    and health.get("uses_stockfish") is False
+                    and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
         except OSError:
             pass
         time.sleep(3)
     else:
-        raise RuntimeError("New revision unavailable")
-    print("startup_ms", health.get("startup_ms"), "verified", health.get("verified_profiles"))
-    preflight = Request(base + "/move", method="OPTIONS", headers={
-        "Origin": origin, "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "content-type,x-move-key"})
+        raise RuntimeError("Maia-only revision unavailable")
+    print("verified Maia-only revision", health["revision"], "startup_ms", health.get("startup_ms"))
+    preflight = Request(BASE+"/move", method="OPTIONS", headers={
+        "Origin": ORIGIN, "Access-Control-Request-Method":"POST",
+        "Access-Control-Request-Headers":"content-type,x-move-key"})
     with urlopen(preflight, timeout=10) as r:
-        assert r.headers["Access-Control-Allow-Origin"] in ("*", origin)
+        assert r.headers["Access-Control-Allow-Origin"] == ORIGIN
         assert "x-move-key" in r.headers["Access-Control-Allow-Headers"].lower()
-    for profile, target, model in [("tal", 2720, "tal.half.pt"), ("hiraku", 3200, "hikaru.half.pt")]:
-        for fen, legal in positions():
-            start = time.monotonic()
-            body = dict(personality=profile, target_elo=target, fen=fen)
-            req = Request(base + "/move", data=json.dumps(body).encode(),
-                          headers={"Content-Type": "application/json", "Origin": origin})
-            req.add_unredirected_header("X-Move-Key", os.environ["MOVE_KEY"])
-            with urlopen(req, timeout=30) as r:
-                d = json.load(r)
-            assert d["revision"] == health["revision"] and d["personality"] == profile
-            assert d["src"] == "maia" and d["model"] == model and d["style_version"] == "tuned-v1"
-            assert d["selector"] == "profiles-v2"
-            assert d["uci"] in legal
-            print(profile, model, d["uci"], d["think_ms"], d["timing"],
-                  "roundtrip_ms", round((time.monotonic()-start)*1000))
+    legacy = dict(fen=FEN, pipeline_version="multipv_reweight", style_version="tuned-v1", side="w")
+    try:
+        with request("/move", legacy|{"personality":"tal","target_elo":2720}):
+            raise RuntimeError("Unauthenticated move was accepted")
+    except HTTPError as exc:
+        if exc.code != 401:
+            raise RuntimeError("Unexpected unauthenticated status") from None
+    for profile,target,model in (("tal",2720,"tal.half.pt"),("hiraku",3200,"hikaru.half.pt")):
+        body = legacy|{"personality":profile,"target_elo":target}
+        for payload in (body, body|{"pipeline_version":"maia_sample_vet"}):
+            t = time.monotonic()
+            with request("/move",payload,key=os.environ["MOVE_KEY"]) as r:
+                reply=json.load(r)
+                assert r.headers["X-Pipeline"]=="maia-native-v1"
+            assert reply["revision"]==health["revision"] and reply["personality"]==profile
+            assert reply["src"]=="maia" and reply["model"]==model and reply["style_version"]=="tuned-v1"
+            assert reply["selector"]=="profiles-v2" and reply["backend_selector"]=="maia-native-v1"
+            assert reply["uses_stockfish"] is False and reply["search_calls"]==0 and reply["cp"] is None
+            uci=reply["uci"]
+            assert uci in LEGAL
+            print(profile, "maia_ms", reply["timing"]["maia_ms"], "roundtrip_ms", round((time.monotonic()-t)*1000))
 
 
-def positions():
-    # These white openings leave the same 20 legal black replies.
-    prefix = "rnbqkbnr/pppppppp/8/8/"
-    yield prefix + "8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", (
-        ["b1a3", "b1c3", "g1f3", "g1h3"] + [f+"2"+f+n for f in "abcdefgh" for n in "34"])
-    for suffix in ("4P3/8/PPPP1PPP/RNBQKBNR", "3P4/8/PPP1PPPP/RNBQKBNR",
-                   "2P5/8/PP1PPPPP/RNBQKBNR", "8/5N2/PPPPPPPP/RNBQKB1R",
-                   "8/7P/PPPPPPP1/RNBQKBNR"):
-        yield prefix + suffix + (" b KQkq - 1 1" if "N2" in suffix else " b KQkq - 0 1"), (
-            ["b8a6", "b8c6", "g8f6", "g8h6"] + [f+"7"+f+n for f in "abcdefgh" for n in "56"])
-
-
-if __name__ == "__main__":
+if __name__=="__main__":
     check()

@@ -8,6 +8,7 @@ import chess
 from fastapi.testclient import TestClient
 
 from profiles import server as api
+from profiles.openings import sample_line
 from profiles.difficulty import clock_factor, game_for
 from profiles.vet import base_k, vet
 
@@ -65,7 +66,7 @@ class Variation(unittest.TestCase):
             first = game.opening(profile, board)
             self.assertTrue(first)
             self.assertEqual(first, game.opening(profile, board))
-            for move in game.line.values():
+            for move in sample_line(profile, board, game.seed).values():
                 self.assertEqual(game.opening(profile, board), move)
                 board.push_uci(move)
             self.assertIsNone(game.opening(profile, chess.Board("7k/8/8/8/4P3/8/1K6/8 w - - 0 1")))
