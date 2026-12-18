@@ -13,9 +13,8 @@ import chess
 import chess.engine
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
-from starlette.concurrency import run_in_threadpool
 
-from profiles.offline import OfflineProfiles, result_dict
+from profiles.practice import PracticeProfiles, result_dict
 from profiles.policy import Policy
 from profiles.style import distribution, style_weights
 from profiles.vet import K_CP, vet, base_k
@@ -28,7 +27,6 @@ if MODE not in ("demo", "rated-reduced", "rated-target"):
 policy = Policy()
 lock = threading.Lock()
 engine = None
-practice = None
 stats = {"overruns": 0, "moves": 0}
 
 
@@ -147,7 +145,7 @@ def select(board, req, rng=random, timing=None, *, target=None, k=None):
 
 @asynccontextmanager
 async def lifespan(app):
-    global engine, practice
+    global engine
     # Warm both resident checkpoints and Stockfish before dispatching requests.
     if MODE == "rated-target" and os.getenv("WARM_PROFILES", "1") == "1":
         start = time.monotonic()
@@ -161,9 +159,6 @@ async def lifespan(app):
     try:
         yield
     finally:
-        if practice is not None:
-            runner, practice = practice, None
-            await run_in_threadpool(runner.__exit__, None, None, None)
         if engine:
             engine.close()
             engine = None
@@ -268,25 +263,19 @@ def move(req: Request, response: Response, tasks: BackgroundTasks, x_move_key: s
 @app.post("/practice/move")
 def practice_move(req: PracticeRequest, response: Response, x_move_key: str | None = Header(None)):
     """Opt-in local demo. The legacy /move contract and default are unchanged."""
-    global practice
     if MODE != "demo" or os.getenv("ENABLE_LOCAL_PRACTICE") != "1":
         raise HTTPException(404, "Local practice is disabled")
     require_key(x_move_key)
     board = parse_position(req.fen)
     enter()
     try:
-        if practice is None:
-            practice = OfflineProfiles(policy=policy).__enter__()
         rng = None if req.seed is None else random.Random(req.seed)
-        result = practice.pick(board, req.personality, rng=rng)
-    except (RuntimeError, ValueError, TimeoutError, OSError):
+        with PracticeProfiles(policy=policy) as runner:
+            result = runner.pick(board, req.personality, rng=rng)
+    except (RuntimeError, ValueError, TimeoutError, OSError) as exc:
         logging.getLogger("uvicorn.error").exception("Local practice selector failed")
-        if practice is not None:
-            runner, practice = practice, None
-            runner.__exit__(None, None, None)
-        raise HTTPException(503, "Local practice selector unavailable")
+        raise HTTPException(503, "Local practice selector unavailable") from exc
     finally:
         lock.release()
     response.headers["Cache-Control"] = "no-store"
-    return dict(result_dict(result, req.personality), selector="profile-first-v1",
-                model=policy.filename(req.personality))
+    return dict(result_dict(result, req.personality), model=policy.filename(req.personality))

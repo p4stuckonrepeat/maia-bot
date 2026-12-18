@@ -13,6 +13,8 @@ import unicodedata
 import chess
 import chess.pgn
 
+from profiles.history import history_for_board, replay_position
+
 PROFILES = ('tal', 'hiraku')
 NAMES = {'tal': ('Mikhail Tal', 'Mihail Tal'), 'hiraku': ('Hikaru Nakamura', 'Hikaru')}
 FINISHED = {'1-0', '0-1', '1/2-1/2'}
@@ -59,7 +61,7 @@ def exclusions(paths):
     return ids, positions
 
 
-def panel(path, names, used_games, used_positions, seed, min_ply, game_limit, per_game):
+def panel(path, names, used_games, used_positions, seed, min_ply, game_limit, per_game, *, history=False):
     aliases = set(map(name_key, names))
     pool = []
     seen = set()
@@ -81,7 +83,8 @@ def panel(path, names, used_games, used_positions, seed, min_ply, game_limit, pe
                     legal = board.legal_moves.count()
                     pieces = (board.occupied & ~(board.pawns | board.kings)).bit_count()
                     phase = 'forced' if legal == 1 else ('sparse_endgame' if pieces <= 4 else 'other')
-                    options[key] = (board.fen(), move, game_id, ply, phase)
+                    row = (board.fen(), move, game_id, ply, phase)
+                    options[key] = row + (history_for_board(board),) if history else row
             board.push(move)
         picks = sorted(options, key=lambda k: token(seed, game_id, k))[:per_game]
         if picks:
@@ -95,21 +98,23 @@ def panel(path, names, used_games, used_positions, seed, min_ply, game_limit, pe
 
 
 def audit(picker, profile, samples, seed):
-    for fen, played, game_id, ply, phase in samples:
-        board = chess.Board(fen)
+    for fen, played, game_id, ply, phase, *history in samples:
+        board = replay_position(*history[0]) if history else chess.Board(fen)
         row = dict(reference_player=profile, human_played=played.uci(), game_id=game_id,
                    ply=ply, phase=phase, fen=fen, choices={})
         position_seed = int(token(seed, game_id, ply)[:16], 16)
         profiles = PROFILES if position_seed % 2 else tuple(reversed(PROFILES))
         for p in profiles:
             try:
-                r = picker.pick(board.copy(stack=False), p, rng=random.Random(position_seed))
+                r = picker.pick(board.copy(), p, rng=random.Random(position_seed))
                 c = r.choice
                 if c.move not in board.legal_moves or r.raw_move not in board.legal_moves:
                     raise ValueError('illegal move')
                 row['choices'][p] = dict(final=c.move.uci(), raw_maia=r.raw_move.uci(),
                                         source=c.source, ms=round(r.elapsed_ms, 2),
                                         delta_cp=c.delta_cp,
+                                        guard=getattr(r, 'guard_reason', None),
+                                        search_calls=getattr(r, 'search_calls', None),
                                         admitted_human=played in r.shortlist)
             except Exception as exc:
                 # Keep per-position failure counts without exposing exception bodies.
@@ -129,6 +134,8 @@ def summarize(rows, own, seed):
                           raw_maia_human=sum(c['raw_maia'] == r['human_played'] for r, c in decisions),
                           shortlist_contains_human=sum(c['admitted_human'] for _, c in decisions),
                           sources=dict(Counter(c['source'] for _, c in decisions)),
+                          guard_counts=dict(Counter(c['guard'] or 'none' for _, c in decisions)),
+                          search_calls=sum(c['search_calls'] or 0 for _, c in decisions),
                           median_ms=median(ms) if ms else None,
                           p95_ms=ms[ceil(.95 * len(ms)) - 1] if ms else None)
     for r in rows:
@@ -157,6 +164,16 @@ def summarize(rows, own, seed):
                             descriptive_game_bootstrap95=confidence))
 
 
+def make_picker(backend, *, stockfish=None):
+    if backend == 'maia-only':
+        from profiles.practice import PracticeProfiles
+        return PracticeProfiles()
+    if backend == 'stockfish-review':
+        from profiles.offline import OfflineProfiles
+        return OfflineProfiles(stockfish=stockfish)
+    raise ValueError(f'unknown backend: {backend}')
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('tal_pgn', type=Path)
@@ -169,25 +186,27 @@ def main():
     p.add_argument('--games', type=int, default=30, help='Maximum reference games per player')
     p.add_argument('--positions-per-game', type=int, default=4)
     p.add_argument('--seed', type=int, default=42)
-    p.add_argument('--stockfish')
+    p.add_argument('--backend', choices=('maia-only', 'stockfish-review'), default='maia-only')
+    p.add_argument('--history', action='store_true', help='Feed the recorded last seven plies to Maia')
+    p.add_argument('--stockfish', help='Executable path for the optional stockfish-review backend')
     p.add_argument('--rows', action='store_true', help='Include local per-position detail in JSON')
     a = p.parse_args()
     if min(a.games, a.positions_per_game) < 1 or a.min_ply < 0:
         p.error('games and positions-per-game must be positive; min-ply cannot be negative')
+    if (a.stockfish and a.backend != 'stockfish-review') or (a.history and a.backend != 'maia-only'):
+        p.error('--stockfish requires stockfish-review; --history requires maia-only')
     used_games, used_positions = exclusions(a.exclude_pgn)
     panels = {profile: panel(path, (*NAMES[profile], *aliases), used_games, used_positions,
-                             a.seed, a.min_ply, a.games, a.positions_per_game)
+                             a.seed, a.min_ply, a.games, a.positions_per_game, history=a.history)
               for profile, path, aliases in zip(PROFILES, (a.tal_pgn, a.hikaru_pgn),
                                                 (a.tal_name, a.hikaru_name))}
     for profile, samples in panels.items():
         if not samples:
             p.error(f'no eligible reference positions for {profile}; check names, PGN and exclusions')
-    from profiles.offline import OfflineProfiles
-
-    with OfflineProfiles(stockfish=a.stockfish) as picker:
+    with make_picker(a.backend, stockfish=a.stockfish) as picker:
         rows = {profile: list(audit(picker, profile, samples, a.seed))
                 for profile, samples in panels.items()}
-    report = dict(seed=a.seed, exclusions_supplied=len(a.exclude_pgn),
+    report = dict(seed=a.seed, backend=a.backend, uses_history=a.history, exclusions_supplied=len(a.exclude_pgn),
                   interpretation='Historical human moves are references, not engine best moves. '
                   'No independent holdout claim without complete training/development provenance. '
                   'This is not a rating, strength or production-latency measurement.',

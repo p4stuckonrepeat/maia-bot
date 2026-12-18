@@ -47,3 +47,14 @@ class OfflineAudit(unittest.TestCase):
         self.assertEqual(info['paired']['both_succeeded'], 0)
         self.assertIsNone(info['paired']['own_minus_other_game_weighted_match_rate'])
         self.assertEqual(info['per_profile']['hiraku']['errors'], 1)
+
+
+class AuditBackend(unittest.TestCase):
+    def test_maia_default_does_not_import_engine_backend(self):
+        import sys
+        from unittest.mock import patch
+        from profiles.audit import make_picker
+        from profiles.practice import PracticeProfiles
+
+        with patch.dict(sys.modules, {"profiles.offline": None}):
+            self.assertIsInstance(make_picker("maia-only"), PracticeProfiles)

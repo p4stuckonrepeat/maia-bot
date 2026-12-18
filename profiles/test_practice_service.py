@@ -21,7 +21,8 @@ class PracticeService(unittest.TestCase):
     @unittest.skipUnless(os.getenv("REAL_MODELS"), "set REAL_MODELS=1 and install models/Stockfish")
     def test_real_checkpoints_and_bounded_search(self):
         with patch.dict(os.environ, ENABLE_LOCAL_PRACTICE="1", MOVE_KEY="fixture-local"), \
-                TestClient(api.app) as client:
+                TestClient(api.app) as client, \
+                patch("subprocess.Popen", side_effect=AssertionError("No subprocess")):
             response = client.post("/practice/move", json={"personality": "tal", "fen": FEN})
             self.assertEqual(response.status_code, 401)
             headers = {"X-Move-Key": "fixture-local"}
@@ -32,16 +33,14 @@ class PracticeService(unittest.TestCase):
                 self.assertEqual(response.status_code, 200, response.text)
                 row = results[profile] = response.json()
                 self.assertEqual(row["model"], model)
-                self.assertEqual(row["selector"], "profile-first-v1")
+                self.assertEqual(row["selector"], "maia-native-v1")
                 self.assertTrue(chess.Board(FEN).is_legal(chess.Move.from_uci(row["uci"])))
                 self.assertEqual(response.headers["Cache-Control"], "no-store")
-                self.assertLessEqual(row["search_calls"], 2)
-                self.assertLessEqual(row["reviewed_roots"], 7)
-                if row["source"] == "maia":
+                self.assertEqual(row["search_calls"], 0)
+                self.assertIsNone(row["delta_cp"])
+                self.assertEqual(row["source"], "maia")
+                if not row["guard_reason"]:
                     self.assertIn(row["uci"], row["shortlist"])
-                else:
-                    self.assertEqual(row["source"], "engine_guard")
-                    self.assertTrue(row["guard_reason"])
             resident = client.get("/health").json()["resident_profiles"]
             self.assertEqual(set(resident), {"tal", "hiraku"})
             self.assertNotEqual(results["tal"]["shortlist"], results["hiraku"]["shortlist"])

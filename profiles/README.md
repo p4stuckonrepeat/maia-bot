@@ -2,68 +2,84 @@
 
 Run from the repository root. This is a standalone position API. No account connection, browser overlay or automatic play. The existing bot and YAML stay unchanged. Only use in games that explicitly allow engine assistance.
 
-## Profile-first local practice
+## Stockfish-free local practice
 
-Tal emphasizes coordinated attacks that survive an opponent's reply and
-offers with compensation. Hikaru emphasizes viable tactical threats, moves
-that solve defensive problems and precise conversion. Both start with their
-own Maia checkpoint's choices. Stockfish reviews at most six Maia roots and
-one unrestricted reference in two searches. It can stop a shallowly detected
-refutation, but it does not rank the surviving Maia moves. If there are no
-safe candidates or the batch is incomplete, the explicit `engine_guard`
-source means Stockfish supplied the move instead. The guardrail is
-finite-depth; it cannot guarantee a blunder-free selection or a target Elo.
+Tal and Hikaru can now play using only their Maia checkpoints and legal
+board rules. This is the default backend for the local practice and PGN
+audit tools. The standalone service does not import the separate
+Stockfish-assisted runner or start any engine subprocess.
 
-Install `profiles/requirements.txt` and Stockfish. Put the pinned release files
-`tal-79m.pt` and `hikaru-79m.pt` in your model directory and run
-`python -m profiles.pack "$MODEL_DIR"`. Packing verifies the original release
-hashes. Then run one position for each profile:
+1. Install Python 3.12 and run `python -m pip install -r profiles/requirements.txt`
+   in a virtual environment.
+2. Set `MODEL_DIR` to an absolute directory. Download the original
+   [Tal](https://github.com/p4stuckonrepeat/maia-bot/releases/tag/tal-model) and
+   [Hikaru](https://github.com/p4stuckonrepeat/maia-bot/releases/tag/hikaru-model)
+   release weights as `tal-79m.pt` and `hikaru-79m.pt` in that directory.
+3. Run `python -m profiles.pack "$MODEL_DIR"`. It verifies both original
+   SHA-256 digests and creates the compact weights. Neither setup nor
+   gameplay requires a Stockfish installation.
+
+Try both profiles from the opening, passing move history where you have it:
 
 ```bash
 export MODEL_DIR=/absolute/path/to/packed-models
-export STOCKFISH=/absolute/path/to/stockfish
-FEN='r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 8'
-python -m profiles.offline tal "$FEN"
-python -m profiles.offline hiraku "$FEN"
+python -m profiles.practice tal --move e2e4 --move e7e5
+python -m profiles.practice hiraku --move e2e4 --move e7e5
 ```
 
-The project's wire spelling is `hiraku`, which loads Hikaru's checkpoint. For
-a persistent private HTTP demo, bind to loopback and send the request from a second terminal:
+The project's wire spelling is `hiraku`. You may pass a FEN after the
+profile, with no moves for position-only review. If you also supply moves,
+the FEN is the **starting** position. The legal history is replayed, and
+Maia sees the final eight boards; it does not invent history for a bare FEN.
+
+For a persistent HTTP service, bind to loopback:
 
 ```bash
-ENABLE_LOCAL_PRACTICE=1 POSTURE=demo python -m uvicorn profiles.server:app --host 127.0.0.1
-curl -sS http://127.0.0.1:8000/practice/move \
+python -m uvicorn profiles.practice_api:app --host 127.0.0.1 --port 8081
+```
+
+Send a request from a second terminal:
+
+```bash
+curl -sS http://127.0.0.1:8081/practice/move \
   -H 'Content-Type: application/json' \
-  --data "{\"personality\":\"tal\",\"fen\":\"$FEN\"}"
+  --data '{"personality":"tal","fen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","moves":["e2e4","e7e5"]}'
 ```
 
-The route is off by default, accepts the existing `X-Move-Key` if configured,
-and is deliberately unavailable in non-demo postures. It reports the raw Maia
-favorite, shortlisted moves, final source and timing. It does not change
-`/move`, the installed userscript, Fly settings or premoves. Use it for solo
-practice, completed-game review, or games that explicitly allow engine assistance.
+Repeat with the real position and full move list each turn. Optional `seed`
+enables repeatable Maia sampling; omit it for the top adjusted policy
+choice. The result shows the raw Maia favorite, selected UCI, immediate
+mate guard status, history count and timing. `search_calls` is zero and
+engine evaluation fields are null. `/health` distinguishes a live HTTP
+process from checkpoints that have actually produced results. Set a local
+`MOVE_KEY` and send `X-Move-Key` if you want request authentication.
+The existing demo server's opt-in `/practice/move` also uses this selector,
+but the legacy `/move`, installed userscript, Fly settings and premoves are
+unchanged.
 
-For a reproducible style audit on your own completed-game PGNs:
+Tal's adjustment favors coordinated pressure and plausible material
+offers. Hikaru's emphasizes viable tactics, active defense and endgame
+technique. Shared rules take immediate mate and reject moves that allow
+immediate mate when a legal defense exists. A soft, local material
+penalty can discourage some hangs; it can't prove a sacrifice sound,
+find every deeper tactic, or guarantee an Elo or a human style.
+
+The audit uses Maia-only by default; `--history` uses each PGN's actual move
+history. Use the same positions and options across backend comparisons.
 
 ```bash
-python -m profiles.audit tal-reference.pgn hikaru-reference.pgn --exclude-pgn known-training.pgn
+python -m profiles.audit tal-reference.pgn hikaru-reference.pgn --history
+REAL_MODELS=1 python -m unittest profiles.test_history profiles.test_native_style \
+  profiles.test_maia_guard profiles.test_practice_native_api \
+  profiles.test_practice_service profiles.test_audit
 ```
 
-Use a genuinely game-disjoint sample to assess unseen fidelity. The CLI
-reports same-position agreement with each historical player's move and with
-the raw model, not Elo or playing strength. The current model API is FEN-only:
-it does not recreate move history. Command-line invocations load models cold;
-keep a local server or runner alive to measure warm results. A sampling seed
-controls the policy draw; timed engine eligibility can still vary. The
-[verification report](results/profile-first-smoke.md) records the current comparison and limits.
-
-To exercise both real models and the local HTTP entry point, run:
-
-```bash
-REAL_MODELS=1 python -m unittest profiles.test_profile_first profiles.test_personalities \
-  profiles.test_book_isolation profiles.test_audit profiles.test_offline \
-  profiles.test_practice_service profiles.test_service profiles.test_variation
-```
+The previous Stockfish-assisted comparator is **optional**, runnable via
+`python -m profiles.offline tal "$FEN"` or audit option
+`--backend stockfish-review --stockfish /path/to/stockfish`.
+See [native verification](results/maia-native-smoke.md) and the separate
+[earlier baseline](results/profile-first-smoke.md). This practice path is
+for solo or authorized bot play and completed-game review.
 
 ## Mobile one-command deploy
 
