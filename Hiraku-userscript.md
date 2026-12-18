@@ -1,0 +1,34 @@
+# Hiraku userscript 5.1.0
+
+This revision keeps Hiraku's floating controls and the existing
+`https://maia-bot.fly.dev` API. It is scoped to the Chess.com **Play Bots**
+computer page, not live, rated, or multiplayer games. It draws arrows;
+it does not play moves on the site.
+
+1. Disable the older Hiraku userscript, then install `hiraku.user.js` in
+   your userscript manager.
+2. Open **Play Bots**, open Hiraku's settings, and enter your existing
+   Move Key under **Connection**. The public file never contains the
+   secret. Supported managers remember it in their private storage.
+3. Pick Tal or Hikaru. Rapid and Bullet remember their profile separately.
+   Confirm your side in settings if the board does not expose orientation.
+4. Save an optional UCI move such as `g1f3` in **Saved move**. After
+   the actual reply, Hiraku shows the saved arrow only if it is legal.
+   It remains saved until cleared or changed. You still play it manually.
+
+The move lookup uses one request to the existing five-root pipeline,
+omitting the old session handicap fields, speculative preview, and
+automatic retries. A busy response waits for an explicit retry or a
+different position. This is a front-end change: the existing Fly
+backend still includes Stockfish. Neither its deployment nor actual
+live-game or device latency is changed by installing this file.
+
+The local Stockfish-free models and solo CLI remain separate on this branch;
+they don't replace the live Fly process. See the [practice README](profiles/README.md)
+for that option.
+
+Verification: JavaScript syntax check and a Chromium test with a mock
+computer board and server response. Checked both profiles, private-key
+headers without real credentials, saved move after an actual reply, one
+request on busy, and no panel/API activity on a live route. No production
+credential or live move was tested.
