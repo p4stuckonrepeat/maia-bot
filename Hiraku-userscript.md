@@ -18,6 +18,15 @@ In **Settings → Premoves**, queue a move as coordinates, for example
 
 Arrows never play moves for you.
 
+## ChessDS playstyle
+
+ChessDS supplies the eligible moves. After the opening, Tal and Hikaru
+can weight those moves differently in Bullet and Rapid. If the cutoff
+leaves one move, style cannot pick an alternative. The optional second
+Maia model is not used by the default release. A style status in the
+connection details means the server adjusted relative odds for that
+position, not that the chosen move was proven to match the player.
+
 ## Turn sync and premove previews
 
 Red stays a manual saved plan. A dashed **Premove idea** is a tentative

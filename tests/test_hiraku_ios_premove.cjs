@@ -7,7 +7,7 @@ const {createHash, randomUUID}=require('node:crypto');
 const source = fs.readFileSync(path.join(__dirname, '../hiraku-ios.user.js'), 'utf8');
 const end = '  syncKey();\n  loop();\n})();';
 assert.ok(source.includes(end));
-const instrumented = source.replace(end, `  Object.assign(test, {tick, gear, close, dialog, field, savedForm, savedInput, savedClear, regularForm, regularInput, regularClear, subtitle, output, moveLabel, connection, snapshot, genMoves, uci, buttons, preview:()=>regular});
+const instrumented = source.replace(end, `  Object.assign(test, {tick, gear, close, dialog, field, savedForm, savedInput, savedClear, regularForm, regularInput, regularClear, subtitle, output, moveLabel, connection, styleStatus, host, sheet, header, snapshot, genMoves, uci, buttons, preview:()=>regular});
   test.ready = syncKey();
   loop();
 })();`);
@@ -43,7 +43,7 @@ let html;
 class Element {
   constructor(tagName) {
     this.tagName=tagName; this.children=[]; this.dataset={}; this.attrs={}; this.parentElement=null;
-    this.textContent=''; this.value=''; this.className=''; this.firstChild=null; this.open=false;
+    this.textContent=''; this.value=''; this.className=''; this.firstChild=null; this.open=false; this.hidden=false; this._pointers=new Set();
     this.style={setProperty(){}};
     this.classList={contains: x=>this.className.split(' ').includes(x), toggle() {}};
   }
@@ -93,6 +93,8 @@ class Element {
   showModal(){this.open=true;this.setAttribute('open','')}
   close(){this.open=false;this.removeAttribute('open')}
   focus(){this.focused=(this.focused||0)+1}
+  setPointerCapture(id){this._pointers.add(id)}
+  hasPointerCapture(id){return this._pointers.has(id)}
   click(){throw new Error('Forbidden automated board click')}
   dispatchEvent(){throw new Error('Forbidden synthetic board event')}
   submit(){throw new Error('Forbidden external form submit')}
@@ -126,7 +128,7 @@ function renderPieces(board, fen) {
 const sleep=()=>new Promise(resolve=>setImmediate(resolve));
 const settles=async()=>{await sleep();await sleep();await sleep()};
 async function fixture({allowKey=true, session=memory(), local=memory(), pathname='/play/computer', gameId='',
-                        origin='https://www.chess.com', search='', dom={}, boardAttrs={}, localInit={},
+                        origin='https://www.chess.com', search='', framed=false, dom={}, boardAttrs={}, localInit={},
                         bracketHealth={}, responseExtras={}, omitReply=[], now, beforeTick, renderedFen, clockSide, autoPreview='off', perfNow,
                         initialFen=FEN[0], mode='bullet', historyCap, historyAck=true, chooseLegal=false,
                         orientation='white', backend='maia-native-v1', responseBackend=backend,
@@ -151,7 +153,7 @@ async function fixture({allowKey=true, session=memory(), local=memory(), pathnam
     },
     createElement:t=>new Element(t),createElementNS:(_,t)=>new Element(t),
     addEventListener:(name,fn)=>eventHandlers[name]=fn};
-  const win={addEventListener(){},crypto:fixtureCrypto};win.top=win;
+  const win={addEventListener(){},crypto:fixtureCrypto};win.top=framed?{}:win;
   const response=(body)=>({ok:true,json:async()=>body});
   vm.runInNewContext(instrumented,{test,location,document,window:win,localStorage,sessionStorage:session,
     GM:{getValue:async()=>allowKey?'fixture-key':'',setValue:async()=>{},deleteValue:async()=>{}},
@@ -210,6 +212,26 @@ async function fixture({allowKey=true, session=memory(), local=memory(), pathnam
   dialog.showModal=undefined;dialog.close=undefined;
   gear.onclick();assert.equal(dialog.getAttribute('open'),'');
   close.onclick();assert.equal(dialog.getAttribute('open'),null);
+  assert.equal(gear.getAttribute('aria-expanded'),'false');
+  assert.match(ui.test.output.getAttribute('aria-label')||'',/settings/i);
+  assert.equal(ui.test.styleStatus.hidden,true);
+  // Real handler execution, without claiming native touch geometry or CSS/browser timing.
+  const touch=({target=ui.test.header,type='pointerdown',clientY=100,pointerId=7}={})=>
+    ({target,type,clientY,pointerId,isPrimary:true});
+  gear.onclick();
+  ui.test.header.onpointerdown(touch({target:close.firstChild||close}));
+  assert.equal(ui.test.header.hasPointerCapture(7),false,'drag handler must not intercept taps on Close');
+  close.onclick();assert.equal(dialog.getAttribute('open'),null);
+  gear.onclick();
+  ui.test.header.onpointerdown(touch());
+  ui.test.header.onpointermove(touch({type:'pointermove',clientY:183}));
+  assert.equal(ui.test.sheet.style.transform,'translateY(83px)');
+  ui.test.header.onpointercancel(touch({type:'pointercancel',clientY:183}));
+  assert.equal(dialog.getAttribute('open'),'','canceled drag must not dismiss');
+  assert.equal(ui.test.sheet.style.transform,'');
+  ui.test.header.onpointerdown(touch({pointerId:8}));
+  ui.test.header.onpointerup(touch({pointerId:8,type:'pointerup',clientY:183}));
+  assert.equal(dialog.getAttribute('open'),null,'deliberate downward drag should dismiss');
   assert.equal(gear.getAttribute('aria-expanded'),'false');
   const session=memory();
   const main=await fixture({session,chooseLegal:true});await main.save();
@@ -320,6 +342,8 @@ async function fixture({allowKey=true, session=memory(), local=memory(), pathnam
   assert.equal(busy.calls.length,1);assert.equal(busy.test.regularInput.value,'e1f1');
   assert.equal(busy.arrow()?.getAttribute('stroke'),'#d5dde7');assert.ok(busy.arrow()?.getAttribute('stroke-dasharray'));
   assert.match(busy.test.moveLabel.textContent,/Server busy/);
+  assert.match(busy.test.output.getAttribute('aria-label')||'',/retry|reconnect/i);
+  assert.equal(busy.test.styleStatus.hidden,true);
   // The phone can update the clock, FEN attribute and actual piece layout
   // on different frames. Neither a clock flip nor malformed piece DOM proves a move.
   const realDom=await fixture({gameId:'render-current',initialFen:FEN[0],renderedFen:FEN[0],
@@ -468,6 +492,72 @@ async function fixture({allowKey=true, session=memory(), local=memory(), pathnam
     assert.deepEqual(dsc.calls[1].history,{root_fen:OPENING[0],moves:OPENING_MOVES.slice(0,2)});
     assert.ok(dsc.arrow());assert.match(dsc.test.connection.textContent,/DSC/);
   }
+  // Optional backend style evidence is presentation-only, never a new network
+  // request, a replacement for validated current FEN, or a condition for arrows.
+  const styleVersion='dsc-middlegame-v1';
+  const baseStyle={backend:'chessds-dsc-v1',initialFen:FEN[1],gameId:'style-status',
+    candidates:['e1f1','g1f3'],bracketHealth:{personality_style:styleVersion}};
+  const appliedStyle={personality_style:styleVersion,
+    style_evidence:{source:'features',eligible_candidates:2,adjusted_candidates:1}};
+  for(const [mode,profile,source] of [['rapid','Tal','features'],['bullet','Hikaru','features-plus-maia'],['bullet','Hikaru','maia']]){
+    const verified=await fixture({...baseStyle,mode,responseExtras:{...appliedStyle,style_evidence:{source}}});
+    assert.equal(verified.calls.length,1);assert.equal(verified.requests.length,2);
+    assert.ok(verified.arrow());assert.equal(verified.test.styleStatus.hidden,false);
+    assert.equal(verified.test.styleStatus.textContent,profile+' style');
+    assert.match(verified.test.connection.textContent,/DSC/);
+    await verified.setFen('');assert.equal(verified.test.styleStatus.hidden,true);
+    assert.equal(verified.arrow(),undefined,'board animation must not show old advice');
+    await verified.setFen(FEN[1]);
+    assert.ok(verified.arrow());assert.equal(verified.test.styleStatus.hidden,false);
+    assert.equal(verified.test.styleStatus.textContent,profile+' style');
+    assert.equal(verified.calls.length,1,'same verified position restores status without another lookup');
+    await verified.setFen(FEN[0]);
+    assert.equal(verified.calls.length,1);assert.equal(verified.test.styleStatus.hidden,true);
+  }
+  for(const change of [
+    {}, // health metadata is capability, not evidence for the move
+    {responseExtras:{...appliedStyle,personality_style:'future-style-v3'}},
+    {responseExtras:{...appliedStyle,style_evidence:{source:'unknown'}}},
+    {responseExtras:{...appliedStyle,style_evidence:{source:'historical-opening'}}},
+    {responseExtras:{...appliedStyle,selector:'book',style_evidence:{source:'session-book'}}},
+    {responseExtras:{...appliedStyle,timing:{opening_hit:true}}},
+    {responseExtras:{...appliedStyle,profile_source:'dsc-historical-opening'}},
+    {responseExtras:{...appliedStyle,style_evidence:{source:'features',eligible_candidates:1}}},
+    {responseExtras:appliedStyle,candidates:['e1f1']},
+    {responseExtras:appliedStyle,candidates:['e1f1','e1f1']},
+    {responseExtras:appliedStyle,candidates:['e1f1','z9z8']},
+    {responseExtras:appliedStyle,backend:'maia-native-v1'},
+  ]) {
+    const unverified=await fixture({...baseStyle,...change});
+    assert.equal(unverified.calls.length,1);
+    assert.ok(unverified.arrow(),'optional or unknown metadata must not suppress a valid move');
+    assert.equal(unverified.test.styleStatus.hidden,true);
+  }
+  const rejectedStyle=await fixture({...baseStyle,responseExtras:appliedStyle,responseSrc:'maia'});
+  assert.equal(rejectedStyle.calls.length,1);assert.equal(rejectedStyle.arrow(),undefined);
+  assert.equal(rejectedStyle.test.styleStatus.hidden,true);
+  // Controls respond synchronously even while a move lookup is pending, and
+  // a late response from computer practice cannot appear on the live route.
+  const heldStyle=await fixture({...baseStyle,initialFen:FEN[0],responseExtras:appliedStyle});
+  assert.equal(heldStyle.requests.length,0);
+  heldStyle.hold();heldStyle.board().setAttribute('fen',FEN[1]);
+  const stylePending=heldStyle.test.tick();await settles();
+  assert.equal(heldStyle.calls.length,1);assert.equal(heldStyle.test.styleStatus.hidden,true);
+  heldStyle.test.gear.onclick();
+  assert.equal(heldStyle.test.dialog.open,true);
+  heldStyle.test.close.onclick();
+  assert.equal(heldStyle.test.dialog.open,false);
+  heldStyle.test.output.onclick();
+  assert.equal(heldStyle.test.dialog.open,true);
+  assert.equal(heldStyle.calls.length,1);assert.equal(heldStyle.requests.length,2);
+  assert.equal(heldStyle.test.styleStatus.hidden,true);
+  heldStyle.location.pathname='/play/online';await heldStyle.test.tick();
+  assert.equal(heldStyle.test.dialog.open,false);assert.equal(heldStyle.test.host.hidden,true);
+  heldStyle.release();await stylePending;await settles();
+  assert.equal(heldStyle.test.styleStatus.hidden,true);
+  assert.equal(heldStyle.arrow(),undefined);assert.equal(heldStyle.calls.length,1);
+  const sameRouteIframe=await fixture({...baseStyle,framed:true,responseExtras:appliedStyle});
+  assert.equal(sameRouteIframe.requests.length,0);assert.equal(sameRouteIframe.test.tick,undefined);
   for(const change of [{responseTimeControl:'rapid'},{responseSrc:'maia'},{responseBackend:'maia-native-v1'}]){
     const bad=await fixture({backend:'chessds-dsc-v1',initialFen:OPENING[0],chooseLegal:true,...change});
     assert.equal(bad.calls.length,1);assert.equal(bad.arrow(),undefined);
@@ -632,5 +722,5 @@ async function fixture({allowKey=true, session=memory(), local=memory(), pathnam
     assert.equal(excluded.test.tick,undefined);
     assert.equal(excluded.requests.length,0);
   }
-  console.log('Hiraku iOS: red persistent queue and manual consumption, ordinary arrows, exact Play Bots guard, negotiated Maia/DSC, verified history, and negotiated practice controls: PASS');
+  console.log('Hiraku iOS: red persistent queue and manual consumption, ordinary arrows, exact Play Bots guard, negotiated Maia/DSC, verified history, negotiated practice controls, tap/retry, and optional style status: PASS');
 })().catch(err=>{console.error(err);process.exitCode=1});
