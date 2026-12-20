@@ -3,7 +3,7 @@
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-# Release: ChessDS practice controls v1 (Hiraku 5.4.0).
+# Release: ChessDS middlegame-style overlay (Hiraku 5.4.2).
 app = 'maia-bot'
 primary_region = 'fra'
 

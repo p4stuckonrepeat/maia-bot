@@ -6,14 +6,17 @@ import secrets
 import threading
 import time
 from contextlib import asynccontextmanager
-from math import exp, log, sqrt
+from dataclasses import dataclass
+from math import exp, isfinite, log, sqrt
 
 import chess
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from .dsc_maia_prior import optional_maia_prior
+from .dsc_middlegame import MAX_TILT, STYLE_VERSION, StyleFeatures, move_features
+from .dsc_personality import OpeningEvidence, adapt_opening
 from .dsc_policy import DSCPolicy, REFERENCE_ELO
-from .dsc_personality import adapt_opening
 from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
 from .practice_http import TARGETS, Request, move_key, position
@@ -24,6 +27,35 @@ LOG = logging.getLogger("uvicorn.error")
 K_ANCHORS = ((1600, 400), (1800, 300), (2720, 60), (3200, 20))
 REDUCED_K = 250
 MAX_LOG_GAP = log(10)
+
+
+@dataclass(frozen=True)
+class SelectionEvidence:
+    opening: OpeningEvidence
+    style_source: str = "none"
+    prior_status: str = "disabled"
+    adjusted_candidates: int = 0
+    selected_log_weight: float = 0.0
+    selected_features: StyleFeatures | None = None
+
+    @property
+    def source(self):
+        return "dsc-middlegame-overlay" if self.applied else self.opening.source
+
+    @property
+    def applied(self):
+        return self.style_source in ("features", "maia", "features-plus-maia")
+
+    def components(self, profile):
+        features = self.selected_features
+        if features is None:
+            return None
+        if profile == "tal":
+            return dict(sacrifice_margin=features.tal_sacrifice_margin,
+                        material_offer=features.tal_material_offer,
+                        sustained_pressure=features.tal_sustained_pressure)
+        return dict(king_zone=features.hikaru_king_zone, pawn_storm=features.hikaru_pawn_storm,
+                    rook_activity=features.hikaru_rook_activity, bishop_activity=features.hikaru_bishop_activity)
 
 
 def context(req):
@@ -68,8 +100,35 @@ def sampling_controls(effective_k):
     return min(MAX_LOG_GAP, MAX_LOG_GAP * spread), min(1.7, max(.15, .85 * sqrt(spread)))
 
 
-def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None):
-    log_priors, evidence = adapt_opening(board, profile, log_priors)
+def optional_prior(board, profile, control, pool, prior, lock, requested=False):
+    """Use a verified optional second prior without holding up a busy model worker."""
+    if prior is None:
+        return {}, "unavailable" if requested else "disabled"
+    if lock is not None and not lock.acquire(blocking=False):
+        return {}, "busy"
+    try:
+        output = prior.predict(board, profile=profile, time_control=control)
+        values = {uci: float(output[uci]) for uci in pool}
+        if not all(isfinite(value) and value <= 1e-12 for value in values.values()):
+            return {}, "unavailable"
+        best = max(values.values())
+        if min(values.values()) == best:
+            return {}, "neutral"
+        return {uci: value - best for uci, value in values.items()}, "applied"
+    except Exception as exc:
+        # Optional adapter errors must not take down the default DSC practice
+        # path. Error messages may contain external configuration; log type only.
+        LOG.warning("Optional Maia personality prior unavailable (%s)", type(exc).__name__)
+        return {}, "unavailable"
+    finally:
+        if lock is not None:
+            lock.release()
+
+
+def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None,
+           time_control=None, style_enabled=True, personality_prior=None, prior_lock=None,
+           prior_requested=False):
+    log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
     gap, temperature = sampling_controls(effective_k)
@@ -77,20 +136,63 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     # A verified recorded book move may differ from DSC's favorite. Keep it in
     # the same-position shortlist without adding a second inference call.
     if opening_move in log_priors:
+        evidence = SelectionEvidence(opening_evidence, "session-book", "book")
         return chess.Move.from_uci(opening_move), evidence, [opening_move, *(u for u in pool if u != opening_move)][:6]
-    uci = rng.choices(pool, [exp((log_priors[m] - best) / temperature) for m in pool], k=1)[0]
+
+    logits = {uci: (log_priors[uci] - best) / temperature for uci in pool}
+    style_source = "none"
+    prior_status = "disabled"
+    feature_weights = {}
+    feature_details = {}
+    prior_weights = {}
+    if opening_evidence.source == "dsc-historical-opening":
+        style_source, prior_status = "historical-opening", "book"
+    elif len(pool) < 2:
+        prior_status = "single-candidate"
+    elif style_enabled:
+        # Both wire modes use the same style strength. The prior DSC gap and
+        # temperature define eligibility and are not recomputed after styling.
+        feature_details = move_features(board, tuple(pool))
+        weight_key = "tal_log_weight" if profile == "tal" else "hiraku_log_weight"
+        features = {uci: float(getattr(feature_details[uci], weight_key)) for uci in pool}
+        if not all(isfinite(weight) and abs(weight) <= MAX_TILT for weight in features.values()):
+            raise RuntimeError("Invalid ChessDS personality feature weights")
+        first = features[pool[0]]
+        if any(features[uci] != first for uci in pool[1:]):
+            feature_weights = features
+            style_source = "features"
+        control = time_control or ("bullet" if mode == "raw" else "rapid")
+        prior_weights, prior_status = optional_prior(board, profile, control, pool, personality_prior,
+                                                     prior_lock, requested=prior_requested)
+        if prior_weights:
+            style_source = "features-plus-maia" if feature_weights else "maia"
+
+    adjustments = {uci: feature_weights.get(uci, 0.0) + prior_weights.get(uci, 0.0) for uci in pool}
+    if feature_weights or prior_weights:
+        mixed = {uci: logits[uci] + adjustments[uci] for uci in pool}
+        peak = max(mixed.values())
+        odds = [exp(mixed[uci] - peak) for uci in pool]
+    else:
+        # Exact previous seeded sampling when style has no relative evidence.
+        odds = [exp(logits[uci]) for uci in pool]
+    uci = rng.choices(pool, odds, k=1)[0]
+    evidence = SelectionEvidence(opening_evidence, style_source, prior_status,
+                                 sum(adjustments[move] != 0.0 for move in pool),
+                                 feature_weights.get(uci, 0.0), feature_details.get(uci))
     return chess.Move.from_uci(uci), evidence, pool
 
 
-def create_app(policy=None):
+def create_app(policy=None, personality_prior=None):
     lock = threading.Lock()
     ready = False
     startup_ms = None
     verified = set()
+    active_prior = None
+    prior_requested = False
 
     @asynccontextmanager
     async def lifespan(app):
-        nonlocal policy, ready, startup_ms
+        nonlocal policy, ready, startup_ms, active_prior, prior_requested
         if not os.getenv("MOVE_KEY"):
             raise RuntimeError("MOVE_KEY must be configured")
         started = time.monotonic()
@@ -101,10 +203,12 @@ def create_app(policy=None):
                 raise RuntimeError("DSC_NATIVE_THREADS must be between 1 and 4")
             torch.set_num_threads(threads)
             policy = DSCPolicy()
+        prior_requested = personality_prior is not None or os.getenv("DSC_MAIA_PRIOR") == "1"
+        active_prior = personality_prior if personality_prior is not None else optional_maia_prior()
         board = chess.Board()
         p = policy.predict(board, time_control="bullet")
         for profile in TARGETS:
-            move, _, _ = choose(board, profile, p.log_priors, rng=random.Random(1), mode="raw")
+            move, _, _ = choose(board, profile, p.log_priors, rng=random.Random(1), mode="raw", style_enabled=False)
             if not board.is_legal(move) or p.model_id != "dsc-23m":
                 raise RuntimeError("DSC profile smoke failed")
             verified.add(profile)
@@ -115,6 +219,7 @@ def create_app(policy=None):
         finally:
             ready = False
             verified.clear()
+            active_prior = None
 
     service = FastAPI(title="ChessDS computer-practice API", lifespan=lifespan)
     service.add_middleware(
@@ -160,7 +265,10 @@ def create_app(policy=None):
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     practice_controls_version=1,
                     verified_profiles=sorted(verified),
-                    profile_basis="shared-dsc-plus-recorded-openings")
+                    profile_basis="shared-dsc-plus-recorded-openings-and-bounded-style-features",
+                    personality_style=STYLE_VERSION,
+                    personality_prior_requested=prior_requested,
+                    personality_prior_enabled=active_prior is not None)
 
     @service.post("/precompute")
     def precompute(req: Request, response: Response, x_move_key: str | None = Header(None)):
@@ -206,7 +314,10 @@ def create_app(policy=None):
         inferred = time.monotonic()
         selected, evidence, candidates = choose(board, req.personality, prediction.log_priors,
                                                 rng=random.Random(seed), mode=req.mode,
-                                                effective_k=sampling_k, opening_move=opening_move)
+                                                effective_k=sampling_k, opening_move=opening_move,
+                                                time_control=prediction.time_control,
+                                                personality_prior=active_prior, prior_lock=lock,
+                                                prior_requested=prior_requested)
         if not board.is_legal(selected) or prediction.model_id != "dsc-23m":
             raise HTTPException(503, "ChessDS returned an invalid move")
         book_hit = opening_move is not None and selected.uci() == opening_move
@@ -223,6 +334,17 @@ def create_app(policy=None):
                         selection_ms=round((ended - inferred) * 1000), opening_hit=book_hit),
             think_ms=elapsed, revision=REVISION, history_plies=prediction.history_plies,
             profile_source="dsc-session-book" if book_hit else evidence.source,
+            personality_style=STYLE_VERSION if evidence.applied else None,
+            style_evidence=dict(
+                source=evidence.style_source,
+                prior="maia" if evidence.prior_status == "applied" else
+                      "features-only" if evidence.applied else "none",
+                prior_status=evidence.prior_status, eligible_candidates=len(candidates),
+                adjusted_candidates=evidence.adjusted_candidates,
+                selected_feature_log_weight=evidence.selected_log_weight,
+                selected_features=evidence.components(req.personality),
+                historical_observations=evidence.opening.observations,
+            ),
             candidates=candidates,
             requested_target=req.target_elo, effective_target=effective_target,
             strength_mode_applied=strength_mode, base_k=base, game_k=game_k, effective_k=effective_k,

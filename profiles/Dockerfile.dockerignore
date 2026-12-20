@@ -5,3 +5,6 @@
 !book-hikaru.json
 !book-tal.json
 !DSC-NOTICES.md
+!profiles/requirements.txt
+!config-tal.yml
+!config-hikaru.yml

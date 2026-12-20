@@ -34,6 +34,8 @@ def check():
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
                     and health.get("practice_controls_version") == 1
+                    and health.get("personality_style") == "dsc-middlegame-v1"
+                    and health.get("personality_prior_enabled") is False
                     and health.get("uses_stockfish") is False and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
@@ -96,6 +98,43 @@ def check():
     with request("/admin/form_multiplier") as r:
         assert .75 <= form <= 1.35 and json.load(r)["form_multiplier"] == form
     print("verified practice controls v1: clamp, 5-second clock and persisted form")
+
+
+    # Same off-book position, seed and eligible candidates. A difference in
+    # these pinned fixture results verifies routing, not historical fidelity.
+    style_fen = "1rbq1r2/5pkp/p1n1p1p1/1pnpP3/8/P1N2N2/1PPQBPPP/3RR1K1 w - - 3 16"
+    known = {"b2b4", "d2f4", "d2e3", "h2h4", "f3d4", "e2f1", "h2h3"}
+    for mode, control, seed in (("raw", "bullet", 10), ("signature", "rapid", 19)):
+        common = legacy | dict(fen=style_fen, target_elo=1800, strength_mode="custom",
+                               mode=mode, time_control=control, seed=seed)
+        pair = []
+        for profile in ("tal", "hiraku"):
+            with request("/move", common | {"personality": profile},
+                         key=os.environ["MOVE_KEY"]) as r:
+                reply = json.load(r)
+            style = reply["style_evidence"]
+            assert reply["revision"] == health["revision"]
+            assert reply["model"] == "dsc-23m" and reply["backend_selector"] == "chessds-dsc-v1"
+            assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
+            assert reply["personality_style"] == "dsc-middlegame-v1"
+            assert style["source"] == "features" and style["prior_status"] == "disabled"
+            assert style["adjusted_candidates"] > 0
+            name = "sustained_pressure" if profile == "tal" else "king_zone"
+            assert name in style["selected_features"]
+            assert reply["uci"] in reply["candidates"] and set(reply["candidates"]) <= known
+            pair.append(reply)
+        assert pair[0]["candidates"] == pair[1]["candidates"]
+        assert [x["uci"] for x in pair] == ["d2f4", "d2e3"]
+        print("verified off-book profile differences", control)
+    for profile in ("tal", "hiraku"):
+        payload = legacy | dict(fen=style_fen, personality=profile, target_elo=3200,
+                                strength_mode="custom", mode="raw", time_control="bullet", seed=1)
+        with request("/move", payload, key=os.environ["MOVE_KEY"]) as r:
+            reply = json.load(r)
+        assert reply["candidates"] == ["b2b4"] and reply["uci"] == "b2b4"
+        assert reply["personality_style"] is None
+        assert reply["style_evidence"]["prior_status"] == "single-candidate"
+    print("verified unchanged 3200 single-candidate cutoff")
 
 
 if __name__=="__main__":

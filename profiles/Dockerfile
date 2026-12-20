@@ -13,17 +13,35 @@ RUN mkdir /models \
     && printf '%s\n' \
         '26d70ab23179cc3ec5f46d6511166015287161c7802d0ad686ab67678ac73328  dsc-23m-v1.json' \
         '740d9393d041508b872643b0393569fdbb1662bb8a19e24159d980343d9f3189  dsc-23m-v1.safetensors' | sha256sum -c -
+# Optional archive priors: the default image remains a one-model DSC build.
+ARG DSC_INCLUDE_MAIA_PRIOR=0
+COPY profiles/pack.py profiles/pack.py
+COPY profiles/requirements.txt ./requirements-maia-prior.txt
+RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
+      pip install --no-cache-dir -r requirements-maia-prior.txt && \
+      for name in tal hikaru; do \
+        curl -fsSL --retry 3 "https://github.com/p4stuckonrepeat/maia-bot/releases/download/$name-model/$name-79m.pt" \
+          -o "/tmp/$name-79m.pt" || exit 1; \
+      done && \
+      HF_HUB_OFFLINE=1 python -m profiles.pack /tmp && \
+      mv /tmp/tal.half.pt /tmp/hikaru.half.pt /models/ && \
+      rm /tmp/tal-79m.pt /tmp/hikaru-79m.pt; \
+    fi
 FROM python:3.12-slim-trixie
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local /usr/local
 COPY --from=build /models /models
 WORKDIR /app
-COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/
-COPY book-tal.json book-hikaru.json DSC-NOTICES.md ./
-ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 DSC_MODEL_DIR=/models
+COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
+COPY book-tal.json book-hikaru.json config-tal.yml config-hikaru.yml DSC-NOTICES.md ./
+ARG DSC_INCLUDE_MAIA_PRIOR=0
+ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 DSC_MODEL_DIR=/models DSC_MAIA_PRIOR=${DSC_INCLUDE_MAIA_PRIOR}
 USER 65534:65534
-RUN ! command -v stockfish && REAL_DSC=1 python -m unittest profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality
+RUN ! command -v stockfish && DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality profiles.test_dsc_middlegame
+RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
+      python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
+    fi
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
 EXPOSE 8080
