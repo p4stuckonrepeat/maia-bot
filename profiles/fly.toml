@@ -7,6 +7,8 @@ app = 'maia-bot'
 primary_region = 'fra'
 
 [build]
+  # The Docker build context is the repository root.
+  dockerfile = "profiles/Dockerfile"
 
 [env]
   # Startup verifies both players; the container has no Stockfish binary.
