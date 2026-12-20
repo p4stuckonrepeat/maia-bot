@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.3.1
+// @version      5.3.2
 // @description  Tal and Hikaru Maia arrows and a compact dock for Chess.com Play Bots.
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
@@ -54,8 +54,8 @@
     hiraku:{name:'Hikaru',target:3200,model:'hikaru.half.pt',color:'#87e4d2'}
   };
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
-    strength:{reduced:'Reduced',max:'Max'},preview:{off:'Off',on:'On'},position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',strength:'max',preview:'off',position:'top'};
+    strength:{reduced:'Reduced',max:'Max'},position:{top:'Top',bottom:'Bottom'}};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',strength:'max',position:'top'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
@@ -74,7 +74,8 @@
   restore();
   restoreProfile();
   let credential='',pending=null,lastKey='',suggestion=null,drawing='',woke=false,failed=false,health=0;
-  let busyWarm=null,warmController=null,nativeReady=false,savedMove='',lastGame='';
+  let busyWarm=null,warmController=null,nativeReady=false,savedMove='',game=null,gameEpoch=0;
+  const SAVED_ARROW='hk_saved_arrow_v2';
   function choose(k,v){
     if(settings[k]===v)return;
     settings[k]=v;
@@ -156,24 +157,42 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar'})){
+  for(const [k,title] of Object.entries({mode:'Response mode',side:'Your color',position:'Toolbar'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
   const savedForm=add(sheet,'form','saved-entry');
-  const savedLabel=add(savedForm,'label','','Saved move');savedLabel.htmlFor='hk-saved';
+  const savedLabel=add(savedForm,'label','','Saved arrow');savedLabel.htmlFor='hk-saved';
   const savedInput=add(savedForm,'input');savedInput.id='hk-saved';savedInput.placeholder='g1f3';savedInput.maxLength=5;
   savedInput.autocapitalize='none';savedInput.spellcheck=false;
   const savedSave=add(savedForm,'button','','Save');savedSave.type='submit';
   const savedClear=add(savedForm,'button','','Clear');savedClear.type='button';
+  add(sheet,'span','note','Dashed while the bot thinks. Solid only if legal after its reply. You still move manually.');
   savedForm.onsubmit=e=>{
     e.preventDefault();const move=savedInput.value.trim().toLowerCase();
     if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)||move.slice(0,2)===move.slice(2,4)){
       savedInput.setCustomValidity('Enter a move like g1f3 or a7a8q');savedInput.reportValidity();return;
     }
-    savedMove=move;dismiss();reset();tick();
+    savedMove=move;persistSaved();dismiss();reset();tick();
   };
   savedInput.oninput=()=>savedInput.setCustomValidity('');
-  savedClear.onclick=()=>{savedMove='';savedInput.value='';reset();tick()};
+  savedClear.onclick=()=>{clearSaved();reset();tick()};
+  function clearSaved(){
+    savedMove=''; savedInput.value='';
+    try{sessionStorage.removeItem(SAVED_ARROW)}catch{}
+  }
+  function persistSaved(){
+    if(!game?.id||!savedMove)return;
+    try{sessionStorage.setItem(SAVED_ARROW,JSON.stringify({id:game.id,move:savedMove}))}catch{}
+  }
+  function restoreSaved(){
+    if(!game?.id||savedMove)return;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem(SAVED_ARROW)||'null');
+      if(saved?.id===game.id&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(saved.move)&&saved.move.slice(0,2)!==saved.move.slice(2,4)){
+        savedMove=saved.move;savedInput.value=saved.move;
+      }
+    }catch{}
+  }
   const account=add(sheet,'div','account');
   const label=add(account,'label','','Move Key');label.htmlFor='hk-private-key';
   const keyForm=add(account,'form','saved-entry');
@@ -391,14 +410,19 @@
   let previous;
 
   let watched, parsed, wake, boardGeneration=0;
-  const observer=new MutationObserver(()=>{
+  const positionMutation=m=>m.target!==overlay.svg&&!overlay.svg?.contains(m.target)&&
+    (m.type!=='childList'||[...m.addedNodes,...m.removedNodes].some(n=>n!==overlay.svg));
+  const observer=new MutationObserver(records=>{
+    if(!records.some(positionMutation))return;
     parsed=null;
     if(!wake&&!document.hidden)wake=requestAnimationFrame(()=>{wake=null;tick()});
   });
   function readPosition(board,id){
     if(watched!==board){
       observer.disconnect();
-      watched=board; parsed=null; previous=null; boardGeneration++;
+      watched=board; parsed=null;
+      if(previous?.id!==id)previous=null;
+      boardGeneration++;
       observer.observe(board,{subtree:true,childList:true,attributes:true,
         attributeFilter:['class','fen','data-fen','turn','data-turn']});
     }
@@ -419,7 +443,7 @@
       [raw,board.dataset.turn,board.getAttribute('turn'),
        color(document.querySelector('.clock-player-turn,[class*="clock"][class*="turn"]')),
        document.querySelectorAll('wc-move-list .node,.move-list .node,.vertical-move-list .node').length].join('|');
-    if(observer.takeRecords().length)parsed=null;
+    if(observer.takeRecords().some(positionMutation))parsed=null;
     if(parsed?.id===id&&parsed.stamp===stamp)return parsed.state;
     const state=parsePosition(board,id,raw);
     parsed=state?{id,stamp,state}:null;
@@ -532,18 +556,31 @@
       mode:settings.mode==='bullet'?'raw':'signature'};
   }
 
-  function reset(transition=false){
+  function reset(){
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
   function snapshot(){
     if(!allowed())return;
     const board=findBoard();if(!board)return;
-    const id=board.dataset.gameId||board.closest('[data-game-id]')?.dataset.gameId||
-      new URLSearchParams(location.search).get('gameId')||location.pathname;
-    const state=readPosition(board,id);if(!state)return;
+    const explicitId=board.dataset.gameId||board.closest('[data-game-id]')?.dataset.gameId||
+      new URLSearchParams(location.search).get('gameId')||'';
     const side=settings.side==='auto'?detectSide(board):settings.side;
-    const mine=side==='auto'||side===state.side;
-    return {board,state,mine,side,key:[boardGeneration,id,state.fen,side,settings.personality,settings.mode,settings.strength,settings.preview].join('|')};
+    const read=()=>readPosition(board,'practice:'+gameEpoch);
+    const newGame=()=>{gameEpoch++;game=null;previous=null;parsed=null;clearSaved();reset()};
+    // A real ID may appear after the board is already mounted. Don't treat that
+    // as a new game. An unidentifiable, changed board is a fail-closed boundary.
+    if(game && ((explicitId&&game.id&&explicitId!==game.id)||
+        (game.board!==board&&!(explicitId&&explicitId===game.id)&&boardFen(board)?.trim()!==game.fen)))newGame();
+    let state=read();if(!state)return;
+    if(game && game.layout!==start&&state.layout===start&&state.full===1&&state.side==='w'&&state.castle==='KQkq'){
+      newGame();state=read();if(!state)return;
+    }
+    const id=explicitId||game?.id||'';
+    const identityChanged=id!==game?.id;
+    game={id,board,fen:state.fen,layout:state.layout};
+    if(identityChanged){if(savedMove)persistSaved();else restoreSaved();}
+    const mine=side!=='auto'&&side===state.side;
+    return {board,state,mine,side,key:[gameEpoch,boardGeneration,state.fen,side,settings.personality,settings.mode,settings.strength,savedMove].join('|')};
   }
   function paint({board,mine}){
     if(!suggestion)return;
@@ -557,7 +594,8 @@
   let ourTurn=true;
   async function tick(){
     if(!allowed()){
-      if(lastKey||pending)reset();
+      if(game||savedMove){game=null;gameEpoch++;previous=null;parsed=null;clearSaved();}
+      if(lastKey||pending||suggestion)reset();
       warmController?.abort();
       if(dialog.open)dismiss();
       host.hidden=true;
@@ -565,19 +603,22 @@
     }
     if(!host.isConnected && document.documentElement)document.documentElement.append(host);
     host.hidden=false;
-    if(document.hidden)return;
+    if(document.hidden){if(lastKey||pending||suggestion)reset();return;}
     let snap;
     try{snap=snapshot()}catch{}
     if(!snap){if(lastKey)reset();show('idle','No board','Computer practice');return}
     const {state,mine,key}=snap;
     ourTurn=mine;
-    if(lastGame && lastGame!==state.id){savedMove='';savedInput.value='';reset();}
-    lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
+    if(lastKey||pending||suggestion)reset();
     if(!mine && snap.side!=='auto'){
-      reset();lastKey=key;
-      show('idle',savedMove?formatMove(savedMove):'Waiting',savedMove?'Saved · waiting for reply':side+' to move');
+      lastKey=key;
+      if(savedMove&&state.b[index(savedMove.slice(0,2))]?.c===snap.side){
+        suggestion={from:index(savedMove.slice(0,2)),to:index(savedMove.slice(2,4))};
+        paint(snap);
+      }
+      show('idle',savedMove?formatMove(savedMove):'Waiting',savedMove?'Saved arrow · bot to move':side+' to move');
       return;
     }
     if(snap.side==='auto'){if(lastKey)reset();show('idle','Set color','Settings');return;}
@@ -591,7 +632,7 @@
         paint(snap);return;
       }
     }
-    if(!credential){show('idle','Connect','Existing move key');return;}
+    if(!credential){show('idle',savedMove?'Arrow blocked':'Connect',savedMove?'Saved for later turns':'Existing move key');return;}
     if(!woke){show('busy','Starting…','Warming the existing API');warm();return;}
     if(busyWarm){show('busy','Starting…','Waiting for server');return;}
     if(!nativeReady){show('error','API not ready','Tap to reconnect');return;}
@@ -599,7 +640,7 @@
     reset();lastKey=key;
     const job=pending=new AbortController(),personality=settings.personality,p=profiles[personality];
     const requestMode=settings.mode, started=performance.now();
-    const current=()=>allowed()&&!job.signal.aborted&&pending===job&&
+    const current=()=>allowed()&&!document.hidden&&!job.signal.aborted&&pending===job&&
       snapshot()?.key===key&&findBoard()===snap.board;
     show('busy','Thinking…',savedMove?'Saved line blocked':side);
     connection.textContent='Requesting move…';
@@ -634,7 +675,7 @@
   }
 
   window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){reset();}else tick()});
   setInterval(()=>{if(dialog.open)updateSession()},1000);
   function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:170):(ourTurn?120:260))}
   show('idle','Hiraku','Computer practice');
