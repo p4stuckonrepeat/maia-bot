@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../hiraku-ios.user.js'), 'utf8');
 const end = '  syncKey();\n  loop();\n})();';
 assert.ok(source.includes(end));
-const instrumented = source.replace(end, `  Object.assign(test, {tick, gear, savedForm, savedInput, savedClear, regularForm, regularInput, regularClear, subtitle, output, moveLabel, connection, snapshot, genMoves, uci});
+const instrumented = source.replace(end, `  Object.assign(test, {tick, gear, close, dialog, field, savedForm, savedInput, savedClear, regularForm, regularInput, regularClear, subtitle, output, moveLabel, connection, snapshot, genMoves, uci});
   test.ready = syncKey();
   loop();
 })();`);
@@ -54,6 +54,7 @@ class Element {
   attachShadow(){const el=new Element('shadow');el.parentElement=this;return el}
   setAttribute(k,v){this.attrs[k]=String(v);if(k==='class')this.className=String(v)}
   getAttribute(k){return this.attrs[k]??null}
+  removeAttribute(k){delete this.attrs[k]}
   contains(el){return this===el||this.children.some(c=>c.contains(el))}
   querySelector(sel){return this.children.find(x=>sel==='svg.bot-overlay'?x.className==='bot-overlay':x.tagName===sel)||null}
   querySelectorAll(){return []}
@@ -61,8 +62,9 @@ class Element {
   getBoundingClientRect(){return {width:360,height:360}}
   setCustomValidity(){}
   reportValidity(){}
-  showModal(){this.open=true}
-  close(){this.open=false}
+  showModal(){this.open=true;this.setAttribute('open','')}
+  close(){this.open=false;this.removeAttribute('open')}
+  focus(){this.focused=(this.focused||0)+1}
   click(){throw new Error('Forbidden automated board click')}
   dispatchEvent(){throw new Error('Forbidden synthetic board event')}
   submit(){throw new Error('Forbidden external form submit')}
@@ -119,6 +121,15 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
     caption:()=>test.subtitle.textContent};
 }
 (async()=>{
+  const ui=await fixture(); const {gear,dialog,field,close}=ui.test;
+  gear.onclick();assert.equal(dialog.open,true);assert.equal(gear.getAttribute('aria-expanded'),'true');
+  assert.equal(close.focused,1);
+  field.value='temporary draft';dialog.onkeydown({key:'Escape',preventDefault(){}});
+  assert.equal(dialog.open,false);assert.equal(field.value,'');assert.equal(gear.focused,1);
+  dialog.showModal=undefined;dialog.close=undefined;
+  gear.onclick();assert.equal(dialog.getAttribute('open'),'');
+  close.onclick();assert.equal(dialog.getAttribute('open'),null);
+  assert.equal(gear.getAttribute('aria-expanded'),'false');
   const session=memory();
   const main=await fixture({session});await main.save();
   assert.ok(main.red()?.getAttribute('stroke-dasharray'));assert.equal(main.calls.length,0);

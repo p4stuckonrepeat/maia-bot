@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.3.4
-// @description  Tal and Hikaru Maia arrows and a compact dock for Chess.com Play Bots.
+// @version      5.3.5
+// @description  Tal and Hikaru practice arrows and premoves for Chess.com Play Bots.
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -105,33 +105,102 @@
   }
 
   add(root,'style').textContent=`
-    :host{all:initial;display:block;position:fixed;inset:0;pointer-events:none;z-index:2147483647;color-scheme:dark;--bg:#181b20;--surface:#22262d;--ink:#f4f4f5;--muted:#a8aeb9;--line:#ffffff1a;--accent:#87e4d2}
-    :host([hidden]){display:none!important}
+    :host{
+      all:initial;display:block;position:fixed;inset:0;pointer-events:none;z-index:2147483647;
+      color-scheme:light dark;--paper:#f2f2f7;--glass:rgba(251,251,253,.97);--card:#fff;
+      --ink:#17171a;--secondary:#545460;--track:#ededf2;--selection:#fff;--line:#dedee5;
+      --action:#0059bd;--focus:#0066c9;--a-bg:#e9f2ff;--red-text:#b72420;--ok:#238343;
+      --warn:#855000;--shadow:0 12px 36px #17234024,0 2px 6px #17234012;
+      --accent:#ffbc88;--red:#ff453a;--font:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;
+    }
+    :host([hidden]),[hidden]{display:none!important}
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    .dock,dialog{pointer-events:auto;font:500 14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
-    button,input{appearance:none;touch-action:manipulation;font:inherit;color:inherit;border:0;background:none;margin:0;padding:0}
-    button{cursor:pointer;font-weight:650}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:active{opacity:.76}
-    .dock{position:fixed;z-index:2147483646;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;width:min(342px,calc(100vw - 16px));padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 6px 24px #0003}
-    .dock.bottom{top:auto;bottom:calc(10px + env(safe-area-inset-bottom))}
-    .group{display:flex;gap:2px;border-radius:9px;background:var(--surface);padding:3px}
-    .group button{flex:1;min-width:0;color:var(--muted);height:34px;border-radius:7px;font-size:13px}.dock .group button{padding:0 11px;flex:auto}
-    .group [aria-pressed=true]{color:var(--ink);background:#39494d;background:color-mix(in srgb,var(--accent) 23%,var(--surface))}
-    .output{flex:1;min-width:0;display:grid;align-content:center;justify-items:center;gap:1px;min-height:40px}
-    .caption{color:var(--muted);font-size:10px;display:flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;white-space:nowrap}.dot{width:6px;height:6px;flex:none;border-radius:50%;background:#88909e}
-    [data-state=ready] .dot{background:var(--accent)}[data-state=busy] .dot{background:#ffcf74}[data-state=error] .dot{background:#ff8b89}
-    [data-premove=queued] .dot{background:none;border:1px solid #ff453a}[data-premove=ready] .dot{background:#ff453a}
-    .move{font-size:15px;white-space:nowrap;line-height:20px;letter-spacing:-.02em}.icon{display:grid;place-items:center;width:37px;height:37px;background:var(--surface);border-radius:9px;flex:none}
-    svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-    dialog{padding:0;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,405px);max-width:100%;max-height:92dvh;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px 16px 0 0;overscroll-behavior:contain}
-    dialog::backdrop{background:#05080c88}.sheet{padding:9px 16px calc(17px + env(safe-area-inset-bottom))}header,.row,.summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
-    header{font-size:19px;font-weight:700;letter-spacing:-.03em;padding:7px 0 11px;touch-action:none}.handle{margin:auto;width:34px;height:3px;border-radius:4px;background:var(--line)}
-    .summary{padding:8px 0 12px}.summary strong{font-size:14px}.summary div:last-child{text-align:right}small,.note{display:block;color:var(--muted);font-size:11px;line-height:1.4}
-    .row{padding:7px 0;border-top:1px solid var(--line);font-size:13px}.row .group{width:59%}.row button{height:30px}
-    .saved-entry{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}.saved-entry input,.saved-entry button,.manage{border:1px solid var(--line);border-radius:7px;padding:5px 8px}.saved-entry input{width:8ch}.manage{background:var(--surface)}
-    .account{display:grid;gap:7px;padding-top:7px}.account .manage{justify-self:start}
-    [hidden]{display:none!important}
-    @media(prefers-color-scheme:light){:host{color-scheme:light;--bg:#fcfcfc;--surface:#f0f1f3;--ink:#202329;--muted:#5c6673;--line:#1e28301a}}
-    @media(max-width:355px){.dock .group button{padding:0 7px}.caption{font-size:9px}.row .group{width:66%}}
+    .dock,dialog{pointer-events:auto;font:400 1rem/1.35 var(--font);color:var(--ink)}
+    button,input{appearance:none;-webkit-appearance:none;touch-action:manipulation;font:inherit;color:inherit;border:0;background:none;margin:0;padding:0}
+    button{cursor:pointer;font-weight:600}
+    button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+    button:active{opacity:.72}
+    .dock{
+      position:fixed;top:10px;top:max(10px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+      width:min(340px,calc(100vw - 20px));min-height:54px;padding:4px;
+      display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:3px;align-items:center;
+      border:1px solid var(--line);border-radius:29px;background:var(--glass);box-shadow:var(--shadow);
+    }
+    .dock.bottom{top:auto;bottom:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+    .group{display:flex;gap:2px;min-width:0;padding:2px;background:var(--track);border-radius:12px}
+    .group button{flex:1;min-width:0;min-height:44px;padding:0 9px;border-radius:10px;color:var(--secondary);font-size:.875rem}
+    .group [aria-pressed=true]{color:var(--ink);background:var(--selection);box-shadow:0 1px 3px #00000017}
+    .dock .group{border-radius:24px}.dock .group button{border-radius:22px;padding:0 10px;min-width:44px}
+    .output{min-width:0;min-height:44px;display:grid;align-content:center;justify-items:start;gap:1px;padding:1px 5px;text-align:left;border-radius:12px}
+    .move{grid-row:1;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .caption{color:var(--secondary);font-size:.6875rem;line-height:1.15;display:flex;align-items:center;gap:5px;width:100%;min-width:0}
+    .caption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--secondary)}
+    [data-state=ready] .dot{background:var(--ok)}[data-state=busy] .dot{background:var(--warn)}[data-state=error] .dot{background:var(--red)}
+    .output[data-premove=queued] .move::after,.output[data-premove=ready] .move::after{
+      content:"";display:inline-block;width:6px;height:6px;margin-left:6px;vertical-align:2px;
+      border-radius:50%;border:1.5px solid var(--red);
+    }
+    .output[data-premove=ready] .move::after{background:var(--red)}
+    .icon{display:grid;place-items:center;min-width:44px;height:44px;border-radius:50%;color:var(--secondary);flex:none}
+    .icon:hover{background:var(--track)}
+    svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+    dialog{
+      padding:0;position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,440px);max-width:100%;
+      max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;
+      border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;background:var(--paper);box-shadow:var(--shadow);
+    }
+    dialog:not([open]){display:none}
+    dialog[open]{z-index:2}
+    dialog::backdrop{background:rgba(8,10,16,.47)}
+    .sheet{padding:8px 16px 21px;padding:8px max(16px,env(safe-area-inset-right)) calc(21px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+    .handle{width:34px;height:4px;border-radius:4px;margin:0 auto 6px;background:var(--secondary);opacity:.38}
+    header,.row,.summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    header{padding:0 0 11px;touch-action:none}
+    h2{margin:0;font-size:1.625rem;font-weight:720;letter-spacing:-.045em;line-height:1.15}
+    .eyebrow,.section-title{
+      display:block;margin:0 0 4px;color:var(--secondary);font-size:.6875rem;
+      font-weight:650;letter-spacing:.065em;text-transform:uppercase;
+    }
+    .section-title{margin:16px 2px 6px}
+    .card,.summary,.connection-card{border:1px solid var(--line);background:var(--card);border-radius:17px}
+    .summary{padding:11px 12px;min-height:56px;font-variant-numeric:tabular-nums;align-items:flex-start}
+    .summary strong,.summary b{font-size:.875rem;font-weight:680}
+    .summary div:last-child{text-align:right;flex:none}
+    small,.note{display:block;color:var(--secondary);font-size:.75rem;line-height:1.35}
+    .row{padding:7px 10px;min-height:56px;font-size:.875rem;flex-wrap:wrap}
+    .row + .row{border-top:1px solid var(--line)}
+    .row .group{width:57%;min-width:min(100%,172px)}
+    .premove-card{padding:0 11px}
+    .premove-row{padding:10px 0 11px}.premove-row+.premove-row{border-top:1px solid var(--line)}
+    .premove-row label,.account label{display:block;margin:0 0 3px;font-size:.875rem;font-weight:680}
+    .premove-row label::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--secondary)}
+    .premove-row.saved label::before{background:var(--red)}
+    .premove-row .note{margin-bottom:7px}
+    .saved-entry{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .saved-entry input,.saved-entry button{min-height:44px;border-radius:11px;padding:0 10px}
+    .saved-entry input{min-width:5.1rem;flex:1;width:5.2rem;background:var(--track);font-size:16px;font-variant-numeric:tabular-nums}
+    .saved-entry input::placeholder{color:var(--secondary);opacity:1}
+    .saved-entry button{font-size:.8125rem;color:var(--action);background:var(--a-bg)}
+    .saved-entry button[type=button]{color:var(--secondary);background:transparent}
+    .connection-card{margin-top:13px;padding:0 11px}
+    .connection-card summary{min-height:44px;display:list-item;padding:12px 2px;color:var(--ink);cursor:pointer;font-size:.875rem;font-weight:650}
+    .connection-card summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:9px}
+    .account{padding:1px 0 11px}.account .note{margin-top:6px}
+    .account .saved-entry input{min-width:8rem}
+    .footer{margin-top:9px;text-align:center}
+    @media(prefers-color-scheme:dark){
+      :host{--paper:#101011;--glass:rgba(28,28,30,.97);--card:#1d1d20;--ink:#f5f5f7;--secondary:#babac4;
+        --track:#2a2a2e;--selection:#454549;--line:#36363d;--action:#92c7ff;--focus:#8dc4ff;
+        --a-bg:#20364f;--red-text:#ff8c85;--ok:#51d478;--warn:#ffd275;--shadow:0 14px 42px #0008,0 2px 6px #0006}
+    }
+    @media(max-width:350px){
+      .dock .group button{padding:0 7px}.output{padding-inline:3px}.sheet{padding-inline:12px}
+    }
+    @media (orientation:landscape) and (max-height:500px){
+      dialog{max-height:94vh;max-height:94dvh}.sheet{padding-inline:max(16px,env(safe-area-inset-left),env(safe-area-inset-right))}
+    }
+    @media(prefers-reduced-motion:reduce){*,*::backdrop{transition:none!important;animation:none!important}}
   `;
   const dock=add(root,'div','dock'),buttons=[];
   dock.setAttribute('role','region');dock.setAttribute('aria-label','Hiraku dock');
@@ -147,36 +216,51 @@
   const output=add(dock,'button','output'),cap=add(output,'span','caption');
   add(cap,'i','dot');
   const subtitle=add(cap,'span'),moveLabel=add(output,'span','move');
-  output.setAttribute('aria-live','polite');
+  output.setAttribute('aria-haspopup','dialog');
+  moveLabel.setAttribute('aria-live','polite');
+  subtitle.setAttribute('aria-live','polite');
   function iconButton(parent,title,path){
     const b=add(parent,'button','icon');
     b.setAttribute('aria-label',title);icon(b,path);return b;
   }
   const gear=iconButton(dock,'Settings','M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0');
   const dialog=add(root,'dialog'),sheet=add(dialog,'div','sheet');
-  dialog.setAttribute('aria-label','Maia settings');
-  add(sheet,'div','handle');
-  const header=add(sheet,'header','','Maia settings'),close=iconButton(header,'Close','M6 6l12 12M6 18L18 6');
+  dialog.setAttribute('role','dialog');
+  dialog.setAttribute('aria-labelledby','hk-settings-title');
+  add(sheet,'div','handle').setAttribute('aria-hidden','true');
+  const header=add(sheet,'header'),heading=add(header,'div');
+  add(heading,'span','eyebrow','Play Bots');
+  add(heading,'h2','','Hiraku').id='hk-settings-title';
+  const close=iconButton(header,'Close settings','M6 6l12 12M6 18L18 6');
+  close.setAttribute('autofocus','');
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  for(const [k,title] of Object.entries({mode:'Response mode',side:'Your color',position:'Toolbar'})){
-    const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
-  }
-  const savedForm=add(sheet,'form','saved-entry');
-  const savedLabel=add(savedForm,'label','','Saved premove');savedLabel.htmlFor='hk-saved';
+  add(sheet,'h3','section-title','Premoves');
+  const premoveCard=add(sheet,'div','card premove-card');
+  const savedRow=add(premoveCard,'div','premove-row saved');
+  const savedLabel=add(savedRow,'label','','Saved');savedLabel.htmlFor='hk-saved';
+  add(savedRow,'span','note','Red stays saved for this game, even if blocked.');
+  const savedForm=add(savedRow,'form','saved-entry');
   const savedInput=add(savedForm,'input');savedInput.id='hk-saved';savedInput.placeholder='g1f3';savedInput.maxLength=5;
   savedInput.autocapitalize='none';savedInput.spellcheck=false;
   const savedSave=add(savedForm,'button','','Save');savedSave.type='submit';
   const savedClear=add(savedForm,'button','','Clear');savedClear.type='button';
-  add(sheet,'span','note','Red stays queued after any reply. Dashed waits; solid means you can play it. Play Bots arrows never make moves.');
-  const regularForm=add(sheet,'form','saved-entry');
-  const regularLabel=add(regularForm,'label','','Regular premove');regularLabel.htmlFor='hk-regular';
+  savedClear.setAttribute('aria-label','Clear saved premove');
+  const regularRow=add(premoveCard,'div','premove-row');
+  const regularLabel=add(regularRow,'label','','Regular');regularLabel.htmlFor='hk-regular';
+  add(regularRow,'span','note','Gray waits. Solid means it’s still suggested.');
+  const regularForm=add(regularRow,'form','saved-entry');
   const regularInput=add(regularForm,'input');regularInput.id='hk-regular';regularInput.placeholder='b1c3';
   regularInput.maxLength=5;regularInput.autocapitalize='none';regularInput.spellcheck=false;
   const regularSave=add(regularForm,'button','','Queue');regularSave.type='submit';
   const regularClear=add(regularForm,'button','','Clear');regularClear.type='button';
-  add(sheet,'span','note','Gray until the bot replies. Colored only if the move is still recommended.');
+  regularClear.setAttribute('aria-label','Clear regular premove');
+  add(sheet,'h3','section-title','Play');
+  const playCard=add(sheet,'div','card');
+  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Dock position'})){
+    const row=add(playCard,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
+  }
   const validUci=m=>typeof m==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)&&m.slice(0,2)!==m.slice(2,4);
   savedForm.onsubmit=e=>{
     e.preventDefault();const move=savedInput.value.trim().toLowerCase();
@@ -220,12 +304,15 @@
       }
     }catch{}
   }
-  const account=add(sheet,'div','account');
+  const connectionCard=add(sheet,'details','connection-card');
+  add(connectionCard,'summary','','Connection');
+  const account=add(connectionCard,'div','account');
+  add(sheet,'span','note footer','Play Bots only. Arrows are yours to play.');
   const label=add(account,'label','','Move Key');label.htmlFor='hk-private-key';
   const keyForm=add(account,'form','saved-entry');
   const field=add(keyForm,'input');field.id='hk-private-key';field.type='password';
   field.autocomplete='off';field.autocapitalize='none';field.spellcheck=false;field.maxLength=256;
-  field.placeholder='Existing key';field.style.width='min(100%, 170px)';field.style.fontSize='16px';
+  field.placeholder='Existing key';
   const manage=add(keyForm,'button','manage','Save key');manage.type='submit';
   const forget=add(keyForm,'button','manage','Forget');forget.type='button';
   add(account,'span','note',vault?
@@ -247,9 +334,10 @@
     for(const {b,k,v} of buttons)b.setAttribute('aria-pressed',String(settings[k]===v));
     const p=profiles[settings.personality];
     host.style.setProperty('--accent',p.color);
-    active.textContent=p.name+' · '+choices.mode[settings.mode]+' · Computer practice';
+    active.textContent=p.name+' · '+choices.mode[settings.mode];
     dock.classList.toggle('bottom',settings.position==='bottom');
     manage.textContent=credential?'Update key':'Save key';
+
     forget.hidden=!credential;
   }
   function show(state,title,detail){
@@ -259,21 +347,40 @@
     if(subtitle.textContent!==detail)subtitle.textContent=detail;
     failed=state==='error';
   }
-  function openSettings(){
+  let settingsOpener=null;
+  const sheetOpen=()=>dialog.open===true||dialog.getAttribute('open')!==null;
+  function openSettings(opener=gear){
     updateSession();
-    if(dialog.open)return;
-    if(typeof dialog.showModal==='function')dialog.showModal();
-    else dialog.setAttribute('open','');
+    if(sheetOpen())return;
+    settingsOpener=opener;
+    if(!credential)connectionCard.open=true;
+    try{
+      if(typeof dialog.showModal==='function')dialog.showModal();
+      else dialog.setAttribute('open','');
+    }catch{dialog.setAttribute('open','');}
+    gear.setAttribute('aria-expanded','true');
+    close.focus?.({preventScroll:true});
+  }
+  function finishDismiss(){
+    if(sheetOpen())return;
+    field.value='';
+    gear.setAttribute('aria-expanded','false');
+    const opener=settingsOpener;settingsOpener=null;
+    if(opener&&allowed()&&!document.hidden)opener.focus?.({preventScroll:true});
   }
   function dismiss(){
-    field.value='';
-    if(typeof dialog.close==='function')dialog.close();
-    else dialog.removeAttribute('open');
+    if(typeof dialog.close==='function'&&dialog.open)dialog.close();
+    else if(sheetOpen())dialog.removeAttribute('open');
+    finishDismiss();
   }
-  gear.onclick=openSettings;close.onclick=dismiss;
-  dialog.oncancel=()=>{field.value=''};
+  gear.setAttribute('aria-haspopup','dialog');
+  gear.setAttribute('aria-expanded','false');
+  gear.onclick=()=>openSettings(gear);close.onclick=dismiss;
+  dialog.oncancel=e=>{e.preventDefault();dismiss()};
+  dialog.onclose=finishDismiss;
+  dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();dismiss()}};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
-  output.onclick=()=>{if(failed&&credential){if(!nativeReady)woke=false;reset();tick()}else openSettings()};
+  output.onclick=()=>{if(failed&&credential){if(!nativeReady)woke=false;reset();tick()}else openSettings(output)};
   async function syncKey(){
     if(!vault)return;
     const rev=keyRevision;
@@ -340,14 +447,24 @@
       mk.setAttribute('refX', '3.5'); mk.setAttribute('refY', '2.5'); mk.setAttribute('orient', 'auto');
       const pg = document.createElementNS(ns, 'polygon');
       pg.setAttribute('points', '0,0 5,2.5 0,5'); pg.setAttribute('fill', color);
+      pg.setAttribute('stroke', '#151817');pg.setAttribute('stroke-width', '.3');
+      pg.setAttribute('stroke-linejoin', 'round');
       mk.appendChild(pg); defs.appendChild(mk); this.svg.appendChild(defs);
       const dx = t.x - f.x, dy = t.y - f.y, len = Math.hypot(dx, dy) || 1, trim = f.size * 0.42;
       const x2 = t.x - (dx / len) * trim, y2 = t.y - (dy / len) * trim;
+      const lineWidth = width ?? Math.max(5, f.size * 0.13);
+      const outline = document.createElementNS(ns,'path');
+      outline.setAttribute('d',`M${f.x} ${f.y} L${x2} ${y2}`);
+      outline.setAttribute('fill','none');outline.setAttribute('stroke','#151817');
+      outline.setAttribute('stroke-width',String(lineWidth+2));
+      outline.setAttribute('stroke-linecap','round');outline.setAttribute('opacity','.86');
+      if(dashed)outline.setAttribute('stroke-dasharray','12 9');
+      this.svg.appendChild(outline);
       const ln = document.createElementNS(ns, 'line');
       ln.setAttribute('x1', f.x); ln.setAttribute('y1', f.y);
       ln.setAttribute('x2', x2);   ln.setAttribute('y2', y2);
       ln.setAttribute('stroke', color);
-      ln.setAttribute('stroke-width', String(width ?? Math.max(5, f.size * 0.13)));
+      ln.setAttribute('stroke-width', String(lineWidth));
       ln.setAttribute('stroke-linecap', 'round');
       ln.setAttribute('marker-end', `url(#${id})`);
       ln.setAttribute('opacity', '0.9');
@@ -750,7 +867,7 @@
       if(lastKey||pending||suggestion||drawing)reset();
       if(woke){woke=false;nativeReady=false;historyMaxPlies=0;backendSelector='';health++;}
       warmController?.abort();
-      if(dialog.open)dismiss();
+      if(sheetOpen())dismiss();
       host.hidden=true;
       return;
     }
@@ -846,7 +963,7 @@
 
   window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){forgetHistory();clearRegular();reset();}else tick()});
-  setInterval(()=>{if(dialog.open)updateSession()},1000);
+  setInterval(()=>{if(sheetOpen())updateSession()},1000);
   function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:170):(ourTurn?120:260))}
   show('idle','Hiraku','Computer practice');
   syncKey();
