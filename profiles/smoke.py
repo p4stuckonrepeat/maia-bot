@@ -8,6 +8,10 @@ from urllib.request import Request, urlopen
 BASE = "https://maia-bot.fly.dev"
 ORIGIN = "https://www.chess.com"
 FEN = "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 8"
+HISTORY = {
+    "root_fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+    "moves": ["f8c5", "e1g1", "g8f6", "d2d3", "e8g8", "b1c3", "d7d6"],
+}
 LEGAL = set("a1b1 a2a3 a2a4 b2b3 b2b4 c1d2 c1e3 c1f4 c1g5 c1h6 c3a4 c3b1 c3b5 c3d5 c3e2 c4a6 c4b3 c4b5 c4d5 c4e6 c4f7 d1d2 d1e1 d1e2 d3d4 f1e1 f3d2 f3d4 f3e1 f3e5 f3g5 f3h4 g1h1 g2g3 g2g4 h2h3 h2h4".split())
 
 
@@ -28,7 +32,7 @@ def check():
             with request("/health") as r:
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
-                    and health.get("uses_stockfish") is False
+                    and health.get("uses_stockfish") is False and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
         except OSError:
@@ -52,7 +56,8 @@ def check():
             raise RuntimeError("Unexpected unauthenticated status") from None
     for profile,target,model in (("tal",2720,"tal.half.pt"),("hiraku",3200,"hikaru.half.pt")):
         body = legacy|{"personality":profile,"target_elo":target}
-        for payload in (body, body|{"pipeline_version":"maia_sample_vet"}):
+        for payload in (body, body|{"pipeline_version":"maia_sample_vet"},
+                        body|{"fen":FEN[:-1]+"7", "history":HISTORY}):
             t = time.monotonic()
             with request("/move",payload,key=os.environ["MOVE_KEY"]) as r:
                 reply=json.load(r)
@@ -61,6 +66,7 @@ def check():
             assert reply["src"]=="maia" and reply["model"]==model and reply["style_version"]=="tuned-v1"
             assert reply["selector"]=="profiles-v2" and reply["backend_selector"]=="maia-native-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"]==0 and reply["cp"] is None
+            assert reply["history_plies"] == (7 if "history" in payload else 0)
             uci=reply["uci"]
             assert uci in LEGAL
             print(profile, "maia_ms", reply["timing"]["maia_ms"], "roundtrip_ms", round((time.monotonic()-t)*1000))

@@ -6,6 +6,7 @@ from .maia_guard import MaiaChoice
 CONTRAST_SCALE = .30
 MAX_LOG_CONTRAST = 2.
 TEMPERATURE = .85
+MIN_RELATIVE_LOGP = -2.302585093  # 10% of the favorite's own probability
 
 
 def signature_roots(board, own, size):
@@ -15,8 +16,11 @@ def signature_roots(board, own, size):
 
 
 def contrast_needed(roots, own, sample):
-    return len(roots) > 1 and (sample or
-        own[roots[0].uci()] - own[roots[1].uci()] < TEMPERATURE * CONTRAST_SCALE * MAX_LOG_CONTRAST)
+    if len(roots) <= 1:
+        return False
+    gap = own[roots[1].uci()] - own[roots[0].uci()]
+    # A peer cannot affect the only eligible choice, even during sampling.
+    return gap >= MIN_RELATIVE_LOGP if sample else -gap < TEMPERATURE * CONTRAST_SCALE * MAX_LOG_CONTRAST
 
 
 def choose_signature(roots, own, other=None, *, rng=None):
@@ -29,7 +33,7 @@ def choose_signature(roots, own, other=None, *, rng=None):
     for move in roots:
         uci = move.uci()
         gap = own[uci] - own[anchor]
-        if gap < -2.302585093:  # no moves below 10% of the favorite's own probability
+        if gap < MIN_RELATIVE_LOGP:
             continue
         relative = own[uci] - other[uci] - center if other is not None else 0.
         tilt = CONTRAST_SCALE * min(MAX_LOG_CONTRAST, max(-MAX_LOG_CONTRAST, relative))

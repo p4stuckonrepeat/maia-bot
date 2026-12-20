@@ -7,7 +7,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import chess
@@ -15,12 +15,21 @@ from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
+from .history import HISTORY_PLIES, history_for_board, replay_position
 from .practice import PracticeProfiles
 
 TARGETS = {"tal": 2720, "hiraku": 3200}
 REVISION = os.getenv("APP_REVISION", "local")
 NATIVE = "maia-native-v1"
 LOG = logging.getLogger("uvicorn.error")
+
+
+class HistoryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    root_fen: str = Field(max_length=128)
+    moves: list[Annotated[str, Field(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")]] = Field(
+        max_length=HISTORY_PLIES
+    )
 
 
 class Request(BaseModel):
@@ -37,6 +46,7 @@ class Request(BaseModel):
     account_rating: int | None = Field(default=None, ge=0)
     session_id: UUID | None = None
     session_game_number: int | None = None
+    history: HistoryRequest | None = None
 
 
 def move_key(supplied):
@@ -56,6 +66,19 @@ def position(req):
         raise HTTPException(422, "Malformed FEN") from exc
     if not board.is_valid() or board.is_game_over():
         raise HTTPException(422, "Invalid or finished position")
+    if req.history is not None:
+        # A supplied history must identify both endpoints, including rights and counters.
+        if len(req.fen.split()) != 6 or len(req.history.root_fen.split()) != 6:
+            raise HTTPException(422, "History requires complete FENs")
+        try:
+            replayed = replay_position(req.history.root_fen, req.history.moves)
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid position history") from exc
+        if replayed.fen() != board.fen():
+            raise HTTPException(422, "History does not reach the requested FEN")
+        if replayed.is_game_over():
+            raise HTTPException(422, "Invalid or finished position")
+        board = replayed
     return board
 
 
@@ -131,6 +154,7 @@ def create_app(runner=None):
         policy = getattr(instance, "policy", None)
         return dict(ok=ready, loaded=ready, revision=REVISION, selector=NATIVE,
                     uses_stockfish=False, search_calls=0, startup_ms=startup_ms,
+                    history_max_plies=HISTORY_PLIES,
                     posture="rated-target", verified_profiles=sorted(getattr(policy, "verified", ())),
                     resident_profiles=sorted(getattr(policy, "engines", ())),
                     resident_fp32=getattr(policy, "resident_fp32", False))
@@ -139,10 +163,11 @@ def create_app(runner=None):
     def precompute(req: Request, response: Response, x_move_key: str | None = Header(None)):
         move_key(x_move_key)
         board = position(req)
+        history = history_for_board(board) if board.move_stack else None
         infer(lambda active: active.policy.logits(req.personality, board.fen(),
-                                                   history=None, use_opening_cache=False))
+                                                   history=history, use_opening_cache=False))
         response.headers["Cache-Control"] = "no-store"
-        return dict(cached=True, selector=NATIVE, search_calls=0)
+        return dict(cached=True, selector=NATIVE, search_calls=0, history_plies=len(board.move_stack))
 
     @service.post("/move")
     def move(req: Request, response: Response, x_move_key: str | None = Header(None)):
@@ -168,6 +193,7 @@ def create_app(runner=None):
             timing=dict(maia_ms=round(result.maia_ms), search_ms=0, queue_ms=0,
                         selection_ms=round(result.guard_ms)),
             think_ms=elapsed, revision=REVISION, mode=req.mode,
+            history_plies=result.history_plies,
             requested_target=req.target_elo, game_mode="normal", opening_id="",
             clock_multiplier=1, form_multiplier=1,
         )

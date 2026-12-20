@@ -6,7 +6,15 @@ readiness. Use the existing Move Key. The old request format and selector
 label still work in Hiraku; the truth fields identify the running backend:
 `backend_selector: maia-native-v1`, `uses_stockfish: false`, and
 `search_calls: 0`. There is no engine fallback, centipawn evaluation, or
-session-based weakening. The direct legacy client sends FEN only.
+session-based weakening. A legacy client can still send FEN only.
+
+`/health` advertises `history_max_plies: 7`. A practice client can send
+`history: {"root_fen": "...", "moves": ["e2e4", "e7e5"]}` to `/move`
+or `/precompute` when it has observed a verified consecutive sequence.
+The API replays it, checks the complete final FEN, and echoes
+`history_plies`. Never reconstruct guessed moves after a missed transition.
+The same checkpoint uses the actual recent positions instead of repeating
+the current board. Raw still uses one checkpoint call.
 
 By default the hosted compatibility route draws from the selected
 player's own Maia shortlist in one inference. An explicit `mode: signature`
@@ -22,4 +30,10 @@ after the models are resident.
 The existing GitHub Actions workflow deploys a `profiles/fly.toml` change
 on `two-profile-calibration`, provided `PROFILES_DEPLOY=yes`. Its
 authenticated smoke verifies the actual revision, both model IDs, the
-userscript's request/response format, CORS, and zero engine calls.
+userscript's request/response format (FEN-only and seven verified plies),
+CORS, and zero engine calls.
+
+Use `python -m profiles.ab_history --help` for the offline paired PGN audit:
+it compares identical decisions with and without observed history and checks
+both player models on both players' games. Model training overlap limits
+historical fidelity claims. Timings are local, not Fly or iPhone latency.

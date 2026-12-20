@@ -12,6 +12,7 @@ primary_region = 'fra'
 
 [env]
   # Startup verifies both players; the container has no Stockfish binary.
+  # Move history is optional and validated before the existing model selection.
   MAIA_RESIDENT_FP32 = 'auto'
   MAIA_NATIVE_THREADS = '2'
 

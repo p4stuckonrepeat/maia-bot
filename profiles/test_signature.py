@@ -3,7 +3,7 @@ import unittest
 
 import chess
 
-from profiles.signature import choose_signature, contrast_needed, signature_roots
+from profiles.signature import MIN_RELATIVE_LOGP, choose_signature, contrast_needed, signature_roots
 
 
 class PlayerSignature(unittest.TestCase):
@@ -27,6 +27,19 @@ class PlayerSignature(unittest.TestCase):
                   for i in range(50)}
         self.assertTrue(values <= {"e2e4", "d2d4", "g1f3"})
         self.assertGreater(len(values), 1)
+
+    def test_skip_peer_when_only_favorite_is_eligible_even_with_seed(self):
+        own = {m.uci(): -10. for m in self.board.legal_moves}
+        own.update(e2e4=0., d2d4=MIN_RELATIVE_LOGP - .000001)
+        roots = signature_roots(self.board, own, 6)
+        self.assertFalse(contrast_needed(roots, own, True))
+        a, b = random.Random(18), random.Random(18)
+        self.assertEqual(choose_signature(roots, own, self.peer, rng=a),
+                         choose_signature(roots, own, rng=b))
+        self.assertEqual(a.getstate(), b.getstate())
+
+        own["d2d4"] = MIN_RELATIVE_LOGP
+        self.assertTrue(contrast_needed(roots, own, True))
 
     def test_raw_can_make_a_plausible_tactical_mistake(self):
         board = chess.Board()
