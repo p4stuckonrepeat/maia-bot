@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.3.6
+// @version      5.4.1
 // @description  Tal and Hikaru practice arrows and premoves for Chess.com Play Bots.
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
@@ -39,10 +39,12 @@
       if (node.classList.contains('flipped') || node.getAttribute('flipped')==='true' || node.getAttribute('orientation')==='black') return true;
     return false;
   }
-  function detectSide(board) {
+  function detectSide(board, remembered) {
     for (const mark of [self, bottom])
       for (const el of document.querySelectorAll(playerSel + mark)) if (color(el)) return color(el);
     for (const el of document.querySelectorAll(clockSel + bottom)) if (color(el)) return color(el);
+    // Orientation can seed Auto on first load but a visual flip isn't a color change.
+    if (remembered === 'w' || remembered === 'b') return remembered;
     if (flipped(board)) return 'b';
     const orientation = board?.getAttribute('orientation');
     if (orientation === 'white' || orientation === 'black') return orientation[0];
@@ -54,17 +56,18 @@
     hiraku:{name:'Hikaru',target:3200,model:'hikaru.half.pt',color:'#87e4d2'}
   };
   const premoveRed='#ff453a', premoveGray='#d5dde7', legacyBackend='maia-native-v1', dscBackend='chessds-dsc-v1';
+  const strengths=[1600,1800,2000,2200,2400,2600,2720,3200];
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
-    strength:{reduced:'Reduced',max:'Max'},position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',strength:'max',position:'top'};
+    position:{top:'Top',bottom:'Bottom'},autoPreview:{on:'On',off:'Off'}};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',target:1800,position:'top',autoPreview:'on'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
         const v=localStorage.getItem('hk_'+k);
-        if(hasOwn(k==='personality'?profiles:choices[k],v)) settings[k]=v;
+        if(k==='target')settings.target=strengths.includes(Number(v))?Number(v):1800;
+        else if(hasOwn(k==='personality'?profiles:choices[k],v)) settings[k]=v;
       } catch {}
     }
-    settings.strength='max'; // The currently deployed rated-target API accepts max targets only.
   }
   function restoreProfile(){
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
@@ -76,7 +79,8 @@
   restoreProfile();
   let credential='',pending=null,lastKey='',suggestion=null,drawing='',woke=false,failed=false,health=0;
   let busyWarm=null,warmController=null,nativeReady=false,savedMove='',game=null,gameEpoch=0;
-  let historyMaxPlies=0,backendSelector='',premoveReady=false,regular=null;
+  let historyMaxPlies=0,backendSelector='',practiceControls=false,premoveReady=false,regular=null;
+  let previewTrial=null,previewAdvice=null;
   const SAVED_ARROW='hk_saved_arrow_v2';
   function choose(k,v){
     if(settings[k]===v)return;
@@ -85,8 +89,19 @@
     if(k==='personality'){
       try{localStorage.setItem('hk_profile_'+settings.mode,v)}catch{}
     }
-    try{localStorage.setItem('hk_'+k,v)}catch{}
-    highlight(); reset(); tick();
+    try{localStorage.setItem('hk_'+k,String(v))}catch{}
+    highlight();
+    if(k==='autoPreview'){
+      if(v==='off'&&regular?.automatic)clearRegular();
+      previewTrial=null;
+      tick();return;
+    }
+    if(k==='target'&&!practiceControls)return;
+    if(['side','mode','personality','target'].includes(k)){
+      if(regular?.automatic)clearRegular();
+      previewTrial=null;previewAdvice=null;
+    }
+    reset();tick();
   }
   const host = document.createElement('div');
   host.id = 'hk-panel';
@@ -171,6 +186,8 @@
     .row{padding:7px 10px;min-height:56px;font-size:.875rem;flex-wrap:wrap}
     .row + .row{border-top:1px solid var(--line)}
     .row .group{width:57%;min-width:min(100%,172px)}
+    .row .strength-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px}
+    .strength-grid button{padding:0 2px;font-variant-numeric:tabular-nums}
     .premove-card{padding:0 11px}
     .premove-row{padding:10px 0 11px}.premove-row+.premove-row{border-top:1px solid var(--line)}
     .premove-row label,.account label{display:block;margin:0 0 3px;font-size:.875rem;font-weight:680}
@@ -249,17 +266,26 @@
   savedClear.setAttribute('aria-label','Clear saved premove');
   const regularRow=add(premoveCard,'div','premove-row');
   const regularLabel=add(regularRow,'label','','Regular');regularLabel.htmlFor='hk-regular';
-  add(regularRow,'span','note','Dashed gray waits or checks. Solid means it’s still suggested.');
+  add(regularRow,'span','note','A move you queue replaces the automatic preview. Solid gray means the latest reply was checked.');
   const regularForm=add(regularRow,'form','saved-entry');
   const regularInput=add(regularForm,'input');regularInput.id='hk-regular';regularInput.placeholder='b1c3';
   regularInput.maxLength=5;regularInput.autocapitalize='none';regularInput.spellcheck=false;
   const regularSave=add(regularForm,'button','','Queue');regularSave.type='submit';
   const regularClear=add(regularForm,'button','','Clear');regularClear.type='button';
   regularClear.setAttribute('aria-label','Clear regular premove');
+  const previewRow=add(premoveCard,'div','row');add(previewRow,'span','','Auto preview');
+  group(previewRow,'Auto preview','autoPreview',choices.autoPreview);
   add(sheet,'h3','section-title','Play');
   const playCard=add(sheet,'div','card');
   for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Dock position'})){
     const row=add(playCard,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
+  }
+  const strengthRow=add(playCard,'div','row');add(strengthRow,'span','','Strength');
+  const strengthGrid=add(strengthRow,'div','group strength-grid');strengthGrid.setAttribute('role','group');
+  strengthGrid.setAttribute('aria-label','Strength');
+  for(const v of strengths){
+    const b=add(strengthGrid,'button','',String(v));b.type='button';b.onclick=()=>choose('target',v);
+    buttons.push({b,k:'target',v});
   }
   const validUci=m=>typeof m==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)&&m.slice(0,2)!==m.slice(2,4);
   savedForm.onsubmit=e=>{
@@ -282,10 +308,11 @@
   regularInput.oninput=()=>regularInput.setCustomValidity('');
   regularClear.onclick=()=>{
     const confirmed=regular?.stage==='confirmed';clearRegular();
+    regularInput.value='';
     if(confirmed&&!premoveReady&&suggestion)show('ready',formatMove(uci(suggestion)),'Current suggestion');
     tick();
   };
-  function clearRegular(){regular=null;regularInput.value='';}
+  function clearRegular(){const wasAuto=regular?.automatic;regular=null;if(!wasAuto)regularInput.value='';}
   function clearSaved(){
     savedMove=''; savedInput.value='';premoveReady=false;
     if(game)game.armed=null;
@@ -334,7 +361,7 @@
     for(const {b,k,v} of buttons)b.setAttribute('aria-pressed',String(settings[k]===v));
     const p=profiles[settings.personality];
     host.style.setProperty('--accent',p.color);
-    active.textContent=p.name+' · '+choices.mode[settings.mode];
+    active.textContent=p.name+' · '+choices.mode[settings.mode]+' · '+settings.target;
     dock.classList.toggle('bottom',settings.position==='bottom');
     manage.textContent=credential?'Update key':'Save key';
 
@@ -482,9 +509,12 @@
   dirs.q = dirs.k = [...dirs.r,...dirs.b];
   function inCheck(b, side) {
     const king = b.findIndex(p=>p?.p === 'k' && p.c === side);
+    return squareAttacked(b,king,side);
+  }
+  function squareAttacked(b, target, side) {
     for (const kind of ['n','b','r']) for (const [dr,df] of dirs[kind]) {
       for (let d=1; d<=7; d++) {
-        const r = (king>>3)+d*dr, f = (king&7)+d*df;
+        const r = (target>>3)+d*dr, f = (target&7)+d*df;
         if (r<0 || r>7 || f<0 || f>7) break;
         const p = b[8*r+f];
         if (p && p.c !== side) {
@@ -666,80 +696,130 @@
       watched=board; parsed=null;
       if(previous?.id!==id)previous=null;else forgetHistory();
       boardGeneration++;
-      observer.observe(board,{subtree:true,childList:true,attributes:true,
-        attributeFilter:['class','fen','data-fen','turn','data-turn']});
+      const options={subtree:true,childList:true,attributes:true,
+        attributeFilter:['class','fen','data-fen','turn','data-turn']};
+      observer.observe(board,options);
+      if(board.shadowRoot)observer.observe(board.shadowRoot,options);
     }
-    const raw=boardFen(board);
-    // Without exact metadata, only start tracking from the standard setup.
-    // Never invent castling/en-passant state from a newly opened middlegame.
-    if (!(typeof raw==='string' && /^[^ ]+ [wb] [KQkq-]+ [a-h1-8-]+ /.test(raw))
-        && previous?.id !== id) {
-      const tiles=board.querySelectorAll('.piece');
-      if(tiles.length !== 32) return;
-      const probe=parsePosition(board,id,raw);
-      if(!probe || probe.layout!==start){previous=null;return;}
-      parsed={id,stamp:null,state:probe};
-      return probe;
-    }
-    // Quiet moves change squares without changing piece counts.
-    const stamp=typeof raw==='string' && /^[^ ]+ [wb]\b/.test(raw) ? raw :
-      [raw,board.dataset.turn,board.getAttribute('turn'),
-       color(document.querySelector('.clock-player-turn,[class*="clock"][class*="turn"]')),
-       document.querySelectorAll('wc-move-list .node,.move-list .node,.vertical-move-list .node').length].join('|');
+    const raw=boardFen(board),clock=activeClockSide();
+    const turn=({w:'w',white:'w',b:'b',black:'b'})[board.dataset.turn||board.getAttribute('turn')]||null;
+    const rendered=renderedPosition(board);
+    // Include actual squares in the cache key even when board metadata and clock
+    // remain untouched. WebKit can coalesce callbacks for fast piece animations.
+    const stamp=[...raw,clock,turn,rendered===false?'partial':rendered?.layout||'-'].join('|');
     if(observer.takeRecords().some(positionMutation))parsed=null;
     if(parsed?.id===id&&parsed.stamp===stamp)return parsed.state;
-    const state=parsePosition(board,id,raw);
-    if(!state)forgetHistory();
-    parsed=state?{id,stamp,state}:null;
+    // Keep the last proven board through animation frames. Invalid snapshots
+    // cannot paint or send a request, but need not break legal reconstruction.
+    const state=parsePosition(id,raw,clock,turn,rendered);
+    parsed={id,stamp,state};
     return state;
   }
   function boardFen(board){
-    return board.getAttribute('fen') || board.dataset.fen;
+    return [...new Set([board.getAttribute('fen'),board.getAttribute('data-fen'),board.dataset.fen]
+      .filter(s=>typeof s==='string'&&s.trim()).map(s=>s.trim()))];
   }
-  function parsePosition(board,id,raw){
-    let [layout,side,castle,ep,half='0',full='1'] = typeof raw === 'string' ? raw.trim().split(/\s+/) : [];
-    let b = [];
-    let observed;
-    const last=previous?.id===id?previous:null;
-    if (layout && /^[wb]$/.test(side) && castle && ep && typeof raw==='string' && raw.trim().split(/\s+/).length===6) {
-      const rows = layout.split('/').map(r => r.replace(/[1-8]/g,n=>'.'.repeat(+n)));
-      if (rows.length !== 8 || rows.some(r=> !/^[prnbqk.]{8}$/i.test(r))) return;
-      b = [...rows.join('')].map(p=>p === '.' ? null : {c:p === p.toLowerCase()?'b':'w',p:p.toLowerCase()});
-    } else {
-      b = Array(64).fill(null);
-      for (const el of board.querySelectorAll('.piece')) {
-        const pos = el.closest('[class*="square-"]')?.className.match(/\bsquare-([1-8])([1-8])\b/);
-        const pc = el.className.match(/\b([wb])([prnbqk])\b/);
-        if (!pos || !pc) continue;
-        const n = (8-Number(pos[2]))*8+Number(pos[1])-1;
-        if (b[n]) return;
-        b[n] = {c:pc[1],p:pc[2]};
-      }
-      layout = placement(b);
-      const ply = document.querySelectorAll('wc-move-list .node,.move-list .node,.vertical-move-list .node').length;
-      const turn = board.dataset.turn || board.getAttribute('turn');
-      side = ({w:'w',white:'w',b:'b',black:'b'})[turn] || color(document.querySelector('.clock-player-turn,[class*="clock"][class*="turn"]'));
-      if (previous?.id === id && previous.layout === layout && (!side || side === previous.side)) return previous;
-      observed=last&&observedLine(last,{layout,b,side});
-      if (observed) {
-        const next=observed[observed.length-1].to;
-        side = next.side; castle = next.castle; ep = next.ep === null ? '-' : square(next.ep);
-        half = next.half; full = next.full;
-      } else {
-        if(layout!==start)return;
-        side ||= ply ? (ply%2 ? 'b':'w') : 'w';
-        castle = layout === start && !ply ? 'KQkq' : '-';
-        full = 1+Math.floor(ply/2);
+  function activeClockSide(){
+    const sides=new Set();
+    for(const clock of document.querySelectorAll('.clock-player-turn,[data-clock-running="true"]')){
+      for(let node=clock,depth=0;node&&depth<3;node=node.parentElement,depth++){
+        const side=color(node);if(side){sides.add(side);break;}
       }
     }
-    if (!side || (layout.match(/K/g)||[]).length !== 1 || (layout.match(/k/g)||[]).length !== 1) return;
-    if (!/^(K?Q?k?q?|-)$/.test(castle || '-') || !/^(-|[a-h][36])$/.test(ep || '-') ||
-        !/^\d+$/.test(half) || !/^[1-9]\d*$/.test(full)) return;
-    const fen = [layout,side,castle || '-',ep || '-',half,full].join(' ');
-    const state={id,layout,fen,b,side,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
+    return sides.size===1?[...sides][0]:null;
+  }
+  function renderedPosition(board){
+    const inside=board.shadowRoot?.querySelectorAll('.piece');
+    const pieces=inside?.length?inside:board.querySelectorAll('.piece');
+    if(!pieces.length)return null; // No compatible piece markup, e.g. a closed shadow root.
+    const b=Array(64).fill(null);
+    let placed=0;
+    const squareClass=/(?:^|\s)square-([1-8])([1-8])(?=\s|$)/,pieceClass=/(?:^|\s)([wb])([prnbqk])(?=\s|$)/;
+    for(const el of pieces){
+      const classes=el.getAttribute('class')||'';
+      const pc=classes.match(pieceClass);
+      const pos=classes.match(squareClass)||
+        (pc?(el.closest('[class*="square-"]')?.getAttribute('class')||'').match(squareClass):null);
+      if(!pos&&!pc)continue;
+      if(!pos||!pc)return false; // An intermediate animation is not a complete position.
+      const n=(8-Number(pos[2]))*8+Number(pos[1])-1;
+      if(b[n])return false;
+      b[n]={c:pc[1],p:pc[2]};placed++;
+    }
+    if(!placed)return null;
+    const layout=placement(b);
+    return (layout.match(/K/g)||[]).length===1&&(layout.match(/k/g)||[]).length===1?{layout,b}:false;
+  }
+  function parseExactFen(raw,id){
+    const fields=raw.split(/\s+/);
+    if(fields.length!==6)return null;
+    const [layout,side,castle,ep,half,full]=fields;
+    if(!/^[wb]$/.test(side)||!/^(K?Q?k?q?|-)$/.test(castle)||!/^(-|[a-h][36])$/.test(ep)||
+       !/^\d+$/.test(half)||!/^[1-9]\d*$/.test(full))return null;
+    const rows=layout.split('/').map(r=>r.replace(/[1-8]/g,n=>'.'.repeat(+n)));
+    if(rows.length!==8||rows.some(r=>!/^[prnbqk.]{8}$/i.test(r))||
+       (layout.match(/K/g)||[]).length!==1||(layout.match(/k/g)||[]).length!==1)return null;
+    const b=[...rows.join('')].map(p=>p==='.'?null:{c:p===p.toLowerCase()?'b':'w',p:p.toLowerCase()});
+    const state={id,layout,fen:fields.join(' '),b,side,castle,ep:ep==='-'?null:index(ep),half:+half,full:+full};
+    return historyAnchor(state)?state:null;
+  }
+  const plyOf=state=>2*(state.full-1)+Number(state.side==='b');
+  function parsePosition(id,raw,clock,turn,rendered){
+    const last=previous?.id===id?previous:null;
+    if(rendered===false)return;
+    const exact=[];
+    for(const fen of raw){
+      const candidate=parseExactFen(fen,id);
+      if(candidate&&!exact.some(p=>samePosition(p,candidate)))exact.push(candidate);
+    }
+    const matches=rendered?exact.filter(p=>p.layout===rendered.layout):exact;
+    const active=clock||turn;
+    let state,observed;
+    if(matches.length===1){
+      state=matches[0];
+      if(rendered&&exact.some(p=>plyOf(p)>plyOf(state)&&observedLine(state,p)))return;
+      // A lagging clock cannot override a unique legal transition to a new
+      // exact FEN, even when the board omits compatible rendered pieces.
+      if(clock&&state.side!==clock){
+        observed=last?observedLine(last,state):null;
+        if(!observed)return;
+      }
+      if(rendered&&last&&state.layout===last.layout&&state.side!==last.side)return;
+    }else if(matches.length>1){
+      // Prefer the newer full FEN only when the older one can legally reach it.
+      const newest=matches.reduce((a,b)=>plyOf(a)>plyOf(b)?a:b);
+      if(matches.every(p=>p===newest||(plyOf(p)<plyOf(newest)&&observedLine(p,newest))))state=newest;
+      else if(last){
+        const proven=matches.filter(p=>!!observedLine(last,p));
+        if(proven.length===1)state=proven[0];
+      }
+      if(!state||(clock&&state.side!==clock&&!(last&&observedLine(last,state))))return;
+    }else if(rendered&&last){
+      if(rendered.layout===last.layout){
+        // A FEN that ran ahead of the pieces isn't ready; an older FEN still
+        // lagging behind an already verified board must not roll the turn back.
+        if(exact.some(p=>plyOf(p)>=plyOf(last))||(!exact.length&&active&&active!==last.side))return;
+        return last;
+      }
+      observed=observedLine(last,rendered); // Side, castling, EP and counters come from legal replay.
+      if(!observed)return;
+      state={...observed[observed.length-1].to,id};
+      const ep=legalEp(state);
+      if(ep!==state.ep){
+        state.ep=ep;
+        state.fen=[state.layout,state.side,state.castle,ep===null?'-':square(ep),state.half,state.full].join(' ');
+      }
+      if(exact.some(p=>plyOf(p)>plyOf(state)||(plyOf(p)===plyOf(state)&&!samePosition(p,state))))return;
+    }else if(rendered?.layout===start&&!exact.length&&(!active||active==='w')&&
+        !document.querySelectorAll('wc-move-list .node,.move-list .node,.vertical-move-list .node').length){
+      state=parseExactFen(start+' w KQkq - 0 1',id);
+    }else return;
+
+    const newStart=state.layout===start&&state.side==='w'&&state.castle==='KQkq'&&state.full===1&&state.half===0;
+    if(last&&plyOf(state)<plyOf(last)&&!newStart)return;
     // Keep an anchor during initial capability discovery, but don't add move
     // generation overhead once an older server is known not to accept history.
-    state.historyAnchor=(!woke||!!busyWarm||historyMaxPlies>0)&&historyAnchor(state);
+    state.historyAnchor=!woke||!!busyWarm||historyMaxPlies>0;
     state.recent=extendHistory(last,state,observed);
     return previous=state;
   }
@@ -785,7 +865,7 @@
   function warm(){
     if(!allowed() || busyWarm)return busyWarm;
     woke=true;
-    nativeReady=false;historyMaxPlies=0;backendSelector='';
+    nativeReady=false;historyMaxPlies=0;backendSelector='';practiceControls=false;
     const seq=++health;
     connection.textContent='Starting server…';
     warmController=new AbortController();
@@ -793,9 +873,11 @@
       if(seq!==health||!allowed())return;
       nativeReady=info.ok===true&&info.uses_stockfish===false&&[legacyBackend,dscBackend].includes(info.selector);
       if(nativeReady)backendSelector=info.selector;
+      practiceControls=backendSelector===dscBackend&&info.practice_controls_version===1;
       if(nativeReady&&Number.isInteger(info.history_max_plies)&&info.history_max_plies>0)
         historyMaxPlies=Math.min(historyLimit,info.history_max_plies);
-      connection.textContent=nativeReady?(backendSelector===dscBackend?'DSC ready':'Maia ready'):'Stockfish-free API not ready';
+      connection.textContent=nativeReady?(practiceControls?'DSC ready':
+        (backendSelector===dscBackend?'DSC':'Maia')+' · preset not applied'):'Stockfish-free API not ready';
     }).catch(()=>{if(seq===health && allowed())connection.textContent='Server did not answer'}).finally(()=>{
       busyWarm=null;warmController=null;
       if(allowed())tick();
@@ -803,11 +885,158 @@
     return busyWarm;
   }
 
+  const bottomPlayerSelector='[class*="player"][class*="bottom"]';
+  const topPlayerSelector='[class*="player"][class*="top"]';
+  const sessionWindow=6*60*60*1000,opponentWindow=24*60*60*1000;
+  let practiceSession=null,gameRun=null;
+  function readLocal(name){try{return localStorage.getItem(name)}catch{return null}}
+  function writeLocal(name,value){try{localStorage.setItem(name,String(value))}catch{}}
+  function readTab(name){try{return sessionStorage.getItem(name)}catch{return null}}
+  function writeTab(name,value){try{sessionStorage.setItem(name,String(value))}catch{}}
+  function readJson(value){try{return JSON.parse(value)}catch{return null}}
+  const uuidOk=id=>typeof id==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id);
+  const positiveInt=v=>Number.isSafeInteger(v)&&v>0;
+  function currentPracticeSession(){
+    if(practiceSession)return practiceSession;
+    let id=readTab('hk_session_id');
+    if(!uuidOk(id)){
+      try{id=typeof crypto!=='undefined'?crypto.randomUUID?.():null}catch{id=null}
+      if(uuidOk(id))writeTab('hk_session_id',id);else id=null;
+    }
+    const stored=readJson(readTab('hk_game_state'));
+    const last=stored&&stored.session===id&&positiveInt(stored.number)?stored:null;
+    return practiceSession={id,last};
+  }
+  function savePracticeGame(run){
+    const prior=practiceSession.last;
+    const record={session:run.session,id:run.id,fen:run.id?'':run.fen,starting:run.starting,
+      number:run.number,decision:run.decision};
+    if(prior&&prior.id===record.id&&prior.fen===record.fen&&prior.starting===record.starting&&
+      prior.number===record.number&&prior.decision===record.decision)return;
+    practiceSession.last=record;
+    writeTab('hk_game_state',JSON.stringify(record));
+    if(run.session)writeLocal('hk_session_id',run.session);
+    writeLocal('hk_game_number',run.number);
+  }
+  function practiceGame(id,state){
+    const session=currentPracticeSession(),starting=state.layout===start&&state.full===1&&state.side==='w'&&state.castle==='KQkq';
+    if(!gameRun||gameRun.epoch!==gameEpoch){
+      const last=session.last;
+      const resumed=!gameRun&&last&&!(starting&&!last.starting)&&
+        (id?last.id===id:!last.id&&last.fen===state.fen);
+      const decision=resumed&&last.decision&&(['Session cap','Opponent limit',''].includes(last.decision.code))?
+        last.decision:null;
+      gameRun={epoch:gameEpoch,session:session.id,id,fen:state.fen,starting,
+        number:resumed?last.number:(last?.number||0)+1,decision,checking:false};
+    }else{
+      gameRun.id=id;gameRun.fen=state.fen;gameRun.starting=starting;
+    }
+    savePracticeGame(gameRun);
+    return gameRun;
+  }
+
+  function ratingValue(el){
+    const raw=el?.textContent?.trim();
+    if(!raw||!/^(?:\d{1,5}|\d{1,2},\d{3})\??$/.test(raw))return null;
+    const value=Number.parseInt(raw.replace(/\D/g,''),10);
+    return positiveInt(value)?value:null;
+  }
+  function ownRating(){
+    const bottom=document.querySelector(bottomPlayerSelector);
+    const candidates=[document.querySelector(bottomPlayerSelector+' [class*="rating"]'),
+      bottom?.querySelector('.user-tagline-rating'),bottom?.querySelector('[class*="rating"]')];
+    if(!candidates[1]){
+      const tagged=document.querySelector('.user-tagline-rating');
+      if(tagged?.closest(bottomPlayerSelector))candidates.push(tagged);
+    }
+    const clock=document.querySelector('.clock-bottom');
+    for(const node of [clock?.previousElementSibling,clock?.nextElementSibling]){
+      if(node&&!node.closest(topPlayerSelector))candidates.push(node.querySelector('[class*="rating"]')||node);
+    }
+    for(const el of candidates){const value=ratingValue(el);if(value!==null)return value;}
+    return null;
+  }
+  function ownClock(){
+    const clock=document.querySelector('.clock-bottom');
+    for(const el of [clock?.querySelector('[class*="time"]'),clock]){
+      const match=el?.textContent?.trim().match(/^(\d{1,3}):([0-5]\d)$/);
+      if(match)return (Number(match[1])*60+Number(match[2]))*1000;
+    }
+    return null;
+  }
+  function opponentUsername(){
+    const scoped=document.querySelector(topPlayerSelector)||document.querySelector('.player-component.opponent');
+    const candidates=[document.querySelector(topPlayerSelector+' [data-username]'),
+      document.querySelector('.player-component.opponent [data-username]'),scoped?.querySelector('.user-username-component')];
+    for(const el of candidates){
+      const value=el?.getAttribute('data-username')||el?.textContent;
+      const name=value?.trim().toLowerCase();
+      if(name&&/^[a-z0-9_-]{1,32}$/.test(name))return name;
+    }
+    return null;
+  }
+  function opponentHash(name){
+    if(!name||typeof crypto==='undefined'||!crypto.subtle||typeof TextEncoder==='undefined')return null;
+    try{return crypto.subtle.digest('SHA-256',new TextEncoder().encode(name)).then(buffer=>
+      Array.from(new Uint8Array(buffer),b=>b.toString(16).padStart(2,'0')).join(''),()=>null)}catch{return null}
+  }
+  function admitGame(run,hash){
+    if(gameRun!==run||!allowed())return null;
+    const now=Date.now();
+    let since=Number(readLocal('hk_sess_start')),count=Number(readLocal('hk_sess_count'));
+    if(!positiveInt(since)||since>now||now-since>sessionWindow){since=now;count=0;}
+    if(!Number.isSafeInteger(count)||count<0)count=0;
+    if(count>=30)return {code:'Session cap',until:since+sessionWindow};
+    if(hash){
+      const data=readJson(readLocal('hk_opponents')),ledger={};
+      for(const [h,entries] of Object.entries(data&&typeof data==='object'?data:{})){
+        if(!/^[a-f0-9]{64}$/.test(h)||!Array.isArray(entries))continue;
+        const remaining=entries.filter(ts=>positiveInt(ts)&&ts<=now&&now-ts<opponentWindow).sort((a,b)=>a-b);
+        if(remaining.length)ledger[h]=remaining;
+      }
+      const previous=ledger[hash]||[];
+      if(previous.length>=2)return {code:'Opponent limit',until:previous[previous.length-2]+opponentWindow};
+      ledger[hash]=[...previous,now];writeLocal('hk_opponents',JSON.stringify(ledger));
+    }
+    writeLocal('hk_sess_start',since);writeLocal('hk_sess_count',count+1);
+    return {code:'',until:0};
+  }
+  function registerGame(run){
+    if(run.decision?.code&&Date.now()>run.decision.until)run.decision=null;
+    if(run.decision||run.checking)return;
+    const digest=opponentHash(opponentUsername());
+    const check=hash=>{
+      if(typeof navigator!=='undefined'&&navigator.locks?.request){
+        try{return navigator.locks.request('hiraku-practice-limits',()=>admitGame(run,hash))}catch{}
+      }
+      return admitGame(run,hash);
+    };
+    const settle=decision=>{
+      run.checking=false;
+      if(gameRun!==run||!allowed()||!decision)return;
+      run.decision=decision;savePracticeGame(run);
+    };
+    const decision=digest?digest.then(check):check(null);
+    if(decision&&typeof decision.then==='function'){
+      run.checking=true;
+      decision.then(settle,()=>settle(admitGame(run,null))).finally(()=>{if(allowed())tick()});
+    }else settle(decision);
+  }
+
   function moveBody(snap,personality,backend){
-    const body={fen:snap.state.fen,personality,target_elo:profiles[personality].target,
-      pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side,
+    const controls=backend===dscBackend&&practiceControls;
+    const body={fen:snap.state.fen,personality,target_elo:controls?settings.target:profiles[personality].target,
+      pipeline_version:'multipv_reweight',style_version:'tuned-v1',
       mode:settings.mode==='bullet'?'raw':'signature'};
+    if(snap.side==='w'||snap.side==='b')body.side=snap.side;
     if(backend===dscBackend)body.time_control=settings.mode;
+    if(controls){
+      body.strength_mode='clamped';
+      const rating=ownRating(),clock=ownClock();
+      if(rating!==null)body.account_rating=rating;
+      if(clock!==null)body.clock_ms=clock;
+      if(snap.practice?.session){body.session_id=snap.practice.session;body.session_game_number=snap.practice.number;}
+    }
     if(historyMaxPlies>0&&snap.state.recent.length){
       const recent=snap.state.recent.slice(-historyMaxPlies);
       body.history={root_fen:recent[0].fen,moves:recent.map(entry=>entry.move)};
@@ -816,7 +1045,64 @@
   }
 
   function reset(){
-    pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';premoveReady=false;output.title='';overlay.clear();
+    pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';premoveReady=false;
+    deferredIssue=null;boardResumeStatus=null;output.title='';overlay.clear();
+  }
+  function previewPreference(state,move){
+    const piece=state.b[move.from],file=move.to&7,rank=move.to>>3;
+    const center=7-Math.abs(3.5-file)-Math.abs(3.5-rank);
+    const home=piece.c==='w'?7:0;
+    if(move.castle)return 12;
+    if(piece.p==='n'||piece.p==='b')return center+((move.from>>3)===home?5:1);
+    if(piece.p==='p')return center+(file===3||file===4?3:0);
+    return center-(piece.p==='k'?5:1);
+  }
+  function pickAutomaticPreview(state,preferred=[],exclude=''){
+    // Neutral preview only: cover all enumerated legal replies, not a guessed
+    // reply. Deliberately skip very wide or slow positions and noisy captures.
+    const began=performance.now(),within=()=>performance.now()-began<20;
+    const replies=genMoves(state),limit=32;
+    if(!replies.length||replies.length>limit)return null;
+    const needed=Math.ceil(replies.length*.80),side=opp(state.side),pool=new Map();
+    const ranks=new Map(preferred.map((move,i)=>[move,preferred.length-i]));
+    for(const reply of replies){
+      if(!within())return null;
+      const branch=applyMove(state,reply);
+      for(const move of genMoves(branch)){
+        if(move.cap||move.promo)continue;
+        const code=uci(move);if(code.slice(0,4)===exclude.slice(0,4))continue;
+        let entry=pool.get(code);
+        if(!entry)pool.set(code,entry={code,branches:[],preference:previewPreference(branch,move),prior:ranks.get(code)||0});
+        entry.branches.push({branch,move});
+      }
+    }
+    const rank=(a,b)=>b.branches.length-a.branches.length||b.prior-a.prior||b.preference-a.preference||
+      (a.code<b.code?-1:a.code>b.code?1:0);
+    const best=[...pool.values()].filter(entry=>entry.branches.length>=needed).sort(rank).slice(0,10);
+    let winner=null,maxSafe=0;
+    for(const entry of best){
+      if(!within())return null;
+      let safe=0;
+      for(const {branch,move} of entry.branches){
+        if(!squareAttacked(applyMove(branch,move).b,move.to,side))safe++;
+      }
+      if(safe>=needed&&safe>maxSafe){winner=entry.code;maxSafe=safe;}
+      if(maxSafe===replies.length)break;
+    }
+    return winner;
+  }
+  function maybeAutomaticPreview(snap){
+    if(settings.autoPreview!=='on'||regular||snap.mine||snap.side==='auto'||
+      (nativeReady&&backendSelector!==dscBackend))return;
+    const {board,state,side}=snap,epoch=gameEpoch;
+    if(previewTrial?.epoch===epoch&&previewTrial.board===board&&previewTrial.side===side&&samePosition(previewTrial.state,state))return;
+    previewTrial={epoch,board,state,side};
+    const evidence=previewAdvice;
+    const preferred=evidence?.epoch===epoch&&evidence.board===board&&evidence.side===side&&
+      evidence.mode===settings.mode&&evidence.personality===settings.personality&&evidence.target===settings.target&&
+      observedLine(evidence.state,state)?.length===1?evidence.candidates:[];
+    const move=pickAutomaticPreview(state,preferred,savedMove);
+    if(move)regular={uci:move,stage:'waiting',automatic:true,anchor:{board,state,side}};
   }
   function trackRegular(board,state,side){
     if(!regular)return;
@@ -847,7 +1133,6 @@
     const board=findBoard();if(!board){forgetHistory();return;}
     const explicitId=board.dataset.gameId||board.closest('[data-game-id]')?.dataset.gameId||
       new URLSearchParams(location.search).get('gameId')||'';
-    const side=settings.side==='auto'?detectSide(board):settings.side;
     const read=()=>readPosition(board,'practice:'+gameEpoch);
     const newGame=()=>{gameEpoch++;game=null;previous=null;parsed=null;clearSaved();clearRegular();reset()};
     if(game&&explicitId&&game.id&&explicitId!==game.id)newGame();
@@ -864,6 +1149,8 @@
       newGame();state=read();if(!state)return;
     }
     const id=explicitId||game?.id||'';
+    const autoSide=settings.side==='auto'?detectSide(board,game?.autoSide):game?.autoSide;
+    const side=settings.side==='auto'?autoSide:settings.side;
     const identityChanged=id!==game?.id;
     const sameBoard=game&&(game.board===board||remountVerified)&&game.side===side&&(!identityChanged||!game.id);
     const armed=sameBoard&&savedMove&&game.armed?.uci===savedMove?game.armed:null;
@@ -872,14 +1159,16 @@
     const jumped=armed&&game.state.side===side&&state.side===side?observedLine(game.state,state):null;
     const played=armed&&game.state.side===side&&(matchesTransition(game.state,state,armed.move)||
       (jumped?.length===2&&uci(jumped[0].move)===armed.uci));
-    game={id,board,fen:state.fen,layout:state.layout,state,side,
+    game={id,board,fen:state.fen,layout:state.layout,state,side,autoSide,
       armed:armed&&samePosition(state,game.state)?armed:null};
     if(played)clearSaved();
     if(identityChanged){if(savedMove)persistSaved();else restoreSaved();}
     trackRegular(board,state,side);
     const mine=side!=='auto'&&side===state.side;
     const positionKey=[state.layout,state.side,state.castle,legalEp(state)??'-',state.half,state.full].join(' ');
-    return {board,state,mine,side,key:[gameEpoch,boardGeneration,positionKey,side,settings.personality,settings.mode,settings.strength,savedMove].join('|')};
+    const practice=practiceGame(id,state);
+    const target=practiceControls?settings.target:profiles[settings.personality].target;
+    return {board,state,mine,side,practice,key:[gameEpoch,boardGeneration,positionKey,side,settings.personality,settings.mode,target,savedMove].join('|')};
   }
   function paint({board,state,mine,side}){
     const from=savedMove?index(savedMove.slice(0,2)):-1;
@@ -903,13 +1192,19 @@
   }
 
   const formatMove=u=>u.slice(0,2)+' → '+u.slice(2);
-  let ourTurn=true,heldReply=null;
+  let ourTurn=true,heldReply=null,boardResumeStatus=null,deferredIssue=null;
+  function showBotTurn(side){
+    show('idle',savedMove?formatMove(savedMove):regular?formatMove(regular.uci):'Waiting',
+      savedMove?'Saved premove · bot to move':regular?.automatic?'Tentative · wait for reply':
+      regular?'Regular premove · awaiting reply':side+' to move');
+  }
   async function tick(){
     if(!allowed()){
       if(game||savedMove){game=null;gameEpoch++;previous=null;parsed=null;clearSaved();}
       if(regular)clearRegular();
+      previewTrial=null;previewAdvice=null;boardResumeStatus=null;deferredIssue=null;
       if(lastKey||pending||suggestion||drawing)reset();
-      if(woke){woke=false;nativeReady=false;historyMaxPlies=0;backendSelector='';health++;}
+      if(woke){woke=false;nativeReady=false;historyMaxPlies=0;backendSelector='';practiceControls=false;health++;}
       warmController?.abort();
       if(sheetOpen())dismiss();
       host.hidden=true;
@@ -924,22 +1219,28 @@
       // An absent or animating board is not a new game. Hide its arrows but don't
       // discard the queue, restart inference, or paint an unverified response.
       if(drawing){drawing='';overlay.clear();}
-      if(!lastKey&&!pending)show('idle',savedMove?formatMove(savedMove):regular?formatMove(regular.uci):'No board',
-        savedMove||regular?'Waiting for board':'Computer practice');
+      if(!boardResumeStatus)boardResumeStatus={key:lastKey,state:output.dataset.state,
+        title:moveLabel.textContent,detail:subtitle.textContent};
+      show('busy','Syncing board','Waiting for position');
       return;
     }
     const {state,mine,key}=snap;
+    const resume=boardResumeStatus;boardResumeStatus=null;
     ourTurn=mine;
     const side=state.side==='w'?'White':'Black';
+    if(!mine&&snap.side!=='auto')maybeAutomaticPreview(snap);
     if(lastKey===key){
       if(heldReply?.key===key&&heldReply.board===snap.board)heldReply.finish();
+      if(deferredIssue?.key===key&&deferredIssue.board===snap.board){
+        const {reason}=deferredIssue;deferredIssue=null;
+        show('error',reason,premoveReady?'Tap to retry · red saved':'Tap to retry');
+      }else if(!mine&&snap.side!=='auto')showBotTurn(side);
+      else if(resume?.key===key)show(resume.state,resume.title,resume.detail);
       paint(snap);return;
     }
     if(lastKey||pending||suggestion)reset();
     if(!mine && snap.side!=='auto'){
-      lastKey=key;paint(snap);
-      show('idle',savedMove?formatMove(savedMove):regular?formatMove(regular.uci):'Waiting',
-        savedMove?'Saved premove · bot to move':regular?'Regular premove · awaiting reply':side+' to move');
+      lastKey=key;paint(snap);showBotTurn(side);
       return;
     }
     if(snap.side==='auto'){if(lastKey)reset();show('idle','Set color','Settings');return;}
@@ -959,6 +1260,14 @@
     if(!woke){if(!saved)show('busy','Starting…','Warming the existing API');warm();return;}
     if(busyWarm){if(!saved)show('busy','Starting…','Waiting for server');return;}
     if(!nativeReady){if(!saved)show('error','API not ready','Tap to reconnect');return;}
+    registerGame(snap.practice);
+    const admission=snap.practice.decision;
+    if(!admission){if(!saved)show('busy','Starting…','Checking practice limits');return;}
+    if(admission.code){
+      lastKey=key;
+      show('error',admission.code,admission.code==='Session cap'?'30 games in 6 hours':'2 games in 24 hours');
+      return;
+    }
     // Only the actual verified own-turn board is sent. No opponent prediction.
     reset();lastKey=key;premoveReady=!!saved;paint(snap);
     const job=pending=new AbortController(),personality=settings.personality,p=profiles[personality];
@@ -969,8 +1278,19 @@
       if(!reading)return null;
       return reading?.key===key&&reading.board===snap.board;
     };
+    const waitForBoard=()=>new Promise(resolve=>{
+      let timeout;
+      const finish=()=>{
+        if(heldReply?.finish===finish)heldReply=null;
+        clearTimeout(timeout);job.signal.removeEventListener('abort',finish);resolve();
+      };
+      heldReply={key,board:snap.board,finish};
+      job.signal.addEventListener('abort',finish,{once:true});
+      if(job.signal.aborted)finish();else timeout=setTimeout(finish,1800);
+    });
+    const defer=reason=>{if(lastKey===key&&!job.signal.aborted)deferredIssue={key,board:snap.board,reason};};
     if(!saved)show('busy',planned?formatMove(review.uci):'Thinking…',
-      planned?'Checking regular premove':savedMove?'Premove blocked · still saved':side);
+      planned?(review.automatic?'Checking preview':'Checking regular premove'):savedMove?'Premove blocked · still saved':side);
     connection.textContent='Requesting move…';
     try{
       const body=moveBody(snap,personality,requestBackend);
@@ -980,20 +1300,14 @@
       },requestMode==='bullet'?4200:11000,job.signal);
       // The reply may arrive mid-animation. Keep it until the exact FEN is observed
       // again instead of painting stale advice or making a second request.
-      if(current()===null)await new Promise(resolve=>{
-        const finish=()=>{
-          if(heldReply?.finish===finish)heldReply=null;
-          job.signal.removeEventListener('abort',finish);
-          resolve();
-        };
-        heldReply={key,board:snap.board,finish};
-        job.signal.addEventListener('abort',finish,{once:true});
-      });
-      if(!current())return;
+      let ready=current();
+      if(ready===null){await waitForBoard();ready=current();}
+      if(ready===null){defer('Board interrupted');return;}
+      if(!ready)return;
       if(d.backend_selector!==requestBackend){nativeReady=false;throw Error('Backend changed');}
       const isDsc=requestBackend===dscBackend;
       const modelOk=isDsc?
-        d.selector==='profiles-v2'&&d.src==='chessds'&&d.model==='dsc-23m'&&d.time_control===body.time_control:
+        ['profiles-v2','book'].includes(d.selector)&&d.src==='chessds'&&d.model==='dsc-23m'&&d.time_control===body.time_control:
         ['legacy','book','profiles-v2'].includes(d.selector)&&['maia','book'].includes(d.src)&&d.model===p.model;
       if(!modelOk||d.personality!==personality||d.style_version!=='tuned-v1'||d.uses_stockfish!==false||
          d.search_calls!==0||d.mode!==(requestMode==='bullet'?'raw':'signature'))throw Error('Profile mismatch');
@@ -1002,41 +1316,57 @@
       if(!move)throw Error('Illegal move');
       const candidates=isDsc&&Array.isArray(d.candidates)&&d.candidates.length<=6&&
         d.candidates.every(u=>validUci(u)&&moves.some(m=>uci(m)===u))?d.candidates:[];
+      if(candidates.length)previewAdvice={epoch:gameEpoch,board:snap.board,state,side:snap.side,
+        personality,mode:requestMode,target:settings.target,candidates};
       const different=saved&&d.uci.slice(0,4)===savedMove.slice(0,4)?
         candidates.find(u=>u.slice(0,4)!==savedMove.slice(0,4)):null;
       suggestion=different?moves.find(m=>uci(m)===different):move;
       let accepted=false;
       if(planned&&regular===review){
         // Never confirm the preview from mere legality or from any earlier FEN.
-        const recommended=isDsc?candidates.includes(review.uci):d.uci===review.uci;
+        const recommended=isDsc?candidates.includes(review.uci):!review.automatic&&d.uci===review.uci;
         if(recommended){review.stage='confirmed';review.move=planned;accepted=true;}
         else clearRegular();
       }
       const ms=Math.round(performance.now()-started);
-      connection.textContent=p.name+(isDsc?' · DSC · ':' · ')+ms+' ms';
+      const {effective_target,game_mode}=d,engine=isDsc?'DSC':'Maia';
+      connection.textContent=Number.isFinite(effective_target)?engine+' · target '+effective_target+' · '+ms+' ms':
+        engine+' · '+ms+' ms'+(body.strength_mode?'':' · preset not applied');
       output.title=p.name+' · '+d.uci+' · '+ms+' ms total';
-      if(saved)show('ready',formatMove(savedMove),accepted?'Red ready · regular checked':'Saved premove · play it manually');
-      else if(accepted)show('ready',formatMove(review.uci),'Regular premove · confirmed');
-      else show('ready',formatMove(d.uci),savedMove?'Premove blocked · still saved':choices.mode[requestMode]+' · '+ms+' ms');
+      const detail=text=>game_mode==='reduced'?'reduced game · '+text:text;
+      if(saved)show('ready',formatMove(savedMove),detail(accepted?'Red ready · regular checked':'Saved premove · play it manually'));
+      else if(accepted)show('ready',formatMove(review.uci),detail(review.automatic?'Preview · confirmed':'Regular premove · confirmed'));
+      else show('ready',formatMove(d.uci),detail(savedMove?'Premove blocked · still saved':choices.mode[requestMode]+' · '+ms+' ms'));
       paint(snap);countGame(state.id);
     }catch(err){
-      if(!current())return;
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',
         'Backend changed':'API changed · reconnect',
         'Profile mismatch':'API profile mismatch','History mismatch':'API history mismatch',
         'Illegal move':'Illegal move','timeout':'Timed out'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
+      let ready=current();
+      const interrupted=ready===null;
+      if(interrupted){await waitForBoard();ready=current();}
+      if(ready===null){defer(reason);return;}
+      if(!ready)return;
       connection.textContent=reason;
       // A transport error neither disproves the move nor makes it a confirmed suggestion.
       // Keep the dashed preview on this position until manual retry or the board changes.
-      if(saved)show('ready',formatMove(savedMove),'Saved premove · play it manually');
-      else show('error',reason,'Tap to retry');
+      if(saved&&!interrupted)show('ready',formatMove(savedMove),'Saved premove · play it manually');
+      else show('error',reason,saved?'Tap to retry · red saved':'Tap to retry');
     }finally{
       if(pending===job)pending=null;
     }
   }
 
-  window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){forgetHistory();clearRegular();reset();}else tick()});
+  window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){
+    restore();restoreProfile();highlight();
+    if(e.key==='hk_autoPreview'){
+      if(settings.autoPreview==='off'&&regular?.automatic)clearRegular();
+      previewTrial=null;tick();return;
+    }
+    if(regular?.automatic)clearRegular();previewTrial=null;previewAdvice=null;reset();tick();
+  }});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){forgetHistory();clearRegular();previewTrial=null;previewAdvice=null;reset();}else tick()});
   setInterval(()=>{if(sheetOpen())updateSession()},1000);
   function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:170):(ourTurn?120:260))}
   show('idle','Hiraku','Computer practice');

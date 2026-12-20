@@ -18,6 +18,19 @@ In **Settings → Premoves**, queue a move as coordinates, for example
 
 Arrows never play moves for you.
 
+## Turn sync and premove previews
+
+Red stays a manual saved plan. A dashed **Premove idea** is a tentative
+local preview on the bot's turn, not an instruction to play and not a
+guarantee. If the planned move is still legal and ChessDS recommends it
+after the actual reply, it turns solid. Otherwise it gives way to the
+recommendation for the real position. Turn off automatic ideas in
+**Settings → Premoves** to keep only manual queues.
+
+During an ambiguous board animation the script waits for a verified
+position rather than painting advice for the previous one. It does not
+send a move request on the bot’s turn. No backend update is required.
+
 ## Legacy 5.1.0 userscript (not the iPhone build)
 
 This revision keeps Hiraku's floating controls and the existing
