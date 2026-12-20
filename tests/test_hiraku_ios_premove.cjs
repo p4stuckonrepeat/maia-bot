@@ -74,7 +74,7 @@ const sleep=()=>new Promise(resolve=>setImmediate(resolve));
 async function fixture({allowKey=true, session=memory(), pathname='/play/computer', gameId='',
                         initialFen=FEN[0], mode='bullet', historyCap, historyAck=true, chooseLegal=false,
                         orientation='white', backend='maia-native-v1', responseBackend=backend,
-                        responseTimeControl, responseSrc, usesStockfish=false, candidates}={}) {
+                        responseTimeControl, responseSrc, usesStockfish=false, candidates, responseStatus=200}={}) {
   html=new Element('html');let board=new Element('wc-chess-board');html.append(board);
   board.setAttribute('orientation',orientation);board.setAttribute('fen',initialFen);board.dataset.gameId=gameId;
   const localStorage=memory(), test={}, calls=[], eventHandlers={};let held, hold=false;
@@ -96,9 +96,10 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
       if(url.endsWith('/health'))return response({ok:true, selector:backend,uses_stockfish:usesStockfish,history_max_plies:historyCap});
       assert.ok(url.endsWith('/move'));assert.equal(opts.headers['X-Move-Key'],'fixture-key');
       const body=JSON.parse(opts.body);calls.push(body);
-      if(hold)await new Promise(resolve=>held=resolve);
       const state=chooseLegal?test.snapshot()?.state:null;
       const legal=state?test.genMoves(state)[0]:null;
+      if(hold)await new Promise(resolve=>held=resolve);
+      if(responseStatus!==200)return {ok:false,status:responseStatus};
       const dsc=responseBackend==='chessds-dsc-v1';
       const result={selector:'profiles-v2',src:responseSrc??(dsc?'chessds':'maia'),personality:body.personality,
         model:dsc?'dsc-23m':body.personality==='tal'?'tal.half.pt':'hikaru.half.pt',
@@ -115,7 +116,7 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
   const save=async(move='g1f3')=>{test.savedInput.value=move;test.savedForm.onsubmit({preventDefault(){}});await sleep()};
   const queue=async move=>{test.regularInput.value=move;test.regularForm.onsubmit({preventDefault(){}});await sleep()};
   const arrows=()=>board.querySelector('svg.bot-overlay')?.children.filter(el=>el.tagName==='line')??[];
-  return {test,calls,location,document,fen,setFen,save,queue,eventHandlers,board:()=>board,hold:()=>hold=true,release:()=>held(),
+  return {test,calls,location,document,fen,setFen,save,queue,eventHandlers,board:()=>board,hold:()=>hold=true,release:()=>{hold=false;held()},
     replace:(i,id='')=>{board=new Element('wc-chess-board');html.replaceChildren(board);board.setAttribute('orientation',orientation);board.setAttribute('fen',FEN[i]??i);board.dataset.gameId=id},
     arrows,arrow:()=>arrows()[0],red:()=>arrows().find(a=>a.getAttribute('stroke')==='#ff453a'),
     caption:()=>test.subtitle.textContent};
@@ -135,13 +136,14 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
   assert.ok(main.red()?.getAttribute('stroke-dasharray'));assert.equal(main.calls.length,0);
   main.board().dataset.gameId='current-practice';
   await main.fen(1);assert.ok(main.red());assert.equal(main.red().getAttribute('stroke-dasharray'),null);
-  assert.equal(main.caption(),'Saved premove · play it manually');assert.equal(main.calls.length,0);
-  await main.fen(2);assert.match(main.caption(),/Premove blocked/);assert.equal(main.calls.length,1);
+  assert.equal(main.caption(),'Saved premove · play it manually');assert.equal(main.calls.length,1);
+  assert.equal(main.arrows().length,2); // saved red does not hide a distinct ordinary suggestion
+  await main.fen(2);assert.match(main.caption(),/Premove blocked/);assert.equal(main.calls.length,2);
   assert.equal(main.arrows().length,2);assert.ok(main.red()?.getAttribute('stroke-dasharray'));
   assert.notEqual(main.arrow().getAttribute('stroke'),'#ff453a');
-  assert.equal(main.calls[0].fen,FEN[2]);assert.equal(main.calls[0].mode,'raw');assert.equal(main.calls[0].personality,'hiraku');
-  assert.equal(main.calls[0].time_control,undefined);
-  await main.fen(3);assert.equal(main.caption(),'Saved premove · play it manually');assert.equal(main.calls.length,1);
+  assert.equal(main.calls[1].fen,FEN[2]);assert.equal(main.calls[1].mode,'raw');assert.equal(main.calls[1].personality,'hiraku');
+  assert.equal(main.calls[1].time_control,undefined);
+  await main.fen(3);assert.equal(main.caption(),'Saved premove · play it manually');assert.equal(main.calls.length,3);
   let reload=await fixture({session,gameId:'current-practice',allowKey:false});
   assert.ok(reload.red()?.getAttribute('stroke-dasharray'));
   await reload.fen(1);assert.equal(reload.caption(),'Saved premove · play it manually');
@@ -193,7 +195,7 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
   assert.equal(old.calls.length,2);assert.equal(old.calls[1].history,undefined);assert.ok(old.arrow());
   assert.equal(old.calls[1].time_control,undefined);
   const legacyRegular=await fixture();await legacyRegular.queue('e1f1');
-  assert.equal(legacyRegular.arrow()?.getAttribute('stroke'),'#a9b2c0');
+  assert.equal(legacyRegular.arrow()?.getAttribute('stroke'),'#d5dde7');
   assert.ok(legacyRegular.arrow()?.getAttribute('stroke-dasharray'));assert.equal(legacyRegular.calls.length,0);
   await legacyRegular.fen(1);
   assert.equal(legacyRegular.calls.length,1);assert.equal(legacyRegular.caption(),'Regular premove · confirmed');
@@ -201,10 +203,11 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
   const shortlist=await fixture({backend:'chessds-dsc-v1',candidates:['e1f1','g1f3']});
   await shortlist.save('e1d2');await shortlist.queue('g1f3');
   assert.equal(shortlist.arrows().length,2);assert.equal(shortlist.calls.length,0);
-  assert.equal(shortlist.arrow().getAttribute('stroke'),'#a9b2c0');
+  assert.equal(shortlist.arrow().getAttribute('stroke'),'#d5dde7');
   await shortlist.fen(1);
   assert.equal(shortlist.calls.length,1);assert.equal(shortlist.caption(),'Red ready · regular checked');
   assert.equal(shortlist.test.regularInput.value,'g1f3');
+  assert.equal(shortlist.arrows().length,2);
   assert.equal(shortlist.arrow().getAttribute('stroke'),'#87e4d2');assert.equal(shortlist.red()?.getAttribute('stroke-dasharray'),null);
   shortlist.test.regularClear.onclick();await sleep();assert.equal(shortlist.calls.length,1);assert.ok(shortlist.red());
   const rejected=await fixture({backend:'chessds-dsc-v1',candidates:['e1f1']});
@@ -215,6 +218,38 @@ async function fixture({allowKey=true, session=memory(), pathname='/play/compute
   await illegal.queue('g1f3');await illegal.fen(2);
   assert.equal(illegal.calls.length,1);assert.equal(illegal.test.regularInput.value,'');
   assert.notEqual(illegal.caption(),'Regular premove · confirmed');
+  const quick=await fixture({backend:'chessds-dsc-v1',historyCap:7,initialFen:OPENING[0],
+                            chooseLegal:true,candidates:['g1f3']});
+  await quick.queue('g1f3');
+  assert.ok(quick.arrows().some(a=>a.getAttribute('stroke')==='#d5dde7'&&a.getAttribute('stroke-dasharray')));
+  quick.hold();quick.board().setAttribute('fen',OPENING[2]);const quickRequest=quick.test.tick();await sleep();
+  assert.equal(quick.calls.length,2);
+  assert.deepEqual(quick.calls[1].history,{root_fen:OPENING[0],moves:OPENING_MOVES.slice(0,2)});
+  const gray=quick.arrows().find(a=>a.getAttribute('stroke')==='#d5dde7');
+  assert.ok(gray?.getAttribute('stroke-dasharray'));assert.ok(Number(gray.getAttribute('stroke-width'))>=7);
+  assert.equal(gray.getAttribute('stroke-linecap'),'butt');
+  assert.match(quick.caption(),/Checking regular/);
+  await quick.setFen('');assert.equal(quick.arrows().length,0);
+  assert.equal(quick.test.regularInput.value,'g1f3');quick.release();await sleep();
+  assert.equal(quick.calls.length,2);assert.equal(quick.arrows().length,0);
+  await quick.setFen(OPENING[2]);await quickRequest;await sleep();
+  assert.equal(quick.calls.length,2);assert.equal(quick.caption(),'Regular premove · confirmed');
+  assert.equal(quick.arrow()?.getAttribute('stroke-dasharray'),null);
+  const busy=await fixture({backend:'chessds-dsc-v1',candidates:['e1f1'],responseStatus:429});
+  await busy.queue('e1f1');await busy.fen(1);await busy.test.tick();
+  assert.equal(busy.calls.length,1);assert.equal(busy.test.regularInput.value,'e1f1');
+  assert.equal(busy.arrow()?.getAttribute('stroke'),'#d5dde7');assert.ok(busy.arrow()?.getAttribute('stroke-dasharray'));
+  assert.match(busy.test.moveLabel.textContent,/Server busy/);
+  const sameMatch=await fixture({gameId:'same',allowKey:false});
+  await sameMatch.queue('e1f1');sameMatch.replace(0,'same');await sameMatch.test.tick();
+  assert.ok(sameMatch.arrow()?.getAttribute('stroke-dasharray'));
+  sameMatch.replace(0,'different');await sameMatch.test.tick();assert.equal(sameMatch.arrow(),undefined);
+  const safeAnon=await fixture({allowKey:false});await safeAnon.save();safeAnon.replace(0);
+  await safeAnon.test.tick();assert.ok(safeAnon.red());safeAnon.replace(1);await safeAnon.test.tick();
+  assert.equal(safeAnon.red(),undefined);assert.equal(safeAnon.test.savedInput.value,'');
+  const quickRed=await fixture({initialFen:OPENING[0],allowKey:false});await quickRed.save('e2e4');
+  assert.ok(quickRed.red());await quickRed.setFen(OPENING[2]);
+  assert.equal(quickRed.test.savedInput.value,'');assert.equal(quickRed.red(),undefined);assert.equal(quickRed.calls.length,0);
   for(const [mode,personality,wireMode] of [['bullet','hiraku','raw'],['rapid','tal','signature']]){
     const dsc=await fixture({backend:'chessds-dsc-v1',historyCap:7,initialFen:OPENING[0],chooseLegal:true,mode});
     await dsc.setFen(OPENING[1]);await dsc.setFen(OPENING[2]);

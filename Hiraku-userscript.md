@@ -1,4 +1,24 @@
-# Hiraku userscript 5.1.0
+# Hiraku for iPhone Safari
+
+Install [hiraku-ios.user.js](hiraku-ios.user.js) in Safari’s Userscripts
+extension and disable older copies. Open Chess.com **Play Bots** in Safari,
+not the Chess.com app or Play Online. Your existing Move Key stays in
+the userscript manager’s private storage.
+
+In **Settings → Premoves**, queue a move as coordinates, for example
+`g1f3`:
+
+- **Saved:** red marks your manual plan. A dashed red arrow is waiting or
+  blocked; solid red means the move is legal now. ChessDS does not decide
+  whether your saved move is ready.
+- **Regular:** gray marks your tentative plan. It takes the profile color
+  only after ChessDS still recommends it for the board after the bot’s
+  actual reply. It stays dashed while the server checks. A busy server
+  does not confirm or discard the plan.
+
+Arrows never play moves for you.
+
+## Legacy 5.1.0 userscript (not the iPhone build)
 
 This revision keeps Hiraku's floating controls and the existing
 `https://maia-bot.fly.dev` API. It is scoped to the Chess.com **Play Bots**
