@@ -6,34 +6,78 @@ import secrets
 import threading
 import time
 from contextlib import asynccontextmanager
-from math import exp
+from math import exp, log, sqrt
 
 import chess
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from .dsc_policy import DSCPolicy
+from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_personality import adapt_opening
+from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
 from .practice_http import TARGETS, Request, move_key, position
 
 REVISION = os.getenv("APP_REVISION", "local")
 SELECTOR = "chessds-dsc-v1"
 LOG = logging.getLogger("uvicorn.error")
+K_ANCHORS = ((1600, 400), (1800, 300), (2720, 60), (3200, 20))
+REDUCED_K = 250
+MAX_LOG_GAP = log(10)
 
 
 def context(req):
     return req.time_control or ("bullet" if req.mode == "raw" else "rapid")
 
 
-def choose(board, profile, log_priors, *, rng, mode):
+def base_k(target):
+    """Use the legacy numeric anchors as dimensionless DSC sampling indices."""
+    if target <= K_ANCHORS[0][0]:
+        return K_ANCHORS[0][1]
+    for (lo, lo_k), (hi, hi_k) in zip(K_ANCHORS, K_ANCHORS[1:]):
+        if target <= hi:
+            return lo_k + (target - lo) * (hi_k - lo_k) / (hi - lo)
+    return K_ANCHORS[-1][1]
+
+
+def clock_factor(clock_ms):
+    if clock_ms is None or clock_ms > 60000:
+        return 1.0
+    if clock_ms >= 30000:
+        return 1.5
+    if clock_ms >= 10000:
+        return 2.5
+    return 4.0 if clock_ms >= 3000 else 8.0
+
+
+def resolve_strength(req):
+    # Older clients sent account_rating as an informational field. Do not silently clamp.
+    if req.strength_mode == "clamped" and req.account_rating is not None and req.account_rating > 0:
+        return min(req.target_elo, req.account_rating + 150), "clamped"
+    return req.target_elo, "custom"
+
+
+def sampling_controls(effective_k):
+    """Map K to a natural-log probability gap, not an engine centipawn loss.
+
+    At K=400 the minimum prior is one tenth of the favorite's. A bounded
+    temperature also makes a K change meaningful if the legal pool is unchanged.
+    Neither these controls nor the request's target are a measured engine Elo.
+    """
+    spread = effective_k / K_ANCHORS[0][1]
+    return min(MAX_LOG_GAP, MAX_LOG_GAP * spread), min(1.7, max(.15, .85 * sqrt(spread)))
+
+
+def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None):
     log_priors, evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
-    pool = [uci for uci in roots if log_priors[uci] - best >= -2.302585093]
-    # Keep one neural evaluation in both modes. Time-control conditioning
-    # changes by mode, but don't retune sampling without an evaluation.
-    temperature = .85
+    gap, temperature = sampling_controls(effective_k)
+    pool = [uci for uci in roots if log_priors[uci] - best >= -gap]
+    # A verified recorded book move may differ from DSC's favorite. Keep it in
+    # the same-position shortlist without adding a second inference call.
+    if opening_move in log_priors:
+        return chess.Move.from_uci(opening_move), evidence, [opening_move, *(u for u in pool if u != opening_move)][:6]
     uci = rng.choices(pool, [exp((log_priors[m] - best) / temperature) for m in pool], k=1)[0]
     return chess.Move.from_uci(uci), evidence, pool
 
@@ -79,7 +123,7 @@ def create_app(policy=None):
         expose_headers=["X-Pipeline", "X-Compute-Ms", "Retry-After"],
     )
 
-    def infer(board, control):
+    def infer(board, control, mover_elo=None):
         if not ready:
             raise HTTPException(503, "ChessDS is warming up")
         queued_at = time.monotonic()
@@ -87,7 +131,10 @@ def create_app(policy=None):
             raise HTTPException(429, "ChessDS busy", headers={"Retry-After": "1"})
         try:
             started = time.monotonic()
-            prediction = policy.predict(board, time_control=control)
+            if mover_elo is None:
+                prediction = policy.predict(board, time_control=control)
+            else:
+                prediction = policy.predict(board, time_control=control, mover_elo=mover_elo)
             return prediction, round((started - queued_at) * 1000), round((time.monotonic() - started) * 1000)
         except (RuntimeError, ValueError, OSError, TimeoutError) as exc:
             LOG.exception("ChessDS inference failed")
@@ -111,6 +158,7 @@ def create_app(policy=None):
         return dict(ok=ready, loaded=ready, revision=REVISION, selector=SELECTOR,
                     model="dsc-23m", uses_stockfish=False, search_calls=0,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
+                    practice_controls_version=1,
                     verified_profiles=sorted(verified),
                     profile_basis="shared-dsc-plus-recorded-openings")
 
@@ -131,34 +179,76 @@ def create_app(policy=None):
         board = position(req)
         seed = req.seed if req.seed is not None else secrets.randbits(64)
         start = time.monotonic()
-        prediction, queue_ms, dsc_ms = infer(board, context(req))
+        effective_target, strength_mode = resolve_strength(req)
+        base = base_k(effective_target)
+        session = None
+        if req.session_id is not None and req.session_game_number is not None:
+            try:
+                session = session_effects(board, req.personality, req.session_id, req.session_game_number)
+            except (OSError, ValueError, RuntimeError) as exc:
+                LOG.exception("ChessDS practice session unavailable")
+                raise HTTPException(503, "ChessDS practice session unavailable") from exc
+        game_mode = session.game_mode if session is not None else "normal"
+        clock = clock_factor(req.clock_ms)
+        form = session.form_multiplier if session is not None else 1.0
+        game_k = REDUCED_K if game_mode == "reduced" else base
+        effective_k = game_k * clock * form
+        legacy_sampling = (req.strength_mode is None and req.target_elo == TARGETS[req.personality]
+                           and session is None and clock == 1.0)
+        sampling_k = K_ANCHORS[0][1] if legacy_sampling else effective_k
+        gap, temperature = sampling_controls(sampling_k)
+        opening_move = session.opening_move if session is not None else None
+        # Older clients retain DSC's default rating input; updated clients opt
+        # into explicit conditioning through the same custom/clamped control.
+        mover_elo = effective_target if (req.strength_mode is not None or
+                                         req.target_elo != TARGETS[req.personality]) else None
+        prediction, queue_ms, dsc_ms = infer(board, context(req), mover_elo)
         inferred = time.monotonic()
         selected, evidence, candidates = choose(board, req.personality, prediction.log_priors,
-                                                rng=random.Random(seed), mode=req.mode)
+                                                rng=random.Random(seed), mode=req.mode,
+                                                effective_k=sampling_k, opening_move=opening_move)
         if not board.is_legal(selected) or prediction.model_id != "dsc-23m":
             raise HTTPException(503, "ChessDS returned an invalid move")
+        book_hit = opening_move is not None and selected.uci() == opening_move
         ended = time.monotonic()
         elapsed = round((ended - start) * 1000)
         response.headers.update({"Cache-Control": "no-store", "X-Pipeline": SELECTOR,
                                  "X-Compute-Ms": str(elapsed)})
-        return dict(
+        reply = dict(
             uci=selected.uci(), personality=req.personality, model=prediction.model_id,
-            src="chessds", selector="profiles-v2", backend_selector=SELECTOR,
+            src="chessds", selector="book" if book_hit else "profiles-v2", backend_selector=SELECTOR,
             style_version=req.style_version, mode=req.mode, time_control=prediction.time_control,
             uses_stockfish=False, search_calls=0, cp=None, delta_cp=None,
             timing=dict(dsc_ms=dsc_ms, search_ms=0, queue_ms=queue_ms,
-                        selection_ms=round((ended - inferred) * 1000)),
+                        selection_ms=round((ended - inferred) * 1000), opening_hit=book_hit),
             think_ms=elapsed, revision=REVISION, history_plies=prediction.history_plies,
-            profile_source=evidence.source,
+            profile_source="dsc-session-book" if book_hit else evidence.source,
             candidates=candidates,
-            requested_target=req.target_elo, game_mode="normal", opening_id="",
-            clock_multiplier=1, form_multiplier=1,
+            requested_target=req.target_elo, effective_target=effective_target,
+            strength_mode_applied=strength_mode, base_k=base, game_k=game_k, effective_k=effective_k,
+            sampling_k=sampling_k, legacy_sampling=legacy_sampling,
+            # Compatibility alias, NOT a centipawn evaluation or search cutoff.
+            game_k_cp=round(game_k), game_k_unit="legacy-k-scale",
+            log_probability_gap=gap, selection_temperature=temperature,
+            dsc_mover_elo=mover_elo if mover_elo is not None else REFERENCE_ELO,
+            strength_basis="dsc-rating-conditioning-plus-log-prior-proxy-not-calibrated-elo",
+            game_mode=game_mode, opening_id=session.opening_id if session is not None else "",
+            opening_plies=session.opening_plies if session is not None else 0,
+            opening_exhausted=session.opening_exhausted if session is not None else False,
+            clock_multiplier=clock, form_multiplier=form,
         )
+        if effective_target != req.target_elo:
+            reply["clamped_from"] = req.target_elo
+        return reply
 
     @service.get("/admin/form_multiplier")
     def form_multiplier(response: Response):
         response.headers["Cache-Control"] = "no-store"
-        return {"form_multiplier": 1.0}
+        try:
+            return {"form_multiplier": daily_form()}
+        except (OSError, ValueError, RuntimeError) as exc:
+            LOG.exception("ChessDS daily form unavailable")
+            raise HTTPException(503, "ChessDS daily form unavailable") from exc
 
     return service
 

@@ -25,7 +25,7 @@ class Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
     fen: str = Field(max_length=128)
     personality: Literal["tal", "hiraku"]
-    target_elo: Literal[2720, 3200, 1800, 1600]
+    target_elo: Literal[1600, 1800, 2000, 2200, 2400, 2600, 2720, 3200]
     pipeline_version: Literal["multipv_reweight", "maia_sample_vet"] = "multipv_reweight"
     style_version: Literal["tuned-v1"] = "tuned-v1"
     mode: Literal["raw", "signature"] = "raw"
@@ -33,8 +33,9 @@ class Request(BaseModel):
     clock_ms: int | None = Field(default=None, ge=0)
     side: Literal["w", "b"] | None = None
     account_rating: int | None = Field(default=None, ge=0)
+    strength_mode: Literal["custom", "clamped"] | None = None
     session_id: UUID | None = None
-    session_game_number: int | None = None
+    session_game_number: int | None = Field(default=None, ge=0)
     history: HistoryRequest | None = None
     time_control: Literal["bullet", "rapid"] | None = None
 
@@ -48,8 +49,6 @@ def move_key(supplied):
 
 
 def position(req):
-    if req.target_elo != TARGETS[req.personality]:
-        raise HTTPException(422, "Profile and rating preset mismatch")
     try:
         board = chess.Board(req.fen)
     except ValueError as exc:

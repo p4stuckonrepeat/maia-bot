@@ -33,6 +33,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
+                    and health.get("practice_controls_version") == 1
                     and health.get("uses_stockfish") is False and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
@@ -74,6 +75,27 @@ def check():
             assert 1 <= len(reply["candidates"]) <= 6 and uci in reply["candidates"]
             assert set(reply["candidates"]) <= LEGAL
             print(profile, "dsc_ms", reply["timing"]["dsc_ms"], "roundtrip_ms", round((time.monotonic()-t)*1000))
+
+
+    # Exercise the new contract independently of the unchanged legacy wire checks.
+    for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):
+        payload = legacy | dict(personality="tal", target_elo=target,
+                                account_rating=1500, strength_mode="clamped",
+                                clock_ms=5000, time_control="rapid", mode="signature")
+        with request("/move", payload, key=os.environ["MOVE_KEY"]) as r:
+            reply = json.load(r)
+        assert reply["revision"] == health["revision"]
+        assert reply["effective_target"] == reply["dsc_mover_elo"] == effective
+        assert reply.get("clamped_from") == (target if target != effective else None)
+        assert reply["clock_multiplier"] == 4.0 and reply["game_mode"] == "normal"
+        assert reply["strength_mode_applied"] == "clamped" and reply["opening_id"] == ""
+        assert reply["backend_selector"] == "chessds-dsc-v1" and reply["uci"] in LEGAL
+        assert reply["search_calls"] == 0 and reply["uses_stockfish"] is False
+    with request("/admin/form_multiplier") as r:
+        form = json.load(r)["form_multiplier"]
+    with request("/admin/form_multiplier") as r:
+        assert .75 <= form <= 1.35 and json.load(r)["form_multiplier"] == form
+    print("verified practice controls v1: clamp, 5-second clock and persisted form")
 
 
 if __name__=="__main__":

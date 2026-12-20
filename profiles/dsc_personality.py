@@ -26,7 +26,7 @@ class OpeningEvidence:
 
 
 @lru_cache(maxsize=2)
-def _load(profile):
+def load_opening_book(profile):
     with (_ROOT / f"book-{_PROFILES[profile]}.json").open(encoding="utf-8") as file:
         return json.load(file)
 
@@ -44,7 +44,7 @@ def adapt_opening(board, profile, log_priors, *, books=None):
         return log_priors, OpeningEvidence()
     color = "white" if board.turn else "black"
     four_fields = board.fen().rsplit(" ", 2)[0]
-    table = (_load(profile) if books is None else books[profile])[color]
+    table = (load_opening_book(profile) if books is None else books[profile])[color]
     counts = table.get(four_fields, {})
     if not isinstance(counts, dict):
         raise ValueError("Unexpected historical opening book format")
