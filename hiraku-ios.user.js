@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.3.2
+// @version      5.3.3
 // @description  Tal and Hikaru Maia arrows and a compact dock for Chess.com Play Bots.
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
@@ -75,6 +75,7 @@
   restoreProfile();
   let credential='',pending=null,lastKey='',suggestion=null,drawing='',woke=false,failed=false,health=0;
   let busyWarm=null,warmController=null,nativeReady=false,savedMove='',game=null,gameEpoch=0;
+  let historyMaxPlies=0;
   const SAVED_ARROW='hk_saved_arrow_v2';
   function choose(k,v){
     if(settings[k]===v)return;
@@ -407,7 +408,65 @@
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
   const pieceChar = p => !p ? '.' : p.c === 'w' ? p.p.toUpperCase() : p.p;
   const placement = b => b.map(pieceChar).join('').match(/.{8}/g).join('/').replace(/\.+/g,s=>s.length);
+  const historyLimit=7; // Maia consumes the current board and up to seven previous plies.
   let previous;
+
+  function legalEp(state){
+    const to=state.ep;if(to===null || state.b[to])return null;
+    const row=state.side==='w'?8:-8,captured=state.b[to+row];
+    if(captured?.p!=='p'||captured.c===state.side)return null;
+    for(const df of [-1,1]){
+      const file=(to&7)+df,from=to+row+df,pawn=state.b[from];
+      if(file>=0&&file<8&&pawn?.p==='p'&&pawn.c===state.side&&
+         !inCheck(applyMove(state,{from,to,ep:true}).b,state.side))return to;
+    }
+    return null;
+  }
+  function historyAnchor(state){
+    const {b,side,castle,ep,half,full}=state;
+    if(!Number.isSafeInteger(half)||!Number.isSafeInteger(full)||inCheck(b,opp(side)))return false;
+    let white=0,black=0,wp=0,bp=0;
+    for(const [i,p] of b.entries())if(p){
+      if(p.c==='w')white++;else black++;
+      if(p.p==='p'){
+        if(i<8||i>55)return false;
+        if(p.c==='w')wp++;else bp++;
+      }
+    }
+    if(white>16||black>16||wp>8||bp>8)return false;
+    for(const [right,k,r,c] of [['K',60,63,'w'],['Q',60,56,'w'],['k',4,7,'b'],['q',4,0,'b']]){
+      if(castle.includes(right)&&!(b[k]?.p==='k'&&b[k].c===c&&b[r]?.p==='r'&&b[r].c===c))return false;
+    }
+    if(ep!==null){
+      const row=side==='w'?8:-8,p=b[ep+row];
+      if((ep>>3)!==(side==='w'?2:5)||b[ep]||b[ep-row]||p?.p!=='p'||p.c===side)return false;
+    }
+    return true;
+  }
+  function extendHistory(last,state,observed){
+    if(!last?.historyAnchor||!state.historyAnchor)return [];
+    if(last.fen===state.fen||(last.layout===state.layout&&last.side===state.side&&last.full===state.full&&
+        last.half===state.half&&last.castle===state.castle&&legalEp(last)===legalEp(state)))return last.recent;
+    if(last.side===state.side||state.full!==last.full+Number(last.side==='b'))return [];
+    const matches=[];
+    const ep=legalEp(state);
+    for(const move of observed?[observed]:genMoves(last)){
+      // The moving piece must have vacated its original square.
+      if(state.b[move.from]?.c===last.side)continue;
+      const half=move.cap||last.b[move.from].p==='p'?0:last.half+1;
+      if(half!==state.half)continue;
+      const next=applyMove(last,move);
+      if((next.castle||'-')!==state.castle||placement(next.b)!==state.layout||legalEp(next)!==ep)continue;
+      matches.push(move);
+      if(matches.length>1)return [];
+    }
+    if(matches.length!==1)return [];
+    return [...last.recent,{fen:last.fen,move:uci(matches[0])}].slice(-historyLimit);
+  }
+  function forgetHistory(){
+    if(previous)previous={...previous,recent:[],historyAnchor:false};
+    parsed=null;
+  }
 
   let watched, parsed, wake, boardGeneration=0;
   const positionMutation=m=>m.target!==overlay.svg&&!overlay.svg?.contains(m.target)&&
@@ -421,7 +480,7 @@
     if(watched!==board){
       observer.disconnect();
       watched=board; parsed=null;
-      if(previous?.id!==id)previous=null;
+      if(previous?.id!==id)previous=null;else forgetHistory();
       boardGeneration++;
       observer.observe(board,{subtree:true,childList:true,attributes:true,
         attributeFilter:['class','fen','data-fen','turn','data-turn']});
@@ -446,6 +505,7 @@
     if(observer.takeRecords().some(positionMutation))parsed=null;
     if(parsed?.id===id&&parsed.stamp===stamp)return parsed.state;
     const state=parsePosition(board,id,raw);
+    if(!state)forgetHistory();
     parsed=state?{id,stamp,state}:null;
     return state;
   }
@@ -455,6 +515,8 @@
   function parsePosition(board,id,raw){
     let [layout,side,castle,ep,half='0',full='1'] = typeof raw === 'string' ? raw.trim().split(/\s+/) : [];
     let b = [];
+    let observed;
+    const last=previous?.id===id?previous:null;
     if (layout && /^[wb]$/.test(side) && castle && ep && typeof raw==='string' && raw.trim().split(/\s+/).length===6) {
       const rows = layout.split('/').map(r => r.replace(/[1-8]/g,n=>'.'.repeat(+n)));
       if (rows.length !== 8 || rows.some(r=> !/^[prnbqk.]{8}$/i.test(r))) return;
@@ -474,9 +536,9 @@
       const turn = board.dataset.turn || board.getAttribute('turn');
       side = ({w:'w',white:'w',b:'b',black:'b'})[turn] || color(document.querySelector('.clock-player-turn,[class*="clock"][class*="turn"]'));
       if (previous?.id === id && previous.layout === layout && (!side || side === previous.side)) return previous;
-      const last = previous?.id === id ? previous : null;
       const move = last && genMoves(last).find(m=>placement(applyMove(last,m).b) === layout);
       if (move) {
+        observed=move;
         const next = applyMove(last,move);
         if (side && side !== next.side) return;
         side = next.side; castle = next.castle; ep = next.ep === null ? '-' : square(next.ep);
@@ -493,7 +555,12 @@
     if (!/^(K?Q?k?q?|-)$/.test(castle || '-') || !/^(-|[a-h][36])$/.test(ep || '-') ||
         !/^\d+$/.test(half) || !/^[1-9]\d*$/.test(full)) return;
     const fen = [layout,side,castle || '-',ep || '-',half,full].join(' ');
-    return previous = {id,layout,fen,b,side,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
+    const state={id,layout,fen,b,side,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
+    // Keep an anchor during initial capability discovery, but don't add move
+    // generation overhead once an older server is known not to accept history.
+    state.historyAnchor=(!woke||!!busyWarm||historyMaxPlies>0)&&historyAnchor(state);
+    state.recent=extendHistory(last,state,observed);
+    return previous=state;
   }
 
   function updateSession(){
@@ -537,12 +604,16 @@
   function warm(){
     if(!allowed() || busyWarm)return busyWarm;
     woke=true;
+    nativeReady=false;historyMaxPlies=0;
     const seq=++health;
     connection.textContent='Starting server…';
     warmController=new AbortController();
     busyWarm=json(SERVER+'/health',{cache:'no-store'},35000,warmController.signal).then(info=>{
+      if(seq!==health||!allowed())return;
       nativeReady=info.ok===true&&info.uses_stockfish===false&&info.selector==='maia-native-v1';
-      if(seq===health && allowed())connection.textContent=nativeReady?'Maia ready':'Maia-only API not ready';
+      if(nativeReady&&Number.isInteger(info.history_max_plies)&&info.history_max_plies>0)
+        historyMaxPlies=Math.min(historyLimit,info.history_max_plies);
+      connection.textContent=nativeReady?'Maia ready':'Maia-only API not ready';
     }).catch(()=>{if(seq===health && allowed())connection.textContent='Server did not answer'}).finally(()=>{
       busyWarm=null;warmController=null;
       if(allowed())tick();
@@ -551,9 +622,14 @@
   }
 
   function moveBody(snap,personality){
-    return {fen:snap.state.fen,personality,target_elo:profiles[personality].target,
+    const body={fen:snap.state.fen,personality,target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side,
       mode:settings.mode==='bullet'?'raw':'signature'};
+    if(historyMaxPlies>0&&snap.state.recent.length){
+      const recent=snap.state.recent.slice(-historyMaxPlies);
+      body.history={root_fen:recent[0].fen,moves:recent.map(entry=>entry.move)};
+    }
+    return body;
   }
 
   function reset(){
@@ -561,7 +637,7 @@
   }
   function snapshot(){
     if(!allowed())return;
-    const board=findBoard();if(!board)return;
+    const board=findBoard();if(!board){forgetHistory();return;}
     const explicitId=board.dataset.gameId||board.closest('[data-game-id]')?.dataset.gameId||
       new URLSearchParams(location.search).get('gameId')||'';
     const side=settings.side==='auto'?detectSide(board):settings.side;
@@ -596,6 +672,7 @@
     if(!allowed()){
       if(game||savedMove){game=null;gameEpoch++;previous=null;parsed=null;clearSaved();}
       if(lastKey||pending||suggestion)reset();
+      if(woke){woke=false;nativeReady=false;historyMaxPlies=0;health++;}
       warmController?.abort();
       if(dialog.open)dismiss();
       host.hidden=true;
@@ -645,9 +722,10 @@
     show('busy','Thinking…',savedMove?'Saved line blocked':side);
     connection.textContent='Requesting move…';
     try{
+      const body=moveBody(snap,personality);
       const d=await json(SERVER+'/move',{
         method:'POST', cache:'no-store',
-        body:JSON.stringify(moveBody(snap,personality))
+        body:JSON.stringify(body)
       },requestMode==='bullet'?4200:11000,job.signal);
       if(!current())return;
       if(!['legacy','book','profiles-v2'].includes(d.selector)||
@@ -655,6 +733,7 @@
          d.model!==p.model||d.style_version!=='tuned-v1'||
          d.backend_selector!=='maia-native-v1'||d.uses_stockfish!==false||
          d.search_calls!==0||d.mode!==(requestMode==='bullet'?'raw':'signature'))throw Error('Profile mismatch');
+      if(body.history&&d.history_plies!==body.history.moves.length)throw Error('History mismatch');
       const move=moves.find(m=>uci(m)===d.uci);
       if(!move)throw Error('Illegal move');
       suggestion=move;
@@ -666,7 +745,8 @@
     }catch(err){
       if(!current())return;
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',
-        'Profile mismatch':'API profile mismatch','Illegal move':'Illegal move','timeout':'Timed out'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
+        'Profile mismatch':'API profile mismatch','History mismatch':'API history mismatch',
+        'Illegal move':'Illegal move','timeout':'Timed out'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
       connection.textContent=reason;
       show('error',reason,'Tap to retry');
     }finally{
@@ -675,7 +755,7 @@
   }
 
   window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){reset();}else tick()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){forgetHistory();reset();}else tick()});
   setInterval(()=>{if(dialog.open)updateSession()},1000);
   function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:170):(ourTurn?120:260))}
   show('idle','Hiraku','Computer practice');
