@@ -32,6 +32,7 @@ def check():
             with request("/health") as r:
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
+                    and health.get("selector") == "chessds-dsc-v1"
                     and health.get("uses_stockfish") is False and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
@@ -39,8 +40,8 @@ def check():
             pass
         time.sleep(3)
     else:
-        raise RuntimeError("Maia-only revision unavailable")
-    print("verified Maia-only revision", health["revision"], "startup_ms", health.get("startup_ms"))
+        raise RuntimeError("ChessDS revision unavailable")
+    print("verified ChessDS revision", health["revision"], "startup_ms", health.get("startup_ms"))
     preflight = Request(BASE+"/move", method="OPTIONS", headers={
         "Origin": ORIGIN, "Access-Control-Request-Method":"POST",
         "Access-Control-Request-Headers":"content-type,x-move-key"})
@@ -54,22 +55,25 @@ def check():
     except HTTPError as exc:
         if exc.code != 401:
             raise RuntimeError("Unexpected unauthenticated status") from None
-    for profile,target,model in (("tal",2720,"tal.half.pt"),("hiraku",3200,"hikaru.half.pt")):
-        body = legacy|{"personality":profile,"target_elo":target}
+    for profile,target,control in (("tal",2720,"rapid"),("hiraku",3200,"bullet")):
+        body = legacy|{"personality":profile,"target_elo":target, "time_control":control,
+                       "mode":"raw" if control=="bullet" else "signature"}
         for payload in (body, body|{"pipeline_version":"maia_sample_vet"},
                         body|{"fen":FEN[:-1]+"7", "history":HISTORY}):
             t = time.monotonic()
             with request("/move",payload,key=os.environ["MOVE_KEY"]) as r:
                 reply=json.load(r)
-                assert r.headers["X-Pipeline"]=="maia-native-v1"
+                assert r.headers["X-Pipeline"]=="chessds-dsc-v1"
             assert reply["revision"]==health["revision"] and reply["personality"]==profile
-            assert reply["src"]=="maia" and reply["model"]==model and reply["style_version"]=="tuned-v1"
-            assert reply["selector"]=="profiles-v2" and reply["backend_selector"]=="maia-native-v1"
+            assert reply["src"]=="chessds" and reply["model"]=="dsc-23m" and reply["time_control"]==control and reply["style_version"]=="tuned-v1"
+            assert reply["selector"]=="profiles-v2" and reply["backend_selector"]=="chessds-dsc-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"]==0 and reply["cp"] is None
             assert reply["history_plies"] == (7 if "history" in payload else 0)
             uci=reply["uci"]
             assert uci in LEGAL
-            print(profile, "maia_ms", reply["timing"]["maia_ms"], "roundtrip_ms", round((time.monotonic()-t)*1000))
+            assert 1 <= len(reply["candidates"]) <= 6 and uci in reply["candidates"]
+            assert set(reply["candidates"]) <= LEGAL
+            print(profile, "dsc_ms", reply["timing"]["dsc_ms"], "roundtrip_ms", round((time.monotonic()-t)*1000))
 
 
 if __name__=="__main__":

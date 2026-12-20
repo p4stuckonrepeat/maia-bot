@@ -1,14 +1,7 @@
 **
 !profiles/
 !profiles/*.py
-!profiles/requirements.txt
-!config-tal.yml
-!config-hikaru.yml
-!tal/
-!tal/*.py
-!tal/tal-motifs.json
-!bot/
-!bot/*.py
-
+!profiles/requirements-dsc.txt
 !book-hikaru.json
 !book-tal.json
+!DSC-NOTICES.md

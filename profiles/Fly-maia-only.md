@@ -1,39 +1,37 @@
-# Maia-only Fly deployment
+# Stockfish-free Fly practice deployment
 
-The production image runs `profiles.fly_native:app` and does not install
-Stockfish. Both player models are verified through actual inference before
-readiness. Use the existing Move Key. The old request format and selector
-label still work in Hiraku; the truth fields identify the running backend:
-`backend_selector: maia-native-v1`, `uses_stockfish: false`, and
-`search_calls: 0`. There is no engine fallback, centipawn evaluation, or
-session-based weakening. A legacy client can still send FEN only.
+This branch's production container runs `profiles.dsc_native:app` with
+one pinned ChessDS DSC-23M checkpoint. It installs no Stockfish, loads no
+Maia checkpoints, and uses one neural forward per uncached move. The existing
+Move Key still authenticates requests. The response identifies the backend:
+`backend_selector: chessds-dsc-v1`, `model: dsc-23m`,
+`uses_stockfish: false`, and `search_calls: 0`.
 
-`/health` advertises `history_max_plies: 7`. A practice client can send
-`history: {"root_fen": "...", "moves": ["e2e4", "e7e5"]}` to `/move`
-or `/precompute` when it has observed a verified consecutive sequence.
-The API replays it, checks the complete final FEN, and echoes
-`history_plies`. Never reconstruct guessed moves after a missed transition.
-The same checkpoint uses the actual recent positions instead of repeating
-the current board. Raw still uses one checkpoint call.
+Tal and Hikaru have separate historical opening counts, filtered and blended
+only when the board and available evidence match. Off book they share DSC's
+general policy; this release does not have separately trained DSC personalities.
+Legacy request names are compatibility tags, not an engine or rating claim.
 
-By default the hosted compatibility route draws from the selected
-player's own Maia shortlist in one inference. An explicit `mode: signature`
-may use both players' Maia models, without engine vetting. Neither mode
-injects made-up mistakes or promises exact player fidelity.
+An updated iPhone client is required for this backend; older userscripts
+deliberately reject a provider/model change. The new script negotiates both
+old and new servers and stays limited to Chess.com Play Bots. It never clicks
+the site or submits a move. Its saved red arrow persists until manually
+played, cleared, or reset. A regular queued arrow is confirmed against the
+actual reply and the current position's recommendation shortlist.
 
-Allowed browser origins are the two Chess.com hosts. The userscript
-itself remains limited to the computer game route. The machine retains
-the existing auto-start/auto-stop behavior and memory configuration.
-Opening Settings can start a cold machine; the fast path only applies
-after the models are resident.
+The API accepts the legacy FEN-only shape and optional
+`history: {"root_fen": "...", "moves": ["e2e4", "e7e5"]}` (up to seven).
+The server verifies legal replay and full final FEN equality. It echoes
+`history_plies`. `time_control` is `bullet` or `rapid`. `candidates`
+is the same legal shortlist used for sampling; it requires no extra forward.
 
-The existing GitHub Actions workflow deploys a `profiles/fly.toml` change
-on `two-profile-calibration`, provided `PROFILES_DEPLOY=yes`. Its
-authenticated smoke verifies the actual revision, both model IDs, the
-userscript's request/response format (FEN-only and seven verified plies),
-CORS, and zero engine calls.
+GitHub Actions deploys `profiles/fly.toml` changes on
+`two-profile-calibration`, subject to `PROFILES_DEPLOY=yes`. Its
+authenticated post-deploy smoke checks the actual revision, CORS, both
+profiles, the full history contract, valid candidates, and zero engine calls.
+One Torch thread is configured; the machine size, region, minimum count and
+autostop were left unchanged. Shipping notices: [DSC-NOTICES.md](../DSC-NOTICES.md).
 
-Use `python -m profiles.ab_history --help` for the offline paired PGN audit:
-it compares identical decisions with and without observed history and checks
-both player models on both players' games. Model training overlap limits
-historical fidelity claims. Timings are local, not Fly or iPhone latency.
+Local API benchmark from repository root with weights installed and
+`DSC_MODEL_DIR` set: `python -m profiles.bench_dsc_http --threads 1`.
+It measures in-process HTTP handling, not network or iPhone rendering.

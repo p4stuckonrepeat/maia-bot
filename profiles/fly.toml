@@ -11,10 +11,8 @@ primary_region = 'fra'
   dockerfile = "Dockerfile"
 
 [env]
-  # Startup verifies both players; the container has no Stockfish binary.
-  # Move history is optional and validated before the existing model selection.
-  MAIA_RESIDENT_FP32 = 'auto'
-  MAIA_NATIVE_THREADS = '2'
+  # CPU-only DSC, one policy pass. Keep the existing Fly machine size.
+  DSC_NATIVE_THREADS = '1'
 
 [http_service]
   internal_port = 8080

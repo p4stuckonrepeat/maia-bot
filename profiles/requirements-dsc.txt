@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.8.0+cpu
+chess==1.11.2
+numpy==2.2.6
+safetensors==0.8.0
+fastapi==0.116.1
+uvicorn==0.35.0
+httpx==0.28.1
+chessds-dsc @ git+https://github.com/ChessDS/chessds-dsc.git@291e7d85ac1e65757f91f60980edb4d973c7ce48

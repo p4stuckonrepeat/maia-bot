@@ -1,0 +1,72 @@
+"""Bounded request and authentication shared by the ChessDS practice routes."""
+import os
+import secrets
+from typing import Annotated, Literal
+from uuid import UUID
+
+import chess
+from fastapi import HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+
+from .history import HISTORY_PLIES, replay_position
+
+TARGETS = {"tal": 2720, "hiraku": 3200}
+
+
+class HistoryRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    root_fen: str = Field(max_length=128)
+    moves: list[Annotated[str, Field(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")]] = Field(
+        max_length=HISTORY_PLIES
+    )
+
+
+class Request(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    fen: str = Field(max_length=128)
+    personality: Literal["tal", "hiraku"]
+    target_elo: Literal[2720, 3200, 1800, 1600]
+    pipeline_version: Literal["multipv_reweight", "maia_sample_vet"] = "multipv_reweight"
+    style_version: Literal["tuned-v1"] = "tuned-v1"
+    mode: Literal["raw", "signature"] = "raw"
+    seed: int | None = None
+    clock_ms: int | None = Field(default=None, ge=0)
+    side: Literal["w", "b"] | None = None
+    account_rating: int | None = Field(default=None, ge=0)
+    session_id: UUID | None = None
+    session_game_number: int | None = None
+    history: HistoryRequest | None = None
+    time_control: Literal["bullet", "rapid"] | None = None
+
+
+def move_key(supplied):
+    configured = os.getenv("MOVE_KEY", "")
+    if not configured:
+        raise HTTPException(503, "Move access is not configured")
+    if not secrets.compare_digest(configured.encode(), (supplied or "").encode()):
+        raise HTTPException(401, "Invalid X-Move-Key")
+
+
+def position(req):
+    if req.target_elo != TARGETS[req.personality]:
+        raise HTTPException(422, "Profile and rating preset mismatch")
+    try:
+        board = chess.Board(req.fen)
+    except ValueError as exc:
+        raise HTTPException(422, "Malformed FEN") from exc
+    if not board.is_valid() or board.is_game_over():
+        raise HTTPException(422, "Invalid or finished position")
+    if req.history is not None:
+        # A supplied history must identify both endpoints, including rights and counters.
+        if len(req.fen.split()) != 6 or len(req.history.root_fen.split()) != 6:
+            raise HTTPException(422, "History requires complete FENs")
+        try:
+            replayed = replay_position(req.history.root_fen, req.history.moves)
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid position history") from exc
+        if replayed.fen() != board.fen():
+            raise HTTPException(422, "History does not reach the requested FEN")
+        if replayed.is_game_over():
+            raise HTTPException(422, "Invalid or finished position")
+        board = replayed
+    return board
