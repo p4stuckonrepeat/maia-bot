@@ -24,7 +24,9 @@ from .practice_http import TARGETS, Request, move_key, position
 REVISION = os.getenv("APP_REVISION", "local")
 SELECTOR = "chessds-dsc-v1"
 LOG = logging.getLogger("uvicorn.error")
-K_ANCHORS = ((1600, 400), (1800, 300), (2720, 60), (3200, 20))
+# Preserve the old interpolation through 2600, including account-clamped ratings.
+K_ANCHORS = ((1600, 400), (1800, 300), (2600, 300 - 800 * 240 / 920),
+             (2720, 80), (3200, 60))
 REDUCED_K = 250
 MAX_LOG_GAP = log(10)
 

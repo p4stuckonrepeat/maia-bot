@@ -303,6 +303,14 @@ class DSCMiddlegame(unittest.TestCase):
 
 
 class PhaseSampling(unittest.TestCase):
+    def test_high_target_k(self):
+        for elo in range(1800, 2601):
+            self.assertAlmostEqual(dsc_native.base_k(elo), 300 - (elo - 1800)*240/920)
+        self.assertEqual(dsc_native.base_k(1600), 400)
+        self.assertEqual(dsc_native.base_k(2720), 80)
+        self.assertEqual(dsc_native.base_k(3200), 60)
+        self.assertEqual(dsc_native.REDUCED_K, 250)
+
     def test_confidence_and_phase(self):
         def schedule(board, step):
             roots = sorted(m.uci() for m in board.legal_moves)[:6]
