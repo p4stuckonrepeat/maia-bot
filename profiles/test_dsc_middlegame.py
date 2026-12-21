@@ -302,6 +302,40 @@ class DSCMiddlegame(unittest.TestCase):
                 move_features(chess.Board(), malformed)
 
 
+class OutcomeGate(unittest.TestCase):
+    def test_tal_acceptance_must_stay_positive(self):
+        board = chess.Board("r2q2k1/1b1n1ppp/p2p1b2/1p3N2/3Br3/1B5P/PP3PP1/2RQR1K1 w - - 0 22")
+        details = move_features(board, ("b3f7", "e1e4"))
+        for accepted in (.48, .55):
+            def values(policy, positions, side, control):
+                self.assertIn(("b3f7", "g8f7"), positions)
+                return {key: accepted if isinstance(key, tuple) else .56 for key in positions}
+
+            weights = {"b3f7": .6, "e1e4": 0.}
+            with patch.object(dsc_native, "outcome_scores", values):
+                result = dsc_native.gate_bonuses(board, "tal", weights, details, object(), "bullet", None)
+            self.assertEqual(result["checked"], 1)
+            self.assertEqual(result["suppressed"], int(accepted <= .5))
+            self.assertEqual(weights["b3f7"], .6 if accepted > .5 else 0.)
+
+    def test_hiraku_rejects_winning_but_inferior_attack(self):
+        weights = {"e2e4": .5, "d2d4": 0.}
+        with patch.object(dsc_native, "outcome_scores", return_value={"e2e4": .65, "d2d4": .75}):
+            result = dsc_native.gate_bonuses(chess.Board(), "hiraku", weights, {}, object(), "rapid", None)
+        self.assertEqual(result["suppressed"], 1)
+        self.assertEqual(weights, {"e2e4": 0., "d2d4": 0.})
+
+    def test_outcome_perspective(self):
+        white = chess.Board()
+        black = white.copy()
+        black.push_uci("e2e4")
+        prediction = SimpleNamespace(wdl=SimpleNamespace(win=.7, draw=.2, loss=.1))
+        policy = SimpleNamespace(_model=SimpleNamespace(predict_batch=lambda items: [prediction] * len(items)))
+        values = dsc_native.outcome_scores(policy, {"a": white, "b": black}, chess.WHITE, "bullet")
+        self.assertAlmostEqual(values["a"], .8)
+        self.assertAlmostEqual(values["b"], .2)
+
+
 class PhaseSampling(unittest.TestCase):
     def test_high_target_k(self):
         for elo in range(1800, 2601):
@@ -360,7 +394,7 @@ class RealStyle(unittest.TestCase):
         for board, target, seed in ((middle, 1800, 5), (attack, 3200, 0)):
             logits = policy.predict(board, time_control="bullet", mover_elo=target).log_priors
             results = [dsc_native.choose(board, profile, logits, rng=random.Random(seed),
-                                         mode="raw", effective_k=dsc_native.base_k(target))
+                                         mode="raw", effective_k=dsc_native.base_k(target), value_policy=policy)
                        for profile in ("tal", "hiraku")]
             (tal, a, pool), (hiraku, b, other) = results
             self.assertEqual(pool, other)

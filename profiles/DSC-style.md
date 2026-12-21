@@ -22,6 +22,26 @@ is the index used for log_probability_gap. selection_temperature is the
 actual sampling temperature. confidence measures policy separation, not
 estimated win probability. style_version remains the client compatibility tag.
 
+## Checking attacking moves
+
+The 2720 and 3200 K anchors are 80 and 60. The former interpolation is
+preserved through 2600. Clock, session and form adjustments still apply.
+
+For multi-candidate positions with a Tal material offer or positive Hiraku
+bonus, the service uses one additional DSC batch of at most ten positions.
+It compares expected scores at equal reference ratings from the original
+mover's perspective. The outcome head predicts human game results. It
+does not establish objective tactical soundness.
+
+A Tal offer must stay above 50% after the move and after the tested captures
+that accept the offer, within six percentage points of the strongest eligible
+alternative. Hiraku bonuses require above 50% and at most a 2.5-point gap.
+An incomplete acceptance check, busy worker or unavailable value head removes
+the affected bonus. Suppression leaves the underlying policy move eligible.
+The optional Maia prior remains separate. See style_evidence.outcome_gate
+for counts. The older ab_dsc_middlegame diagnostic uses raw policy logits
+without the value gate. Use bench_dsc_style for the full selection path.
+
 ## Reproduction
 
 Install profiles/requirements-dsc.txt and set DSC_MODEL_DIR to the directory

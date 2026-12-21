@@ -93,6 +93,7 @@ class SelectionEvidence:
     selected_features: StyleFeatures | None = None
     sampling: Sampling | None = None
     runner_up_mix: float = 0.
+    outcome_gate: dict | None = None
 
     @property
     def source(self):
@@ -181,9 +182,95 @@ def optional_prior(board, profile, control, pool, prior, lock, requested=False):
             lock.release()
 
 
+def outcome_scores(policy, positions, side, control):
+    """Expected game scores for the original mover at equal reference ratings."""
+    from chessds_dsc import PositionInput
+    results, pending = {}, {}
+    for key, board in positions.items():
+        outcome = board.outcome()
+        if outcome is None:
+            pending[key] = PositionInput(board, white_elo=REFERENCE_ELO, black_elo=REFERENCE_ELO,
+                                         time_control=control, rating_system="other", venue="online")
+        else:
+            results[key] = .5 if outcome.winner is None else float(outcome.winner == side)
+    if pending:
+        batch = policy._model.predict_batch(list(pending.values()))
+        for key, prediction in zip(pending, batch, strict=True):
+            wdl = prediction.wdl
+            score = (wdl.win if positions[key].turn == side else wdl.loss) + .5 * wdl.draw
+            if not 0 <= score <= 1:
+                raise ValueError("Invalid ChessDS outcome score")
+            results[key] = score
+    return results
+
+
+def gate_bonuses(board, profile, features, details, policy, control, lock):
+    """Check positive attack bonuses only. Preserve every eligible DSC move."""
+    from .dsc_middlegame import _unrecovered_material
+    from .tal_style import _material
+
+    gated = [u for u, weight in features.items() if weight > 0 and
+             (profile == "hiraku" or details[u].tal_material_offer)]
+    if not gated:
+        return {}
+    if lock is not None and not lock.acquire(blocking=False):
+        for u in gated:
+            features[u] = 0.
+        return dict(checked=0, suppressed=len(gated), busy=True)
+    try:
+        # Keep the optional value pass bounded even in crowded tactical positions.
+        # Compare each attack to the best eligible alternative, including quiet moves.
+        side = board.turn
+        positions = {}
+        for u in features:
+            child = board.copy(stack=7)
+            child.push_uci(u)
+            positions[u] = child
+        acceptance = {}
+        if profile == "tal":
+            original = _material(board, side)
+            for u in gated:
+                acceptance[u] = []
+                child = positions[u]
+                for reply in child.generate_legal_captures():
+                    after = child.copy(stack=7)
+                    after.push(reply)
+                    debt = _unrecovered_material(after, side, reply.to_square, original)
+                    if debt < details[u].tal_material_offer:
+                        continue
+                    if len(positions) >= 10:
+                        acceptance[u] = []
+                        break
+                    key = (u, reply.uci())
+                    positions[key] = after
+                    acceptance[u].append(key)
+        scores = outcome_scores(policy, positions, side, control)
+        best = max(scores[u] for u in features)
+        tolerance = .06 if profile == "tal" else .025
+        rejected = 0
+        for u in gated:
+            value = scores[u]
+            if profile == "tal":
+                accepted = min((scores[key] for key in acceptance[u]), default=0.)
+                value = min(value, accepted)
+            if value <= .5 or best - value > tolerance:
+                features[u] = 0.
+                rejected += 1
+        return dict(checked=len(gated), suppressed=rejected, positions=len(positions))
+    except (ValueError, RuntimeError, ArithmeticError, AttributeError) as exc:
+        # Keep the original legal policy if the optional value head fails.
+        LOG.warning("ChessDS value check unavailable (%s)", type(exc).__name__)
+        for u in gated:
+            features[u] = 0.
+        return dict(checked=0, suppressed=len(gated), unavailable=True)
+    finally:
+        if lock is not None:
+            lock.release()
+
+
 def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None,
            time_control=None, style_enabled=True, personality_prior=None, prior_lock=None,
-           prior_requested=False):
+           prior_requested=False, value_policy=None):
     log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
@@ -200,6 +287,7 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     logits = {uci: (log_priors[uci] - best) / temperature for uci in pool}
     style_source = "none"
     prior_status = "disabled"
+    gate = None
     feature_weights = {}
     feature_details = {}
     prior_weights = {}
@@ -220,11 +308,13 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
                     features[uci] = 0.
         if not all(isfinite(weight) and abs(weight) <= MAX_TILT for weight in features.values()):
             raise RuntimeError("Invalid ChessDS personality feature weights")
+        control = time_control or ("bullet" if mode == "raw" else "rapid")
+        if value_policy is not None:
+            gate = gate_bonuses(board, profile, features, feature_details, value_policy, control, prior_lock)
         first = features[pool[0]]
         if any(features[uci] != first for uci in pool[1:]):
             feature_weights = features
             style_source = "features"
-        control = time_control or ("bullet" if mode == "raw" else "rapid")
         prior_weights, prior_status = optional_prior(board, profile, control, pool, personality_prior,
                                                      prior_lock, requested=prior_requested)
         if prior_weights:
@@ -243,7 +333,7 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     uci = rng.choices(pool, odds, k=1)[0]
     evidence = SelectionEvidence(opening_evidence, style_source, prior_status,
                                  sum(adjustments[move] != 0.0 for move in pool),
-                                 feature_weights.get(uci, 0.0), feature_details.get(uci), sampling, mix)
+                                 feature_weights.get(uci, 0.0), feature_details.get(uci), sampling, mix, gate)
     return chess.Move.from_uci(uci), evidence, pool
 
 
@@ -381,7 +471,8 @@ def create_app(policy=None, personality_prior=None):
                                                 effective_k=sampling_k, opening_move=opening_move,
                                                 time_control=prediction.time_control,
                                                 personality_prior=active_prior, prior_lock=lock,
-                                                prior_requested=prior_requested)
+                                                prior_requested=prior_requested,
+                                                value_policy=policy if isinstance(policy, DSCPolicy) else None)
         if not board.is_legal(selected) or prediction.model_id != "dsc-23m":
             raise HTTPException(503, "ChessDS returned an invalid move")
         book_hit = opening_move is not None and selected.uci() == opening_move
@@ -403,7 +494,7 @@ def create_app(policy=None, personality_prior=None):
                 source=evidence.style_source,
                 phase=evidence.sampling.phase, phase_k=evidence.sampling.k,
                 confidence=evidence.sampling.confidence, sharpness=evidence.sampling.sharpness,
-                runner_up_mix=evidence.runner_up_mix,
+                runner_up_mix=evidence.runner_up_mix, outcome_gate=evidence.outcome_gate,
                 features_evaluated=evidence.selected_features is not None,
                 prior="maia" if evidence.prior_status == "applied" else
                       "features-only" if evidence.applied else "none",

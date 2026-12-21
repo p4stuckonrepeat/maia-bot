@@ -5,10 +5,11 @@ PGN input is the PGN Mentor Nakamura player archive. This is a descriptive
 comparison on historical games, not a held-out test of the training corpus.
 """
 import argparse
+from functools import partial
 import json
 from pathlib import Path
 import random
-from statistics import mean, stdev
+from statistics import mean, stdev, variance
 from time import perf_counter
 
 import chess
@@ -49,7 +50,7 @@ def panel(policy, prior, positions, target, field):
     differences, distances = [], []
     for board in positions:
         scores = policy.predict(board, time_control="bullet", mover_elo=target).log_priors
-        a, b = [run_selector(choose, board, profile, scores, "raw", "bullet",
+        a, b = [run_selector(partial(choose, value_policy=policy), board, profile, scores, "raw", "bullet",
                              base_k(target), prior=prior)[0] for profile in PROFILES]
         if a.keys() != b.keys():
             raise ValueError("Profiles changed candidate eligibility")
@@ -81,7 +82,7 @@ def play(engine, policy, prior, target, number):
         start = perf_counter()
         scores = policy.predict(board, time_control="bullet", mover_elo=target).log_priors
         move, _, _ = choose(board, profile, scores, rng=rng, mode="raw",
-                            effective_k=base_k(target), personality_prior=prior)
+                            effective_k=base_k(target), personality_prior=prior, value_policy=policy)
         timings.append(1000 * (perf_counter() - start))
         board.push(move)
         current = score(engine, board)
@@ -119,6 +120,7 @@ def main():
                     acpl = [loss[profile] for loss, _ in games_played]
                     print(json.dumps(dict(profile=profile, target=target, games=len(acpl),
                                           mean_acpl=mean(acpl), sd_acpl=stdev(acpl),
+                                          variance_acpl=variance(acpl),
                                           p95_ms=times[int(.95 * len(times))])), flush=True)
 
 
