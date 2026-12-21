@@ -2,7 +2,10 @@ name: Deploy chess profiles
 on:
   push:
     branches: [two-profile-calibration]
-    paths: [profiles/fly.toml]
+    paths:
+      - profiles/fly.toml
+      - 'profiles/*.py'
+      - profiles/Dockerfile
   workflow_dispatch:
 permissions:
   contents: read
