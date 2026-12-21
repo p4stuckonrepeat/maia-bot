@@ -34,3 +34,42 @@ Pass --reference references.json --sample 500 with files relative to the manifes
 Either profile or reference type can be omitted. Without references human metrics are null. Supply independently held-out standard games, with no training overlap and known human provenance. Match the player header exactly ignoring case. Target files must come from the intended rating pool. The runner filters WhiteElo/BlackElo within ±50 and TimeControl exactly 600+0 or 60+0. It samples up to 500 post-opening decisions per profile per source with a fixed seed. Historical agreement compares the player's recorded move to one fresh sampled /move per position per arm. Target distribution uses the same judge and bins as the bot. Total variation ranges from zero to one. Different positions, phases and selection biases limit comparisons. Empty supplied datasets fail explicitly.
 
 Run tests with `cd calibration && python3 -m unittest -v test_tournament`. Set STOCKFISH to include the loopback test with an artificial HTTP opponent, accelerated clocks, real UCI engine and restart verification.
+
+## Human tier references
+
+The CC0 [January 2025 rated standard archive](https://database.lichess.org/standard/lichess_db_standard_rated_2025-01.pgn.zst)
+provided the first 192 MiB (bytes 0 through 201326591). We took the first
+100 complete, parseable games per tier in archive order with both ratings
+within 50 inclusive, at least 40 plies, clocks, normal termination, no
+custom start and neither player titled BOT. This screens declared bots
+only. Of ten rating matches at 3200, all ten included a BOT. No extrapolation.
+
+This is a convenience sample near midnight UTC on January 1. Repeat players
+and mixed speeds matter. For example, 76 of the 2400 games were 60+0,
+versus 54 at 2200. Do not interpret the differences as isolated rating
+effects. Each human-games.json record contains the source URL, ratings,
+time control, [UCI, seconds before move] pairs and matching losses.
+A missing previous clock is unknown. First moves use base time.
+
+Stockfish 15.1 (Debian 15.1-4 amd64, default NNUE, one thread) searches
+each successive position at 5000 nodes with a fresh hash per game.
+Following the DSC convention, scores are clipped to ±1000 cp, including
+mates. Loss is max(0, score before minus score after) for the mover.
+This shallow proxy includes search noise. ACPL and sample variance use
+game means across both colors. Blunders count losses >=150 per whole game.
+Accuracy pools plies with loss <=30, including forced moves. Opening covers
+plies 1–10. Later positions with <=12 pieces are endgames. Under30 overlaps
+the phases. For comparison, metrics.bands assumes five percentage points
+for accuracy and returns no verdict for incomplete cohorts.
+
+To recompute from the cache, use the calibration requirements and run
+the following at the repository root. To resample instead, pipe decompressed
+monthly PGN into python -m calibration.human > games.json and substitute
+games.json for the input cache. A partial compressed prefix causes zstd
+to report premature EOF. Discard its incomplete last game.
+
+```sh
+python -m calibration.human calibration/human-games.json "$STOCKFISH" > scores.jsonl
+python -m calibration.metrics calibration/human-games.json scores.jsonl
+python -m unittest calibration.test_human
+```

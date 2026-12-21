@@ -1,0 +1,201 @@
+{
+  "1600": {
+    "games": 100,
+    "acpl": 61.473578800184136,
+    "variance": 815.1613643323661,
+    "blunders": 6.98,
+    "accuracy": {
+      "overall": {
+        "plies": 7112,
+        "rate": 0.6117829021372329
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.757
+      },
+      "middlegame": {
+        "plies": 5370,
+        "rate": 0.5631284916201117
+      },
+      "endgame": {
+        "plies": 742,
+        "rate": 0.7681940700808625
+      },
+      "under30": {
+        "plies": 678,
+        "rate": 0.6946902654867256
+      }
+    }
+  },
+  "1800": {
+    "games": 100,
+    "acpl": 53.94112641588783,
+    "variance": 424.10685035968567,
+    "blunders": 5.94,
+    "accuracy": {
+      "overall": {
+        "plies": 6902,
+        "rate": 0.6205447696319907
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.767
+      },
+      "middlegame": {
+        "plies": 5237,
+        "rate": 0.5749474890204316
+      },
+      "endgame": {
+        "plies": 665,
+        "rate": 0.7593984962406015
+      },
+      "under30": {
+        "plies": 359,
+        "rate": 0.5793871866295265
+      }
+    }
+  },
+  "2000": {
+    "games": 100,
+    "acpl": 50.658451003055546,
+    "variance": 343.9930909140105,
+    "blunders": 5.65,
+    "accuracy": {
+      "overall": {
+        "plies": 7200,
+        "rate": 0.6463888888888889
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.789
+      },
+      "middlegame": {
+        "plies": 5453,
+        "rate": 0.6051714652484871
+      },
+      "endgame": {
+        "plies": 747,
+        "rate": 0.7563587684069611
+      },
+      "under30": {
+        "plies": 756,
+        "rate": 0.6666666666666666
+      }
+    }
+  },
+  "2200": {
+    "games": 100,
+    "acpl": 46.727583243493726,
+    "variance": 422.1661606666726,
+    "blunders": 5.22,
+    "accuracy": {
+      "overall": {
+        "plies": 7157,
+        "rate": 0.6618694983931815
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.786
+      },
+      "middlegame": {
+        "plies": 5404,
+        "rate": 0.6260177646188009
+      },
+      "endgame": {
+        "plies": 753,
+        "rate": 0.7543160690571049
+      },
+      "under30": {
+        "plies": 1173,
+        "rate": 0.6760443307757886
+      }
+    }
+  },
+  "2400": {
+    "games": 100,
+    "acpl": 50.14581901351929,
+    "variance": 531.2914740547284,
+    "blunders": 6.13,
+    "accuracy": {
+      "overall": {
+        "plies": 7431,
+        "rate": 0.6499798142914817
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.803
+      },
+      "middlegame": {
+        "plies": 5685,
+        "rate": 0.6065083553210202
+      },
+      "endgame": {
+        "plies": 746,
+        "rate": 0.7761394101876675
+      },
+      "under30": {
+        "plies": 1850,
+        "rate": 0.667027027027027
+      }
+    }
+  },
+  "2600": {
+    "games": 100,
+    "acpl": 48.52500396943956,
+    "variance": 354.4693029982189,
+    "blunders": 5.83,
+    "accuracy": {
+      "overall": {
+        "plies": 7622,
+        "rate": 0.6651797428496458
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.824
+      },
+      "middlegame": {
+        "plies": 5565,
+        "rate": 0.6230008984725965
+      },
+      "endgame": {
+        "plies": 1057,
+        "rate": 0.7369914853358562
+      },
+      "under30": {
+        "plies": 2462,
+        "rate": 0.6506904955320877
+      }
+    }
+  },
+  "2720": {
+    "games": 100,
+    "acpl": 42.84565185861925,
+    "variance": 360.41429619978817,
+    "blunders": 5.79,
+    "accuracy": {
+      "overall": {
+        "plies": 8204,
+        "rate": 0.6799122379327157
+      },
+      "opening": {
+        "plies": 1000,
+        "rate": 0.813
+      },
+      "middlegame": {
+        "plies": 5923,
+        "rate": 0.6444369407394901
+      },
+      "endgame": {
+        "plies": 1281,
+        "rate": 0.7400468384074942
+      },
+      "under30": {
+        "plies": 3066,
+        "rate": 0.6572080887149381
+      }
+    }
+  },
+  "3200": {
+    "games": 0
+  }
+}
