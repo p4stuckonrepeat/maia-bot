@@ -62,3 +62,23 @@ positions at 5,000 nodes, clipping evaluations to ±1,000 cp. ACPL is the
 mean of per-game means. The evaluator never selects a move. These shallow
 estimates depend on the engine version and are unsuitable for Elo calibration.
 Add --maia to evaluate the packed checkpoint pair with the Maia dependencies.
+
+## Variance review closed
+
+Keep Hiraku's 1.0 percentage point gate and Tal's 6.0 percentage point gate.
+The 1.0 setting improved Hiraku's mean ACPL at both targets relative to 2.5.
+No further tuning is planned to reverse the variance ordering.
+
+| Target | Tal mean ACPL | Hiraku mean ACPL | Tal sample variance | Hiraku sample variance |
+|---|---:|---:|---:|---:|
+| 1800 | 30.40 | 32.64 | 274.47 | 392.73 |
+| 3200 | 28.33 | 30.01 | 126.10 | 193.41 |
+
+The feature-only run used 50 games per target under the protocol above.
+At 1800, 13 of 31 checked Tal offers retained a bonus. At 3200, 2 of 6 did.
+Retaining a bonus does not mean the move was selected. Such sparse opportunities
+give the sacrifice bonus little influence over game-level variance. Higher
+Hiraku variance is therefore unsurprising in this sample. The experiment
+cannot establish that this ordering is inevitable or identify any platform's
+fair-play signals. Treat rating calibration and move quality as separate
+practice benchmarks.
