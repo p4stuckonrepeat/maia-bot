@@ -1,0 +1,33 @@
+{
+  "stats": {
+    "games": 1,
+    "acpl": 32.298701298701296,
+    "variance": null,
+    "blunders": 3.0,
+    "accuracy": {
+      "overall": {
+        "plies": 77,
+        "rate": 0.6623376623376623
+      },
+      "opening": {
+        "plies": 10,
+        "rate": 0.9
+      },
+      "middlegame": {
+        "plies": 67,
+        "rate": 0.6268656716417911
+      },
+      "endgame": {
+        "plies": 0,
+        "rate": null
+      },
+      "under30": {
+        "plies": 0,
+        "rate": null
+      }
+    }
+  },
+  "bands": null,
+  "p95_ms": 542,
+  "max_ms": 554
+}

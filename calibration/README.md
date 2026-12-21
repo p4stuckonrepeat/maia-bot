@@ -73,3 +73,36 @@ python -m calibration.human calibration/human-games.json "$STOCKFISH" > scores.j
 python -m calibration.metrics calibration/human-games.json scores.jsonl
 python -m unittest calibration.test_human
 ```
+
+## Offline candidate experiment
+
+With profiles/requirements.txt installed, MODEL_DIR pointing at the packed
+checkpoints and STOCKFISH pointing at Stockfish 15.1, run from the root:
+
+```sh
+python -m calibration.selfplay /path/to/experiment --count 1
+python -m calibration.selfplay /path/to/experiment --count 200
+```
+
+The second command resumes the first. Keep each folder tied to the same
+source, binaries and machine. A timed search is not bit-reproducible.
+Each game file contains pre-move clocks, UCI moves, selection times in ms,
+losses and settings. Tier reports include latency and band checks. Only
+tiers with 100 human games are eligible. Use a new folder with settings.json
+copied and edited to test another set of parameters.
+
+This is an experimental selector, not deployed behavior. It uses both
+existing Maia policies, full-root server search budgets and tuned-v1 style
+weights. Each trace is replayed twice, reversing Tal/Hiraku colors,
+and holds the last known clock per side after trace exhaustion. The games
+start on the initial board without session effects or repertoire overrides.
+Games end at claimable draws or normal terminal positions. No opening
+plies are forced. Warm timings exclude the separate post-game judge and HTTP.
+
+Arrays are opening, middlegame, endgame. The starting K values use 45%,
+100% and 115% of the human middlegame 95th percentile loss. Temperature
+seeds scale with the middlegame share above 30 cp. The existing clock
+factor scales K and its fourth root scales temperature. The explicit
+second-choice probability is a quarter of that error share, restricted
+to eligible candidates. Ordinary sampling can also select the runner-up.
+These are hypotheses for evaluation, not measured optimum values.
