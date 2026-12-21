@@ -1,5 +1,6 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.8.0+cpu
+PyYAML==6.0.2
 chess==1.11.2
 numpy==2.2.6
 safetensors==0.8.0

@@ -43,9 +43,18 @@ class MaiaPrior:
         )
 
 
+def prior_requested():
+    """Honor explicit opt-out. Discover a complete local pair on standalone installs."""
+    setting = os.getenv("DSC_MAIA_PRIOR")
+    if setting is not None:
+        return setting == "1"
+    directory = Path(os.getenv("MODEL_DIR", "/models"))
+    return all((directory / name).is_file() for name in PACKED_SHA256)
+
+
 def optional_maia_prior():
     """Only opt in to a local, pinned pair; never download at startup."""
-    if os.getenv("DSC_MAIA_PRIOR", "0") != "1":
+    if not prior_requested():
         return None
     try:
         return MaiaPrior()

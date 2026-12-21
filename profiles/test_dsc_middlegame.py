@@ -145,7 +145,12 @@ class DSCMiddlegame(unittest.TestCase):
                         self.assertAlmostEqual(data["game_k"], data["base_k"])
                         self.assertAlmostEqual(data["effective_k"], data["base_k"] * 1.5)
                         self.assertAlmostEqual(data["sampling_k"], data["effective_k"])
-                        gap, temp = dsc_native.sampling_controls(data["sampling_k"])
+                        detail = data["style_evidence"]
+                        self.assertEqual(detail["phase"], "middlegame")
+                        self.assertLessEqual(detail["phase_k"], data["sampling_k"])
+                        scores = ordinal_priors(BOARD)
+                        schedule = dsc_native.position_sampling(BOARD, list(scores)[:6], scores, data["sampling_k"])
+                        gap, temp = schedule.gap, schedule.temperature
                         self.assertAlmostEqual(data["log_probability_gap"], gap)
                         self.assertAlmostEqual(data["selection_temperature"], temp)
                         self.assertEqual(data["personality_style"], STYLE_VERSION)
@@ -295,6 +300,65 @@ class DSCMiddlegame(unittest.TestCase):
         for malformed in (("e2e5",), ("e2e4", "e2e4"), tuple(ordinal_priors(chess.Board()))[:7]):
             with self.subTest(malformed=malformed), self.assertRaises(ValueError):
                 move_features(chess.Board(), malformed)
+
+
+class PhaseSampling(unittest.TestCase):
+    def test_confidence_and_phase(self):
+        def schedule(board, step):
+            roots = sorted(m.uci() for m in board.legal_moves)[:6]
+            return dsc_native.position_sampling(board, roots, {u: -i*step for i,u in enumerate(roots)}, 300)
+
+        opening = schedule(chess.Board(), .01)
+        middle = schedule(chess.Board(ROOT), .01)
+        end = schedule(chess.Board("8/p5r1/8/3pp3/1P1k1p1R/6Pp/P3KP2/8 b - - 0 43"), .01)
+        decisive = schedule(chess.Board(ROOT), 2.)
+        self.assertEqual((opening.phase, middle.phase, end.phase), ("opening", "middlegame", "endgame"))
+        self.assertLess(opening.k, middle.k)
+        self.assertLess(opening.temperature, middle.temperature)
+        self.assertLess(middle.temperature, end.temperature)
+        self.assertLess(middle.confidence, decisive.confidence)
+        self.assertLess(decisive.temperature, middle.temperature)
+
+    def test_runner_up_only_on_close_lead(self):
+        for lead in (0., .18, 1.):
+            odds = [1., math.exp(-lead), .1]
+            before = odds.copy()
+            fraction = dsc_native.mix_runner_up(["a", "b", "c"], {"a": 0., "b": -lead, "c": -2.3}, odds)
+            self.assertAlmostEqual(sum(odds), sum(before))
+            if lead == .18:
+                self.assertTrue(0 < fraction < .06)
+                self.assertGreater(odds[1], before[1])
+            else:
+                self.assertEqual(before, odds)
+
+    def test_sustained_check_after_acceptance(self):
+        board = chess.Board("r2q2k1/1b1n1ppp/p2p1b2/1p3N2/3Br3/1B5P/PP3PP1/2RQR1K1 w - - 0 22")
+        offer = move_features(board, ["b3f7"])["b3f7"]
+        self.assertEqual(offer.tal_material_offer, 2)
+        self.assertGreater(offer.tal_sacrifice_margin, 0)
+        self.assertGreater(offer.tal_log_weight, offer.hiraku_log_weight)
+
+
+@unittest.skipUnless(os.getenv("REAL_DSC") == "1", "requires pinned DSC-23M")
+class RealStyle(unittest.TestCase):
+    def test_outside_book(self):
+        import random
+        import torch
+        torch.set_num_threads(1)
+        policy = dsc_native.DSCPolicy()
+        middle = chess.Board("1rbq1r2/5pkp/p1n1p1p1/1pnpP3/8/P1N2N2/1PPQBPPP/3RR1K1 w - - 3 16")
+        attack = replay_position("r1bq1rk1/5ppp/p2p1b2/1p2n3/3BP3/1B5P/PP3PP1/R2QRNK1 b - - 0 18",
+                                 "c8b7 a1c1 e5d7 f1g3 f8e8 g3f5 e8e4".split())
+        for board, target, seed in ((middle, 1800, 5), (attack, 3200, 0)):
+            logits = policy.predict(board, time_control="bullet", mover_elo=target).log_priors
+            results = [dsc_native.choose(board, profile, logits, rng=random.Random(seed),
+                                         mode="raw", effective_k=dsc_native.base_k(target))
+                       for profile in ("tal", "hiraku")]
+            (tal, a, pool), (hiraku, b, other) = results
+            self.assertEqual(pool, other)
+            self.assertTrue(a.applied or b.applied)
+            self.assertNotEqual(tal, hiraku)
+            print(f"{target} Tal {tal} / Hiraku {hiraku}")
 
 
 if __name__ == "__main__":

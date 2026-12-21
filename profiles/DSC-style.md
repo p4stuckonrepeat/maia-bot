@@ -1,0 +1,44 @@
+# ChessDS practice style
+
+The profile selector operates after both opening paths. It ranks up to six
+DSC-23M proposals, narrows the log-probability gap by phase and samples only
+inside that pool. K is a sampling index. It does not measure centipawn loss.
+
+The default image uses local board features. Standalone installs discover the
+two verified packed files in MODEL_DIR when DSC_MAIA_PRIOR is unset. An
+explicit 0 disables the optional prior. With 1, missing or unverified assets
+fall back to features. The two checkpoints and Maia dependencies are optional.
+The existing cache includes profile, FEN and recent history.
+
+For each eligible move the selector adds the feature log weight and the
+optional Maia log probability. It softens this adjustment when DSC has a
+clear favorite. It then applies the position temperature to the joint score.
+A small runner-up mixture applies only to close leads. Exact ties remain
+symmetric. A singleton cannot change, even with a strong Maia preference.
+
+Read personality_style for a non-neutral adjustment. In style_evidence,
+features_evaluated distinguishes neutral features from bypasses. phase_k
+is the index used for log_probability_gap. selection_temperature is the
+actual sampling temperature. confidence measures policy separation, not
+estimated win probability. style_version remains the client compatibility tag.
+
+## Reproduction
+
+Install profiles/requirements-dsc.txt and set DSC_MODEL_DIR to the directory
+containing the pinned DSC JSON and safetensors files. Run from the repository root.
+
+    REAL_DSC=1 python -m unittest profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality profiles.test_dsc_middlegame
+    python -m profiles.bench_dsc_style --pgn Nakamura.pgn --engine stockfish
+
+The benchmark uses tal/fidelity-100.json and the first qualifying attack
+in each of 100 distinct games from the [PGN Mentor Nakamura archive](https://www.pgnmentor.com/players/Nakamura.zip).
+The panels report differences in expected selector features. They do not
+establish historical imitation or tactical soundness. For an independent,
+stricter immediate-capture definition use profiles.ab_dsc_middlegame.
+
+The optional engine argument runs 50 alternating-color self-play games
+per target, without session or clock effects. Stockfish scores successive
+positions at 5,000 nodes, clipping evaluations to ±1,000 cp. ACPL is the
+mean of per-game means. The evaluator never selects a move. These shallow
+estimates depend on the engine version and are unsuitable for Elo calibration.
+Add --maia to evaluate the packed checkpoint pair with the Maia dependencies.

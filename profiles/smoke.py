@@ -34,7 +34,7 @@ def check():
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
                     and health.get("practice_controls_version") == 1
-                    and health.get("personality_style") == "dsc-middlegame-v1"
+                    and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
                     and health.get("uses_stockfish") is False and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
@@ -104,7 +104,7 @@ def check():
     # these pinned fixture results verifies routing, not historical fidelity.
     style_fen = "1rbq1r2/5pkp/p1n1p1p1/1pnpP3/8/P1N2N2/1PPQBPPP/3RR1K1 w - - 3 16"
     known = {"b2b4", "d2f4", "d2e3", "h2h4", "f3d4", "e2f1", "h2h3"}
-    for mode, control, seed in (("raw", "bullet", 10), ("signature", "rapid", 19)):
+    for mode, control, seed in (("raw", "bullet", 5), ("signature", "rapid", 0)):
         common = legacy | dict(fen=style_fen, target_elo=1800, strength_mode="custom",
                                mode=mode, time_control=control, seed=seed)
         pair = []
@@ -116,7 +116,7 @@ def check():
             assert reply["revision"] == health["revision"]
             assert reply["model"] == "dsc-23m" and reply["backend_selector"] == "chessds-dsc-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
-            assert reply["personality_style"] == "dsc-middlegame-v1"
+            assert reply["personality_style"] == "dsc-phase-v2"
             assert style["source"] == "features" and style["prior_status"] == "disabled"
             assert style["adjusted_candidates"] > 0
             name = "sustained_pressure" if profile == "tal" else "king_zone"
@@ -124,7 +124,7 @@ def check():
             assert reply["uci"] in reply["candidates"] and set(reply["candidates"]) <= known
             pair.append(reply)
         assert pair[0]["candidates"] == pair[1]["candidates"]
-        assert [x["uci"] for x in pair] == ["d2f4", "d2e3"]
+        assert [x["uci"] for x in pair] == ["d2f4", "d2e3" if control == "bullet" else "h2h4"]
         print("verified off-book profile differences", control)
     for profile in ("tal", "hiraku"):
         payload = legacy | dict(fen=style_fen, personality=profile, target_elo=3200,

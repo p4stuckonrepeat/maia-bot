@@ -7,12 +7,20 @@ The caller decides book bypass and eligibility; this module never adds moves.
 from dataclasses import dataclass
 from itertools import islice
 from math import log1p
+from pathlib import Path
 
 import chess
+import yaml
 
 from .tal_style import _drops_heavy_piece_elsewhere, _material, _pressure
 
-STYLE_VERSION = "dsc-middlegame-v1"
+STYLE_VERSION = "dsc-phase-v2"
+# DSC supplies no cp evaluations. Only the probability floor and sacrifice
+# preference are portable here. Never compare the policy gap against a cp cutoff.
+with (Path(__file__).resolve().parents[1] / "config-tal.yml").open() as stream:
+    _brilliant = yaml.safe_load(stream)["brilliant"]
+TAL_MIN_PROB = float(_brilliant["min_prob"])
+TAL_OFFER_SCALE = float(_brilliant["chance"]) if _brilliant["enabled"] else 0.0
 MAX_CANDIDATES = 6
 MAX_TILT = .80
 MAX_TAL_REPLIES = 8
@@ -158,6 +166,37 @@ def _tal_contacts(board, side):
     return inner + (coverage & ~ring).bit_count(), units, bool(coverage & ring)
 
 
+def _forcing_offer(child, move, original):
+    """Credit checks after acceptance even when the attack was already strong.
+
+    Require continuing pressure against every direct acceptance. An existing
+    attack need not gain more squares when a defender is deflected.
+    """
+    side = not child.turn
+    captures = list(islice(child.generate_legal_captures(to_mask=_direct_targets(child, move)),
+                            MAX_TAL_REPLIES + 1))
+    if not captures or len(captures) > MAX_TAL_REPLIES:
+        return 0, 0, 0.
+    checking = child.is_check()
+    margins = []
+    for reply in captures:
+        child.push(reply)
+        try:
+            debt = _unrecovered_material(child, side, reply.to_square, original)
+            pressure, units = _pressure(child, side)
+            if not 0 < debt <= 3 or units < 2 or pressure < 4:
+                return 0, 0, 0.
+            checks = sum(1 for _ in islice((m for m in child.legal_moves if child.gives_check(m)), 2))
+            if not checks:
+                return 0, 0, 0.
+            sustained = min(3, units) + checks + int(checking)
+            margins.append((debt * sustained, debt, sustained))
+        finally:
+            child.pop()
+    margin, gift, gain = min(margins)
+    return gain, gift, margin
+
+
 def _compensated_offer(board, child, move, original):
     """Recognize a newly offered off-square piece only if the attack survives.
 
@@ -230,6 +269,7 @@ def move_features(board, moves):
     old_pressure, _ = _pressure(board, side)
     original = _material(board, side)
     old_attack = _hikaru_position(board, side)
+    old_danger, _ = _pressure(board, not side)
     result = {}
     child = board.copy(stack=False)
     for value in sequence:
@@ -257,11 +297,21 @@ def move_features(board, moves):
         if not gift and not major_drop:
             defended, offered, margin = _compensated_offer(board, child, move, original)
             gain, gift = max(gain, defended), offered
-        tal = min(.85, .13 * gain) + (min(.50, .24 + .08 * gift) if gift else 0)
-        hikaru = zone / 48 + storm / 34 + rooks / 54 + bishops / 65
-        if major_drop or (hikaru > 0 and _direct_liability(child, move, side, original)):
-            # A risk filter on the *bonus*, not a move veto or claim about best play.
-            hikaru = min(0, hikaru)
+        if not gift and not major_drop:
+            sustained, gift, margin = _forcing_offer(child, move, original)
+            gain = max(gain, sustained)
+        # Reward sustained initiative and scale the offer by its actual
+        # margin, including check and the pressure surviving acceptance.
+        tal = min(.55, .09 * gain) + TAL_OFFER_SCALE * log1p(margin)
+        hikaru = zone / 26 + storm / 34 + rooks / 54 + bishops / 65
+        # Hiraku favors pressure that keeps his own king covered. Charge
+        # unrecovered exchanges even when the attacking bonus was neutral.
+        danger, _ = _pressure(child, not side)
+        hikaru += .08 * max(-4, min(4, old_danger - danger))
+        if major_drop or _direct_liability(child, move, side, original):
+            hikaru = min(0, hikaru) - .55
+        elif gift:
+            hikaru -= .16 * gift
         result[code] = StyleFeatures(margin, gift, gain, zone, storm, rooks, bishops,
                                     _clamp(log1p(tal)), _clamp(hikaru))
         child.pop()

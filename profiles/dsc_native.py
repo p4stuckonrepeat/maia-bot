@@ -13,8 +13,8 @@ import chess
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from .dsc_maia_prior import optional_maia_prior
-from .dsc_middlegame import MAX_TILT, STYLE_VERSION, StyleFeatures, move_features
+from .dsc_maia_prior import optional_maia_prior, prior_requested as wants_prior
+from .dsc_middlegame import MAX_TILT, STYLE_VERSION, TAL_MIN_PROB, StyleFeatures, move_features
 from .dsc_personality import OpeningEvidence, adapt_opening
 from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
@@ -30,6 +30,58 @@ MAX_LOG_GAP = log(10)
 
 
 @dataclass(frozen=True)
+class Sampling:
+    phase: str
+    k: float
+    gap: float
+    temperature: float
+    confidence: float
+    sharpness: float
+
+
+def position_sampling(board, roots, scores, k, *, book=False):
+    """Use policy separation as a confidence proxy. Never enlarge the K ceiling."""
+    if book:
+        gap, temp = sampling_controls(k)
+        return Sampling("book", k, gap, temp, 1., 0.)
+    pieces = board.occupied.bit_count()
+    officers = (board.occupied & ~(board.pawns | board.kings)).bit_count()
+    moves = [chess.Move.from_uci(u) for u in roots[:3]]
+    sharp = 1. if board.is_check() else sum(
+        board.is_capture(m) or board.gives_check(m) or bool(m.promotion)
+        for m in moves) / len(moves)
+    # A cluster of plausible alternatives lowers confidence. A forced
+    # move keeps all probability even on a nearly empty board.
+    rivals = sum(exp(3 * (scores[u] - scores[roots[0]])) for u in roots[1:3])
+    confidence = 1 / (1 + rivals)
+    if officers <= 4 or pieces <= 10:
+        phase, width, heat = "endgame", 1., 1.12 + .14 * sharp
+    elif board.ply() < 16 and pieces >= 24:
+        phase, width, heat = "opening", .45, .68
+    else:
+        phase, width, heat = "middlegame", .92 + .08 * sharp, 1.
+    phase_k = k * width
+    gap, temp = sampling_controls(phase_k)
+    complexity = 1.15 - .22 * pieces / 32 - .19 * sharp
+    heat *= complexity * (1.55 - .95 * confidence)
+    return Sampling(phase, phase_k, gap, min(1.7, max(.12, temp * heat)), confidence, sharp)
+
+
+def mix_runner_up(pool, mixed, odds):
+    """Fold a small runner-up draw into the same seeded categorical sample."""
+    first, second = sorted(pool, key=mixed.get, reverse=True)[:2]
+    lead = mixed[first] - mixed[second]
+    if not 0 < lead < .35:
+        return 0.
+    # Fade out at exact ties to avoid a preference for UCI sort order.
+    fraction = .055 * min(1., lead / .35) * (1 - lead / .35)
+    mass = sum(odds)
+    odds[:] = [w * (1 - fraction) + (mass * fraction if u == second else 0)
+               for u, w in zip(pool, odds)]
+    return fraction
+
+
+@dataclass(frozen=True)
 class SelectionEvidence:
     opening: OpeningEvidence
     style_source: str = "none"
@@ -37,6 +89,8 @@ class SelectionEvidence:
     adjusted_candidates: int = 0
     selected_log_weight: float = 0.0
     selected_features: StyleFeatures | None = None
+    sampling: Sampling | None = None
+    runner_up_mix: float = 0.
 
     @property
     def source(self):
@@ -131,12 +185,14 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
-    gap, temperature = sampling_controls(effective_k)
+    book = opening_move in log_priors or opening_evidence.source == "dsc-historical-opening"
+    sampling = position_sampling(board, roots, log_priors, effective_k, book=book)
+    gap, temperature = sampling.gap, sampling.temperature
     pool = [uci for uci in roots if log_priors[uci] - best >= -gap]
     # A verified recorded book move may differ from DSC's favorite. Keep it in
     # the same-position shortlist without adding a second inference call.
     if opening_move in log_priors:
-        evidence = SelectionEvidence(opening_evidence, "session-book", "book")
+        evidence = SelectionEvidence(opening_evidence, "session-book", "book", sampling=sampling)
         return chess.Move.from_uci(opening_move), evidence, [opening_move, *(u for u in pool if u != opening_move)][:6]
 
     logits = {uci: (log_priors[uci] - best) / temperature for uci in pool}
@@ -155,6 +211,11 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
         feature_details = move_features(board, tuple(pool))
         weight_key = "tal_log_weight" if profile == "tal" else "hiraku_log_weight"
         features = {uci: float(getattr(feature_details[uci], weight_key)) for uci in pool}
+        if profile == "tal":
+            mass = sum(exp(value - best) for value in log_priors.values())
+            for uci, detail in feature_details.items():
+                if detail.tal_material_offer and exp(log_priors[uci] - best) < TAL_MIN_PROB * mass:
+                    features[uci] = 0.
         if not all(isfinite(weight) and abs(weight) <= MAX_TILT for weight in features.values()):
             raise RuntimeError("Invalid ChessDS personality feature weights")
         first = features[pool[0]]
@@ -168,17 +229,19 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
             style_source = "features-plus-maia" if feature_weights else "maia"
 
     adjustments = {uci: feature_weights.get(uci, 0.0) + prior_weights.get(uci, 0.0) for uci in pool}
-    if feature_weights or prior_weights:
-        mixed = {uci: logits[uci] + adjustments[uci] for uci in pool}
-        peak = max(mixed.values())
-        odds = [exp(mixed[uci] - peak) for uci in pool]
-    else:
-        # Exact previous seeded sampling when style has no relative evidence.
-        odds = [exp(logits[uci]) for uci in pool]
+    # Apply temperature to the joint product. Preserve the DSC clamp
+    # and attenuate style where the base policy already has a clear lead.
+    scale = min(1., 2 * (1 - sampling.confidence))
+    mixed = {u: logits[u] + scale * adjustments[u] / temperature for u in pool}
+    peak = max(mixed.values())
+    odds = [exp(mixed[u] - peak) for u in pool]
+    mix = 0.
+    if not book and len(pool) > 1 and sampling.confidence < .75:
+        mix = mix_runner_up(pool, mixed, odds)
     uci = rng.choices(pool, odds, k=1)[0]
     evidence = SelectionEvidence(opening_evidence, style_source, prior_status,
                                  sum(adjustments[move] != 0.0 for move in pool),
-                                 feature_weights.get(uci, 0.0), feature_details.get(uci))
+                                 feature_weights.get(uci, 0.0), feature_details.get(uci), sampling, mix)
     return chess.Move.from_uci(uci), evidence, pool
 
 
@@ -203,7 +266,7 @@ def create_app(policy=None, personality_prior=None):
                 raise RuntimeError("DSC_NATIVE_THREADS must be between 1 and 4")
             torch.set_num_threads(threads)
             policy = DSCPolicy()
-        prior_requested = personality_prior is not None or os.getenv("DSC_MAIA_PRIOR") == "1"
+        prior_requested = personality_prior is not None or wants_prior()
         active_prior = personality_prior if personality_prior is not None else optional_maia_prior()
         board = chess.Board()
         p = policy.predict(board, time_control="bullet")
@@ -304,7 +367,6 @@ def create_app(policy=None, personality_prior=None):
         legacy_sampling = (req.strength_mode is None and req.target_elo == TARGETS[req.personality]
                            and session is None and clock == 1.0)
         sampling_k = K_ANCHORS[0][1] if legacy_sampling else effective_k
-        gap, temperature = sampling_controls(sampling_k)
         opening_move = session.opening_move if session is not None else None
         # Older clients retain DSC's default rating input; updated clients opt
         # into explicit conditioning through the same custom/clamped control.
@@ -337,6 +399,10 @@ def create_app(policy=None, personality_prior=None):
             personality_style=STYLE_VERSION if evidence.applied else None,
             style_evidence=dict(
                 source=evidence.style_source,
+                phase=evidence.sampling.phase, phase_k=evidence.sampling.k,
+                confidence=evidence.sampling.confidence, sharpness=evidence.sampling.sharpness,
+                runner_up_mix=evidence.runner_up_mix,
+                features_evaluated=evidence.selected_features is not None,
                 prior="maia" if evidence.prior_status == "applied" else
                       "features-only" if evidence.applied else "none",
                 prior_status=evidence.prior_status, eligible_candidates=len(candidates),
@@ -351,7 +417,8 @@ def create_app(policy=None, personality_prior=None):
             sampling_k=sampling_k, legacy_sampling=legacy_sampling,
             # Compatibility alias, NOT a centipawn evaluation or search cutoff.
             game_k_cp=round(game_k), game_k_unit="legacy-k-scale",
-            log_probability_gap=gap, selection_temperature=temperature,
+            log_probability_gap=evidence.sampling.gap,
+            selection_temperature=evidence.sampling.temperature,
             dsc_mover_elo=mover_elo if mover_elo is not None else REFERENCE_ELO,
             strength_basis="dsc-rating-conditioning-plus-log-prior-proxy-not-calibrated-elo",
             game_mode=game_mode, opening_id=session.opening_id if session is not None else "",
