@@ -35,7 +35,7 @@ does not establish objective tactical soundness.
 
 A Tal offer must stay above 50% after the move and after the tested captures
 that accept the offer, within six percentage points of the strongest eligible
-alternative. Hiraku bonuses require above 50% and at most a 2.5-point gap.
+alternative. Hiraku bonuses require above 50% and at most a 1.0-point gap.
 An incomplete acceptance check, busy worker or unavailable value head removes
 the affected bonus. Suppression leaves the underlying policy move eligible.
 The optional Maia prior remains separate. See style_evidence.outcome_gate

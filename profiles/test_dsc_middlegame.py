@@ -325,6 +325,16 @@ class OutcomeGate(unittest.TestCase):
         self.assertEqual(result["suppressed"], 1)
         self.assertEqual(weights, {"e2e4": 0., "d2d4": 0.})
 
+    def test_hiraku_near_tie_gate(self):
+        for gap, expected in ((.009, .5), (.012, 0.), (.020, 0.)):
+            with self.subTest(gap=gap):
+                scores = {"e2e4": .65 - gap, "d2d4": .65}
+                weights = {"e2e4": .5, "d2d4": 0.}
+                with patch.object(dsc_native, "outcome_scores", return_value=scores):
+                    dsc_native.gate_bonuses(chess.Board(), "hiraku", weights, {}, object(), "rapid", None)
+                self.assertEqual(weights["e2e4"], expected)
+                self.assertEqual(weights["d2d4"], 0.)
+
     def test_outcome_perspective(self):
         white = chess.Board()
         black = white.copy()

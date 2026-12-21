@@ -246,7 +246,7 @@ def gate_bonuses(board, profile, features, details, policy, control, lock):
                     acceptance[u].append(key)
         scores = outcome_scores(policy, positions, side, control)
         best = max(scores[u] for u in features)
-        tolerance = .06 if profile == "tal" else .025
+        tolerance = .06 if profile == "tal" else .010
         rejected = 0
         for u in gated:
             value = scores[u]
