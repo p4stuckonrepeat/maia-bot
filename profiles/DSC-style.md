@@ -1,6 +1,6 @@
 # ChessDS practice style
 
-The profile selector operates after both opening paths. It ranks up to six
+The legacy profile selector operates after both opening paths. It ranks up to six
 DSC-23M proposals, narrows the log-probability gap by phase and samples only
 inside that pool. K is a sampling index. It does not measure centipawn loss.
 
@@ -21,6 +21,28 @@ features_evaluated distinguishes neutral features from bypasses. phase_k
 is the index used for log_probability_gap. selection_temperature is the
 actual sampling temperature. confidence measures policy separation, not
 estimated win probability. style_version remains the client compatibility tag.
+
+## Session calibration
+
+Supply the same session_id UUID and session_game_number throughout a game.
+The Fly image sets DSC_CP_ENGINE to /usr/games/stockfish. On an identified
+game the nearest measured tier supplies phase K, temperature and runner-up
+mix from calibration/pilot/settings.json. Effective targets above 2720
+and requests missing either identifier keep legacy selection and return
+a null blunder_budget_remaining and false blunder_fired.
+
+Each game draws a Poisson allowance using the mean from human-stats.json.
+These reference counts cover both colors. The spend schedule targets that
+count for the bot alone, using half the mean post-opening plies as its
+opportunities. Short games and absent eligible mistakes can leave unused
+budget. The draw and position decisions live in the existing in-memory
+game cache. Restart or eviction loses spend history.
+
+After ten plies a 75 ms all-root Stockfish search supplies approximate
+centipawn scores. Ordinary choices must pass phase K and lose under 150 cp.
+A post-clamp draw may instead spend one unit on a 150–400 cp loss when
+the best evaluation is within ±800 cp. Retries reuse the position decision.
+Clock pressure scales K and temperature. No error-rate verification was run.
 
 ## Checking attacking moves
 

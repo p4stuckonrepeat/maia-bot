@@ -28,20 +28,24 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       rm /tmp/tal-79m.pt /tmp/hikaru-79m.pt; \
     fi
 FROM python:3.12-slim-trixie
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 stockfish \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local /usr/local
 COPY --from=build /models /models
 WORKDIR /app
+COPY calibration/human-stats.json calibration/
+COPY calibration/pilot/settings.json calibration/pilot/
+COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
 COPY book-tal.json book-hikaru.json config-tal.yml config-hikaru.yml DSC-NOTICES.md ./
 ARG DSC_INCLUDE_MAIA_PRIOR=0
 ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 DSC_MODEL_DIR=/models DSC_MAIA_PRIOR=${DSC_INCLUDE_MAIA_PRIOR}
 USER 65534:65534
-RUN ! command -v stockfish && DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality profiles.test_dsc_middlegame
+RUN test -x /usr/games/stockfish && DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.test_dsc_budget profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality profiles.test_dsc_middlegame
 RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
+ENV DSC_CP_ENGINE=/usr/games/stockfish
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
 EXPOSE 8080

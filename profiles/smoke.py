@@ -36,7 +36,7 @@ def check():
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
-                    and health.get("uses_stockfish") is False and health.get("history_max_plies") == 7
+                    and health.get("uses_stockfish") is True and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
         except OSError:

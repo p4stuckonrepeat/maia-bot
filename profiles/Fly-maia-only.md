@@ -1,11 +1,12 @@
-# Stockfish-free Fly practice deployment
+# Fly practice deployment
 
-This branch's production container runs `profiles.dsc_native:app` with
-one pinned ChessDS DSC-23M checkpoint. It installs no Stockfish, loads no
-Maia checkpoints, and uses one neural forward per uncached move. The existing
-Move Key still authenticates requests. The response identifies the backend:
-`backend_selector: chessds-dsc-v1`, `model: dsc-23m`,
-`uses_stockfish: false`, and `search_calls: 0`.
+The production container runs `profiles.dsc_native:app` with the pinned
+DSC-23M checkpoint and a resident Stockfish evaluator for session practice.
+The default build leaves the optional Maia prior disabled. Move Key
+authentication still applies. The response identifies the backend with
+`backend_selector: chessds-dsc-v1` and `model: dsc-23m`. Per-request
+`uses_stockfish` and `search_calls` report actual evaluation use.
+See [session calibration](DSC-style.md#session-calibration).
 
 Tal and Hikaru have separate historical opening counts, filtered and blended
 only when the board and available evidence match. Off book they share DSC's

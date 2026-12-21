@@ -13,6 +13,7 @@ import chess
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import dsc_budget
 from .dsc_maia_prior import optional_maia_prior, prior_requested as wants_prior
 from .dsc_middlegame import MAX_TILT, STYLE_VERSION, TAL_MIN_PROB, StyleFeatures, move_features
 from .dsc_personality import OpeningEvidence, adapt_opening
@@ -270,12 +271,16 @@ def gate_bonuses(board, profile, features, details, policy, control, lock):
 
 def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None,
            time_control=None, style_enabled=True, personality_prior=None, prior_lock=None,
-           prior_requested=False, value_policy=None):
+           prior_requested=False, value_policy=None, calibrated=None, scores=None):
     log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
     book = opening_move in log_priors or opening_evidence.source == "dsc-historical-opening"
     sampling = position_sampling(board, roots, log_priors, effective_k, book=book)
+    if calibrated:
+        phase, width, heat, second = calibrated
+        sampling = Sampling(phase, width, sampling_controls(width)[0], heat,
+                            sampling.confidence, sampling.sharpness)
     gap, temperature = sampling.gap, sampling.temperature
     pool = [uci for uci in roots if log_priors[uci] - best >= -gap]
     # A verified recorded book move may differ from DSC's favorite. Keep it in
@@ -284,6 +289,12 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
         evidence = SelectionEvidence(opening_evidence, "session-book", "book", sampling=sampling)
         return chess.Move.from_uci(opening_move), evidence, [opening_move, *(u for u in pool if u != opening_move)][:6]
 
+    if scores:
+        # Keep a scored fallback even if the DSC shortlist misses the best move.
+        favorite = max(scores, key=scores.get)
+        if not any(u in scores and scores[favorite]-scores[u] < 150
+                   and scores[favorite]-scores[u] <= sampling.k for u in pool):
+            pool = [favorite, *[u for u in pool if u != favorite][:5]]
     logits = {uci: (log_priors[uci] - best) / temperature for uci in pool}
     style_source = "none"
     prior_status = "disabled"
@@ -325,10 +336,20 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     # and attenuate style where the base policy already has a clear lead.
     scale = min(1., 2 * (1 - sampling.confidence))
     mixed = {u: logits[u] + scale * adjustments[u] / temperature for u in pool}
-    peak = max(mixed.values())
+    if scores:
+        # Reserve every measured 150+ cp error for the post-clamp budget.
+        top = max(scores.values())
+        pool = [u for u in pool if u in scores and top-scores[u] <= sampling.k
+                and top-scores[u] < 150]
+    peak = max(mixed[u] for u in pool)
     odds = [exp(mixed[u] - peak) for u in pool]
     mix = 0.
-    if not book and len(pool) > 1 and sampling.confidence < .75:
+    if calibrated and len(pool) > 1:
+        runner = sorted(pool, key=(scores or mixed).get, reverse=True)[1]
+        mix = second
+        mass = sum(odds)
+        odds = [w*(1-mix) + (mass*mix if u == runner else 0.) for u, w in zip(pool, odds)]
+    elif not book and len(pool) > 1 and sampling.confidence < .75:
         mix = mix_runner_up(pool, mixed, odds)
     uci = rng.choices(pool, odds, k=1)[0]
     evidence = SelectionEvidence(opening_evidence, style_source, prior_status,
@@ -337,7 +358,9 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     return chess.Move.from_uci(uci), evidence, pool
 
 
-def create_app(policy=None, personality_prior=None):
+def create_app(policy=None, personality_prior=None, evaluator=None):
+    cp_lock = threading.Lock()
+    cp_engine = None
     lock = threading.Lock()
     ready = False
     startup_ms = None
@@ -347,7 +370,7 @@ def create_app(policy=None, personality_prior=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        nonlocal policy, ready, startup_ms, active_prior, prior_requested
+        nonlocal cp_engine, policy, ready, startup_ms, active_prior, prior_requested
         if not os.getenv("MOVE_KEY"):
             raise RuntimeError("MOVE_KEY must be configured")
         started = time.monotonic()
@@ -368,10 +391,18 @@ def create_app(policy=None, personality_prior=None):
                 raise RuntimeError("DSC profile smoke failed")
             verified.add(profile)
         startup_ms = round((time.monotonic() - started) * 1000)
+        path = os.getenv("DSC_CP_ENGINE")
+        if path and evaluator is None:
+            cp_engine = chess.engine.SimpleEngine.popen_uci(path, timeout=5)
+            cp_engine.timeout = .35
+            cp_engine.ping()
         ready = True
         try:
             yield
         finally:
+            if cp_engine is not None:
+                cp_engine.close()
+                cp_engine = None
             ready = False
             verified.clear()
             active_prior = None
@@ -416,9 +447,9 @@ def create_app(policy=None, personality_prior=None):
     def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
         return dict(ok=ready, loaded=ready, revision=REVISION, selector=SELECTOR,
-                    model="dsc-23m", uses_stockfish=False, search_calls=0,
+                    model="dsc-23m", uses_stockfish=cp_engine is not None, search_calls=0,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
-                    practice_controls_version=1,
+                    practice_controls_version=1, session_cp_enabled=cp_engine is not None or evaluator is not None,
                     verified_profiles=sorted(verified),
                     profile_basis="shared-dsc-plus-recorded-openings-and-bounded-style-features",
                     personality_style=STYLE_VERSION,
@@ -444,10 +475,11 @@ def create_app(policy=None, personality_prior=None):
         start = time.monotonic()
         effective_target, strength_mode = resolve_strength(req)
         base = base_k(effective_target)
+        tier = dsc_budget.tier_for(effective_target)
         session = None
         if req.session_id is not None and req.session_game_number is not None:
             try:
-                session = session_effects(board, req.personality, req.session_id, req.session_game_number)
+                session = session_effects(board, req.personality, req.session_id, req.session_game_number, tier)
             except (OSError, ValueError, RuntimeError) as exc:
                 LOG.exception("ChessDS practice session unavailable")
                 raise HTTPException(503, "ChessDS practice session unavailable") from exc
@@ -466,13 +498,37 @@ def create_app(policy=None, personality_prior=None):
                                          req.target_elo != TARGETS[req.personality]) else None
         prediction, queue_ms, dsc_ms = infer(board, context(req), mover_elo)
         inferred = time.monotonic()
+        budget = session.budget if session else None
+        calibrated = scores = None
+        search_ms = 0
+        if budget is not None:
+            calibrated = dsc_budget.controls(board, tier, clock, form, game_mode == "reduced")
+            if board.ply() >= 10 and (cp_engine is not None or evaluator is not None):
+                if not cp_lock.acquire(blocking=False):
+                    raise HTTPException(429, "Practice evaluator busy", headers={"Retry-After": "1"})
+                try:
+                    scores = evaluator(board) if evaluator else dsc_budget.evaluate(cp_engine, board)
+                    if not scores or not scores.keys() <= prediction.log_priors.keys():
+                        raise HTTPException(503, "Incomplete practice evaluation")
+                except (chess.engine.EngineError, TimeoutError, OSError) as exc:
+                    raise HTTPException(503, "Practice evaluation unavailable") from exc
+                finally:
+                    cp_lock.release()
+                search_ms = round((time.monotonic()-inferred)*1000)
         selected, evidence, candidates = choose(board, req.personality, prediction.log_priors,
                                                 rng=random.Random(seed), mode=req.mode,
+                                                calibrated=calibrated, scores=scores,
                                                 effective_k=sampling_k, opening_move=opening_move,
                                                 time_control=prediction.time_control,
                                                 personality_prior=active_prior, prior_lock=lock,
                                                 prior_requested=prior_requested,
                                                 value_policy=policy if isinstance(policy, DSCPolicy) else None)
+        override, remaining = None, None
+        if budget is not None:
+            override, remaining = budget.override(board, scores, prediction.log_priors)
+            if override:
+                selected = chess.Move.from_uci(override)
+                candidates = [override, *[u for u in candidates if u != override][:5]]
         if not board.is_legal(selected) or prediction.model_id != "dsc-23m":
             raise HTTPException(503, "ChessDS returned an invalid move")
         book_hit = opening_move is not None and selected.uci() == opening_move
@@ -484,11 +540,14 @@ def create_app(policy=None, personality_prior=None):
             uci=selected.uci(), personality=req.personality, model=prediction.model_id,
             src="chessds", selector="book" if book_hit else "profiles-v2", backend_selector=SELECTOR,
             style_version=req.style_version, mode=req.mode, time_control=prediction.time_control,
-            uses_stockfish=False, search_calls=0, cp=None, delta_cp=None,
-            timing=dict(dsc_ms=dsc_ms, search_ms=0, queue_ms=queue_ms,
-                        selection_ms=round((ended - inferred) * 1000), opening_hit=book_hit),
+            blunder_budget_remaining=remaining, blunder_fired=override is not None,
+            uses_stockfish=bool(scores), search_calls=int(bool(scores)),
+            cp=max(scores.values()) if scores else None,
+            delta_cp=max(scores.values())-scores[selected.uci()] if scores and selected.uci() in scores else None,
+            timing=dict(dsc_ms=dsc_ms, search_ms=search_ms, queue_ms=queue_ms,
+                        selection_ms=round((ended - inferred) * 1000)-search_ms, opening_hit=book_hit),
             think_ms=elapsed, revision=REVISION, history_plies=prediction.history_plies,
-            profile_source="dsc-session-book" if book_hit else evidence.source,
+            profile_source="budget-override" if override else "dsc-session-book" if book_hit else evidence.source,
             personality_style=STYLE_VERSION if evidence.applied else None,
             style_evidence=dict(
                 source=evidence.style_source,
@@ -500,8 +559,8 @@ def create_app(policy=None, personality_prior=None):
                       "features-only" if evidence.applied else "none",
                 prior_status=evidence.prior_status, eligible_candidates=len(candidates),
                 adjusted_candidates=evidence.adjusted_candidates,
-                selected_feature_log_weight=evidence.selected_log_weight,
-                selected_features=evidence.components(req.personality),
+                selected_feature_log_weight=None if override else evidence.selected_log_weight,
+                selected_features=None if override else evidence.components(req.personality),
                 historical_observations=evidence.opening.observations,
             ),
             candidates=candidates,

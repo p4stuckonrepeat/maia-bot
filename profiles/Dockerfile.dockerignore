@@ -8,3 +8,7 @@
 !profiles/requirements.txt
 !config-tal.yml
 !config-hikaru.yml
+!calibration/
+!calibration/human-stats.json
+!calibration/pilot/
+!calibration/pilot/settings.json

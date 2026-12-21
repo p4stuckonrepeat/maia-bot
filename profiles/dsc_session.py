@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 from threading import RLock
 from uuid import UUID
 
+from .dsc_budget import Budget
 from .dsc_personality import load_opening_book as _book
 
 _PROFILES = {"tal", "hiraku"}
@@ -28,6 +29,7 @@ class SessionEffects:
     opening_plies: int = 0
     opening_exhausted: bool = False
     form_multiplier: float = 1.0
+    budget: Budget | None = None
 
 
 def _digest(*parts):
@@ -135,9 +137,10 @@ class _Game:
     seed: str
     stop: int
     lines: dict[str, _Line] = field(default_factory=dict)
+    budget: Budget | None = None
 
 
-def session_effects(board, profile, session_id, session_game_number):
+def session_effects(board, profile, session_id, session_game_number, tier=None):
     """Never infer a game identity from headers or from a position alone."""
     if profile not in _PROFILES:
         raise ValueError("Expected tal or hiraku")
@@ -159,6 +162,8 @@ def session_effects(board, profile, session_id, session_game_number):
                 _GAMES.popitem(last=False)
         else:
             _GAMES.move_to_end(identity)
+        if tier and game.budget is None:
+            game.budget = Budget.draw(tier, game.seed)
         line = game.lines.setdefault(profile, _Line())
         uci = line.choose(board, profile, game.seed, game.stop)
-        return SessionEffects(game.mode, uci, line.identifier, len(line.rows), line.exhausted, form)
+        return SessionEffects(game.mode, uci, line.identifier, len(line.rows), line.exhausted, form, game.budget if tier else None)
