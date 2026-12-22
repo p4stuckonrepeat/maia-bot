@@ -25,21 +25,28 @@ style:                 # consistent playing style (one "person" across games)
   candidates: 12       # Maia's moves the Tal rules choose between
   min_relative_prob: 0.25 # rules may pick moves at least a quarter as likely as Maia's top choice
 
-timing:                # human-like thinking time, based only on the move (not on the clock)
+timing:
   enabled: true
-  speed: 1.0           # multiplies all times: 1.5 = slower, 0.7 = faster
-  book: [0.2, 0.8]     # seconds (min, max) for prepared opening moves
-  forced: [0.1, 0.5]   # only one legal move, or one move Maia is 95%+ sure about
-  obvious: [0.2, 1.0]  # recaptures and moves Maia is 80%+ sure about
-  follow_up: [0.3, 1.2]  # moving the same piece again right after moving it
-  normal: [1.0, 4.0]
-  hard_quick: [0.8, 2.5]   # hard moves are inconsistent: sometimes decided quickly...
-  hard: [3.0, 9.0]         # ...usually a few seconds...
-  long_think: [10.0, 25.0] # ...sometimes a long think
-  hard_quick_chance: 0.35
-  long_think_chance: 0.2
-  # safety net: under 30 s on the clock it plays fast so it never loses on time
+  forced_move_max_sec: 0.9
+  fast_candidates: 4
+  medians: [[1500, 4.5], [2000, 6.5], [2200, 8.5]]  # hypotheses, see docs/human-play.md
+  sigma: 0.65
+  entropy_slope: 2.0
+  entropy_center: 0.48
+  jitter_sec: 0.8
+  trouble_fraction: 0.20
+  trouble_elo: 35
 
+quality_filter:
+  enabled: true
+  max_loss_cp: 250
+  min_alternative_policy: 0.15
+  skip_when_eval_below: -300
+  cooldown_moves: 5
+  depth: 12
+  min_clock_seconds: 15
+
+# Legacy assist parameters remain available for the paired baseline.
 assist:                # quality filter: only between Maia's own natural candidate moves
   enabled: true         # stops clearly worse choices when a natural alternative is much better
   only_when_not_top: false # also checks Maia's own first choice (with more freedom, below)
@@ -48,8 +55,8 @@ assist:                # quality filter: only between Maia's own natural candida
   min_prob: 0.03       # candidates Maia gives at least 3% are considered
   depth: 12            # the replacement is picked at random among the OK candidates, weighted by Maia
 
-guard:                 # Stockfish blunder guard. Maia still chooses every move.
-  enabled: true        # true = ON, false = OFF (applies mid-game within ~30 s)
+guard:                 # Legacy baseline only when quality_filter is absent.
+  enabled: true        # retained for comparison with the previous selector
   playable_cp: -150    # only check moves when the position is at least this good for the bot
   lost_cp: -250        # veto a move only if it leaves the bot at this evaluation or worse...
   min_drop_cp: 300     # ...and it costs at least this much
@@ -74,6 +81,14 @@ challenges:
   max_games: 1            # games at the same time
 
 session:
+  min_games: 5
+  max_games: 15
+  pause_seconds: [5, 40]
+  probabilities: [0.80, 0.15, 0.05]
+  elo_offsets: [0, -40, -100]
+  time_factors: [1.0, 0.95, 0.85]
+  fatigue_elo: [10, 15]
+  resign_threshold_cp: null  # optional, disabled to preserve recovery data
   stop_accepting_minutes_before_end: 20
 
 openings:

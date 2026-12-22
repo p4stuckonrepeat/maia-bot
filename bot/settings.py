@@ -35,9 +35,9 @@ class Settings:
                 new = yaml.safe_load(r.text)
                 if not isinstance(new, dict) or new == self.cfg:
                     continue
-                old_guard = self.cfg.get("guard", {}).get("enabled")
+                old_guard = self.cfg.get("quality_filter", self.cfg.get("guard", {})).get("enabled")
                 self.cfg = new
-                g = new.get("guard", {}).get("enabled")
+                g = new.get("quality_filter", new.get("guard", {})).get("enabled")
                 log(f"Settings updated from GitHub. Blunder guard: {'ON' if g else 'OFF'}"
                     + (" (changed)" if g != old_guard else ""))
             except Exception as e:

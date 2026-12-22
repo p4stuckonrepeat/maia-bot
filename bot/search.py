@@ -29,7 +29,7 @@ class Search:
             root = board.root().fen()
             base = "position startpos" if root == chess.STARTING_FEN else f"position fen {root}"
             e.cmd_position(base + (f" moves {moves}" if moves else ""))
-            _, top = e.score_moves()
+            _, top = self.maia.score_root()
         return top
 
     def value(self, board, depth, elos, widths):

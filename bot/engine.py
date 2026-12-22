@@ -6,7 +6,7 @@ import time
 
 import chess
 import chess.engine
-from maia3.uci import Maia3UCIEngine, parse_args
+from maia3.uci import Maia3UCIEngine, get_legal_moves_mask, parse_args
 
 from bot.style import STYLES
 
@@ -39,8 +39,47 @@ class Maia:
             base = "position startpos" if root == chess.STARTING_FEN else f"position fen {root}"
             e.cmd_position(base + (f" moves {moves}" if moves else ""))
             t = time.time()
-            move, top = e.score_moves()
+            move, top = self.score_root(maia_cfg.get("timing_budget"))
             return move, top, time.time() - t
+
+    def score_root(self, timing=None) -> tuple[chess.Move | None, list[dict]]:
+        """Read full legal entropy from the root logits while the caller owns the engine lock.
+
+        Maia3 computes child values for multipv moves after the policy pass.
+        Bound that batch for obvious replies without changing the root softmax.
+        """
+        engine = self.eng
+        width = engine.multipv
+        root = {}
+        board = engine.board
+
+        def capture(_model, _inputs, output):
+            if root:
+                return
+            logits = output[0][0].detach().float()
+            legal = get_legal_moves_mask(board, engine.all_moves_dict).to(logits.device).bool()
+            logp = logits[legal].log_softmax(0)
+            root["complexity"] = -(logp.exp()*logp).sum().item() / math.log(max(2, logp.numel()))
+            if timing and timing.enabled:
+                obvious = logp.max().exp().item() >= timing.obvious_policy
+                recapture = False
+                if board.move_stack:
+                    parent = board.copy(stack=1)
+                    last = parent.pop()
+                    recapture = parent.is_capture(last) and any(
+                        m.to_square == last.to_square for m in board.generate_legal_captures())
+                if obvious or recapture:
+                    engine.multipv = min(width, timing.fast_candidates)
+
+        handle = engine.model.register_forward_hook(capture)
+        try:
+            move, top = engine.score_moves()
+        finally:
+            handle.remove()
+            engine.multipv = width
+        if top:
+            top[0].update(root)
+        return move, top
 
     def choose_styled(self, board, maia_cfg, style_cfg, opp_rating=None):
         """Maia's natural moves, re-weighted by a consistent playing style.
@@ -234,6 +273,8 @@ class Guard:
                     return move, f"sacrifice: {board.san(move)} ({scores[move]:+})"
                 return pick, (f"sacrifice: {board.san(pick)} ({scores[pick]:+}) instead of "
                               f"{board.san(move)} ({scores[move]:+})")
+        if acfg.get("brilliant_only"):
+            return move, None
         limit = float(acfg.get("max_loss_cp", 100))
         if top and move == top[0]["move"]:   # Maia's own first choice gets more freedom (human inaccuracies)
             limit = float(acfg.get("top_max_loss_cp", limit))
@@ -249,8 +290,9 @@ class Guard:
         Stockfish's verdict on each natural candidate. Samples a move. Returns (move, scored list)."""
         import json as _json
         import math as _math
-        from tal.study import FEATURES, extra_features
+
         from tal.imitate import features as base_features
+        from tal.study import FEATURES, extra_features
         if not hasattr(self, "_rules2"):
             self._rules2 = _json.load(open(rcfg.get("file", "tal/tal-rules2.json")))
         r = self._rules2
@@ -258,8 +300,9 @@ class Guard:
         pat = {}
         if rcfg.get("patterns"):
             import os as _os
-            from tal.patterns import pattern_keys
+
             from bot.style import phase as _phase
+            from tal.patterns import pattern_keys
             pf = rcfg.get("patterns_file", "tal/tal-patterns.json")
             if _os.path.exists(pf):
                 if not hasattr(self, "_patterns"):

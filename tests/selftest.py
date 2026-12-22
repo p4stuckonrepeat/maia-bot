@@ -1,5 +1,5 @@
 """Offline self-test: challenge filter + game loop against a fake Lichess, real Maia."""
-import faulthandler, sys
+import faulthandler, os, sys
 faulthandler.dump_traceback_later(90, exit=True)
 import time
 import chess
@@ -40,9 +40,9 @@ settings = Settings()
 cfg = settings.cfg
 api = FakeApi()
 print("starting Maia", flush=True)
-maia = Maia(cfg["maia"]["model"])
+maia = Maia(cfg["maia"]["model"], os.environ.get("MAIA_TEST_CHECKPOINT"))
 print("Maia started, first move:", maia.choose(chess.Board(), cfg["maia"])[0], flush=True)
-guard = Guard()
+guard = Guard(os.environ.get("STOCKFISH", "/usr/games/stockfish"))
 
 # Guard test 1: 3...Nf6?? allows Qxf7# -> must be vetoed and replaced by a Maia alternative.
 b = chess.Board()
@@ -232,6 +232,9 @@ m4, n4 = guard.check(g4, ra2, cfg["guard"], lambda: maia.choose(g4, cfg["maia"],
 print("guard test 4:", g4.san(m4), "|", n4, flush=True)
 assert m4 != ra2 and n4
 
+# The simulated stream has no real clock. Exercise delay distributions above
+# without sleeping through a sequence of potentially long draws.
+cfg["timing"]["enabled"] = False
 bot = Bot(settings, api, maia, guard, "me", Book(path="/nonexistent"))
 
 def ch(cid, limit=180, inc=0, variant="standard", rated=True, title=None):

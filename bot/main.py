@@ -4,15 +4,30 @@ import os
 import random
 import threading
 import time
+from dataclasses import dataclass
 
 import chess
+
 from bot.book import Book
 from bot.engine import Guard, Maia
-from bot.search import Search
-from bot.mcts import MCTS
 from bot.lichess import Lichess
+from bot.mcts import MCTS
+from bot.quality import QualityConfig, QualityState
+from bot.search import Search
+from bot.session import Session, SessionConfig
 from bot.settings import Settings
-from bot.timing import think_seconds
+from bot.timing import TimingConfig, is_forced, sample_think_time, wait_for_move
+
+
+@dataclass
+class Decision:
+    """Root-policy metadata for the live clock and offline paired audit."""
+    complexity: float = 0.
+    elo: int = 0
+    natural: chess.Move | None = None
+    candidates: list[dict] | None = None
+    intervention: bool = False
+
 
 STANDARD_FEN = chess.STARTING_FEN
 
@@ -31,9 +46,15 @@ class Bot:
         self.active = set()     # game ids being played
         self.pending = {}       # challenge id -> accept time (game not started yet)
         self.accepting = True
+        self.sending = False
         self.results = []
         self.outgoing = {}      # challenge id -> (bot name, time sent)
         self.cooldown = {}      # bot name -> time we may challenge it again
+        self.cancel = threading.Event()
+        self.session_changed = threading.Event()
+        self.session_rng = random.Random()
+        self.session = Session.draw(SessionConfig.load(self.cfg.get("session", {})), self.session_rng)
+        self.quality: dict[tuple[str, bool], QualityState] = {}
         self.last_busy = time.time()
 
     @property
@@ -68,7 +89,9 @@ class Bot:
             now = time.time()
             for cid in [k for k, v in self.pending.items() if now - v > 60]:
                 del self.pending[cid]
-            if not self.accepting or len(self.active) + len(self.pending) >= c["max_games"]:
+            reserved = len(self.active) + len(self.pending) + len(self.outgoing) + int(self.sending)
+            if (not self.accepting or reserved >= c["max_games"]
+                    or not self.session.available(time.monotonic(), reserved)):
                 return "later"
         return None
 
@@ -84,10 +107,24 @@ class Bot:
         if reason:
             log(f"declined {desc}: {reason}")
             self.api.decline(ch["id"], reason)
-        elif self.api.accept(ch["id"]):
-            log(f"accepted {desc}")
+        else:
+            # Reserve before network I/O so matchmaking cannot take the last slot.
             with self.lock:
-                self.pending[ch["id"]] = time.time()
+                busy = self.sending or self.outgoing or not self.accepting
+                if not busy:
+                    self.pending[ch["id"]] = time.time()
+            if busy:
+                self.api.decline(ch["id"], "later")
+                return
+            accepted = False
+            try:
+                accepted = self.api.accept(ch["id"])
+                if accepted:
+                    log(f"accepted {desc}")
+            finally:
+                if not accepted:
+                    with self.lock:
+                        self.pending.pop(ch["id"], None)
 
     # ---------- events ----------
     def event_loop(self):
@@ -123,14 +160,19 @@ class Bot:
     # ---------- matchmaking: challenge other bots to rated games when idle ----------
     def matchmaking_loop(self):
         while True:
-            time.sleep(20)
+            remaining = self.session.resume_at - time.monotonic()
+            delay = min(remaining, 20) if remaining > 0 else 20
+            self.session_changed.wait(delay)
+            self.session_changed.clear()
+            if self.cancel.is_set():
+                return
             try:
                 mm = self.cfg.get("matchmaking", {})
                 if not mm.get("enabled") or not self.accepting:
                     continue
                 now = time.time()
                 with self.lock:
-                    busy = bool(self.active or self.pending)
+                    busy = bool(self.active or self.pending) or not self.session.available(time.monotonic())
                     for cid, (name, t) in list(self.outgoing.items()):
                         if now - t > 60:                      # no answer: cancel, try someone else
                             self.outgoing.pop(cid)
@@ -140,7 +182,7 @@ class Bot:
                 if busy:
                     self.last_busy = now
                     continue
-                if waiting or now - self.last_busy < mm.get("idle_seconds", 60):
+                if waiting or (not self.session.completed and now - self.last_busy < mm.get("idle_seconds", 60)):
                     continue
                 speed = mm.get("speed", "blitz")
                 lo, hi = mm.get("min_rating", 1900), mm.get("max_rating", 2700)
@@ -156,10 +198,21 @@ class Bot:
                 if not cands:
                     continue
                 name, rating = random.choice(cands)
-                cid, err = self.api.challenge(name, mm.get("limit", 180), mm.get("increment", 2), mm.get("rated", True))
-                if cid:
+                with self.lock:
+                    if (not self.accepting or self.active or self.pending or self.outgoing
+                            or not self.session.available(time.monotonic())):
+                        continue
+                    self.sending = True
+                cid = None
+                try:
+                    cid, err = self.api.challenge(name, mm.get("limit", 180), mm.get("increment", 2),
+                                                  mm.get("rated", True))
+                finally:
                     with self.lock:
-                        self.outgoing[cid] = (name, now)
+                        self.sending = False
+                        if cid and cid not in self.active:
+                            self.outgoing[cid] = (name, now)
+                if cid:
                     log(f"matchmaking: challenged {name} ({rating}) {mm.get('limit', 180)}+{mm.get('increment', 2)} "
                         f"{'rated' if mm.get('rated', True) else 'casual'}")
                 else:
@@ -173,6 +226,7 @@ class Bot:
         color, opp, opp_rating, sent_ply, finished = None, "?", None, -1, False
         vetoes, book_moves, last_opening = 0, 0, None
         failures = 0
+        initial_ms = previous = None
         log(f"[{gid}] game started")
         try:
             while not finished and failures < 30:
@@ -181,6 +235,7 @@ class Bot:
                         failures = 0
                         t = ev.get("type")
                         if t == "gameFull":
+                            initial_ms = (ev.get("clock") or {}).get("initial") or initial_ms
                             white, black = ev.get("white", {}), ev.get("black", {})
                             color = chess.WHITE if white.get("id") == self.me else chess.BLACK
                             other = black if color == chess.WHITE else white
@@ -206,17 +261,28 @@ class Bot:
                         for m in moves:
                             board.push_uci(m)
                         if board.turn == color and len(moves) != sent_ply and not board.is_game_over():
-                            t0 = time.time()
-                            move, note, opening, top_prob = self.pick_move(gid, board, state, color,
-                                                                           opp_rating)
+                            t0 = time.monotonic()
                             mine = "w" if color == chess.WHITE else "b"
-                            think = think_seconds(state.get(f"{mine}time"), state.get(f"{mine}inc"),
-                                                  len(moves), top_prob, board.legal_moves.count(),
-                                                  opening is not None, self.cfg.get("timing", {}),
-                                                  board=board, move=move)
-                            wait = think - (time.time() - t0)
-                            if wait > 0:
-                                time.sleep(wait)
+                            clock = state.get(f"{mine}time")
+                            initial_ms = initial_ms or clock
+                            threshold = self.session.config.resign_threshold_cp
+                            if threshold is not None and self.guard:
+                                with self.guard.lock:
+                                    score = self.guard.score(board, color, self.cfg["quality_filter"]["depth"])
+                                if score <= threshold:
+                                    self.api._req("POST", f"/api/bot/game/{gid}/resign")
+                                    continue
+                            trace = Decision()
+                            move, note, opening, top_prob = self.pick_move(
+                                gid, board, state, color, opp_rating, initial_ms=initial_ms, trace=trace)
+                            timing = TimingConfig.load(self.cfg.get("timing", {}))
+                            forced = opening is not None or is_forced(board, move, top_prob, timing)
+                            previous = sample_think_time(
+                                timing, trace.elo, trace.complexity, forced=forced, clock_ms=clock,
+                                initial_ms=initial_ms, increment_ms=state.get(f"{mine}inc") or 0,
+                                time_factor=self.session.time_factor, previous=previous)
+                            if not wait_for_move(previous - (time.monotonic()-t0), self.cancel, timing.slice_sec):
+                                return
                             if note and "vetoed" in note:
                                 vetoes += 1
                             if opening:
@@ -225,7 +291,7 @@ class Bot:
                             if self.api.move(gid, move.uci()):
                                 sent_ply = len(moves)
                                 log(f"[{gid}] {board.fullmove_number}{'.' if color else '...'}"
-                                    f"{board.san(move)} ({time.time() - t0:.2f}s)"
+                                    f"{board.san(move)} ({time.monotonic() - t0:.2f}s)"
                                     + (f"  GUARD: {note}" if note else "")
                                     + (f"  [book: {opening}]" if opening else ""))
                 except Exception as e:
@@ -237,28 +303,42 @@ class Bot:
         finally:
             with self.lock:
                 self.active.discard(gid)
+                self.quality.pop((gid, color), None)
+                if finished:
+                    self.session.finish(time.monotonic(), self.session_rng)
+                    self.session_changed.set()
+                    if self.session.completed >= self.session.limit:
+                        self.accepting = False
             self.book.end(gid)
             log(f"[{gid}] game thread ended")
 
-    def pick_move(self, gid, board, state, color, opp_rating):
+    def pick_move(self, gid, board, state, color, opp_rating, *, initial_ms=None, trace: Decision | None = None):
         """Return (move, guard note or None, opening name if from the book, Maia's top probability)."""
+        trace = trace or Decision()
+        timing = TimingConfig.load(self.cfg.get("timing", {}))
+        clock = state.get("wtime" if color == chess.WHITE else "btime")
+        penalty = timing.trouble_elo if timing.pressure(clock, initial_ms) < 1 else 0
+        trace.elo = max(600, int(self.cfg["maia"]["elo"]) + self.session.elo_offset - penalty)
         move, opening = self.book.pick(gid, board, color, self.cfg)
         if move:
             return move, None, opening, 1.0
         mcfg, gcfg, scfg = self.cfg["maia"], self.cfg.get("guard", {}), self.cfg.get("style", {})
+        mcfg = dict(mcfg, elo=trace.elo, timing_budget=timing)
         move, top = None, []
         srch = self.cfg.get("search", {})
-        clock = state.get("wtime" if color == chess.WHITE else "btime")
         calc_note = None
         if srch.get("enabled") and (clock is None or clock > srch.get("min_clock_seconds", 30) * 1000):
             move, top, calc_note = self.search.choose(board, mcfg, srch, opp_rating)
         if move is None and scfg.get("enabled"):
             move, top, _ = self.maia.choose_styled(board, mcfg, scfg, opp_rating)
         if move is None:
-            move, top, _ = self.maia.choose(board, mcfg, opp_rating)
+            move, top, _ = self.maia.choose(board, mcfg, opp_rating, candidates=8)
         top_prob = max((c["policy"] for c in top), default=0.5)
+        trace.complexity = top[0].get("complexity", 0.) if top else 0.
+        quality = QualityConfig(**self.cfg["quality_filter"]) if "quality_filter" in self.cfg else None
+        fast = timing.enabled and is_forced(board, move, top_prob, timing)
         mc = self.cfg.get("mcts", {})
-        if mc.get("enabled") and calc_note is None and top_prob < float(mc.get("skip_if_prob", 0.85)) and \
+        if not fast and mc.get("enabled") and calc_note is None and top_prob < float(mc.get("skip_if_prob", 0.85)) and \
                 (clock is None or clock > mc.get("min_clock_seconds", 45) * 1000):
             budget = float(mc.get("hard_seconds", 7) if top_prob < float(mc.get("hard_below", 0.35))
                            else mc.get("max_seconds", 3))
@@ -269,14 +349,18 @@ class Bot:
             if len(top) < 2:
                 top = self.maia.choose(board, mcfg, opp_rating, candidates=8)[1]
             move, calc_note = self.mcts.think(board, move, top, mc, int(mcfg["elo"]), opp, budget)
-        low_clock = clock is not None and clock < gcfg.get("min_clock_seconds", 15) * 1000
+        min_seconds = quality.min_clock_seconds if quality else gcfg.get("min_clock_seconds", 15)
+        low_clock = clock is not None and clock < min_seconds * 1000
         if self.guard is None or low_clock:
             return move, calc_note, None, top_prob
         notes = [calc_note] if calc_note else []
         rcfg = self.cfg.get("tal_rules2", {})
         lapse = random.random() < float(rcfg.get("lapse_chance", 0))   # a moment of human inattention
         if rcfg.get("enabled") and not lapse and (clock is None or clock > rcfg.get("min_clock_seconds", 40) * 1000):
-            cands = self.maia.choose(board, mcfg, opp_rating, candidates=int(rcfg.get("candidates", 10)))[1]
+            width = int(rcfg.get("candidates", 10))
+            # The style pass already scored these same child boards at the same Elo.
+            cands = top[:width] if fast or (quality and len(top) >= width) else self.maia.choose(
+                board, mcfg, opp_rating, candidates=width)[1]
             if len(cands) >= 2:
                 natural = move
                 move, _ = self.guard.tal_rules(board, cands, rcfg)
@@ -290,6 +374,19 @@ class Bot:
             if n:
                 notes.append(n)
         acfg = self.cfg.get("assist", {})
+        if quality is not None:
+            # Preserve the separate sacrifice preference. Neither old veto runs a second time.
+            if acfg.get("enabled") and acfg.get("brilliant_chance"):
+                move, n = self.guard.assist(board, move, top, dict(acfg, brilliant_only=True))
+                if n:
+                    notes.append(n)
+            trace.natural, trace.candidates = move, top
+            gate = self.quality.setdefault((gid, color), QualityState())
+            move, n = gate.apply(self.guard, board, move, top, quality)
+            if n:
+                trace.intervention = True
+                notes.append(n)
+            return move, ("; ".join(notes) or None), None, top_prob
         if acfg.get("enabled"):
             if len(top) < 2:
                 top = self.maia.choose(board, mcfg, opp_rating, candidates=8)[1]
@@ -357,7 +454,7 @@ def run(settings, api, maia, guard, acc, me, args):
         log("Check finished. Everything works; the bot did not go online.")
         return
 
-    log(f"Blunder guard: {'ON' if cfg.get('guard', {}).get('enabled') else 'OFF'}")
+    log(f"Blunder guard: {'ON' if cfg.get('quality_filter', cfg.get('guard', {})).get('enabled') else 'OFF'}")
     st = cfg.get("style", {})
     log(f"Style: {st.get('name', 'positional') + ' ' + str(st.get('strength')) if st.get('enabled') else 'OFF'}")
     book = Book(cfg.get("openings", {}).get("book", {}).get("path", "book.json"))
@@ -387,6 +484,8 @@ def run(settings, api, maia, guard, acc, me, args):
         if (not bot.accepting and not busy) or now > end - 60:
             break
 
+    bot.cancel.set()
+    bot.session_changed.set()
     w = sum(r[3] == "win" for r in bot.results)
     d = sum(r[3] == "draw" for r in bot.results)
     l = sum(r[3] == "loss" for r in bot.results)

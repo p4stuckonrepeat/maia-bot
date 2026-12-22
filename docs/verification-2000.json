@@ -1,0 +1,94 @@
+{
+  "elo": 2000,
+  "seed": 714,
+  "moves": 120,
+  "bins_seconds": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "gates": {
+    "tail_ratio_min": 2.0,
+    "log_qq_min": 0.95,
+    "correlation_min": 0.25,
+    "forced_mean_max": 1.0,
+    "blunder_min": 0.05,
+    "blunder_max": 0.11
+  },
+  "interventions": 0,
+  "changed_choices": 16,
+  "before": {
+    "nonforced_median": 2.095345800850488,
+    "forced_over_one": 24,
+    "elapsed_r": 0.34858963959856587,
+    "elapsed_median": 2.706329830499726,
+    "eval_curve_variance": 1952.6665966386554,
+    "forced_elapsed_mean": 1.945464151839915,
+    "median": 1.4923216336422667,
+    "p95": 10.723131064054385,
+    "tail_ratio": 7.185536162122602,
+    "log_qq": 0.9920277095259681,
+    "r": 0.41851139802576315,
+    "forced_n": 25,
+    "forced_mean": 0.445316550699501,
+    "histogram": [
+      44,
+      27,
+      26,
+      14,
+      4,
+      5,
+      0
+    ],
+    "blunders_by_game": [
+      1,
+      0
+    ],
+    "blunder_rate": 0.008333333333333333,
+    "accuracy": 0.7833333333333333,
+    "acpl": 19.425,
+    "loss_variance": 1141.691806722689
+  },
+  "after": {
+    "nonforced_median": 6.5057931789442485,
+    "forced_over_one": 0,
+    "elapsed_r": 0.4670684240661232,
+    "elapsed_median": 5.251629180277329,
+    "eval_curve_variance": 3677.9899159663864,
+    "forced_elapsed_mean": 0.6456288419459242,
+    "median": 5.251629180277329,
+    "p95": 14.496244652864076,
+    "tail_ratio": 2.760332871046039,
+    "log_qq": 0.9841389810350166,
+    "r": 0.47361593503126365,
+    "forced_n": 26,
+    "forced_mean": 0.4104878993628185,
+    "histogram": [
+      27,
+      8,
+      16,
+      33,
+      31,
+      5,
+      0
+    ],
+    "blunders_by_game": [
+      3,
+      0
+    ],
+    "blunder_rate": 0.025,
+    "accuracy": 0.775,
+    "acpl": 22.941666666666666,
+    "loss_variance": 2675.5511904761906
+  },
+  "checks": {
+    "tail": true,
+    "log_shape": true,
+    "correlation": true,
+    "forced": true,
+    "blunders": false
+  }
+}
