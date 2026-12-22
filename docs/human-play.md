@@ -82,7 +82,7 @@ and guard settings remain for baseline comparisons. The original Hikaru
 assist thresholds were 100/150 cp, default 200/300 cp, and Tal disabled that
 assist. All three profiles also had a separate veto.
 
-The shared quality_filter replaces both vetoes. A move survives unless
+The original shared quality_filter replaced both vetoes. Before the [band update](band-style.md), an ordinary move survived unless
 a candidate with at least 15% policy mass beats it by more than 250 cp,
 the mover is at least −300 cp and the last five own turns had no intervention.
 The separate sacrifice preference stays enabled where configured. The
@@ -105,7 +105,8 @@ Obvious or potential recapture positions bound the Maia child-value batch
 to four moves while retaining full root entropy. Forced replies skip optional
 MCTS. Tal reuses available scored candidates. These compute limits can
 affect the shortlist. The audit compares the combined change including this
-effect. No explicit adjustment to blunder, brilliant or match rates is made.
+effect. These statements describe the historical run. The current band configuration
+adds a scheduled error check before style selection.
 
 A sitting draws an Elo/time pair from (0, 1), (−40, 0.95), (−100, 0.85).
 The session profile is fixed at startup. The final game reaches the sampled
@@ -136,8 +137,9 @@ elapsed time is their maximum. Network transit and scheduling are excluded.
 
 The archived paired-2000 log uses the previous timing buckets and both
 original vetoes as its baseline. Its replay now flags missing memory traces.
-The current harness holds the timing and guard fixed and compares memory
-off versus on. See [the memory audit](memory-audit.md).
+The [memory audit](memory-audit.md) held timing and guard fixed. The
+[current harness](band-style.md) keeps memory on and compares the new
+schedule, timing, memory weights and guard to commit 06e0820.
 The changed path includes the time-saving candidate cap, so differences
 cannot be attributed solely to the filter. Stockfish 15.1 scores both
 choices independently at 5,000 nodes with a cleared hash and ±1,000 cp
@@ -150,10 +152,10 @@ The gate requires the sampled 95th percentile to be at least twice the
 median, log-duration normal Q-Q correlation ≥0.95 on non-forced moves,
 Pearson r >0.25 for both sampled and elapsed times, and mean forced time
 under 1 s on both measures. The Q-Q statistic is a diagnostic rather than
-a goodness-of-fit test. The additional blunder screen uses the exploratory
-ranges above. These screening choices were made during development, not
-preregistered. A failed gate returns exit code 1. Missing or incomplete
-data are errors. Other ratings require an explicit --blunder-range.
+a goodness-of-fit test. The current blunder gate uses the formula in bot/blunder.py with an
+absolute tolerance of 1.5 percentage points. A custom --blunder-range
+adds an extra check. See the [band study](band-style.md) for the updated
+timing and style gates. A failed gate returns exit code 1.
 The histogram has upper-exclusive bins split at 1, 2, 4, 8, 16 and 32 s.
 
 ## Example result at 2000

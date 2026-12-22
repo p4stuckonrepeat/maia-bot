@@ -18,19 +18,19 @@ class MotifLabelsTest(unittest.TestCase):
         return result
 
     def test_direct_piece_offer(self):
-        result = self.classify("q6k/8/8/8/8/8/8/R6K w - - 0 1",
-                               ["a1a7", "a8a7", "h1h2"])
+        result = self.classify("q6k/8/8/8/8/8/8/R5K1 w - - 0 1",
+                               ["a1a7", "a8a7", "g1h2"])
         self.assertIn("direct_piece_offer_proxy", result)
         self.assertIn("persistent_material_loss", result)
 
     def test_unrelated_material_loss_not_direct_offer(self):
-        result = self.classify("q6k/8/8/8/8/8/8/RN5K w - - 0 1",
-                               ["b1c3", "a8a1", "h1h2"])
+        result = self.classify("q6k/8/8/8/8/8/8/RN4K1 w - - 0 1",
+                               ["b1c3", "a8a1", "g1h2"])
         self.assertIn("persistent_material_loss", result)
         self.assertNotIn("direct_piece_offer_proxy", result)
 
     def test_immediate_recapture_not_persistent_loss(self):
-        result = self.classify("q6k/8/1B6/8/8/8/8/R6K w - - 0 1",
+        result = self.classify("q6k/8/1B6/8/8/8/8/R5K1 w - - 0 1",
                                ["a1a7", "a8a7", "b6a7"])
         self.assertNotIn("persistent_material_loss", result)
         self.assertNotIn("direct_piece_offer_proxy", result)

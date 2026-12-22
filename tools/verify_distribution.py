@@ -19,6 +19,7 @@ import chess.engine
 import torch
 import yaml
 
+from bot.blunder import BLUNDER_CP, BlunderConfig
 from bot.book import Book
 from bot.engine import Guard, Maia
 from bot.main import Bot, Decision
@@ -26,15 +27,20 @@ from bot.memory import LineMemory, MemoryConfig, position_hash, style_tag
 from bot.session import Session
 from bot.style_memory import MIN_PLIES, StyleMemory
 from bot.timing import TimingConfig, is_forced, sample_think_time
+from tools.style_audit import SIGNAL, profile_summary
 
 ROOT = Path(__file__).resolve().parents[1]
 BINS = (1, 2, 4, 8, 16, 32)
-BLUNDER_CP = 150
+RATE_TOLERANCE = 0.015
 ACCURATE_CP = 30
 CLIP_CP = 1000
 JUDGE_NODES = 5000
-# Exploratory ranges from docs/human-play.md. A 1600 cohort proxies for 1500.
-BLUNDER_BANDS = {1500: (0.07, 0.13), 2000: (0.05, 0.11), 2200: (0.04, 0.10)}
+
+
+def band_limits(elo: int) -> tuple[float, float]:
+    """Inclusive percentage-point tolerance around the specified schedule."""
+    rate = BlunderConfig(elo).rate
+    return round(rate - RATE_TOLERANCE, 8), round(rate + RATE_TOLERANCE, 8)
 
 
 @dataclass(frozen=True)
@@ -45,8 +51,8 @@ class Gates:
     log_qq_min: float = 0.95
     correlation_min: float = 0.25
     forced_mean_max: float = 1.0
-    blunder_min: float = BLUNDER_BANDS[2000][0]
-    blunder_max: float = BLUNDER_BANDS[2000][1]
+    blunder_min: float = band_limits(2000)[0]
+    blunder_max: float = band_limits(2000)[1]
 
     def check(self, data: dict) -> dict[str, bool]:
         return {
@@ -101,6 +107,7 @@ def collect(args: argparse.Namespace) -> list[dict]:
     random.seed(args.seed)
     new_rng, old_rng = random.Random(args.seed), random.Random(args.seed)
     players = []
+    schedule_rng = random.Random(args.seed)
     with ExitStack() as stack:
         guard, legacy = (Guard(args.stockfish, threads=1) for _ in range(2))
         stack.callback(guard.close)
@@ -116,13 +123,22 @@ def collect(args: argparse.Namespace) -> list[dict]:
             bot = Bot(
                 SimpleNamespace(cfg=cfg), None, model, guard, profile, Book(path="")
             )
-            # Hold session quality at normal to isolate the memory changes.
+            # Hold session quality at normal for both selectors.
             bot.session = Session(
                 bot.session.config, bot.session.config.min_games, 0, 0
             )
             bot.session_rng.seed(args.seed)
+            bot.blunder_rng = schedule_rng
             previous_cfg = dict(cfg)
-            del previous_cfg["memory"]
+            del previous_cfg["blunder"]
+            previous_cfg["style_memory"] = dict(cfg["style_memory"])
+            del previous_cfg["style_memory"]["band_weights"]
+            previous_cfg["timing"] = dict(
+                cfg["timing"], jitter_sec=0.8, entropy_slope=2.0
+            )
+            previous_cfg["quality_filter"] = dict(
+                cfg["quality_filter"], max_loss_cp=250
+            )
             previous_bot = Bot(
                 SimpleNamespace(cfg=previous_cfg),
                 None,
@@ -132,6 +148,7 @@ def collect(args: argparse.Namespace) -> list[dict]:
                 Book(path=""),
             )
             previous_bot.session = bot.session
+            previous_bot.session_rng.seed(args.seed)
             players.append((bot, previous_bot))
         rows = []
         game = 0
@@ -173,16 +190,20 @@ def collect(args: argparse.Namespace) -> list[dict]:
                     target += trace.memory.bump
                     previous[bot.me] = target
                     old_target = sample_think_time(
-                        timing,
+                        TimingConfig.load(old_bot.cfg["timing"]),
                         args.elo,
                         old_trace.complexity,
                         forced=is_forced(board, old, old_prob, timing),
                         previous=previous_old.get(bot.me),
                         rng=old_rng,
                     )
+                    old_target += old_trace.memory.bump
                     previous_old[bot.me] = old_target
                     row = dict(
                         **trace.record,
+                        old_plan_tag=old_trace.record["plan_tag"],
+                        blunder_fired=trace.blunder_fired,
+                        policy_loss_cp=trace.policy_loss_cp,
                         game=game,
                         ply=board.ply(),
                         profile=bot.me,
@@ -419,6 +440,33 @@ def memory_checks(before: dict, after: dict, probes: dict, elo: int) -> dict[str
     return checks
 
 
+def retime(rows: list[dict], seed: int) -> list[dict]:
+    """Resample the clock only. The offline selector never reads the sampled times."""
+    rng = random.Random(seed)
+    previous = {}
+    configs = {
+        name: yaml.safe_load((ROOT / f"config-{name}.yml").read_text())
+        for name in SIGNAL
+    }
+    updated = []
+    for row in rows:
+        key = (row["game"], row["profile"])
+        cfg = configs[row["profile"]]
+        seconds = sample_think_time(
+            TimingConfig.load(cfg["timing"]),
+            row["elo"],
+            row["complexity"],
+            forced=row["is_forced"],
+            previous=previous.get(key),
+            rng=rng,
+        )
+        if row["is_repetition"] or row["plan_reused"]:
+            seconds += cfg["memory"]["repetition_timing_bump_sec"]
+        previous[key] = seconds
+        updated.append(row | {"think_time": seconds})
+    return updated
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models", type=Path, default=ROOT)
@@ -437,13 +485,25 @@ def main() -> None:
     parser.add_argument(
         "--replay", action="store_true", help="Audit an existing raw log"
     )
+    parser.add_argument(
+        "--retime",
+        type=Path,
+        help="Replay current timing on the frozen log, saving to another JSONL",
+    )
+    parser.add_argument(
+        "--replicate",
+        type=Path,
+        help="Pool a second replay of equal length at the next seed, preserving both samples",
+    )
     args = parser.parse_args()
+    if args.replicate and (not args.replay or args.retime):
+        parser.error("--replicate requires replay of two completed logs")
+    if args.retime and (not args.replay or args.retime.resolve() == args.log.resolve()):
+        parser.error("--retime requires --replay and a different output file")
     if not 100 <= args.moves <= 300:
         parser.error("--moves must be 100–300")
     if args.blunder_range is None:
-        args.blunder_range = BLUNDER_BANDS.get(args.elo)
-        if args.blunder_range is None:
-            parser.error("Provide --blunder-range MIN MAX for this Elo")
+        args.blunder_range = band_limits(args.elo)
     if not 0 <= args.blunder_range[0] <= args.blunder_range[1] <= 1:
         parser.error("Expected an ordered blunder probability range within [0,1]")
     rows = (
@@ -455,20 +515,50 @@ def main() -> None:
         parser.error("Incomplete log")
     if any((row["elo"], row["seed"]) != (args.elo, args.seed) for row in rows):
         parser.error("Log Elo or seed mismatch")
+    if args.retime:
+        rows = retime(rows, args.seed)
+        args.retime.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    samples = [rows]
+    if args.replicate:
+        replicate = [
+            json.loads(line) for line in args.replicate.read_text().splitlines()
+        ]
+        if len(replicate) != args.moves or any(
+            (r["elo"], r["seed"]) != (args.elo, args.seed + 1) for r in replicate
+        ):
+            parser.error("Incomplete replicate or mismatched rating/seed")
+        samples.append(replicate)
+        # Game numbers restart per seed. Never cross a run boundary in a plan window.
+        offset = max(r["game"] for r in rows)
+        rows = rows + [r | {"game": r["game"] + offset} for r in replicate]
     old, new = summarize(rows, True), summarize(rows, False)
     gates = Gates(blunder_min=args.blunder_range[0], blunder_max=args.blunder_range[1])
     checks = gates.check(new)
+    lower, upper = band_limits(args.elo)
+    if tuple(args.blunder_range) != (lower, upper):
+        checks["band_target"] = lower <= new["blunder_rate"] <= upper
+    checks["timing_target"] = 0.4 <= new["r"] <= 0.5
     probes = {}
     if all("plan_tag" in row for row in rows):
         probes = memory_probes(args.seed)
-        old["plan_coherence"] = stability(rows, True)
+        old["plan_coherence"] = (
+            stability([r | {"plan_tag": r["old_plan_tag"]} for r in rows], False)
+            if all("old_plan_tag" in r for r in rows)
+            else None
+        )
         new["plan_coherence"] = stability(rows, False)
-        old["move_tag_stability"] = old["plan_coherence"]
+        old["move_tag_stability"] = stability(rows, True)
         new["move_tag_stability"] = stability(rows, False, moves_only=True)
         checks.update(memory_checks(old, new, probes, args.elo))
     else:
         # Keep archived timing/quality logs readable without certifying absent memory data.
         checks["memory_trace_present"] = False
+    styles = {}
+    for profile in SIGNAL:
+        baseline = profile_summary(rows, profile, args.elo, old=True)
+        updated = profile_summary(rows, profile, args.elo)
+        styles[profile] = {"before": baseline, "after": updated}
+        checks[f"{profile}_style_credibility"] = updated["credibility"]["passed"]
     print(
         json.dumps(
             {
@@ -477,12 +567,33 @@ def main() -> None:
                 "moves": len(rows),
                 "bins_seconds": BINS,
                 "gates": vars(gates),
+                "samples": [
+                    {
+                        "seed": sample[0]["seed"],
+                        "moves": len(sample),
+                        "scheduled": sum(bool(r.get("blunder_fired")) for r in sample),
+                        "observed": sum(r["loss"] >= BLUNDER_CP for r in sample),
+                        "r": summarize(sample, False)["r"],
+                    }
+                    for sample in samples
+                ],
+                "target": BlunderConfig(args.elo).rate,
+                "scheduled_rate": mean(bool(r.get("blunder_fired")) for r in rows),
+                "scheduled_at_least_150": sum(
+                    bool(r.get("blunder_fired")) and r["loss"] >= BLUNDER_CP
+                    for r in rows
+                ),
+                "ordinary_at_least_150": sum(
+                    not r.get("blunder_fired") and r["loss"] >= BLUNDER_CP for r in rows
+                ),
+                "scheduled_moves": sum(bool(r.get("blunder_fired")) for r in rows),
                 "interventions": sum(r["intervention"] for r in rows),
                 "changed_choices": sum(r["old"] != r["move"] for r in rows),
                 "before": old,
                 "after": new,
                 "checks": checks,
                 "memory_probes": probes,
+                "style_profiles": styles,
             },
             indent=2,
         )

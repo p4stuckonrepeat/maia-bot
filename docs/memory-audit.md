@@ -1,5 +1,8 @@
 # Session memory audit
 
+This audit describes commit 06e0820. See the [band audit](band-style.md) for
+the current selector, baseline and gates.
+
 Run the paired audit from the repository root with the Tal and Hikaru 79M
 checkpoints and Stockfish 15.1. The default sample is 120 plies at 2000,
 seed 714. The baseline uses the same timing and quality filter as the new

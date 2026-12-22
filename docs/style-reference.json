@@ -1,0 +1,122 @@
+{
+  "2000": {
+    "counts": {
+      "offer": 64,
+      "check": 487,
+      "capture": 1434,
+      "enemy_half": 1312,
+      "storm": 299,
+      "lift": 69,
+      "linked": 465,
+      "trade": 395,
+      "quiet_cover": 3019,
+      "moves": 5600
+    },
+    "medians": {
+      "early": 2.0,
+      "storm_move": 29,
+      "late": 2.0,
+      "lift_move": 24,
+      "entry": 40
+    },
+    "clock": {
+      "clocked": 5400,
+      "sub1": 489
+    },
+    "white_first": {
+      "e2e4": 58,
+      "b2b4": 2,
+      "d2d4": 23,
+      "b2b3": 4,
+      "c2c4": 4,
+      "g1f3": 5,
+      "f2f4": 2,
+      "e2e3": 1,
+      "g2g3": 1
+    },
+    "offer_sound": 27,
+    "offer_blunders": 21,
+    "proxies": {
+      "tal": {
+        "decisions": 983,
+        "attempts": 10,
+        "sound": 4,
+        "blunders": 5
+      },
+      "hikaru": {
+        "decisions": 3017,
+        "attempts": 1645,
+        "sound": 944,
+        "blunders": 202
+      }
+    }
+  },
+  "Tal": {
+    "counts": {
+      "offer": 108,
+      "check": 667,
+      "capture": 2672,
+      "enemy_half": 2708,
+      "storm": 562,
+      "lift": 164,
+      "linked": 808,
+      "trade": 799,
+      "quiet_cover": 6388,
+      "moves": 11046
+    },
+    "medians": {
+      "storm_move": 28.0,
+      "lift_move": 25.0,
+      "entry": 42
+    },
+    "clock": {},
+    "white_first": {
+      "e2e4": 115,
+      "c2c4": 23,
+      "d2d4": 29,
+      "g1f3": 30,
+      "g2g3": 2
+    },
+    "offer_sound": 62,
+    "offer_blunders": 3,
+    "proxies": null
+  },
+  "Nakamura": {
+    "counts": {
+      "offer": 98,
+      "check": 1112,
+      "capture": 3392,
+      "enemy_half": 3675,
+      "storm": 878,
+      "lift": 197,
+      "linked": 1187,
+      "trade": 930,
+      "quiet_cover": 9588,
+      "moves": 16074
+    },
+    "medians": {
+      "storm_move": 31.0,
+      "lift_move": 27,
+      "entry": 44
+    },
+    "clock": {},
+    "white_first": {
+      "d2d4": 38,
+      "e2e4": 69,
+      "g1f3": 64,
+      "c2c4": 10,
+      "b2b3": 20,
+      "g2g3": 4,
+      "h2h3": 2,
+      "h2h4": 1,
+      "c2c3": 1,
+      "g2g4": 1,
+      "f2f4": 1,
+      "d2d3": 1,
+      "a2a3": 1
+    },
+    "offer_sound": 64,
+    "offer_blunders": 7,
+    "proxies": null
+  }
+}
