@@ -104,3 +104,38 @@ Hiraku variance is therefore unsurprising in this sample. The experiment
 cannot establish that this ordering is inevitable or identify any platform's
 fair-play signals. Treat rating calibration and move quality as separate
 practice benchmarks.
+
+## HTTP human behavior
+
+The Fly service now imports the same TimingConfig, SessionConfig and
+QualityConfig as the BOT. All /move responses apply a sampled log-normal
+delay based on full legal DSC policy entropy. Timing waits are asynchronous,
+release the inference worker and check for disconnects every 100 ms.
+think_ms and X-Compute-Ms retain compute duration. think_time_ms is the
+sampled total decision target. response_ms includes intentional waiting.
+
+Send session_id and session_game_number consistently to enable the session
+draw, fatigue, quality cooldown and existing blunder budget. Each session
+admits 5–15 distinct game numbers. Its first game has no pause. The first
+request for each subsequent game waits 5–40 seconds before computation.
+A completed sitting returns HTTP 429 and requires a new session_id.
+The API cannot observe the actual end of a game, so the pause starts when
+the next game number first arrives. State is process-local and expires on
+restart or cache eviction.
+
+initial_clock_ms is an optional positive starting clock. Without it, the
+first observed clock for an identified game is the pressure baseline.
+Below 20% the timing distribution compresses and conditioning drops by
+35 Elo. Session conditioning never exceeds effective_target, preserving
+the account clamp. No additional human reference is assigned above 2720.
+
+The old sub-150 cp filter has been removed. The new guard intervenes only
+when a move loses more than 250 cp to an alternative with at least 15%
+DSC policy probability, the best evaluation is at least -300 cp, and the
+last five own moves contain no guard intervention. It uses the existing
+bounded Stockfish evaluation and adds no searches. The deliberate budget
+override remains after the guard, as requested, and is not vetoed by it.
+
+These are experimental parameters documented in docs/human-play.md.
+The BOT's 120-ply distribution measurements do not measure this DSC adapter.
+DSC_HUMAN_TIMING=0 disables intentional delay for offline tests.

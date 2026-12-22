@@ -12,3 +12,9 @@
 !calibration/human-stats.json
 !calibration/pilot/
 !calibration/pilot/settings.json
+
+!bot/
+!bot/__init__.py
+!bot/timing.py
+!bot/session.py
+!bot/quality.py

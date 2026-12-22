@@ -1,4 +1,5 @@
 """Authenticated, single-checkpoint ChessDS API for computer practice."""
+import asyncio
 import logging
 import os
 import random
@@ -10,6 +11,10 @@ from dataclasses import dataclass
 from math import exp, isfinite, log, sqrt
 
 import chess
+from fastapi import Request as HTTPRequest
+from starlette.concurrency import run_in_threadpool
+from bot.timing import is_forced, sample_think_time
+from . import dsc_behavior as human
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -289,12 +294,6 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
         evidence = SelectionEvidence(opening_evidence, "session-book", "book", sampling=sampling)
         return chess.Move.from_uci(opening_move), evidence, [opening_move, *(u for u in pool if u != opening_move)][:6]
 
-    if scores:
-        # Keep a scored fallback even if the DSC shortlist misses the best move.
-        favorite = max(scores, key=scores.get)
-        if not any(u in scores and scores[favorite]-scores[u] < 150
-                   and scores[favorite]-scores[u] <= sampling.k for u in pool):
-            pool = [favorite, *[u for u in pool if u != favorite][:5]]
     logits = {uci: (log_priors[uci] - best) / temperature for uci in pool}
     style_source = "none"
     prior_status = "disabled"
@@ -336,16 +335,11 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     # and attenuate style where the base policy already has a clear lead.
     scale = min(1., 2 * (1 - sampling.confidence))
     mixed = {u: logits[u] + scale * adjustments[u] / temperature for u in pool}
-    if scores:
-        # Reserve every measured 150+ cp error for the post-clamp budget.
-        top = max(scores.values())
-        pool = [u for u in pool if u in scores and top-scores[u] <= sampling.k
-                and top-scores[u] < 150]
     peak = max(mixed[u] for u in pool)
     odds = [exp(mixed[u] - peak) for u in pool]
     mix = 0.
     if calibrated and len(pool) > 1:
-        runner = sorted(pool, key=(scores or mixed).get, reverse=True)[1]
+        runner = sorted(pool, key=lambda u: scores.get(u, mixed[u]) if scores else mixed[u], reverse=True)[1]
         mix = second
         mass = sum(odds)
         odds = [w*(1-mix) + (mass*mix if u == runner else 0.) for u, w in zip(pool, odds)]
@@ -450,6 +444,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     model="dsc-23m", uses_stockfish=cp_engine is not None, search_calls=0,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     practice_controls_version=1, session_cp_enabled=cp_engine is not None or evaluator is not None,
+                    human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
                     verified_profiles=sorted(verified),
                     profile_basis="shared-dsc-plus-recorded-openings-and-bounded-style-features",
                     personality_style=STYLE_VERSION,
@@ -467,13 +462,18 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             raise HTTPException(503, "ChessDS is warming up")
         return dict(cached=False, selector=SELECTOR, search_calls=0, history_plies=len(board.move_stack))
 
-    @service.post("/move")
     def move(req: Request, response: Response, x_move_key: str | None = Header(None)):
         move_key(x_move_key)
         board = position(req)
         seed = req.seed if req.seed is not None else secrets.randbits(64)
         start = time.monotonic()
         effective_target, strength_mode = resolve_strength(req)
+        sitting, human_game, offset = human.behavior(req)
+        if sitting is not None and human_game is None:
+            raise HTTPException(429, "Session complete. Start a new sitting.",
+                                headers={"Retry-After": "40"})
+        pressure = human.TIMING.pressure(req.clock_ms, human_game.initial_ms if human_game else req.initial_clock_ms)
+        conditioning = max(600, effective_target + offset - (human.TIMING.trouble_elo if pressure < 1 else 0))
         base = base_k(effective_target)
         tier = dsc_budget.tier_for(effective_target)
         session = None
@@ -496,6 +496,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         # into explicit conditioning through the same custom/clamped control.
         mover_elo = effective_target if (req.strength_mode is not None or
                                          req.target_elo != TARGETS[req.personality]) else None
+        if human_game is not None:
+            mover_elo = min(effective_target, conditioning)
         prediction, queue_ms, dsc_ms = infer(board, context(req), mover_elo)
         inferred = time.monotonic()
         budget = session.budget if session else None
@@ -523,6 +525,12 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                                                 personality_prior=active_prior, prior_lock=lock,
                                                 prior_requested=prior_requested,
                                                 value_policy=policy if isinstance(policy, DSCPolicy) else None)
+        guard_fired = False
+        if human_game is not None:
+            with human.LOCK:
+                selected, guard_fired = human.guard(board, selected, scores, prediction.log_priors, human_game)
+            if selected.uci() not in candidates:
+                candidates = [selected.uci(), *candidates[:5]]
         override, remaining = None, None
         if budget is not None:
             override, remaining = budget.override(board, scores, prediction.log_priors)
@@ -536,7 +544,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         elapsed = round((ended - start) * 1000)
         response.headers.update({"Cache-Control": "no-store", "X-Pipeline": SELECTOR,
                                  "X-Compute-Ms": str(elapsed)})
-        reply = dict(
+        reply = dict(quality_guard_fired=guard_fired, session_elo_offset=offset,
+            session_games_limit=sitting.session.limit if sitting else None,
             uci=selected.uci(), personality=req.personality, model=prediction.model_id,
             src="chessds", selector="book" if book_hit else "profiles-v2", backend_selector=SELECTOR,
             style_version=req.style_version, mode=req.mode, time_control=prediction.time_control,
@@ -578,8 +587,51 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             opening_exhausted=session.opening_exhausted if session is not None else False,
             clock_multiplier=clock, form_multiplier=form,
         )
+        probabilities = [exp(v) for v in prediction.log_priors.values()]
+        complexity = -sum(p*log(p) for p in probabilities)/log(max(2, len(probabilities)))
+        forced = book_hit or is_forced(board, selected, max(probabilities), human.TIMING)
+        timing_key = (board.fen(), req.personality)
+        with human.LOCK:
+            target = human_game.times.get(timing_key) if human_game else None
+            if target is None:
+                target = sample_think_time(human.TIMING, conditioning, complexity, forced=forced,
+                    clock_ms=req.clock_ms, initial_ms=human_game.initial_ms if human_game else req.initial_clock_ms,
+                    time_factor=sitting.session.time_factor if sitting else 1.,
+                    rng=random.Random(seed))
+                if human_game:
+                    human_game.times[timing_key] = target
+        reply.update(think_time_ms=round(target*1000), complexity=complexity, is_forced=forced,
+                     session_pause_seconds=human_game.pause if human_game else 0.,
+                     session_time_factor=sitting.session.time_factor if sitting else 1.)
         if effective_target != req.target_elo:
             reply["clamped_from"] = req.target_elo
+        return reply
+
+    @service.post("/move")
+    async def delayed_move(req: Request, response: Response, request: HTTPRequest,
+                           x_move_key: str | None = Header(None)):
+        started = time.monotonic()
+        # Session pause belongs before inference and is cancellable without holding model locks.
+        move_key(x_move_key)
+        position(req)
+        sitting, game, _ = human.behavior(req)
+        if sitting is not None and game is None:
+            raise HTTPException(429, "Session complete. Start a new sitting.",
+                                headers={"Retry-After": "40"})
+        if game and os.getenv("DSC_HUMAN_TIMING", "1") == "1":
+            while time.monotonic() < game.ready_at:
+                if await request.is_disconnected():
+                    raise HTTPException(499, "Request cancelled")
+                await asyncio.sleep(min(human.TIMING.slice_sec, max(0, game.ready_at-time.monotonic())))
+        decision_start = time.monotonic()
+        reply = await run_in_threadpool(move, req, response, x_move_key)
+        if os.getenv("DSC_HUMAN_TIMING", "1") == "1":
+            deadline = decision_start + reply["think_time_ms"]/1000
+            while time.monotonic() < deadline:
+                if await request.is_disconnected():
+                    raise HTTPException(499, "Request cancelled")
+                await asyncio.sleep(min(human.TIMING.slice_sec, max(0, deadline-time.monotonic())))
+        reply["response_ms"] = round((time.monotonic()-started)*1000)
         return reply
 
     @service.get("/admin/form_multiplier")

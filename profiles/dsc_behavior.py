@@ -1,0 +1,99 @@
+"""Research behavior for the HTTP API. Parameters are hypotheses in docs/human-play.md."""
+
+import math
+import random
+import time
+from collections import OrderedDict
+from dataclasses import dataclass, field
+from threading import RLock
+
+import chess
+
+from bot.quality import QualityConfig
+from bot.session import Session, SessionConfig
+from bot.timing import TimingConfig
+
+TIMING = TimingConfig()
+QUALITY = QualityConfig()
+LOCK = RLock()
+SITTINGS = OrderedDict()
+LIMIT = 8192
+
+
+@dataclass
+class Game:
+    last_guard: dict = field(default_factory=dict)
+    initial_ms: int | None = None
+    pause: float = 0.0
+    ready_at: float = 0.0
+    guard_decisions: dict = field(default_factory=dict)
+    times: dict = field(default_factory=dict)
+
+
+@dataclass
+class Sitting:
+    session: Session
+    games: dict = field(default_factory=dict)
+
+
+def behavior(req):
+    """Stable sitting draw and bounded game count using explicit caller identity."""
+    if req.session_id is None or req.session_game_number is None:
+        return None, None, 0
+    key = str(req.session_id)
+    with LOCK:
+        sitting = SITTINGS.get(key)
+        if sitting is None:
+            sitting = Sitting(Session.draw(SessionConfig(), random.Random("dsc-sitting:" + key)))
+            SITTINGS[key] = sitting
+            if len(SITTINGS) > LIMIT:
+                SITTINGS.popitem(last=False)
+        SITTINGS.move_to_end(key)
+        number = req.session_game_number
+        if number not in sitting.games and len(sitting.games) >= sitting.session.limit:
+            return sitting, None, 0
+        game = sitting.games.get(number)
+        if game is None:
+            pause = (
+                random.Random(f"dsc-pause:{key}:{number}").uniform(
+                    *sitting.session.config.pause_seconds
+                )
+                if sitting.games
+                else 0.0
+            )
+            game = Game(pause=pause, ready_at=time.monotonic() + pause)
+            sitting.games[number] = game
+        game.initial_ms = req.initial_clock_ms or game.initial_ms or req.clock_ms
+        progress = min(1.0, (len(sitting.games) - 1) / max(1, sitting.session.limit - 1))
+        offset = sitting.session.config.elo_offsets[sitting.session.category] - round(
+            sitting.session.fatigue * progress
+        )
+        return sitting, game, offset
+
+
+def guard(board, selected, scores, priors, game):
+    """Reuse the guard decision on retries."""
+    key = (board.fen(), selected.uci())
+    if key not in game.guard_decisions:
+        game.guard_decisions[key] = _guard(board, selected, scores, priors, game)
+    return game.guard_decisions[key]
+
+
+def _guard(board, selected, scores, priors, game):
+    """Permit normal errors. Override only a large loss to a probable alternative."""
+    if not scores or selected.uci() not in scores:
+        return selected, False
+    side = board.turn
+    last = game.last_guard.get(side)
+    if last is not None and board.fullmove_number - last <= QUALITY.cooldown_moves:
+        return selected, False
+    if max(scores.values()) < QUALITY.skip_when_eval_below:
+        return selected, False
+    choices = [u for u in scores if math.exp(priors[u]) >= QUALITY.min_alternative_policy]
+    if not choices:
+        return selected, False
+    best = max(choices, key=scores.get)
+    if scores[best] - scores[selected.uci()] <= QUALITY.max_loss_cp:
+        return selected, False
+    game.last_guard[side] = board.fullmove_number
+    return chess.Move.from_uci(best), True

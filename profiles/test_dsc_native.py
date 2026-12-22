@@ -12,6 +12,7 @@ from uuid import UUID
 import chess
 from fastapi.testclient import TestClient
 
+from bot.session import SessionConfig
 from .dsc_native import create_app
 from .history import replay_position
 
@@ -244,7 +245,7 @@ class DSCPracticeControls(unittest.TestCase):
             return f"{draw:016x}" + actual[16:]
 
         session_id = "dbae6f67-be9b-44c8-ba95-3996298f44ba"
-        with self.server() as (client, probe, _), patch.object(dsc_session, "_digest", injected_digest):
+        with self.server() as (client, probe, _), patch.object(dsc_session, "_digest", injected_digest),                 patch("profiles.dsc_behavior.SessionConfig", return_value=SessionConfig(min_games=30, max_games=30)):
             reduced = 0
             for number in range(1, 21):
                 body = OFF_BOOK_BODY | {"target_elo": 3200, "session_id": session_id,
@@ -320,7 +321,7 @@ class DSCPracticeControls(unittest.TestCase):
         from . import dsc_session
 
         session = UUID("f63d57f5-242a-4fb9-80a3-e6012b871223")
-        with self.server(Probe(step=.03)) as (client, probe, _):
+        with self.server(Probe(step=.03)) as (client, probe, _),                 patch("profiles.dsc_behavior.SessionConfig", return_value=SessionConfig(min_games=30, max_games=30)):
             requests = 0
             for profile in ("tal", "hiraku"):
                 ids = set()

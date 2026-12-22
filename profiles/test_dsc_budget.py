@@ -46,7 +46,8 @@ class BudgetTests(unittest.TestCase):
             draw.assert_called_once()
             reply = post(fen=FEN.replace("0 8", "0 9").replace("PPP2PPP", "PPP2PP1"))
             self.assertFalse(reply["blunder_fired"])
-            self.assertEqual(reply["uci"], "a2a3")
+            # With budget exhausted, the natural DSC choice remains eligible.
+            self.assertIn(reply["uci"], reply["candidates"])
             for changes in (dict(target_elo=3200), dict(session_id=None)):
                 reply = post(**changes)
                 self.assertIsNone(reply["blunder_budget_remaining"])

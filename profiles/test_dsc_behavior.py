@@ -1,0 +1,83 @@
+"""Adapter coverage for timing, session conditioning and quality interventions."""
+
+import math
+import os
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+import chess
+from fastapi.testclient import TestClient
+
+from . import dsc_behavior as human
+from .dsc_native import create_app
+from .practice_http import Request
+from .test_dsc_native import ENV, KEY, Probe
+
+
+class BehaviorTests(unittest.TestCase):
+    def test_quality_boundaries_cooldown_and_retry(self):
+        board = chess.Board()
+        move = chess.Move.from_uci("e2e4")
+        priors = {"e2e4": math.log(0.7), "d2d4": math.log(0.2), "a2a3": math.log(0.1)}
+        for gap, expected in ((250, move), (251, chess.Move.from_uci("d2d4"))):
+            game = human.Game()
+            scores = {"e2e4": -gap, "d2d4": 0, "a2a3": 300}
+            result = human.guard(board, move, scores, priors, game)
+            self.assertEqual(result[0], expected)
+            self.assertEqual(human.guard(board, move, scores, priors, game), result)
+            board.fullmove_number = 2
+            if gap > 250:
+                self.assertFalse(human.guard(board, move, scores, priors, game)[1])
+            board.fullmove_number = 1
+        game = human.Game()
+        self.assertFalse(human.guard(board, move, {"e2e4": -900, "d2d4": -301}, priors, game)[1])
+
+    def test_session_limit_and_pause(self):
+        req = Request(
+            fen=chess.STARTING_FEN,
+            personality="tal",
+            target_elo=1800,
+            session_id=uuid4(),
+            session_game_number=1,
+            initial_clock_ms=300000,
+        )
+        sitting, game, offset = human.behavior(req)
+        self.assertTrue(5 <= sitting.session.limit <= 15)
+        self.assertEqual(game.initial_ms, 300000)
+        self.assertEqual(game.pause, 0)
+        for i in range(2, sitting.session.limit + 1):
+            req.session_game_number = i
+            _, game, _ = human.behavior(req)
+            self.assertTrue(5 <= game.pause <= 40)
+        req.session_game_number += 1
+        self.assertIsNone(human.behavior(req)[1])
+
+    def test_http_delays_and_conditioning(self):
+        body = dict(
+            fen=chess.STARTING_FEN,
+            personality="tal",
+            target_elo=1800,
+            strength_mode="custom",
+            session_id=str(uuid4()),
+            session_game_number=1,
+        )
+        with (
+            patch.dict(os.environ, ENV | {"DSC_HUMAN_TIMING": "1"}),
+            patch("profiles.dsc_native.sample_think_time", return_value=0.03),
+            TestClient(create_app(Probe())) as client,
+        ):
+            response = client.post("/move", json=body, headers=KEY)
+            self.assertEqual(response.status_code, 200, response.text)
+            data = response.json()
+            self.assertGreaterEqual(data["response_ms"], 25)
+            self.assertEqual(data["think_time_ms"], 30)
+            self.assertLessEqual(data["dsc_mover_elo"], data["effective_target"])
+            self.assertTrue(0 <= data["complexity"] <= 1)
+            retry = client.post("/move", json=body, headers=KEY).json()
+            self.assertEqual(retry["session_elo_offset"], data["session_elo_offset"])
+            self.assertEqual(retry["think_time_ms"], 30)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -23,7 +23,7 @@ def request(path, data=None, key=None, **kw):
     req = Request(BASE + path, data=data, headers=headers, **kw)
     if key is not None:
         req.add_unredirected_header("X-Move-Key", key)
-    return urlopen(req, timeout=25)
+    return urlopen(req, timeout=90)
 
 
 def check():
@@ -71,6 +71,8 @@ def check():
             assert reply["src"]=="chessds" and reply["model"]=="dsc-23m" and reply["time_control"]==control and reply["style_version"]=="tuned-v1"
             assert reply["selector"]=="profiles-v2" and reply["backend_selector"]=="chessds-dsc-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"]==0 and reply["cp"] is None
+            assert reply["think_time_ms"] >= 0 and 0 <= reply["complexity"] <= 1
+            assert reply["response_ms"] >= reply["think_ms"]
             assert reply["history_plies"] == (7 if "history" in payload else 0)
             uci=reply["uci"]
             assert uci in LEGAL

@@ -30,6 +30,7 @@ class Request(BaseModel):
     style_version: Literal["tuned-v1"] = "tuned-v1"
     mode: Literal["raw", "signature"] = "raw"
     seed: int | None = None
+    initial_clock_ms: int | None = Field(default=None, gt=0)
     clock_ms: int | None = Field(default=None, ge=0)
     side: Literal["w", "b"] | None = None
     account_rating: int | None = Field(default=None, ge=0)
