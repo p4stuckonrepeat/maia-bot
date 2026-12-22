@@ -30,6 +30,16 @@ style_memory:
   mood_drift_cap: 0.10
   plan_coherence_weight: 0.05
   repetition_penalty: 0.30
+  # Experimental anchors. Nearest rating selects the plan bonus and penalty magnitude.
+  band_weights:
+    1500: [0.05, 0.30]
+    2000: [0.02, 0.15]
+    2200: [0.015, 0.10]
+
+blunder:
+  cp_loss_min: 80
+  cp_loss_max: 300
+  nodes: 5000  # same per-position budget as calibration/human.py
 
 style:                 # consistent playing style (one "person" across games)
   weights: {aggression: 0.55, structure: 0.65, technique: 0.8}
@@ -46,15 +56,15 @@ timing:
   fast_candidates: 4
   medians: [[1500, 4.5], [2000, 6.5], [2200, 8.5]]  # hypotheses, see docs/human-play.md
   sigma: 0.65
-  entropy_slope: 2.0
+  entropy_slope: 0.8  # fitted to the archived timing replay in docs/band-style.md
   entropy_center: 0.48
-  jitter_sec: 0.8
+  jitter_sec: 1.5
   trouble_fraction: 0.20
   trouble_elo: 35
 
 quality_filter:
   enabled: true
-  max_loss_cp: 250
+  max_loss_cp: 500  # experimental outlier guard, see docs/band-style.md
   min_alternative_policy: 0.15
   skip_when_eval_below: -300
   cooldown_moves: 5

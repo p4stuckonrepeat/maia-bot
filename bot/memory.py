@@ -160,6 +160,7 @@ class DecisionMemory:
     reused: bool
     repetition: bool
     evaluated: bool = False
+    elo: int | None = None
 
     @property
     def bump(self) -> float:
@@ -183,17 +184,17 @@ class DecisionMemory:
 
     def adjustment(self, move: chess.Move) -> float:
         tag = style_tag(self.board, move)
-        cfg = self.style.config
+        coherence, penalty = self.style.config.weights_for(self.elo)
         score = self.style.current_style().get(tag, 0.0)
         if self.line.plan and self.line.plan_age <= self.line.config.plan_abandon_moves:
-            score += cfg.plan_coherence_weight * (
+            score += coherence * (
                 1 if self.line.plan_continues(self.board, move) else -1
             )
         if (
             self.eval_cp > self.line.config.repetition_accept_eval_below
             and self.threefold(move)
         ):
-            score -= cfg.repetition_penalty
+            score -= penalty
         return score
 
     def commit(self, move: chess.Move) -> dict:

@@ -39,10 +39,10 @@ class Maia:
             base = "position startpos" if root == chess.STARTING_FEN else f"position fen {root}"
             e.cmd_position(base + (f" moves {moves}" if moves else ""))
             t = time.time()
-            move, top = self.score_root(maia_cfg.get("timing_budget"))
+            move, top = self.score_root(maia_cfg.get("timing_budget"), maia_cfg.get("raw_policy"))
             return move, top, time.time() - t
 
-    def score_root(self, timing=None) -> tuple[chess.Move | None, list[dict]]:
+    def score_root(self, timing=None, raw_policy: list[dict] | None = None) -> tuple[chess.Move | None, list[dict]]:
         """Read full legal entropy from the root logits while the caller owns the engine lock.
 
         Maia3 computes child values for multipv moves after the policy pass.
@@ -60,6 +60,14 @@ class Maia:
             legal = get_legal_moves_mask(board, engine.all_moves_dict).to(logits.device).bool()
             logp = logits[legal].log_softmax(0)
             root["complexity"] = -(logp.exp()*logp).sum().item() / math.log(max(2, logp.numel()))
+            if raw_policy is not None:
+                # The fast-path cap only bounds the child value batch. Keep every
+                # positive legal policy probability for the independent error roll.
+                indices = legal.nonzero(as_tuple=True)[0].tolist()
+                for index, probability in zip(indices, logp.exp().tolist()):
+                    candidate = engine._move_from_index(index)
+                    if candidate is not None and probability > 0:
+                        raw_policy.append({"move": candidate, "policy": probability})
             if timing and timing.enabled:
                 obvious = logp.max().exp().item() >= timing.obvious_policy
                 recapture = False
@@ -81,10 +89,10 @@ class Maia:
             top[0].update(root)
         return move, top
 
-    def choose_styled(self, board, maia_cfg, style_cfg, opp_rating=None):
+    def choose_styled(self, board, maia_cfg, style_cfg, opp_rating=None, *, policy=None):
         """Maia's natural moves, re-weighted by a consistent playing style.
         Only moves inside Maia's own top-p set are eligible; temperature applies as usual."""
-        _, top, secs = self.choose(board, maia_cfg, opp_rating, candidates=int(style_cfg.get("candidates", 8)))
+        _, top, secs = policy or self.choose(board, maia_cfg, opp_rating, candidates=int(style_cfg.get("candidates", 8)))
         if not top:
             return None, top, secs
         memory = maia_cfg.get("memory")
@@ -140,6 +148,17 @@ class Guard:
         self.lock = threading.Lock()
         self.sf = chess.engine.SimpleEngine.popen_uci(path)
         self.sf.configure({"Threads": threads, "Hash": 256})
+
+    def candidate_cp(self, board: chess.Board, move: chess.Move, nodes: int) -> int:
+        """Bounded mover-perspective evaluation independent of the quality veto."""
+        child = board.copy()
+        child.push(move)
+        mate_cp = 10000  # Guard.score uses the same mate sentinel.
+        if child.is_game_over():
+            return mate_cp if child.is_checkmate() else 0
+        with self.lock:
+            info = self.sf.analyse(child, chess.engine.Limit(nodes=nodes))
+        return info["score"].pov(board.turn).score(mate_score=mate_cp)
 
     def score(self, board, color, depth):
         """Evaluation in centipawns from `color`'s point of view (mate = +-10000)."""

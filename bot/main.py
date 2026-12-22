@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import chess
 
 from bot.book import Book
+from bot.blunder import BlunderConfig, maybe_blunder
 from bot.memory import DRAW_CANDIDATE_PLY, DecisionMemory, LineMemory, MemoryConfig, material_cp
 from bot.style_memory import StyleMemory
 from bot.engine import Guard, Maia
@@ -30,6 +31,8 @@ class Decision:
     natural: chess.Move | None = None
     candidates: list[dict] | None = None
     intervention: bool = False
+    blunder_fired: bool = False
+    policy_loss_cp: int | None = None
     memory: DecisionMemory | None = None
     record: dict | None = None
 
@@ -58,6 +61,7 @@ class Bot:
         self.cancel = threading.Event()
         self.session_changed = threading.Event()
         self.session_rng = random.Random()
+        self.blunder_rng = random.Random()
         self.session = Session.draw(SessionConfig.load(self.cfg.get("session", {})), self.session_rng)
         self.quality: dict[tuple[str, bool], QualityState] = {}
         self.lines: dict[tuple[str, bool], LineMemory] = {}
@@ -363,15 +367,41 @@ class Bot:
             return move, None, opening, 1.0
         mcfg, gcfg, scfg = self.cfg["maia"], self.cfg.get("guard", {}), self.cfg.get("style", {})
         mcfg = dict(mcfg, elo=trace.elo, timing_budget=timing, memory=trace.memory)
+        if trace.memory:
+            trace.memory.elo = trace.elo
+        policy = None
+        if "blunder" in self.cfg and self.guard:
+            schedule = BlunderConfig(trace.elo, **self.cfg["blunder"])
+            full_policy = []
+            policy = self.maia.choose(board, dict(mcfg, raw_policy=full_policy), opp_rating,
+                                      candidates=int(scfg.get("candidates", 8)))
+            _, shortlist, _ = policy
+            raw = full_policy or shortlist
+
+            def evaluate(candidate: chess.Move) -> int:
+                return self.guard.candidate_cp(board, candidate, schedule.nodes)
+
+            error = maybe_blunder(board, raw, schedule, rng=self.blunder_rng, evaluate=evaluate)
+            if error is not None:
+                best = max(raw, key=lambda c: c["policy"])
+                chosen = next(c for c in raw if c["move"] == error)
+                trace.blunder_fired = True
+                trace.policy_loss_cp = best["eval_cp"] - chosen["eval_cp"]
+                trace.complexity = shortlist[0].get("complexity", 0.)
+                trace.natural, trace.candidates = best["move"], raw
+                if trace.memory:
+                    trace.memory.eval_cp = best["eval_cp"]
+                # Bypass style, search, guard and all corrections. pick_move records it once.
+                return error, None, None, best["policy"]
         move, top = None, []
         srch = self.cfg.get("search", {})
         calc_note = None
         if srch.get("enabled") and (clock is None or clock > srch.get("min_clock_seconds", 30) * 1000):
             move, top, calc_note = self.search.choose(board, mcfg, srch, opp_rating)
         if move is None and scfg.get("enabled"):
-            move, top, _ = self.maia.choose_styled(board, mcfg, scfg, opp_rating)
+            move, top, _ = self.maia.choose_styled(board, mcfg, scfg, opp_rating, policy=policy)
         if move is None:
-            move, top, _ = self.maia.choose(board, mcfg, opp_rating, candidates=8)
+            move, top, _ = policy or self.maia.choose(board, mcfg, opp_rating, candidates=8)
             if trace.memory and top:
                 weights = [c["policy"] ** (1 / mcfg["temperature"]) *
                            math.exp(trace.memory.adjustment(c["move"])) for c in top]

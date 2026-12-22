@@ -20,10 +20,20 @@ class StyleConfig:
     mood_drift_cap: float = 0.10
     plan_coherence_weight: float = 0.05
     repetition_penalty: float = 0.30
+    band_weights: dict[int, tuple[float, float]] = field(default_factory=dict)
+
+    def weights_for(self, elo: int | None) -> tuple[float, float]:
+        """Resolve per decision without changing shared sitting state."""
+        if elo is None or not self.band_weights:
+            return self.plan_coherence_weight, self.repetition_penalty
+        anchor = min(self.band_weights, key=lambda rating: abs(rating - elo))
+        coherence, penalty = self.band_weights[anchor]
+        return coherence, penalty
 
     def __post_init__(self) -> None:
         if (
-            self.repertoire_per_color < 1
+            any(len(pair) != 2 or min(pair) < 0 for pair in self.band_weights.values())
+            or self.repertoire_per_color < 1
             or min(
                 self.mood_drift_step,
                 self.mood_drift_cap,
