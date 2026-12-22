@@ -35,7 +35,7 @@ COPY --from=build /models /models
 WORKDIR /app
 COPY calibration/human-stats.json calibration/
 COPY calibration/pilot/settings.json calibration/pilot/
-COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/
+COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/memory.py bot/style_memory.py bot/
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/

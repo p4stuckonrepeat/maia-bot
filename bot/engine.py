@@ -6,7 +6,7 @@ import time
 
 import chess
 import chess.engine
-from maia3.uci import Maia3UCIEngine, get_legal_moves_mask, parse_args
+from maia3.uci import cp_from_wdl, Maia3UCIEngine, get_legal_moves_mask, parse_args
 
 from bot.style import STYLES
 
@@ -87,6 +87,9 @@ class Maia:
         _, top, secs = self.choose(board, maia_cfg, opp_rating, candidates=int(style_cfg.get("candidates", 8)))
         if not top:
             return None, top, secs
+        memory = maia_cfg.get("memory")
+        if memory and not memory.evaluated:
+            memory.eval_cp = max(cp_from_wdl(c["wdl"]) for c in top)
         score_fn = STYLES[style_cfg.get("name", "positional")]
         if style_cfg.get("name") == "tal_learned":   # weights fitted on Tal's games decide everything
             from bot.style import tal_learned_logit
@@ -100,6 +103,8 @@ class Maia:
                 logits = [l + (ps * tal_plan_score(board, c["move"]) if c["policy"] >= rel else 0.0)
                           for l, c in zip(logits, top)]
             temp = max(0.05, float(maia_cfg["temperature"]))
+            if memory:
+                logits = [l + memory.adjustment(c["move"]) for l, c in zip(logits, top)]
             mx = max(logits)
             weights = [math.exp((l - mx) / temp) for l in logits]
             return random.choices([c["move"] for c in top], weights=weights)[0], top, secs
@@ -122,6 +127,8 @@ class Maia:
             except TypeError:
                 return score_fn(board, c["move"])
         weights = [(c["policy"] ** (1 / temp)) * math.exp(strength * style_of(c)) for c in pool]
+        if memory:
+            weights = [w * math.exp(memory.adjustment(c["move"])) for w, c in zip(weights, pool)]
         return random.choices([c["move"] for c in pool], weights=weights)[0], top, secs
 
 
@@ -314,6 +321,9 @@ class Guard:
         with self.lock:
             res = [self.after_pv(board, c["move"], color, depth) for c in cands]
         best = max(cp for cp, _ in res)
+        memory = rcfg.get("memory")
+        if memory and not memory.evaluated:
+            memory.eval_cp = best
         scored = []
         for c, (cp, pv) in zip(cands, res):
             wdl = c.get("wdl", (500, 0, 500))
@@ -331,6 +341,8 @@ class Guard:
                 logit += sum(float(v) * f.get(n, 0.0) for n, v in cw.get("bonus", {}).items())
             if pat:   # Tal's move patterns (piece to square, captures, checks per phase), learned from his games
                 logit += sum(pat.get(k, 0.0) for k in pattern_keys(board, c["move"], ph))
+            if memory:
+                logit += memory.adjustment(c["move"])
             scored.append((c["move"], logit, cp))
         t = float(rcfg.get("temperature", 0.75))
         mx = max(l for _, l, _ in scored)

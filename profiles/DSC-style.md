@@ -141,3 +141,27 @@ override remains after the guard, as requested, and is not vetoed by it.
 These are experimental parameters documented in docs/human-play.md.
 The BOT's 120-ply distribution measurements do not measure this DSC adapter.
 DSC_HUMAN_TIMING=0 disables intentional delay for offline tests.
+
+## Session memory
+
+Provide both session identifiers. Without them the server has no reliable
+way to associate positions with games. Reusing the same full FEN in a game
+returns the stored move without advancing the plan. A later turn with the
+same first four FEN fields can recall a previous plan. Both colors have
+separate line histories. These caches live in process and reset on eviction
+or restart. Supply the actual played positions in order. With short history
+the draw check also counts previously selected child positions, so skipped
+or unplayed responses can make the repetition evidence incomplete.
+
+The optional previous_game_result field accepts win, loss or draw from the
+bot's perspective. Send it on the next game's first request. The server
+applies a result once per personality and new game number. Without a result
+mood stays unchanged. The move response includes a memory object containing
+the plan, position key, decision score and sampled duration in seconds.
+When no root scores exist, material balance estimates the score. Rapid adds
+the recognition delay once. Bullet continues to skip all intentional waits.
+
+The personality YAML determines the style weights, repetition penalty and
+forget probability. Two recorded lines per color are sampled for each
+session and personality. A deviation leaves the fixed line and returns to
+normal policy selection. The independent historical policy prior is unchanged.

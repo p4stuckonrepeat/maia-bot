@@ -1,5 +1,6 @@
 """Maia-3 Lichess bot: accepts challenges and plays them with Maia-3 for one session."""
 import argparse
+import math
 import os
 import random
 import threading
@@ -9,6 +10,8 @@ from dataclasses import dataclass
 import chess
 
 from bot.book import Book
+from bot.memory import DRAW_CANDIDATE_PLY, DecisionMemory, LineMemory, MemoryConfig, material_cp
+from bot.style_memory import StyleMemory
 from bot.engine import Guard, Maia
 from bot.lichess import Lichess
 from bot.mcts import MCTS
@@ -27,6 +30,8 @@ class Decision:
     natural: chess.Move | None = None
     candidates: list[dict] | None = None
     intervention: bool = False
+    memory: DecisionMemory | None = None
+    record: dict | None = None
 
 
 STANDARD_FEN = chess.STARTING_FEN
@@ -55,6 +60,13 @@ class Bot:
         self.session_rng = random.Random()
         self.session = Session.draw(SessionConfig.load(self.cfg.get("session", {})), self.session_rng)
         self.quality: dict[tuple[str, bool], QualityState] = {}
+        self.lines: dict[tuple[str, bool], LineMemory] = {}
+        self.last_decision: dict[tuple[str, bool], tuple] = {}
+        self.style_memory = None
+        if "memory" in self.cfg:
+            self.style_memory = StyleMemory.start(
+                self.cfg, self.book.archive or self.book.openings, self.session_rng)
+            self.book.style_memory = self.style_memory
         self.last_busy = time.time()
 
     @property
@@ -281,6 +293,8 @@ class Bot:
                                 timing, trace.elo, trace.complexity, forced=forced, clock_ms=clock,
                                 initial_ms=initial_ms, increment_ms=state.get(f"{mine}inc") or 0,
                                 time_factor=self.session.time_factor, previous=previous)
+                            if trace.memory and timing.enabled:
+                                previous += trace.memory.bump
                             if not wait_for_move(previous - (time.monotonic()-t0), self.cancel, timing.slice_sec):
                                 return
                             if note and "vetoed" in note:
@@ -303,6 +317,8 @@ class Bot:
         finally:
             with self.lock:
                 self.active.discard(gid)
+                self.lines.pop((gid, color), None)
+                self.last_decision.pop((gid, color), None)
                 self.quality.pop((gid, color), None)
                 if finished:
                     self.session.finish(time.monotonic(), self.session_rng)
@@ -315,6 +331,29 @@ class Bot:
     def pick_move(self, gid, board, state, color, opp_rating, *, initial_ms=None, trace: Decision | None = None):
         """Return (move, guard note or None, opening name if from the book, Maia's top probability)."""
         trace = trace or Decision()
+        if self.style_memory:
+            key = (gid, color)
+            # Stream reconnects can resend the same full position after a failed POST.
+            cached = self.last_decision.get(key)
+            if cached and cached[0] == board.fen():
+                vars(trace).update(cached[1])
+                return cached[2]
+            if key not in self.lines:
+                self.lines[key] = LineMemory(config=MemoryConfig(**self.cfg["memory"]), rng=self.session_rng)
+            trace.memory = self.lines[key].prepare(board, self.style_memory, material_cp(board))
+            # Maia's WDL proxy can saturate. Use an actual root score for a possible draw.
+            if self.guard and board.halfmove_clock >= DRAW_CANDIDATE_PLY and board.can_claim_threefold_repetition():
+                with self.guard.lock:
+                    trace.memory.eval_cp = self.guard.score(
+                        board, color, self.cfg.get("quality_filter", {}).get("depth", QualityConfig.depth))
+                trace.memory.evaluated = True
+        result = self._select(gid, board, color, opp_rating, state, initial_ms, trace)
+        if trace.memory:
+            trace.record = trace.memory.commit(result[0])
+            self.last_decision[key] = (board.fen(), vars(trace).copy(), result)
+        return result
+
+    def _select(self, gid, board, color, opp_rating, state, initial_ms, trace):
         timing = TimingConfig.load(self.cfg.get("timing", {}))
         clock = state.get("wtime" if color == chess.WHITE else "btime")
         penalty = timing.trouble_elo if timing.pressure(clock, initial_ms) < 1 else 0
@@ -323,7 +362,7 @@ class Bot:
         if move:
             return move, None, opening, 1.0
         mcfg, gcfg, scfg = self.cfg["maia"], self.cfg.get("guard", {}), self.cfg.get("style", {})
-        mcfg = dict(mcfg, elo=trace.elo, timing_budget=timing)
+        mcfg = dict(mcfg, elo=trace.elo, timing_budget=timing, memory=trace.memory)
         move, top = None, []
         srch = self.cfg.get("search", {})
         calc_note = None
@@ -333,6 +372,10 @@ class Bot:
             move, top, _ = self.maia.choose_styled(board, mcfg, scfg, opp_rating)
         if move is None:
             move, top, _ = self.maia.choose(board, mcfg, opp_rating, candidates=8)
+            if trace.memory and top:
+                weights = [c["policy"] ** (1 / mcfg["temperature"]) *
+                           math.exp(trace.memory.adjustment(c["move"])) for c in top]
+                move = random.choices(top, weights)[0]["move"]
         top_prob = max((c["policy"] for c in top), default=0.5)
         trace.complexity = top[0].get("complexity", 0.) if top else 0.
         quality = QualityConfig(**self.cfg["quality_filter"]) if "quality_filter" in self.cfg else None
@@ -363,7 +406,7 @@ class Bot:
                 board, mcfg, opp_rating, candidates=width)[1]
             if len(cands) >= 2:
                 natural = move
-                move, _ = self.guard.tal_rules(board, cands, rcfg)
+                move, _ = self.guard.tal_rules(board, cands, dict(rcfg, memory=trace.memory))
                 if move != natural:
                     notes.append(f"tal rules: {board.san(move)} instead of {board.san(natural)}")
         bcfg = self.cfg.get("brilliant", {})
@@ -407,6 +450,9 @@ class Bot:
         else:
             mine = "white" if color == chess.WHITE else "black"
             result = "win" if winner == mine else "loss"
+        if self.style_memory and result in ("win", "loss", "draw"):
+            with self.lock:
+                self.style_memory.apply_game_result(result)
         self.results.append((gid, opp, opp_rating, result, state["status"], vetoes, opening, book_moves))
         log(f"[{gid}] finished vs {opp} ({opp_rating}): {result} ({state['status']}), "
             f"opening: {opening or '-'} ({book_moves} book moves), guard vetoes: {vetoes} "

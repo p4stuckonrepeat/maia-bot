@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import random
@@ -21,8 +22,10 @@ import yaml
 from bot.book import Book
 from bot.engine import Guard, Maia
 from bot.main import Bot, Decision
+from bot.memory import LineMemory, MemoryConfig, position_hash, style_tag
 from bot.session import Session
-from bot.timing import TimingConfig, is_forced, legacy_seconds, sample_think_time
+from bot.style_memory import MIN_PLIES, StyleMemory
+from bot.timing import TimingConfig, is_forced, sample_think_time
 
 ROOT = Path(__file__).resolve().parents[1]
 BINS = (1, 2, 4, 8, 16, 32)
@@ -51,7 +54,8 @@ class Gates:
             "log_shape": data["log_qq"] >= self.log_qq_min,
             "correlation": min(data["r"], data["elapsed_r"]) > self.correlation_min,
             "forced": data["forced_n"] > 0
-            and max(data["forced_mean"], data["forced_elapsed_mean"]) < self.forced_mean_max,
+            and max(data["forced_mean"], data["forced_elapsed_mean"])
+            < self.forced_mean_max,
             "blunders": self.blunder_min <= data["blunder_rate"] <= self.blunder_max,
         }
 
@@ -67,7 +71,10 @@ def score(engine: chess.engine.SimpleEngine, board: chess.Board) -> int:
 
 
 def evaluate_pair(
-    judge: chess.engine.SimpleEngine, board: chess.Board, old: chess.Move, move: chess.Move
+    judge: chess.engine.SimpleEngine,
+    board: chess.Board,
+    old: chess.Move,
+    move: chess.Move,
 ) -> dict[str, int]:
     """Record both mover loss and change in the White-perspective evaluation."""
     before = score(judge, board)
@@ -103,14 +110,26 @@ def collect(args: argparse.Namespace) -> list[dict]:
         for profile in ("tal", "hikaru"):
             cfg = yaml.safe_load((ROOT / f"config-{profile}.yml").read_text())
             cfg["maia"]["elo"] = args.elo
-            model = Maia(cfg["maia"]["model"], str(args.models / cfg["maia"]["checkpoint"]))
-            bot = Bot(SimpleNamespace(cfg=cfg), None, model, guard, profile, Book(path=""))
-            # Hold session quality at normal to isolate the filter and timing changes.
-            bot.session = Session(bot.session.config, bot.session.config.min_games, 0, 0)
-            previous_cfg = dict(cfg, timing={"enabled": False})
-            del previous_cfg["quality_filter"]
+            model = Maia(
+                cfg["maia"]["model"], str(args.models / cfg["maia"]["checkpoint"])
+            )
+            bot = Bot(
+                SimpleNamespace(cfg=cfg), None, model, guard, profile, Book(path="")
+            )
+            # Hold session quality at normal to isolate the memory changes.
+            bot.session = Session(
+                bot.session.config, bot.session.config.min_games, 0, 0
+            )
+            bot.session_rng.seed(args.seed)
+            previous_cfg = dict(cfg)
+            del previous_cfg["memory"]
             previous_bot = Bot(
-                SimpleNamespace(cfg=previous_cfg), None, model, legacy, profile, Book(path="")
+                SimpleNamespace(cfg=previous_cfg),
+                None,
+                model,
+                legacy,
+                profile,
+                Book(path=""),
             )
             previous_bot.session = bot.session
             players.append((bot, previous_bot))
@@ -120,16 +139,19 @@ def collect(args: argparse.Namespace) -> list[dict]:
             while len(rows) < args.moves:
                 game += 1
                 board = chess.Board()
-                previous = {}
-                while len(rows) < args.moves and not board.is_game_over(claim_draw=True):
+                previous, previous_old = {}, {}
+                while len(rows) < args.moves and not board.is_game_over(
+                    claim_draw=True
+                ):
                     bot, old_bot = players[(board.ply() + game) % 2]
                     cfg = bot.cfg
                     trace = Decision()
                     timing = TimingConfig.load(cfg["timing"])
                     state, torch_state = random.getstate(), torch.get_rng_state()
                     start = time.monotonic()
+                    old_trace = Decision()
                     old, _, _, old_prob = old_bot.pick_move(
-                        str(game), board, {}, board.turn, args.elo
+                        str(game), board, {}, board.turn, args.elo, trace=old_trace
                     )
                     old_elapsed = time.monotonic() - start
                     random.setstate(state)
@@ -148,20 +170,19 @@ def collect(args: argparse.Namespace) -> list[dict]:
                         previous=previous.get(bot.me),
                         rng=new_rng,
                     )
+                    target += trace.memory.bump
                     previous[bot.me] = target
-                    old_target = legacy_seconds(
-                        None,
-                        0,
-                        board.ply(),
-                        old_prob,
-                        board.legal_moves.count(),
-                        False,
-                        {},
-                        old_rng,
-                        board,
-                        old,
+                    old_target = sample_think_time(
+                        timing,
+                        args.elo,
+                        old_trace.complexity,
+                        forced=is_forced(board, old, old_prob, timing),
+                        previous=previous_old.get(bot.me),
+                        rng=old_rng,
                     )
+                    previous_old[bot.me] = old_target
                     row = dict(
+                        **trace.record,
                         game=game,
                         ply=board.ply(),
                         profile=bot.me,
@@ -200,16 +221,20 @@ def summarize(rows: list[dict], old: bool) -> dict:
     # Descriptive normal Q-Q correlation on log(non-forced duration), not a p-value.
     qq = (
         correlation(
-            sorted(logs), [NormalDist().inv_cdf((i + 0.5) / len(logs)) for i in range(len(logs))]
+            sorted(logs),
+            [NormalDist().inv_cdf((i + 0.5) / len(logs)) for i in range(len(logs))],
         )
         if spread
         else 0
     )
     elapsed = [
-        max(r["old_compute_seconds" if old else "compute_seconds"], t) for r, t in zip(rows, times)
+        max(r["old_compute_seconds" if old else "compute_seconds"], t)
+        for r, t in zip(rows, times)
     ]
     realized = [t for t, r in zip(elapsed, rows) if r[key]]
-    elapsed_r = correlation(elapsed, complexity) if stdev(elapsed) and stdev(complexity) else 0
+    elapsed_r = (
+        correlation(elapsed, complexity) if stdev(elapsed) and stdev(complexity) else 0
+    )
     ordinary = [t for t, r in zip(times, rows) if not r[key]]
     changes = [r["old_eval_change" if old else "eval_change"] for r in rows]
     return {
@@ -223,14 +248,21 @@ def summarize(rows: list[dict], old: bool) -> dict:
         "p95": p95,
         "tail_ratio": p95 / median(times) if median(times) else 0,
         "log_qq": qq,
-        "r": correlation(times, complexity) if stdev(times) and stdev(complexity) else 0,
+        "r": correlation(times, complexity)
+        if stdev(times) and stdev(complexity)
+        else 0,
         "forced_n": len(forced),
         "forced_mean": mean(forced) if forced else None,
         "histogram": [
-            sum(a <= x < b for x in times) for a, b in zip((0, *BINS), (*BINS, math.inf))
+            sum(a <= x < b for x in times)
+            for a, b in zip((0, *BINS), (*BINS, math.inf))
         ],
         "blunders_by_game": [
-            sum(r["old_loss" if old else "loss"] >= BLUNDER_CP for r in rows if r["game"] == g)
+            sum(
+                r["old_loss" if old else "loss"] >= BLUNDER_CP
+                for r in rows
+                if r["game"] == g
+            )
             for g in sorted({r["game"] for r in rows})
         ],
         "blunder_rate": mean(x >= BLUNDER_CP for x in losses),
@@ -238,6 +270,153 @@ def summarize(rows: list[dict], old: bool) -> dict:
         "acpl": mean(losses),
         "loss_variance": variance(losses),
     }
+
+
+# Screening tolerances for the paired audit, not population estimates.
+WINDOW = 20
+LOOKUPS = 2000
+PROBE_GAMES = 15
+MIN_STABILITY = 0.70
+FORGET_RANGE = (0.05, 0.10)
+REUSE_RANGE = (0.90, 0.95)
+MEDIAN_SCALE = (0.5, 1.5)
+ACCURACY_DRIFT = 0.10
+VARIANCE_SCALE = (0.5, 2.0)
+
+
+def stability(rows: list[dict], old: bool, *, moves_only: bool = False) -> float | None:
+    """Mean fraction of adjacent unchanged tags in full per-player windows."""
+    groups = {}
+    windows = []
+    for row in rows:
+        board = chess.Board(row["fen"])
+        tags = groups.setdefault((row["game"], row["profile"]), [])
+        # The stateless baseline has no persistent plan. Infer intent from its move.
+        tags.append(
+            style_tag(board, chess.Move.from_uci(row["old" if old else "move"]))
+            if old or moves_only
+            else row["plan_tag"]
+        )
+        if len(tags) >= WINDOW:
+            window = tags[-WINDOW:]
+            windows.append(mean(a == b for a, b in itertools.pairwise(window)))
+    return mean(windows) if windows else None
+
+
+def opening_counts(profile: str, cfg: dict, seed: int) -> dict:
+    """Count complete five-ply lines from Book.pick, including archive replies."""
+    book = Book(str(ROOT / cfg["openings"]["book"]["path"]))
+    style = StyleMemory.start(cfg, book.archive, random.Random(seed))
+    result = {}
+    for color, name in ((chess.WHITE, "white"), (chess.BLACK, "black")):
+        options = style.choices(color)
+        old, new = set(), set()
+        for game in range(PROBE_GAMES):
+            for enabled, observed in ((False, old), (True, new)):
+                board = chess.Board()
+                book.style_memory = style if enabled else None
+                # Follow the selected archive continuation for the opponent.
+                # Black first needs an opponent root move to match against.
+                if enabled and not options:
+                    continue
+                line = options[game % len(options)].rows if enabled else ()
+                for ply in range(MIN_PLIES):
+                    if enabled and board.turn != color:
+                        board.push_uci(line[ply][2])
+                        continue
+                    move, selected = book.pick(
+                        (game, board.turn), board, board.turn, cfg
+                    )
+                    if move is None:
+                        break
+                    if enabled:
+                        line = next(o.rows for o in options if o.name == selected)
+                    board.push(move)
+                for side in chess.COLORS:
+                    book.end((game, side))
+                if board.ply() == MIN_PLIES:
+                    observed.add(tuple(m.uci() for m in board.move_stack))
+        result[name] = {
+            "before": len(old),
+            "after": len(new),
+            "configured": len(options),
+        }
+    return result
+
+
+def memory_probes(seed: int) -> dict:
+    """Use controlled matching positions and equal-style draw alternatives."""
+    profiles = {}
+    state = random.getstate()
+    try:
+        random.seed(seed)
+        for profile in ("tal", "hikaru"):
+            cfg = yaml.safe_load((ROOT / f"config-{profile}.yml").read_text())
+            style = StyleMemory.start(cfg, {}, random.Random(seed))
+            memory = LineMemory(
+                config=MemoryConfig(**cfg["memory"]), rng=random.Random(seed)
+            )
+            board = chess.Board()
+            move = chess.Move.from_uci("g1f3")
+            reused = forgotten = 0
+            for _ in range(LOOKUPS):
+                memory.remember(board, move, 0, "structure")
+                memory.plan = "aggression"
+                turn = memory.prepare(board, style)
+                forgotten += position_hash(board) not in memory.nodes
+                reused += turn.reused and turn.commit(move)["plan_tag"] == "structure"
+
+            # A knight shuffle makes ...Ng8 the third occurrence. ...Nh5 is neutral too.
+            for u in ("g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1"):
+                board.push_uci(u)
+            draw, other = map(chess.Move.from_uci, ("f6g8", "f6h5"))
+
+            choices = {}
+            for cp in (-200, 200):
+                turn = LineMemory(config=memory.config).prepare(board, style, cp)
+                # A small fixed policy lead breaks ties, so a missing penalty is observable.
+                choices[cp] = 0.1 + turn.adjustment(draw) > turn.adjustment(other)
+
+            profiles[profile] = {
+                "lookups": LOOKUPS,
+                "reuse": reused / LOOKUPS,
+                "forget": forgotten / LOOKUPS,
+                "accepts_when_losing": choices[-200],
+                "accepts_when_winning": choices[200],
+                "openings": opening_counts(profile, cfg, seed),
+            }
+    finally:
+        random.setstate(state)
+    return profiles
+
+
+def memory_checks(before: dict, after: dict, probes: dict, elo: int) -> dict[str, bool]:
+    """Fail closed for missing windows or degenerate reference variance."""
+    anchor = TimingConfig().median(elo)
+    checks = {
+        "median": anchor * MEDIAN_SCALE[0]
+        <= after["median"]
+        <= anchor * MEDIAN_SCALE[1],
+        "accuracy": abs(after["accuracy"] - before["accuracy"]) <= ACCURACY_DRIFT,
+        "eval_curve_variance": 0
+        < before["eval_curve_variance"] * VARIANCE_SCALE[0]
+        <= after["eval_curve_variance"]
+        <= before["eval_curve_variance"] * VARIANCE_SCALE[1],
+        "plan_coherence": (after["plan_coherence"] or 0.0) >= MIN_STABILITY,
+    }
+    for profile, p in probes.items():
+        checks.update(
+            {
+                f"{profile}_reuse": REUSE_RANGE[0] <= p["reuse"] <= REUSE_RANGE[1],
+                f"{profile}_forget": FORGET_RANGE[0] <= p["forget"] <= FORGET_RANGE[1],
+                f"{profile}_draw": p["accepts_when_losing"]
+                and not p["accepts_when_winning"],
+                f"{profile}_openings": all(
+                    o["after"] == o["configured"] == 2 for o in p["openings"].values()
+                ),
+            }
+        )
+    return checks
 
 
 def main() -> None:
@@ -255,7 +434,9 @@ def main() -> None:
         metavar=("MIN", "MAX"),
         help="Override the exploratory band for this cohort",
     )
-    parser.add_argument("--replay", action="store_true", help="Audit an existing raw log")
+    parser.add_argument(
+        "--replay", action="store_true", help="Audit an existing raw log"
+    )
     args = parser.parse_args()
     if not 100 <= args.moves <= 300:
         parser.error("--moves must be 100–300")
@@ -277,6 +458,17 @@ def main() -> None:
     old, new = summarize(rows, True), summarize(rows, False)
     gates = Gates(blunder_min=args.blunder_range[0], blunder_max=args.blunder_range[1])
     checks = gates.check(new)
+    probes = {}
+    if all("plan_tag" in row for row in rows):
+        probes = memory_probes(args.seed)
+        old["plan_coherence"] = stability(rows, True)
+        new["plan_coherence"] = stability(rows, False)
+        old["move_tag_stability"] = old["plan_coherence"]
+        new["move_tag_stability"] = stability(rows, False, moves_only=True)
+        checks.update(memory_checks(old, new, probes, args.elo))
+    else:
+        # Keep archived timing/quality logs readable without certifying absent memory data.
+        checks["memory_trace_present"] = False
     print(
         json.dumps(
             {
@@ -290,6 +482,7 @@ def main() -> None:
                 "before": old,
                 "after": new,
                 "checks": checks,
+                "memory_probes": probes,
             },
             indent=2,
         )

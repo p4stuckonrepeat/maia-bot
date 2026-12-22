@@ -5,13 +5,20 @@ import random
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from threading import RLock
 
 import chess
+import yaml
 
+from bot.memory import LineMemory, MemoryConfig
 from bot.quality import QualityConfig
 from bot.session import Session, SessionConfig
+from bot.style_memory import StyleMemory
 from bot.timing import TimingConfig
+
+from .dsc_personality import load_opening_book
 
 TIMING = TimingConfig()
 QUALITY = QualityConfig()
@@ -22,6 +29,9 @@ LIMIT = 8192
 
 @dataclass
 class Game:
+    lines: dict = field(default_factory=dict)
+    records: dict = field(default_factory=dict)
+    lock: RLock = field(default_factory=RLock)
     last_guard: dict = field(default_factory=dict)
     initial_ms: int | None = None
     pause: float = 0.0
@@ -33,7 +43,41 @@ class Game:
 @dataclass
 class Sitting:
     session: Session
+    styles: dict[str, StyleMemory] = field(default_factory=dict)
+    reported: set = field(default_factory=set)
     games: dict = field(default_factory=dict)
+
+
+@lru_cache(maxsize=2)
+def profile_config(profile: str) -> dict:
+    name = "hikaru" if profile == "hiraku" else profile
+    return yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / f"config-{name}.yml").read_text()
+    )
+
+
+def memory_for(
+    req, sitting: Sitting, game: Game, board: chess.Board
+) -> tuple[LineMemory, StyleMemory]:
+    """The client may report the preceding result on the next game, once."""
+    profile = req.personality
+    cfg = profile_config(profile)
+    with LOCK:
+        if profile not in sitting.styles:
+            sitting.styles[profile] = StyleMemory.start(
+                cfg,
+                load_opening_book(profile),
+                random.Random(f"{req.session_id}:{profile}"),
+            )
+        style = sitting.styles[profile]
+        token = (profile, req.session_game_number)
+        if req.previous_game_result and token not in sitting.reported:
+            style.apply_game_result(req.previous_game_result)
+            sitting.reported.add(token)
+        key = profile, board.turn
+        if key not in game.lines:
+            game.lines[key] = LineMemory(config=MemoryConfig(**cfg["memory"]))
+        return game.lines[key], style
 
 
 def behavior(req):
@@ -44,7 +88,9 @@ def behavior(req):
     with LOCK:
         sitting = SITTINGS.get(key)
         if sitting is None:
-            sitting = Sitting(Session.draw(SessionConfig(), random.Random("dsc-sitting:" + key)))
+            sitting = Sitting(
+                Session.draw(SessionConfig(), random.Random("dsc-sitting:" + key))
+            )
             SITTINGS[key] = sitting
             if len(SITTINGS) > LIMIT:
                 SITTINGS.popitem(last=False)
@@ -64,7 +110,9 @@ def behavior(req):
             game = Game(pause=pause, ready_at=time.monotonic() + pause)
             sitting.games[number] = game
         game.initial_ms = req.initial_clock_ms or game.initial_ms or req.clock_ms
-        progress = min(1.0, (len(sitting.games) - 1) / max(1, sitting.session.limit - 1))
+        progress = min(
+            1.0, (len(sitting.games) - 1) / max(1, sitting.session.limit - 1)
+        )
         offset = sitting.session.config.elo_offsets[sitting.session.category] - round(
             sitting.session.fatigue * progress
         )
@@ -89,7 +137,9 @@ def _guard(board, selected, scores, priors, game):
         return selected, False
     if max(scores.values()) < QUALITY.skip_when_eval_below:
         return selected, False
-    choices = [u for u in scores if math.exp(priors[u]) >= QUALITY.min_alternative_policy]
+    choices = [
+        u for u in scores if math.exp(priors[u]) >= QUALITY.min_alternative_policy
+    ]
     if not choices:
         return selected, False
     best = max(choices, key=scores.get)

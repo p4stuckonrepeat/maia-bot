@@ -1,0 +1,148 @@
+{
+  "elo": 2000,
+  "seed": 714,
+  "moves": 120,
+  "bins_seconds": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    32
+  ],
+  "gates": {
+    "tail_ratio_min": 2.0,
+    "log_qq_min": 0.95,
+    "correlation_min": 0.25,
+    "forced_mean_max": 1.0,
+    "blunder_min": 0.05,
+    "blunder_max": 0.11
+  },
+  "interventions": 0,
+  "changed_choices": 14,
+  "before": {
+    "nonforced_median": 6.831051823986889,
+    "forced_over_one": 0,
+    "elapsed_r": 0.583322130581551,
+    "elapsed_median": 5.316420387808998,
+    "eval_curve_variance": 1684.7125350140057,
+    "forced_elapsed_mean": 0.7215292390147302,
+    "median": 5.316420387808998,
+    "p95": 16.965233090529228,
+    "tail_ratio": 3.1911007506915636,
+    "log_qq": 0.986071036298712,
+    "r": 0.5879996944746514,
+    "forced_n": 21,
+    "forced_mean": 0.4684649636203841,
+    "histogram": [
+      22,
+      8,
+      15,
+      34,
+      31,
+      10,
+      0
+    ],
+    "blunders_by_game": [
+      0
+    ],
+    "blunder_rate": 0,
+    "accuracy": 0.7583333333333333,
+    "acpl": 20.891666666666666,
+    "loss_variance": 883.9125350140056,
+    "plan_coherence": 0.34210526315789475,
+    "move_tag_stability": 0.34210526315789475
+  },
+  "after": {
+    "nonforced_median": 6.831051823986889,
+    "forced_over_one": 2,
+    "elapsed_r": 0.584167697955167,
+    "elapsed_median": 5.316420387808998,
+    "eval_curve_variance": 1632.4369047619048,
+    "forced_elapsed_mean": 0.7376401756813972,
+    "median": 5.316420387808998,
+    "p95": 16.965233090529228,
+    "tail_ratio": 3.1911007506915636,
+    "log_qq": 0.9859665987829545,
+    "r": 0.5889694090776649,
+    "forced_n": 21,
+    "forced_mean": 0.4684649636203841,
+    "histogram": [
+      22,
+      8,
+      15,
+      34,
+      31,
+      10,
+      0
+    ],
+    "blunders_by_game": [
+      0
+    ],
+    "blunder_rate": 0,
+    "accuracy": 0.75,
+    "acpl": 21.025,
+    "loss_variance": 833.2514705882353,
+    "plan_coherence": 0.8112965340179717,
+    "move_tag_stability": 0.4017971758664955
+  },
+  "checks": {
+    "tail": true,
+    "log_shape": true,
+    "correlation": true,
+    "forced": true,
+    "blunders": false,
+    "median": true,
+    "accuracy": true,
+    "eval_curve_variance": true,
+    "plan_coherence": true,
+    "tal_reuse": true,
+    "tal_forget": true,
+    "tal_draw": true,
+    "tal_openings": true,
+    "hikaru_reuse": true,
+    "hikaru_forget": true,
+    "hikaru_draw": true,
+    "hikaru_openings": true
+  },
+  "memory_probes": {
+    "tal": {
+      "lookups": 2000,
+      "reuse": 0.9155,
+      "forget": 0.0845,
+      "accepts_when_losing": true,
+      "accepts_when_winning": false,
+      "openings": {
+        "white": {
+          "before": 11,
+          "after": 2,
+          "configured": 2
+        },
+        "black": {
+          "before": 7,
+          "after": 2,
+          "configured": 2
+        }
+      }
+    },
+    "hikaru": {
+      "lookups": 2000,
+      "reuse": 0.9155,
+      "forget": 0.0845,
+      "accepts_when_losing": true,
+      "accepts_when_winning": false,
+      "openings": {
+        "white": {
+          "before": 11,
+          "after": 2,
+          "configured": 2
+        },
+        "black": {
+          "before": 13,
+          "after": 2,
+          "configured": 2
+        }
+      }
+    }
+  }
+}

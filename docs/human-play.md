@@ -134,7 +134,10 @@ at normal strength, with no clock pressure. There is no live server or sleep.
 Each decision logs its sampled target and observed compute duration. Estimated
 elapsed time is their maximum. Network transit and scheduling are excluded.
 
-The baseline uses the previous timing buckets and both original vetoes.
+The archived paired-2000 log uses the previous timing buckets and both
+original vetoes as its baseline. Its replay now flags missing memory traces.
+The current harness holds the timing and guard fixed and compares memory
+off versus on. See [the memory audit](memory-audit.md).
 The changed path includes the time-saving candidate cap, so differences
 cannot be attributed solely to the filter. Stockfish 15.1 scores both
 choices independently at 5,000 nodes with a cleared hash and ±1,000 cp

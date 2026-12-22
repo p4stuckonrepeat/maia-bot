@@ -36,7 +36,22 @@ mcts:                  # real calculation, Leela-style, with Maia only (no Stock
   skip_if_prob: 0.85   # don't calculate obvious moves
   min_clock_seconds: 45
 
+memory:
+  plan_abandon_moves: 4
+  forget_probability: 0.08
+  repetition_accept_eval_below: -200
+  transposition_reuse: true
+  repetition_timing_bump_sec: 0.4
+
+style_memory:
+  repertoire_per_color: 2
+  mood_drift_step: 0.02
+  mood_drift_cap: 0.10
+  plan_coherence_weight: 0.05
+  repetition_penalty: 0.30
+
 style:                 # consistent playing style (one "person" across games)
+  weights: {aggression: 0.5, structure: 0.6, technique: 0.6}
   enabled: true
   name: classical      # classical theory by phase (opening principles, Nimzowitsch, Steinitz, Capablanca/Tarrasch); or: positional
   strength: 1.0        # 0 = pure Maia, 1 = noticeable, 2+ = very consistent / predictable

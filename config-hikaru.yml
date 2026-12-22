@@ -17,7 +17,22 @@ search:                # light human-like calculation with Maia's own judgement 
   skip_if_prob: 0.9    # don't calculate when one move is obvious
   min_clock_seconds: 30
 
+memory:
+  plan_abandon_moves: 4
+  forget_probability: 0.08
+  repetition_accept_eval_below: -200
+  transposition_reuse: true
+  repetition_timing_bump_sec: 0.4
+
+style_memory:
+  repertoire_per_color: 2
+  mood_drift_step: 0.02
+  mood_drift_cap: 0.10
+  plan_coherence_weight: 0.05
+  repetition_penalty: 0.30
+
 style:                 # consistent playing style (one "person" across games)
+  weights: {aggression: 0.55, structure: 0.65, technique: 0.8}
   enabled: true
   name: tal_learned  # learned style rules (weights fitted on the player's games)
   rules_file: tal/hikaru-rules.json

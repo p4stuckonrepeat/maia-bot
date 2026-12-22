@@ -31,7 +31,9 @@ class BehaviorTests(unittest.TestCase):
                 self.assertFalse(human.guard(board, move, scores, priors, game)[1])
             board.fullmove_number = 1
         game = human.Game()
-        self.assertFalse(human.guard(board, move, {"e2e4": -900, "d2d4": -301}, priors, game)[1])
+        self.assertFalse(
+            human.guard(board, move, {"e2e4": -900, "d2d4": -301}, priors, game)[1]
+        )
 
     def test_session_limit_and_pause(self):
         req = Request(
@@ -42,7 +44,7 @@ class BehaviorTests(unittest.TestCase):
             session_game_number=1,
             initial_clock_ms=300000,
         )
-        sitting, game, offset = human.behavior(req)
+        sitting, game, _offset = human.behavior(req)
         self.assertTrue(5 <= sitting.session.limit <= 15)
         self.assertEqual(game.initial_ms, 300000)
         self.assertEqual(game.pause, 0)
@@ -53,9 +55,51 @@ class BehaviorTests(unittest.TestCase):
         req.session_game_number += 1
         self.assertIsNone(human.behavior(req)[1])
 
+    def test_memory_retries_recognition_and_mood(self):
+        key = uuid4()
+        body = {
+            "fen": chess.STARTING_FEN,
+            "personality": "tal",
+            "target_elo": 1800,
+            "session_id": str(key),
+            "session_game_number": 1,
+            "time_control": "rapid",
+        }
+        with (
+            patch.dict(os.environ, ENV | {"DSC_HUMAN_TIMING": "0"}),
+            patch("profiles.dsc_native.sample_think_time", return_value=0.2),
+            TestClient(create_app(Probe())) as client,
+        ):
+
+            def post(**fields):
+                response = client.post("/move", json=body | fields, headers=KEY)
+                self.assertEqual(response.status_code, 200, response.text)
+                return response.json()
+
+            first = post()
+            self.assertEqual(post(seed=11)["memory"], first["memory"])
+            sitting = human.SITTINGS[str(key)]
+            line = sitting.games[1].lines["tal", chess.WHITE]
+            self.assertEqual(sum(line.seen.values()), 1)
+            line.rng.seed(1)
+            fen = chess.STARTING_FEN.replace("0 1", "4 3")
+            again = post(fen=fen)
+            self.assertEqual(again["think_time_ms"], 600)
+            self.assertTrue(again["memory"]["plan_reused"])
+            self.assertEqual(post(fen=fen, time_control="bullet")["think_time_ms"], 0)
+            for _ in range(2):
+                new = post(session_game_number=2, previous_game_result="win")
+                self.assertEqual(new["memory"]["plan_age"], 1)
+            self.assertEqual(sitting.styles["tal"].mood_delta, 0.02)
+
     def test_bullet_skips_both_delays(self):
-        body = dict(fen=chess.STARTING_FEN, personality="tal", target_elo=1800,
-                    strength_mode="custom", session_id=str(uuid4()))
+        body = {
+            "fen": chess.STARTING_FEN,
+            "personality": "tal",
+            "target_elo": 1800,
+            "strength_mode": "custom",
+            "session_id": str(uuid4()),
+        }
         with (
             patch.dict(os.environ, ENV | {"DSC_HUMAN_TIMING": "1"}),
             patch("profiles.dsc_native.sample_think_time", side_effect=AssertionError),
@@ -63,7 +107,9 @@ class BehaviorTests(unittest.TestCase):
             TestClient(create_app(Probe())) as client,
         ):
             loop.sleep.side_effect = AssertionError
-            for number, options in enumerate(({}, {"mode": "signature", "time_control": "bullet"}), 1):
+            for number, options in enumerate(
+                ({}, {"mode": "signature", "time_control": "bullet"}), 1
+            ):
                 payload = body | options | {"session_game_number": number}
                 response = client.post("/move", json=payload, headers=KEY)
                 self.assertEqual(response.status_code, 200, response.text)
@@ -71,15 +117,15 @@ class BehaviorTests(unittest.TestCase):
                 self.assertEqual(response.json()["session_pause_seconds"], 0)
 
     def test_http_delays_and_conditioning(self):
-        body = dict(
-            time_control="rapid",
-            fen=chess.STARTING_FEN,
-            personality="tal",
-            target_elo=1800,
-            strength_mode="custom",
-            session_id=str(uuid4()),
-            session_game_number=1,
-        )
+        body = {
+            "time_control": "rapid",
+            "fen": chess.STARTING_FEN,
+            "personality": "tal",
+            "target_elo": 1800,
+            "strength_mode": "custom",
+            "session_id": str(uuid4()),
+            "session_game_number": 1,
+        }
         with (
             patch.dict(os.environ, ENV | {"DSC_HUMAN_TIMING": "1"}),
             patch("profiles.dsc_native.sample_think_time", return_value=0.03),

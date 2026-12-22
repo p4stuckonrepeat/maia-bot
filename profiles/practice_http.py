@@ -36,6 +36,7 @@ class Request(BaseModel):
     account_rating: int | None = Field(default=None, ge=0)
     strength_mode: Literal["custom", "clamped"] | None = None
     session_id: UUID | None = None
+    previous_game_result: Literal["win", "loss", "draw"] | None = None
     session_game_number: int | None = Field(default=None, ge=0)
     history: HistoryRequest | None = None
     time_control: Literal["bullet", "rapid"] | None = None

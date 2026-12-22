@@ -317,7 +317,7 @@ class DSCPracticeControls(unittest.TestCase):
             self.assertAlmostEqual(after_rollover["effective_k"], same_game["game_k"] * 4 * second)
             self.assertEqual(samples, [(.75, 1.35), (.75, 1.35)])
 
-    def test_book_entropy_comes_from_distinct_replayable_archive_plans(self):
+    def test_session_limits_replayable_archive_plans(self):
         from . import dsc_session
 
         session = UUID("f63d57f5-242a-4fb9-80a3-e6012b871223")
@@ -334,7 +334,7 @@ class DSCPracticeControls(unittest.TestCase):
                     self.assertEqual(data["selector"], "book")
                     self.assertEqual(data["uci"], data["candidates"][0])
                     self.assertRegex(data["opening_id"], r"^[0-9a-f]{16}$")
-                    plan = dsc_session._GAMES[(session, number)].lines[profile]
+                    plan = dsc_session._GAMES[(session, number)].lines[profile, chess.WHITE]
                     rows = tuple(plan.rows)
                     self.assertTrue(5 <= len(rows) <= 10)
                     self.assertEqual(data["opening_plies"], len(rows))
@@ -365,6 +365,6 @@ class DSCPracticeControls(unittest.TestCase):
                         self.assertEqual((progressed["selector"], progressed["uci"], progressed["opening_id"]),
                                          ("book", rows[2][2], data["opening_id"]))
                 with self.subTest(profile=profile):
-                    self.assertGreaterEqual(len(ids), 15)
+                    self.assertEqual(len(ids), 2)
                     self.assertEqual(len(ids), len(plans))
             self.assertEqual(len(probe.calls), requests)

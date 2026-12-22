@@ -6,13 +6,14 @@ import random
 import secrets
 import threading
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass
 from math import exp, isfinite, log, sqrt
 
 import chess
 from fastapi import Request as HTTPRequest
 from starlette.concurrency import run_in_threadpool
+from bot.memory import material_cp
 from bot.timing import is_forced, sample_think_time
 from . import dsc_behavior as human
 from fastapi import FastAPI, Header, HTTPException, Response
@@ -276,7 +277,7 @@ def gate_bonuses(board, profile, features, details, policy, control, lock):
 
 def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None,
            time_control=None, style_enabled=True, personality_prior=None, prior_lock=None,
-           prior_requested=False, value_policy=None, calibrated=None, scores=None):
+           prior_requested=False, value_policy=None, calibrated=None, scores=None, memory=None):
     log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
@@ -335,6 +336,9 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     # and attenuate style where the base policy already has a clear lead.
     scale = min(1., 2 * (1 - sampling.confidence))
     mixed = {u: logits[u] + scale * adjustments[u] / temperature for u in pool}
+    if memory:
+        for u in pool:
+            mixed[u] += memory.adjustment(chess.Move.from_uci(u)) / temperature
     peak = max(mixed[u] for u in pool)
     odds = [exp(mixed[u] - peak) for u in pool]
     mix = 0.
@@ -472,6 +476,13 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         if sitting is not None and human_game is None:
             raise HTTPException(429, "Session complete. Start a new sitting.",
                                 headers={"Retry-After": "40"})
+        # Serialize just this game, including retries, without locking other sessions.
+        with human_game.lock if human_game else nullcontext():
+            return select(req, response, board, seed, start, effective_target, strength_mode,
+                          sitting, human_game, offset)
+
+    def select(req, response, board, seed, start, effective_target, strength_mode,
+               sitting, human_game, offset):
         pressure = human.TIMING.pressure(req.clock_ms, human_game.initial_ms if human_game else req.initial_clock_ms)
         conditioning = max(600, effective_target + offset - (human.TIMING.trouble_elo if pressure < 1 else 0))
         base = base_k(effective_target)
@@ -479,7 +490,9 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         session = None
         if req.session_id is not None and req.session_game_number is not None:
             try:
-                session = session_effects(board, req.personality, req.session_id, req.session_game_number, tier)
+                line, style = human.memory_for(req, sitting, human_game, board)
+                session = session_effects(board, req.personality, req.session_id,
+                                          req.session_game_number, tier, style=style)
             except (OSError, ValueError, RuntimeError) as exc:
                 LOG.exception("ChessDS practice session unavailable")
                 raise HTTPException(503, "ChessDS practice session unavailable") from exc
@@ -517,16 +530,22 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                 finally:
                     cp_lock.release()
                 search_ms = round((time.monotonic()-inferred)*1000)
+        memory = record = None
+        record_key = (req.personality, board.fen())
+        if human_game:
+            record = human_game.records.get(record_key)
+            if record is None:
+                memory = line.prepare(board, style, max(scores.values()) if scores else material_cp(board))
         selected, evidence, candidates = choose(board, req.personality, prediction.log_priors,
                                                 rng=random.Random(seed), mode=req.mode,
-                                                calibrated=calibrated, scores=scores,
+                                                calibrated=calibrated, scores=scores, memory=memory,
                                                 effective_k=sampling_k, opening_move=opening_move,
                                                 time_control=prediction.time_control,
                                                 personality_prior=active_prior, prior_lock=lock,
                                                 prior_requested=prior_requested,
                                                 value_policy=policy if isinstance(policy, DSCPolicy) else None)
         guard_fired = False
-        if human_game is not None:
+        if human_game is not None and record is None:
             with human.LOCK:
                 selected, guard_fired = human.guard(board, selected, scores, prediction.log_priors, human_game)
             if selected.uci() not in candidates:
@@ -537,8 +556,18 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             if override:
                 selected = chess.Move.from_uci(override)
                 candidates = [override, *[u for u in candidates if u != override][:5]]
+        if record:
+            guard_fired = record["guard_fired"]
+            selected = chess.Move.from_uci(record["chosen_move"])
+            if selected.uci() not in candidates:
+                candidates = [selected.uci(), *candidates[:5]]
         if not board.is_legal(selected) or prediction.model_id != "dsc-23m":
             raise HTTPException(503, "ChessDS returned an invalid move")
+        if memory:
+            record = memory.commit(selected)
+            record["guard_fired"] = guard_fired
+            record["timing_bump"] = memory.bump
+            human_game.records[record_key] = record
         book_hit = opening_move is not None and selected.uci() == opening_move
         ended = time.monotonic()
         elapsed = round((ended - start) * 1000)
@@ -602,7 +631,10 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                         time_factor=sitting.session.time_factor if sitting else 1.,
                         rng=random.Random(seed))
                     if human_game:
+                        target += record["timing_bump"]
                         human_game.times[timing_key] = target
+        if record:
+            reply["memory"] = dict(record, think_time=target)
         reply.update(think_time_ms=round(target*1000), complexity=complexity, is_forced=forced,
                      session_pause_seconds=human_game.pause if human_game and not bullet else 0.,
                      session_time_factor=sitting.session.time_factor if sitting else 1.)

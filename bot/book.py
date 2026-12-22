@@ -14,11 +14,15 @@ def key(board):
 class Book:
     def __init__(self, path="book.json"):
         self.openings = {}
+        self.archive = None
+        self.style_memory = None
         if os.path.exists(path):
-            data = json.load(open(path))
+            with open(path) as source:
+                data = json.load(source)
             if "openings" in data:
                 self.openings = data["openings"]
             elif "white" in data and "black" in data:   # a player's own book: {side: {fen: {uci: count}}}
+                self.archive = data
                 for side in ("white", "black"):
                     self.openings[f"player_{side}"] = {
                         "color": side,
@@ -44,6 +48,18 @@ class Book:
             weights.setdefault(n, 100)   # e.g. a player's own book, not listed in config
         fits = [n for n, o in self.openings.items()
                 if o["color"] == side and k in o["positions"]]
+        if self.style_memory:
+            choices = self.style_memory.choices(color)
+            if self.archive:
+                matches = [(o.name, u) for o in choices for ply, pos, u in o.rows
+                           if ply == board.ply() and pos == k and st["opening"] in (None, o.name)]
+                if not matches:
+                    st["out"] = True
+                    return None, None
+                name, uci = random.choice(matches)
+                st.update(opening=name, out=False)
+                return chess.Move.from_uci(uci), name
+            fits = [n for n in fits if n in {o.name for o in choices}]
         if not fits:
             st["out"] = True
             return None, None
