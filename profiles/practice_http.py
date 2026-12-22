@@ -39,6 +39,7 @@ class Request(BaseModel):
     previous_game_result: Literal["win", "loss", "draw"] | None = None
     session_game_number: int | None = Field(default=None, ge=0)
     history: HistoryRequest | None = None
+    instant_book: bool = False
     time_control: Literal["bullet", "rapid"] | None = None
 
 

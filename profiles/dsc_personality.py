@@ -69,3 +69,18 @@ def adapt_opening(board, profile, log_priors, *, books=None):
         else:
             adapted[uci] = prior_log
     return adapted, OpeningEvidence("dsc-historical-opening", support, weight)
+
+@lru_cache(maxsize=1)
+def fallback_book() -> dict:
+    """CC0 Lichess opening prefixes. See tools/build_opening_fallback.py."""
+    return json.loads(Path(__file__).with_name("opening-fallback.json").read_text())
+
+
+def recorded_choices(board, profile: str) -> dict[str, int]:
+    """Accept even sparse archive branches, but only on the exact legal position."""
+    if board.ply() >= _MAX_BOOK_PLY:
+        return {}
+    color = "white" if board.turn else "black"
+    key = board.fen().rsplit(" ", 2)[0]
+    counts = load_opening_book(profile)[color].get(key) or fallback_book().get(key, {})
+    return {m.uci(): counts[m.uci()] for m in board.legal_moves if counts.get(m.uci(), 0) > 0}

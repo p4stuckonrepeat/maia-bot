@@ -39,6 +39,7 @@ COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py 
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
+COPY profiles/opening-fallback.json profiles/
 COPY book-tal.json book-hikaru.json config-tal.yml config-hikaru.yml DSC-NOTICES.md ./
 ARG DSC_INCLUDE_MAIA_PRIOR=0
 ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 DSC_MODEL_DIR=/models DSC_MAIA_PRIOR=${DSC_INCLUDE_MAIA_PRIOR}

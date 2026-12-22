@@ -23,7 +23,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import dsc_budget
 from .dsc_maia_prior import optional_maia_prior, prior_requested as wants_prior
 from .dsc_middlegame import MAX_TILT, STYLE_VERSION, TAL_MIN_PROB, StyleFeatures, move_features
-from .dsc_personality import OpeningEvidence, adapt_opening
+from .dsc_personality import OpeningEvidence, adapt_opening, recorded_choices
 from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
@@ -509,6 +509,10 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                            and session is None and clock == 1.0)
         sampling_k = K_ANCHORS[0][1] if legacy_sampling else effective_k
         opening_move = session.opening_move if session is not None else None
+        if not opening_move and req.instant_book:
+            archive = recorded_choices(board, req.personality)
+            if archive:
+                opening_move = random.Random(seed).choices(list(archive), list(archive.values()))[0]
         # Older clients retain DSC's default rating input; updated clients opt
         # into explicit conditioning through the same custom/clamped control.
         mover_elo = effective_target if (req.strength_mode is not None or
@@ -520,7 +524,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         budget = session.budget if session else None
         calibrated = scores = None
         search_ms = 0
-        if budget is not None:
+        if budget is not None and not opening_move:
             calibrated = dsc_budget.controls(board, tier, clock, form, game_mode == "reduced")
             if board.ply() >= 10 and (cp_engine is not None or evaluator is not None):
                 if not cp_lock.acquire(blocking=False):
@@ -565,7 +569,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             if selected.uci() not in candidates:
                 candidates = [selected.uci(), *candidates[:5]]
         override, remaining = scheduled_move.uci() if scheduled_move else None, None if bullet_schedule else budget.remaining if budget else None
-        if budget is not None and not bullet_schedule:
+        if budget is not None and not bullet_schedule and not opening_move:
             override, remaining = budget.override(board, scores, prediction.log_priors)
             if override:
                 selected = chess.Move.from_uci(override)
@@ -638,7 +642,9 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         forced = book_hit or is_forced(board, selected, max(probabilities), human.TIMING)
         bullet = context(req) == "bullet"
         target = 0.0
-        if not bullet:
+        fast_book = req.personality == "tal" and (book_hit or
+            evidence.opening.source == "dsc-historical-opening" and selected.uci() in recorded_choices(board, "tal"))
+        if not bullet and not fast_book:
             timing_key = (board.fen(), req.personality)
             with human.LOCK:
                 target = human_game.times.get(timing_key) if human_game else None
@@ -653,7 +659,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         if record:
             reply["memory"] = dict(record, think_time=target)
         reply.update(think_time_ms=round(target*1000), complexity=complexity, is_forced=forced,
-                     session_pause_seconds=human_game.pause if human_game and not bullet else 0.,
+                     session_pause_seconds=human_game.pause if human_game and not bullet and not fast_book else 0.,
                      session_time_factor=sitting.session.time_factor if sitting else 1.)
         if effective_target != req.target_elo:
             reply["clamped_from"] = req.target_elo
@@ -665,12 +671,29 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         started = time.monotonic()
         # Session pause belongs before inference and is cancellable without holding model locks.
         move_key(x_move_key)
-        position(req)
+        board = position(req)
         sitting, game, _ = human.behavior(req)
+        # Play Bots can request a compact book response before neural inference.
+        # Identified games still use the full selector for memory and retries.
+        choices = recorded_choices(board, req.personality) if req.instant_book or game and req.personality == "tal" else {}
+        if choices and req.instant_book and sitting is None:
+            book_uci = random.Random(req.seed).choices(list(choices), list(choices.values()))[0]
+            elapsed = round((time.monotonic() - started) * 1000)
+            response.headers.update({"Cache-Control":"no-store", "X-Pipeline":SELECTOR,
+                                     "X-Compute-Ms":str(elapsed)})
+            return dict(uci=book_uci, candidates=list(choices), selector="book", src="book", model="book",
+                        personality=req.personality, time_control=context(req), style_version=req.style_version,
+                        backend_selector=SELECTOR, revision=REVISION, response_ms=elapsed, think_ms=elapsed,
+                        think_time_ms=0, session_pause_seconds=0., search_calls=0, uses_stockfish=False,
+                        blunder_fired=False, blunder_budget_remaining=None)
         if sitting is not None and game is None:
             raise HTTPException(429, "Session complete. Start a new sitting.",
                                 headers={"Retry-After": "40"})
         apply_delays = context(req) != "bullet" and os.getenv("DSC_HUMAN_TIMING", "1") == "1"
+        if game and choices and req.personality == "tal":
+            # Never defer the between-game pause until the first off-book move.
+            game.ready_at = 0.
+            game.pause = 0.
         if game and apply_delays:
             while time.monotonic() < game.ready_at:
                 if await request.is_disconnected():

@@ -33,6 +33,7 @@ with sync_playwright() as p:
  first=page.evaluate("calls.filter(c=>c.type==='move')")
  assert len(first)==1 and first[0]['hasKey'] and first[0]['body']['pipeline_version']=='multipv_reweight'
  assert 'session_id' not in first[0]['body']
+ assert first[0]['body']['instant_book'] and first[0]['body']['time_control']=='rapid'
  wait_button('Settings').click()
  wait_button('Bullet').click()
  wait_button('Close').click()
@@ -56,12 +57,24 @@ with sync_playwright() as p:
  dock.locator('.move').filter(has_text='Server busy').wait_for()
  page.wait_for_timeout(350)
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==4
+ wait_button('Hikaru').click()
+ page.evaluate("reject=false")
+ def set_fen(fen):
+  page.evaluate("(fen)=>document.querySelector('wc-chess-board').setAttribute('fen',fen)",fen)
+ set_fen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
+ dock.locator('.caption').filter(has_text='Premove · play manually').wait_for(timeout=3000)
+ page.locator('svg.bot-overlay line[stroke-dasharray]').wait_for(state='attached',timeout=3000)
+ page.evaluate("reject=true")
+ set_fen("rnbqkbnr/ppppppp1/8/7p/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+ dock.locator('.caption').filter(has_text='Premove · Server busy').wait_for(timeout=3000)
+ assert page.evaluate("calls.filter(x=>x.type==='move').at(-1).body.time_control")== 'bullet'
+ total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
  dock.wait_for(state='hidden')
- assert page.evaluate("calls.filter(x=>x.type==='move').length")==4
+ assert page.evaluate("calls.filter(x=>x.type==='move').length")==total
  page.goto('https://www.chess.com/play/online')
  page.add_script_tag(path=str(JS))
  assert page.locator('#hk-panel').count()==0 and page.evaluate('calls.length')==0
  assert not failures,failures
- print('Original-panel copy: API, private key, both profiles, no speculation, retained saved move, no busy retry, live-route guard PASS')
+ print('Original-panel copy: API, private key, both profiles, reply-independent premoves, retained saved move, no busy retry, live-route guard PASS')
  b.close()

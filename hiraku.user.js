@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.1.0
+// @version      5.2.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -541,11 +541,31 @@
   }
 
   function moveBody(snap,personality){
-    return {fen:snap.state.fen,personality,target_elo:profiles[personality].target,
+    return {fen:snap.state.fen,personality,instant_book:true,time_control:settings.mode,target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }
 
+  // Prefer one move that survives every reply. Keep legal alternatives
+  // for checks, captures and other replies that invalidate the first arrow.
+  function premoveOptions(state){
+    const choices=new Map(), replies=genMoves(state);
+    for(const reply of replies){
+      const next=applyMove(state,reply);
+      for(const move of genMoves(next)){
+        const key=uci(move), entry=choices.get(key)||{move,count:0,score:0};
+        const file=move.to&7, rank=move.to>>3, piece=next.b[move.from].p;
+        const center=7-Math.abs(file-3.5)-Math.abs(rank-3.5);
+        entry.count++;
+        entry.score+=center+Number(move.cap)*3+Number(!!move.castle)*6+
+          Number(piece==='n'||piece==='b')*2+Number(move.promo==='q')*8;
+        choices.set(key,entry);
+      }
+    }
+    return [...choices.values()].sort((a,b)=>b.count-a.count||b.score-a.score).map(x=>x.move);
+  }
+  let premoves=null;
   function reset(transition=false){
+    premoves=null;
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
   function snapshot(){
@@ -585,7 +605,18 @@
     lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
+    const bullet=settings.mode==='bullet'&&settings.personality==='hiraku';
     if(!mine && snap.side!=='auto'){
+      if(bullet){
+        reset();lastKey=key;
+        const options=premoveOptions(state);
+        const first=options.find(m=>uci(m)===savedMove)||options[0];
+        if(!first){show('idle','No premove','No legal continuation');return}
+        premoves={id:state.id,side:snap.side,board:snap.board,state,options};
+        suggestion=first;
+        show('ready',formatMove(uci(first)),'Premove · play manually');
+        paint(snap);return;
+      }
       reset();lastKey=key;
       show('idle',savedMove?formatMove(savedMove):'Waiting',savedMove?'Saved · waiting for reply':side+' to move');
       return;
@@ -601,6 +632,17 @@
         paint(snap);return;
       }
     }
+    // Check only that one legal ply elapsed, never which reply was predicted.
+    let instant=null;
+    if(bullet&&premoves?.id===state.id&&premoves.board===snap.board&&premoves.side===snap.side&&
+       genMoves(premoves.state).some(m=>placement(applyMove(premoves.state,m).b)===state.layout)){
+      const legal=new Map(moves.map(m=>[uci(m),m]));
+      instant=premoves.options.map(m=>legal.get(uci(m))).find(Boolean)||moves[0];
+    }
+    if(instant&&!credential){
+      reset();lastKey=key;suggestion=instant;paint(snap);
+      show('ready',formatMove(uci(instant)),'Premove · play manually');return;
+    }
     if(!credential){show('idle','Connect','Existing move key');return;}
     if(!woke){show('busy','Starting…','Warming the existing API');warm();return;}
     if(busyWarm){show('busy','Starting…','Waiting for server');return;}
@@ -610,21 +652,25 @@
     const requestMode=settings.mode, started=performance.now();
     const current=()=>allowed()&&!job.signal.aborted&&pending===job&&
       snapshot()?.key===key&&findBoard()===snap.board;
-    show('busy','Thinking…',savedMove?'Saved line blocked':side);
+    if(instant){
+      suggestion=instant;paint(snap);
+      show('ready',formatMove(uci(instant)),'Premove · checking position');
+    }else show('busy','Thinking…',savedMove?'Saved line blocked':side);
     connection.textContent='Requesting move…';
     try{
       const d=await json(SERVER+'/move',{
         method:'POST', cache:'no-store',
         headers:{'Content-Type':'application/json','X-Move-Key':credential},
         body:JSON.stringify(moveBody(snap,personality))
-      },requestMode==='bullet'?4200:11000,job.signal);
+      },requestMode==='bullet'?4200:45000,job.signal);
       if(!current())return;
       if(!['legacy','book','profiles-v2'].includes(d.selector)||
-         !['maia','book'].includes(d.src)||d.personality!==personality||
-         d.model!==p.model||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
+         d.personality!==personality||
+         !((d.src==='maia'&&d.model===p.model)||(d.src==='chessds'&&d.model==='dsc-23m')||
+           (d.src==='book'&&d.selector==='book'&&['book',p.model].includes(d.model)))||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
       const move=moves.find(m=>uci(m)===d.uci);
       if(!move)throw Error('Illegal move');
-      suggestion=move;
+      drawing='';suggestion=move;
       const ms=Math.round(performance.now()-started);
       connection.textContent=p.name+' · '+ms+' ms';
       output.title=p.name+' · '+d.uci+' · '+ms+' ms total';
@@ -635,7 +681,8 @@
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',
         'Profile mismatch':'Wrong profile','Illegal move':'Illegal move'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
       connection.textContent=reason;
-      show('error',reason,'Tap to retry');
+      if(instant)show('ready',formatMove(uci(instant)),'Premove · '+reason);
+      else show('error',reason,'Tap to retry');
     }finally{
       if(pending===job)pending=null;
     }

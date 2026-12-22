@@ -82,7 +82,7 @@ class BehaviorTests(unittest.TestCase):
             line = sitting.games[1].lines["tal", chess.WHITE]
             self.assertEqual(sum(line.seen.values()), 1)
             line.rng.seed(1)
-            fen = chess.STARTING_FEN.replace("0 1", "4 3")
+            fen = chess.STARTING_FEN.replace("0 1", "24 13")
             again = post(fen=fen)
             self.assertEqual(again["think_time_ms"], 600)
             self.assertTrue(again["memory"]["plan_reused"])
@@ -136,10 +136,31 @@ class BehaviorTests(unittest.TestCase):
                 self.assertEqual(response.json()["think_time_ms"], 0)
                 self.assertEqual(response.json()["session_pause_seconds"], 0)
 
+    def test_instant_archive_both_colors_and_profiles(self):
+        probe = Probe()
+        with patch.dict(os.environ, ENV | {"DSC_HUMAN_TIMING":"1"}), TestClient(create_app(probe)) as client:
+            start_calls = len(probe.calls)
+            for profile in ("tal","hiraku"):
+                board = chess.Board()
+                for _ in range(2):
+                    body = dict(fen=board.fen(), personality=profile, target_elo=2720,
+                                time_control="rapid", instant_book=True, seed=1)
+                    data = client.post("/move", json=body, headers=KEY).json()
+                    self.assertEqual(data["selector"], "book")
+                    self.assertEqual(data["think_time_ms"], 0)
+                    board.push_uci(data["uci"])
+            self.assertEqual(len(probe.calls), start_calls)
+            for number in (1, 2):
+                body.update(personality="tal", fen=chess.STARTING_FEN,
+                            session_id=body.get("session_id",str(uuid4())), session_game_number=number)
+                data = client.post("/move", json=body, headers=KEY).json()
+                self.assertEqual(data["think_time_ms"], 0)
+                self.assertEqual(data["session_pause_seconds"], 0)
+
     def test_http_delays_and_conditioning(self):
         body = {
             "time_control": "rapid",
-            "fen": chess.STARTING_FEN,
+            "fen": chess.STARTING_FEN.replace("0 1", "24 13"),
             "personality": "tal",
             "target_elo": 1800,
             "strength_mode": "custom",

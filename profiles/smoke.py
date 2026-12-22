@@ -61,6 +61,12 @@ def check():
     for profile,target,control in (("tal",2720,"rapid"),("hiraku",3200,"bullet")):
         body = legacy|{"personality":profile,"target_elo":target, "time_control":control,
                        "mode":"raw" if control=="bullet" else "signature"}
+        # 1.e4 f6 is outside both historical archives and covered by the CC0 supplement.
+        extra = body | dict(instant_book=True, fen="rnbqkbnr/ppppp1pp/5p2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+        with request("/move", extra, key=os.environ["MOVE_KEY"]) as r:
+            hit = json.load(r)
+            assert hit["selector"] == "book" and hit["think_time_ms"] == hit["search_calls"] == 0
+            print(profile, "book response_ms", hit["response_ms"])
         for payload in (body, body|{"pipeline_version":"maia_sample_vet"},
                         body|{"fen":FEN[:-1]+"7", "history":HISTORY}):
             t = time.monotonic()

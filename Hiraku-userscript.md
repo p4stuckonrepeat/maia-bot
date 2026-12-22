@@ -1,4 +1,4 @@
-# Hiraku userscript 5.1.0
+# Hiraku userscript 5.2.0
 
 This revision keeps Hiraku's floating controls and the existing
 `https://maia-bot.fly.dev` API. It is scoped to the Chess.com **Play Bots**
@@ -16,19 +16,15 @@ it does not play moves on the site.
    the actual reply, Hiraku shows the saved arrow only if it is legal.
    It remains saved until cleared or changed. You still play it manually.
 
-The move lookup uses one request to the existing five-root pipeline,
-omitting the old session handicap fields, speculative preview, and
-automatic retries. A busy response waits for an explicit retry or a
-different position. This is a front-end change: the existing Fly
-backend still includes Stockfish. Neither its deployment nor actual
-live-game or device latency is changed by installing this file.
+In Hikaru Bullet a dashed arrow appears during the computer's turn. The
+local preview ranks moves by how many replies leave them legal. A saved
+move takes precedence when possible. After any reply the panel can display
+a legal alternative immediately while the actual book or ChessDS answer
+loads. A preview is a heuristic and can change. Game-over positions have
+no premove. The panel only draws arrows on Play Bots.
 
-The local Stockfish-free models and solo CLI remain separate on this branch;
-they don't replace the live Fly process. See the [practice README](profiles/README.md)
-for that option.
-
-Verification: JavaScript syntax check and a Chromium test with a mock
-computer board and server response. Checked both profiles, private-key
-headers without real credentials, saved move after an actual reply, one
-request on busy, and no panel/API activity on a live route. No production
-credential or live move was tested.
+Both modes send their time control and request instant book lookup. The
+player's own archive takes priority. Uncovered positions through the first
+24 plies can use the [Lichess CC0 opening tables](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074).
+The compact response skips inference and simulated waits. Off-book rapid
+moves use the normal thinking model.
