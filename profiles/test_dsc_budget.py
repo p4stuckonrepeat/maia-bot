@@ -31,7 +31,7 @@ class BudgetTests(unittest.TestCase):
         def evaluate(board):
             return {"a2a3": 20, "d3d4": -220, "a2a4": -500}
         body = dict(fen=FEN, personality="tal", target_elo=1800, strength_mode="custom",
-                    session_id=str(uuid4()), session_game_number=1)
+                    session_id=str(uuid4()), session_game_number=1, time_control="rapid")
         with patch.dict(os.environ, ENV), patch.object(Budget, "draw", return_value=Budget(
                 1, 1, random.Random(5))) as draw, TestClient(create_app(Probe(), evaluator=evaluate)) as c:
             def post(**changes):

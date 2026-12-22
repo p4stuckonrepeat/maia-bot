@@ -165,3 +165,13 @@ The personality YAML determines the style weights, repetition penalty and
 forget probability. Two recorded lines per color are sampled for each
 session and personality. A deviation leaves the fixed line and returns to
 normal policy selection. The independent historical policy prior is unchanged.
+
+Identified bullet games through tier 2720 now use bot.blunder's rating schedule
+on raw policy candidates with the existing bounded evaluator. A scheduled move
+bypasses style, memory corrections and the guard. Retries reuse the decision.
+Bullet uses the profile's band weights and 500 cp ordinary quality threshold.
+The former per-game budget is replaced for bullet. Its remaining field is null,
+while blunder_fired reports the schedule outcome. Opening protection and the
+±800 cp decided-position exclusion remain. Bullet still has no intentional wait.
+Rapid retains its existing budget. These changes have regression coverage but
+have not received a bullet distribution calibration run.

@@ -92,6 +92,26 @@ class BehaviorTests(unittest.TestCase):
                 self.assertEqual(new["memory"]["plan_age"], 1)
             self.assertEqual(sitting.styles["tal"].mood_delta, 0.02)
 
+    def test_bullet_error_bypasses_corrections(self):
+        from .test_dsc_budget import FEN
+        chosen = chess.Move.from_uci("d3d4")
+        body = dict(fen=FEN, personality="tal", target_elo=1800,
+                    session_id=str(uuid4()), session_game_number=1, time_control="bullet")
+        with (
+            patch.dict(os.environ, ENV),
+            patch("profiles.dsc_native.maybe_blunder", return_value=chosen) as schedule,
+            patch("profiles.dsc_native.human.guard", side_effect=AssertionError),
+            TestClient(create_app(Probe(), evaluator=lambda b: {"a2a3":20,"d3d4":-220})) as client,
+        ):
+            for _ in range(2):
+                result = client.post("/move", json=body, headers=KEY)
+                self.assertEqual(result.status_code, 200, result.text)
+                reply = result.json()
+                self.assertEqual(reply["uci"], "d3d4")
+                self.assertTrue(reply["blunder_fired"])
+                self.assertEqual(reply["think_time_ms"], 0)
+            schedule.assert_called_once()
+
     def test_bullet_skips_both_delays(self):
         body = {
             "fen": chess.STARTING_FEN,

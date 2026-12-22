@@ -13,6 +13,7 @@ from math import exp, isfinite, log, sqrt
 import chess
 from fastapi import Request as HTTPRequest
 from starlette.concurrency import run_in_threadpool
+from bot.blunder import BlunderConfig, maybe_blunder
 from bot.memory import material_cp
 from bot.timing import is_forced, sample_think_time
 from . import dsc_behavior as human
@@ -277,7 +278,7 @@ def gate_bonuses(board, profile, features, details, policy, control, lock):
 
 def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None,
            time_control=None, style_enabled=True, personality_prior=None, prior_lock=None,
-           prior_requested=False, value_policy=None, calibrated=None, scores=None, memory=None):
+           prior_requested=False, value_policy=None, calibrated=None, scores=None, memory=None, scheduled_move=None):
     log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
@@ -289,6 +290,9 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
                             sampling.confidence, sampling.sharpness)
     gap, temperature = sampling.gap, sampling.temperature
     pool = [uci for uci in roots if log_priors[uci] - best >= -gap]
+    if scheduled_move is not None:
+        evidence = SelectionEvidence(opening_evidence, "scheduled-error", "disabled", sampling=sampling)
+        return scheduled_move, evidence, [scheduled_move.uci()]
     # A verified recorded book move may differ from DSC's favorite. Keep it in
     # the same-position shortlist without adding a second inference call.
     if opening_move in log_priors:
@@ -536,28 +540,40 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             record = human_game.records.get(record_key)
             if record is None:
                 memory = line.prepare(board, style, max(scores.values()) if scores else material_cp(board))
+                memory.elo = effective_target
+        bullet_schedule = context(req) == "bullet" and tier is not None and human_game is not None
+        scheduled_move = None
+        if bullet_schedule and record is None and scores and board.ply() >= 10 and abs(max(scores.values())) <= 800:
+            cfg = human.profile_config(req.personality)
+            raw = [dict(move=chess.Move.from_uci(u), policy=exp(prior), eval_cp=scores[u])
+                   for u, prior in prediction.log_priors.items() if u in scores]
+            scheduled_move = maybe_blunder(board, raw, BlunderConfig(effective_target, **cfg["blunder"]),
+                                          rng=random.Random(seed))
         selected, evidence, candidates = choose(board, req.personality, prediction.log_priors,
                                                 rng=random.Random(seed), mode=req.mode,
-                                                calibrated=calibrated, scores=scores, memory=memory,
+                                                calibrated=calibrated, scores=scores, memory=memory, scheduled_move=scheduled_move,
                                                 effective_k=sampling_k, opening_move=opening_move,
                                                 time_control=prediction.time_control,
                                                 personality_prior=active_prior, prior_lock=lock,
                                                 prior_requested=prior_requested,
                                                 value_policy=policy if isinstance(policy, DSCPolicy) else None)
         guard_fired = False
-        if human_game is not None and record is None:
+        if human_game is not None and record is None and scheduled_move is None:
             with human.LOCK:
-                selected, guard_fired = human.guard(board, selected, scores, prediction.log_priors, human_game)
+                selected, guard_fired = human.guard(board, selected, scores, prediction.log_priors, human_game,
+                    quality=human.QualityConfig(**human.profile_config(req.personality)["quality_filter"]) if bullet_schedule else None)
             if selected.uci() not in candidates:
                 candidates = [selected.uci(), *candidates[:5]]
-        override, remaining = None, None
-        if budget is not None:
+        override, remaining = scheduled_move.uci() if scheduled_move else None, None if bullet_schedule else budget.remaining if budget else None
+        if budget is not None and not bullet_schedule:
             override, remaining = budget.override(board, scores, prediction.log_priors)
             if override:
                 selected = chess.Move.from_uci(override)
                 candidates = [override, *[u for u in candidates if u != override][:5]]
         if record:
             guard_fired = record["guard_fired"]
+            override = record.get("override")
+            remaining = record.get("remaining") if budget is not None else None
             selected = chess.Move.from_uci(record["chosen_move"])
             if selected.uci() not in candidates:
                 candidates = [selected.uci(), *candidates[:5]]
@@ -565,6 +581,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             raise HTTPException(503, "ChessDS returned an invalid move")
         if memory:
             record = memory.commit(selected)
+            record["override"], record["remaining"] = override, remaining
             record["guard_fired"] = guard_fired
             record["timing_bump"] = memory.bump
             human_game.records[record_key] = record

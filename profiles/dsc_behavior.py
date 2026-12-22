@@ -119,31 +119,31 @@ def behavior(req):
         return sitting, game, offset
 
 
-def guard(board, selected, scores, priors, game):
+def guard(board, selected, scores, priors, game, quality=None):
     """Reuse the guard decision on retries."""
     key = (board.fen(), selected.uci())
     if key not in game.guard_decisions:
-        game.guard_decisions[key] = _guard(board, selected, scores, priors, game)
+        game.guard_decisions[key] = _guard(board, selected, scores, priors, game, quality or QUALITY)
     return game.guard_decisions[key]
 
 
-def _guard(board, selected, scores, priors, game):
+def _guard(board, selected, scores, priors, game, quality):
     """Permit normal errors. Override only a large loss to a probable alternative."""
     if not scores or selected.uci() not in scores:
         return selected, False
     side = board.turn
     last = game.last_guard.get(side)
-    if last is not None and board.fullmove_number - last <= QUALITY.cooldown_moves:
+    if last is not None and board.fullmove_number - last <= quality.cooldown_moves:
         return selected, False
-    if max(scores.values()) < QUALITY.skip_when_eval_below:
+    if max(scores.values()) < quality.skip_when_eval_below:
         return selected, False
     choices = [
-        u for u in scores if math.exp(priors[u]) >= QUALITY.min_alternative_policy
+        u for u in scores if math.exp(priors[u]) >= quality.min_alternative_policy
     ]
     if not choices:
         return selected, False
     best = max(choices, key=scores.get)
-    if scores[best] - scores[selected.uci()] <= QUALITY.max_loss_cp:
+    if scores[best] - scores[selected.uci()] <= quality.max_loss_cp:
         return selected, False
     game.last_guard[side] = board.fullmove_number
     return chess.Move.from_uci(best), True
