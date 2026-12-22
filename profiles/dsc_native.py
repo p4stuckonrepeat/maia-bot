@@ -590,18 +590,21 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         probabilities = [exp(v) for v in prediction.log_priors.values()]
         complexity = -sum(p*log(p) for p in probabilities)/log(max(2, len(probabilities)))
         forced = book_hit or is_forced(board, selected, max(probabilities), human.TIMING)
-        timing_key = (board.fen(), req.personality)
-        with human.LOCK:
-            target = human_game.times.get(timing_key) if human_game else None
-            if target is None:
-                target = sample_think_time(human.TIMING, conditioning, complexity, forced=forced,
-                    clock_ms=req.clock_ms, initial_ms=human_game.initial_ms if human_game else req.initial_clock_ms,
-                    time_factor=sitting.session.time_factor if sitting else 1.,
-                    rng=random.Random(seed))
-                if human_game:
-                    human_game.times[timing_key] = target
+        bullet = context(req) == "bullet"
+        target = 0.0
+        if not bullet:
+            timing_key = (board.fen(), req.personality)
+            with human.LOCK:
+                target = human_game.times.get(timing_key) if human_game else None
+                if target is None:
+                    target = sample_think_time(human.TIMING, conditioning, complexity, forced=forced,
+                        clock_ms=req.clock_ms, initial_ms=human_game.initial_ms if human_game else req.initial_clock_ms,
+                        time_factor=sitting.session.time_factor if sitting else 1.,
+                        rng=random.Random(seed))
+                    if human_game:
+                        human_game.times[timing_key] = target
         reply.update(think_time_ms=round(target*1000), complexity=complexity, is_forced=forced,
-                     session_pause_seconds=human_game.pause if human_game else 0.,
+                     session_pause_seconds=human_game.pause if human_game and not bullet else 0.,
                      session_time_factor=sitting.session.time_factor if sitting else 1.)
         if effective_target != req.target_elo:
             reply["clamped_from"] = req.target_elo
@@ -618,14 +621,15 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         if sitting is not None and game is None:
             raise HTTPException(429, "Session complete. Start a new sitting.",
                                 headers={"Retry-After": "40"})
-        if game and os.getenv("DSC_HUMAN_TIMING", "1") == "1":
+        apply_delays = context(req) != "bullet" and os.getenv("DSC_HUMAN_TIMING", "1") == "1"
+        if game and apply_delays:
             while time.monotonic() < game.ready_at:
                 if await request.is_disconnected():
                     raise HTTPException(499, "Request cancelled")
                 await asyncio.sleep(min(human.TIMING.slice_sec, max(0, game.ready_at-time.monotonic())))
         decision_start = time.monotonic()
         reply = await run_in_threadpool(move, req, response, x_move_key)
-        if os.getenv("DSC_HUMAN_TIMING", "1") == "1":
+        if apply_delays:
             deadline = decision_start + reply["think_time_ms"]/1000
             while time.monotonic() < deadline:
                 if await request.is_disconnected():

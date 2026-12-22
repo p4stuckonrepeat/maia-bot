@@ -108,7 +108,9 @@ practice benchmarks.
 ## HTTP human behavior
 
 The Fly service now imports the same TimingConfig, SessionConfig and
-QualityConfig as the BOT. All /move responses apply a sampled log-normal
+QualityConfig as the BOT. Bullet (including raw mode without an explicit time control)
+skips both simulated waits and reports zero think_time_ms and session_pause_seconds.
+Rapid /move responses apply a sampled log-normal
 delay based on full legal DSC policy entropy. Timing waits are asynchronous,
 release the inference worker and check for disconnects every 100 ms.
 think_ms and X-Compute-Ms retain compute duration. think_time_ms is the

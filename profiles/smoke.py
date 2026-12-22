@@ -114,6 +114,8 @@ def check():
             with request("/move", common | {"personality": profile},
                          key=os.environ["MOVE_KEY"]) as r:
                 reply = json.load(r)
+            if control == "bullet":
+                assert reply["think_time_ms"] == reply["session_pause_seconds"] == 0
             style = reply["style_evidence"]
             assert reply["revision"] == health["revision"]
             assert reply["model"] == "dsc-23m" and reply["backend_selector"] == "chessds-dsc-v1"

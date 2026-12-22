@@ -53,8 +53,26 @@ class BehaviorTests(unittest.TestCase):
         req.session_game_number += 1
         self.assertIsNone(human.behavior(req)[1])
 
+    def test_bullet_skips_both_delays(self):
+        body = dict(fen=chess.STARTING_FEN, personality="tal", target_elo=1800,
+                    strength_mode="custom", session_id=str(uuid4()))
+        with (
+            patch.dict(os.environ, ENV | {"DSC_HUMAN_TIMING": "1"}),
+            patch("profiles.dsc_native.sample_think_time", side_effect=AssertionError),
+            patch("profiles.dsc_native.asyncio") as loop,
+            TestClient(create_app(Probe())) as client,
+        ):
+            loop.sleep.side_effect = AssertionError
+            for number, options in enumerate(({}, {"mode": "signature", "time_control": "bullet"}), 1):
+                payload = body | options | {"session_game_number": number}
+                response = client.post("/move", json=payload, headers=KEY)
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()["think_time_ms"], 0)
+                self.assertEqual(response.json()["session_pause_seconds"], 0)
+
     def test_http_delays_and_conditioning(self):
         body = dict(
+            time_control="rapid",
             fen=chess.STARTING_FEN,
             personality="tal",
             target_elo=1800,
