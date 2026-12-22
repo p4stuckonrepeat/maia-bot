@@ -572,7 +572,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                 candidates = [override, *[u for u in candidates if u != override][:5]]
         if record:
             guard_fired = record["guard_fired"]
-            override = record.get("override")
+            override = record.get("override") if budget is not None else None
             remaining = record.get("remaining") if budget is not None else None
             selected = chess.Move.from_uci(record["chosen_move"])
             if selected.uci() not in candidates:
