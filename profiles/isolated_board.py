@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
+import re
 import random
 import secrets
 import threading
@@ -350,6 +352,10 @@ def mount_practice_board(service, picker):
     """Mount only the isolated playable board on an existing FastAPI app."""
     games = PracticeGames(picker)
     service.state.isolated_practice = games
+    # The opaque session still authorizes each operation. This public routing
+    # hint only keeps a per-process game on the Machine which created it.
+    machine = os.getenv("FLY_MACHINE_ID", "")
+    fly_hosted = bool(machine or os.getenv("FLY_APP_NAME"))
 
     @service.get("/practice", include_in_schema=False)
     def practice_page():
@@ -368,7 +374,10 @@ def mount_practice_board(service, picker):
         _same_origin(request)
         move_key(request.headers.get("x-move-key"))
         await _payload(request, StartRequest)
-        return JSONResponse(await run_in_threadpool(games.start), headers=NO_CACHE)
+        if fly_hosted and not re.fullmatch(r"[0-9a-f]{8,32}", machine):
+            raise HTTPException(503, "Practice session routing unavailable.")
+        headers = NO_CACHE | ({"X-Practice-Instance": machine} if machine else {})
+        return JSONResponse(await run_in_threadpool(games.start), headers=headers)
 
     @service.post("/practice/api/state")
     async def practice_state(request: Request):

@@ -175,6 +175,7 @@ function vectorPiece(symbol){
 }
 
 const pieceNames={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+let instance=null; // Ephemeral routing hint for this tab, never an access key.
 let game=null, receivedAt=0, selected=null, pendingPromotion=null, busy=false, flagAsked=false,lastFlagCheck=0;
 let whiteAtSubmit=0, submittedAt=0;
 const squares=new Map();
@@ -278,17 +279,31 @@ function apply(state){
 }
 async function request(path,data,key){
   const headers={'Content-Type':'application/json'};if(key!==undefined)headers['X-Move-Key']=key;
-  const response=await fetch('/practice/api/'+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',mode:'same-origin',credentials:'same-origin'});
+  if(instance && ['state','move','reset'].includes(path))headers['fly-force-instance-id']=instance;
+  const response=await fetch('/practice/api/'+path,{method:'POST',headers,body:JSON.stringify(data),cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error'});
   const result=await response.json().catch(()=>({detail:'Network or server error.'}));
   if(!response.ok){
     const e=new Error(typeof result.detail==='string'?result.detail:'Practice request failed.');e.status=response.status;throw e;
+  }
+  if(path==='start'){
+    const owner=response.headers.get('X-Practice-Instance');
+    if(owner!==null && !/^[0-9a-f]{8,32}$/.test(owner))throw new Error('Invalid practice routing response.');
+    instance=owner;
   }
   return result;
 }
 async function refresh(){
   if(!game)return;
   try{apply(await request('state',{session_id:game.session_id}));}
-  catch(e){if(e.status===404){game=null;selected=null;submittedAt=0;render();}throw e;}
+  catch(e){
+    // Session missing, or its pinned Machine unavailable. Never replay a
+    // move elsewhere. Offer a fresh authenticated start instead.
+    if(e.status===404 || (instance && [502,503,504].includes(e.status))){
+      game=null;instance=null;selected=null;submittedAt=0;render();
+      throw new Error('Practice session unavailable. Start a new game.');
+    }
+    throw e;
+  }
 }
 byId('access-form').addEventListener('submit',async e=>{
   e.preventDefault();if(busy)return;busy=true;showError();render();
@@ -300,7 +315,10 @@ byId('access-form').addEventListener('submit',async e=>{
 byId('reset').addEventListener('click',async ()=>{
   if(!game||busy)return;busy=true;showError();render();
   try{apply(await request('reset',{session_id:game.session_id,revision:game.revision}));showBoardOnMobile();}
-  catch(e){showError(e.message);if(e.status===409||e.status===404)await refresh().catch(()=>{});}
+  catch(e){
+    showError(e.message);
+    if([404,409,502,503,504].includes(e.status))await refresh().catch(err=>{if(!game)showError(err.message);});
+  }
   finally{busy=false;render();}
 });
 function onSquare(name){
@@ -333,7 +351,7 @@ async function sendMove(move){
     showError(e.message);submittedAt=0;
     // The server commits neither human move nor reply if selection fails.
     // On a stale/uncertain response we only read this same server-owned board.
-    await refresh().catch(err=>{if(e.status===404)showError(err.message);});
+    await refresh().catch(err=>{if(!game)showError(err.message);});
   }finally{busy=false;submittedAt=0;render();}
 }
 render();

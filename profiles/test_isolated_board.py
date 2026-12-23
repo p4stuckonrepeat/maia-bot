@@ -78,6 +78,59 @@ class IsolatedBoard(unittest.TestCase):
         self.assertIn("Content-Security-Policy", page.headers)
         self.assertNotIn(KEY["X-Move-Key"], page.text)
 
+    def test_machine_hint_follows_one_game_across_two_stores(self):
+        # Model the Fly proxy routing rule, not a shared database: any
+        # subsequent unpinned request is deliberately routed to Machine B.
+        owner, other = "32874100b53d85", "d8917263c32a58"
+        clients = {}
+        stores = {}
+        for machine in (owner, other):
+            with patch.dict(os.environ, {"FLY_APP_NAME": "practice-fixture",
+                                         "FLY_MACHINE_ID": machine}):
+                clients[machine], stores[machine] = self.make_client()
+        def send(path, data, headers=None):
+            headers = headers or {}
+            fallback = owner if path == "start" else other
+            machine = headers.get("Fly-Force-Instance-Id", fallback)
+            return clients[machine].post("/practice/api/" + path, headers=headers, json=data)
+
+        with patch.dict(os.environ, {"MOVE_KEY": KEY["X-Move-Key"]}):
+            self.assertEqual(send("start", {}, {"Fly-Force-Instance-Id": owner}).status_code, 401)
+            start = send("start", {}, KEY)
+        self.assertEqual(start.status_code, 200, start.text)
+        self.assertEqual(start.headers.get("X-Practice-Instance"), owner)
+        pin = {"Fly-Force-Instance-Id": start.headers["X-Practice-Instance"]}
+        sid = {"session_id": start.json()["session_id"]}
+        turn = sid | {"revision": 0, "move": "e2e4"}
+        self.assertEqual(send("state", sid).status_code, 404)
+        self.assertEqual(send("move", turn).status_code, 404)
+        self.assertEqual(len(stores[owner].games[sid["session_id"]].board.move_stack), 0)
+        self.assertEqual(len(stores[other].games), 0)
+        self.assertEqual(send("state", sid, pin).json()["moves"], [])
+        played = send("move", turn, pin)
+        self.assertEqual(played.status_code, 200, played.text)
+        self.assertEqual(played.json()["moves"], ["e4", "e5"])
+        self.assertEqual(send("move", turn, pin).status_code, 409)
+        self.assertEqual(send("state", {"session_id": "Z"*32}, pin).status_code, 404)
+        self.assertEqual(send("state", sid, pin | {"Origin": "https://chess.com"}).status_code, 403)
+        reset = send("reset", sid | {"revision": 1}, pin)
+        self.assertEqual(reset.status_code, 200, reset.text)
+        self.assertEqual((reset.json()["revision"], reset.json()["moves"]), (2, []))
+        self.assertEqual(len(stores[other].games), 0)
+
+    def test_start_routing_metadata_is_validated_or_omitted_locally(self):
+        for fly_app, machine, expected in (("", "", 200), ("practice-fixture", "", 503),
+                                           ("practice-fixture", "invalid machine", 503)):
+            with self.subTest(fly_app=fly_app, machine=machine), patch.dict(
+                os.environ, {"FLY_APP_NAME": fly_app, "FLY_MACHINE_ID": machine,
+                             "MOVE_KEY": KEY["X-Move-Key"]},
+            ):
+                client, games = self.make_client()
+                start = client.post("/practice/api/start", headers=KEY, json={})
+                self.assertEqual(start.status_code, expected, start.text)
+                self.assertNotIn("X-Practice-Instance", start.headers)
+                self.assertEqual(len(games.games), 1 if expected == 200 else 0)
+
     def test_committed_legal_turn_and_stale_request(self):
         client, games = self.make_client()
         s = self.start(client)

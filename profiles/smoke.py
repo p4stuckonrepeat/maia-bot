@@ -1,6 +1,7 @@
 """Authenticated post-deploy check. No real-game data or secrets in logs."""
 import json
 import os
+import re
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -149,7 +150,9 @@ def check():
 
 def check_isolated_practice():
     """Authenticated synthetic solo game; no external board or private data."""
+    instance = None
     def call(path, body=None, key=None):
+        nonlocal instance
         data = json.dumps(body).encode() if body is not None else None
         headers = {"Origin": BASE}
         if data is not None:
@@ -157,7 +160,13 @@ def check_isolated_practice():
         req = Request(BASE + path, data=data, headers=headers)
         if key is not None:
             req.add_unredirected_header("X-Move-Key", key)
+        if instance and path in ("/practice/api/move", "/practice/api/state", "/practice/api/reset"):
+            req.add_unredirected_header("fly-force-instance-id", instance)
         with urlopen(req, timeout=20) as r:
+            if path == "/practice/api/start":
+                instance = r.headers.get("X-Practice-Instance")
+                if BASE == "https://maia-bot.fly.dev" or instance is not None:
+                    assert re.fullmatch(r"[0-9a-f]{8,32}", instance or ""), "Missing or invalid practice routing hint"
             if body is None:
                 assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
                 assert b"Start practice" in r.read()
