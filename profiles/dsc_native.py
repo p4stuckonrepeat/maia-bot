@@ -758,6 +758,25 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             LOG.exception("ChessDS daily form unavailable")
             raise HTTPException(503, "ChessDS daily form unavailable") from exc
 
+    # Standalone computer opponent: only a board created and maintained by
+    # the isolated practice controller can reach this callback. Do not route
+    # an externally provided FEN, /move request or userscript through it.
+    from .isolated_board import PracticeBusy, PracticeUnavailable, mount_practice_board
+
+    def isolated_practice_pick(board, rng):
+        if not ready or policy is None:
+            raise PracticeUnavailable()
+        # Never queue practice inference behind an existing shared request.
+        # The controller already admits only a single practice turn globally.
+        if not lock.acquire(blocking=False):
+            raise PracticeBusy()
+        try:
+            from .isolated_hikaru import pick_hikaru
+            return pick_hikaru(policy, board, rng)
+        finally:
+            lock.release()
+
+    mount_practice_board(service, isolated_practice_pick)
     return service
 
 

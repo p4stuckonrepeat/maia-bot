@@ -147,5 +147,87 @@ def check():
     print("verified unchanged 3200 single-candidate cutoff")
 
 
+def check_isolated_practice():
+    """Authenticated synthetic solo game; no external board or private data."""
+    def call(path, body=None, key=None):
+        data = json.dumps(body).encode() if body is not None else None
+        headers = {"Origin": BASE}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        req = Request(BASE + path, data=data, headers=headers)
+        if key is not None:
+            req.add_unredirected_header("X-Move-Key", key)
+        with urlopen(req, timeout=20) as r:
+            if body is None:
+                assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
+                assert b"Start practice" in r.read()
+                return None
+            return json.load(r)
+
+    def reject(path, body, expected, key=None):
+        try:
+            call(path, body, key)
+        except HTTPError as exc:
+            assert exc.code == expected
+        else:
+            raise RuntimeError("Invalid isolated practice request accepted")
+
+    call("/practice")
+    reject("/practice/api/start", {}, 401)
+    key = os.environ["MOVE_KEY"]
+    reject("/practice/api/start", {"fen": FEN}, 422, key)
+    state = call("/practice/api/start", {}, key)
+    assert state["turn"] == "white" and state["revision"] == 0
+    assert state["control"] == "1+0" and state["profile"] == "hiraku"
+    assert state["moves"] == [] and state["white_ms"] == state["black_ms"] == 60000
+    expected = {}
+    for i, file in enumerate("abcdefgh"):
+        expected.update({file+"1":"RNBQKBNR"[i], file+"2":"P",
+                         file+"7":"p", file+"8":"rnbqkbnr"[i]})
+    assert state["board"] == expected and len(state["legal_moves"]) == 20
+    sid = state["session_id"]
+    first = {"session_id":sid, "revision":0, "move":"e2e4"}
+    reject("/practice/api/move", first | {"fen": FEN}, 422)
+    reject("/practice/api/move", first | {"move": "e7e5"}, 422)
+    # Play only the returned human moves, on this standard-start synthetic
+    # board. Exercise multiple committed turns, not any arbitrary FEN.
+    preferred = ("e2e4", "g1f3", "f1c4", "d2d3", "e1g1", "b1c3", "c1e3",
+                 "a2a3", "h2h3", "d1d2", "a1e1", "f1e1", "b2b3", "c2c3")
+    for turn in range(13):
+        if state["result"] is not None:
+            break
+        legal = state["legal_moves"]
+        move = next((m for m in preferred if m in legal), min(legal))
+        body = {"session_id": sid, "revision": state["revision"], "move": move}
+        previous = len(state["moves"])
+        if turn:
+            time.sleep(.4)
+        # A concurrent legacy request may hold the shared model. The same
+        # revision is retry-safe; do not generate or submit a different move.
+        for attempt in range(3):
+            try:
+                next_state = call("/practice/api/move", body)
+                break
+            except HTTPError as exc:
+                if exc.code != 429 or attempt == 2:
+                    raise
+                time.sleep(.4)
+        assert next_state["revision"] == state["revision"] + 1
+        assert next_state["session_id"] == sid
+        assert set(next_state).isdisjoint({"fen", "candidates", "model_scores", "uci", "probabilities"})
+        assert next_state["moves"][:previous] == state["moves"]
+        assert len(next_state["moves"]) in (previous + 1, previous + 2)
+        assert next_state["white_ms"] <= state["white_ms"] and next_state["black_ms"] <= state["black_ms"]
+        if turn == 0:
+            assert next_state["board"]["e4"] == "P" and len(next_state["moves"]) == 2
+            reject("/practice/api/move", first, 409)
+        state = next_state
+        if not state["result"]:
+            assert state["turn"] == "white" and len(state["moves"]) == previous + 2
+    assert len(state["moves"]) >= 2
+    print("verified isolated standard-start 1+0 practice game:", len(state["moves"]), "committed plies")
+
+
 if __name__=="__main__":
     check()
+    check_isolated_practice()

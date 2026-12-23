@@ -39,12 +39,13 @@ COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py 
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
+COPY profiles/isolated_board.py profiles/isolated_board.html profiles/isolated_hikaru.py profiles/isolated_hikaru_residual.py profiles/isolated_hikaru_weights.json profiles/test_isolated_board.py profiles/
 COPY profiles/opening-fallback.json profiles/
 COPY book-tal.json book-hikaru.json config-tal.yml config-hikaru.yml DSC-NOTICES.md ./
 ARG DSC_INCLUDE_MAIA_PRIOR=0
 ENV PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1 DSC_MODEL_DIR=/models DSC_MAIA_PRIOR=${DSC_INCLUDE_MAIA_PRIOR}
 USER 65534:65534
-RUN test -x /usr/games/stockfish && DSC_HUMAN_TIMING=0 DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.test_dsc_behavior profiles.test_dsc_budget profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality profiles.test_dsc_middlegame
+RUN test -x /usr/games/stockfish && DSC_HUMAN_TIMING=0 DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.test_dsc_behavior profiles.test_dsc_budget profiles.test_dsc_native profiles.test_dsc_policy profiles.test_dsc_personality profiles.test_dsc_middlegame profiles.test_isolated_board
 RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
