@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Hiraku
 // @namespace    local
-// @version      5.2.0
+// @version      5.3.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -223,10 +223,16 @@
     if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)||move.slice(0,2)===move.slice(2,4)){
       savedInput.setCustomValidity('Enter a move like g1f3 or a7a8q');savedInput.reportValidity();return;
     }
-    savedMove=move;dismiss();reset();tick();
+    const snap=snapshot();
+    if(!snap)return;
+    const legal=snap.mine?genMoves(snap.state):premoveOptions(snap.state);
+    if(!legal.some(m=>uci(m)===move)){
+      savedInput.setCustomValidity('No legal continuation for this move');savedInput.reportValidity();return;
+    }
+    savePremove(move,snap);dismiss();reset();tick();
   };
   savedInput.oninput=()=>savedInput.setCustomValidity('');
-  savedClear.onclick=()=>{savedMove='';savedInput.value='';reset();tick()};
+  savedClear.onclick=()=>{clearPremove();reset();tick()};
   const account=add(sheet,'details');add(account,'summary','','Connection');
   const label=add(account,'label','label','Move key');label.htmlFor='access';
   const form=add(account,'form','entry'),input=add(form,'input'),save=add(form,'button','','Connect');
@@ -256,7 +262,16 @@
   gear.onclick=openSettings;close.onclick=dismiss;
   dialog.oncancel=()=>{input.value=''};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
-  output.onclick=()=>{if(failed&&credential){reset();tick()}else openSettings()};
+  output.onclick=()=>{
+    if(arrowKind==='preview'||arrowKind==='saved'){
+      const snap=snapshot();
+      if(!snap||snap.key!==lastKey||snap.board!==overlay.board){tick();return}
+      if(arrowKind==='saved')clearPremove();
+      else savePremove(uci(suggestion),snap);
+      reset();tick();return;
+    }
+    if(failed&&credential){reset();tick()}else openSettings();
+  };
   form.onsubmit=e=>{
     e.preventDefault();if(!input.value.trim())return;
     credential=input.value.trim();
@@ -535,6 +550,7 @@
       if(seq===health && allowed())connection.textContent=info.ok?'Server ready':'Unavailable';
     }).catch(()=>{if(seq===health && allowed())connection.textContent='Server did not answer'}).finally(()=>{
       busyWarm=null;
+      if(arrowKind==='preview'&&ourTurn)lastKey='';
       if(allowed())tick();
     });
     return busyWarm;
@@ -563,8 +579,20 @@
     }
     return [...choices.values()].sort((a,b)=>b.count-a.count||b.score-a.score).map(x=>x.move);
   }
-  let premoves=null;
-  function reset(transition=false){
+  let premoves=null, savedAt=null, arrowKind='';
+  function savePremove(move,snap){
+    savedAt=snap;savedMove=move;savedInput.value=move;savedInput.setCustomValidity('');
+  }
+  function clearPremove(){
+    savedAt=null;savedMove='';savedInput.value='';savedInput.setCustomValidity('');
+  }
+  function isReply(previous,snap){
+    return previous.board===snap.board && previous.state.id===snap.state.id &&
+      previous.side===snap.side && !previous.mine && snap.mine &&
+      genMoves(previous.state).some(m=>placement(applyMove(previous.state,m).b)===snap.state.layout);
+  }
+  function reset(){
+    arrowKind='';
     premoves=null;
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
@@ -578,18 +606,28 @@
     const mine=side==='auto'||side===state.side;
     return {board,state,mine,side,key:[id,state.fen,side,settings.personality,settings.mode,settings.strength,settings.preview].join('|')};
   }
-  function paint({board,mine}){
+  function displayArrow(snap,move,kind){
+    suggestion=move;arrowKind=kind;drawing='';
+    const saved=kind==='saved';
+    output.title=saved?'Cancel saved premove':'Confirm and save this premove';
+    show('ready',formatMove(uci(move)),saved?(snap.mine?'Saved · play manually':'Saved · tap to cancel'):'Preview · tap to save');
+    paint(snap);
+  }
+  function paint({board}){
     if(!suggestion)return;
     const geometry=[board.getBoundingClientRect().width,flipped(board),board.getAttribute('orientation')].join('|');
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelector('line'))return;
     overlay.clear();drawing=geometry;
-    overlay.arrow(suggestion.from,suggestion.to,mine?profiles[settings.personality].color:'#a9b2c0',{dashed:!mine});
+    const dashed=arrowKind==='preview';
+    const color=arrowKind==='saved'?'#ff4242':dashed?'#a9b2c0':profiles[settings.personality].color;
+    overlay.arrow(suggestion.from,suggestion.to,color,{dashed});
   }
 
   const formatMove=u=>u.slice(0,2)+' → '+u.slice(2);
   let ourTurn=true;
   async function tick(){
     if(!allowed()){
+      if(savedAt)clearPremove();
       if(lastKey||pending)reset();
       host.hidden=true;
       return;
@@ -601,48 +639,50 @@
     if(!snap){if(lastKey)reset();show('idle','No board','Computer practice');return}
     const {state,mine,key}=snap;
     ourTurn=mine;
-    if(lastGame && lastGame!==state.id){savedMove='';savedInput.value='';reset();}
+    if(lastGame && lastGame!==state.id)reset();
+    // A confirmed move belongs to this position and at most one opponent reply.
+    if(savedAt){
+      if(isReply(savedAt,snap))savedAt=snap;
+      else if(savedAt.board!==snap.board||savedAt.state.id!==state.id||
+              savedAt.side!==snap.side||savedAt.state.fen!==state.fen)clearPremove();
+    }
     lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
     const bullet=settings.mode==='bullet'&&settings.personality==='hiraku';
     if(!mine && snap.side!=='auto'){
-      if(bullet){
+      if(bullet||savedMove){
         reset();lastKey=key;
         const options=premoveOptions(state);
-        const first=options.find(m=>uci(m)===savedMove)||options[0];
-        if(!first){show('idle','No premove','No legal continuation');return}
+        const first=savedMove?options.find(m=>uci(m)===savedMove):options[0];
+        if(!first){clearPremove();show('idle','No premove','No legal continuation');return}
         premoves={id:state.id,side:snap.side,board:snap.board,state,options};
-        suggestion=first;
-        show('ready',formatMove(uci(first)),'Premove · play manually');
-        paint(snap);return;
+        displayArrow(snap,first,savedMove?'saved':'preview');return;
       }
       reset();lastKey=key;
-      show('idle',savedMove?formatMove(savedMove):'Waiting',savedMove?'Saved · waiting for reply':side+' to move');
+      show('idle','Waiting',side+' to move');
       return;
     }
     if(snap.side==='auto'){if(lastKey)reset();show('idle','Set color','Settings');return;}
     const moves=genMoves(state);
-    if(!moves.length){reset();lastKey=key;show('idle','Game over',side);return;}
+    if(!moves.length){clearPremove();reset();lastKey=key;show('idle','Game over',side);return;}
     if(savedMove){
       const saved=moves.find(m=>uci(m)===savedMove);
       if(saved){
-        reset();lastKey=key;suggestion=saved;
-        show('ready',formatMove(savedMove),'Saved · play it manually');
-        paint(snap);return;
+        reset();lastKey=key;displayArrow(snap,saved,'saved');return;
       }
+      clearPremove();
     }
-    // Check only that one legal ply elapsed, never which reply was predicted.
     let instant=null;
-    if(bullet&&premoves?.id===state.id&&premoves.board===snap.board&&premoves.side===snap.side&&
-       genMoves(premoves.state).some(m=>placement(applyMove(premoves.state,m).b)===state.layout)){
+    if(bullet&&premoves&&isReply(premoves,snap)){
       const legal=new Map(moves.map(m=>[uci(m),m]));
       instant=premoves.options.map(m=>legal.get(uci(m))).find(Boolean)||moves[0];
     }
-    if(instant&&!credential){
-      reset();lastKey=key;suggestion=instant;paint(snap);
-      show('ready',formatMove(uci(instant)),'Premove · play manually');return;
+    if(instant&&(!credential||!woke||busyWarm)){
+      if(credential&&!woke)warm();
+      reset();lastKey=key;displayArrow(snap,instant,'preview');return;
     }
+    if(!instant&&lastKey)reset();
     if(!credential){show('idle','Connect','Existing move key');return;}
     if(!woke){show('busy','Starting…','Warming the existing API');warm();return;}
     if(busyWarm){show('busy','Starting…','Waiting for server');return;}
@@ -653,9 +693,8 @@
     const current=()=>allowed()&&!job.signal.aborted&&pending===job&&
       snapshot()?.key===key&&findBoard()===snap.board;
     if(instant){
-      suggestion=instant;paint(snap);
-      show('ready',formatMove(uci(instant)),'Premove · checking position');
-    }else show('busy','Thinking…',savedMove?'Saved line blocked':side);
+      displayArrow(snap,instant,'preview');
+    }else show('busy','Thinking…',side);
     connection.textContent='Requesting move…';
     try{
       const d=await json(SERVER+'/move',{
@@ -670,18 +709,18 @@
            (d.src==='book'&&d.selector==='book'&&['book',p.model].includes(d.model)))||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
       const move=moves.find(m=>uci(m)===d.uci);
       if(!move)throw Error('Illegal move');
-      drawing='';suggestion=move;
+      drawing='';arrowKind='engine';suggestion=move;
       const ms=Math.round(performance.now()-started);
       connection.textContent=p.name+' · '+ms+' ms';
       output.title=p.name+' · '+d.uci+' · '+ms+' ms total';
-      show('ready',formatMove(d.uci),savedMove?'Saved line blocked · '+ms+' ms':choices.mode[requestMode]+' · '+ms+' ms');
+      show('ready',formatMove(d.uci),choices.mode[requestMode]+' · '+ms+' ms');
       paint(snap);countGame(state.id);
     }catch(err){
       if(!current())return;
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',
         'Profile mismatch':'Wrong profile','Illegal move':'Illegal move'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
       connection.textContent=reason;
-      if(instant)show('ready',formatMove(uci(instant)),'Premove · '+reason);
+      if(instant)output.title='Tap to save preview · '+reason;
       else show('error',reason,'Tap to retry');
     }finally{
       if(pending===job)pending=null;

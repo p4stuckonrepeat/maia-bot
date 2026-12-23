@@ -1,4 +1,4 @@
-# Hiraku userscript 5.2.0
+# Hiraku userscript 5.3.0
 
 This revision keeps Hiraku's floating controls and the existing
 `https://maia-bot.fly.dev` API. It is scoped to the Chess.com **Play Bots**
@@ -12,16 +12,18 @@ it does not play moves on the site.
    secret. Supported managers remember it in their private storage.
 3. Pick Tal or Hikaru. Rapid and Bullet remember their profile separately.
    Confirm your side in settings if the board does not expose orientation.
-4. Save an optional UCI move such as `g1f3` in **Saved move**. After
-   the actual reply, Hiraku shows the saved arrow only if it is legal.
-   It remains saved until cleared or changed. You still play it manually.
+4. In Hikaru Bullet, tap the move in the floating panel to confirm a
+   **dashed gray preview**. You can also enter a move such as `g1f3` in
+   **Settings → Saved move** for either profile.
 
-In Hikaru Bullet a dashed arrow appears during the computer's turn. The
-local preview ranks moves by how many replies leave them legal. A saved
-move takes precedence when possible. After any reply the panel can display
-a legal alternative immediately while the actual book or ChessDS answer
-loads. A preview is a heuristic and can change. Game-over positions have
-no premove. The panel only draws arrows on Play Bots.
+A **solid red arrow** marks your saved premove. Tap the move again to
+cancel. The save lasts for one turn. After any computer reply, a legal
+save stays red for you to play manually. An illegal save expires. Any
+replacement preview needs its own confirmation.
+
+Hikaru Bullet ranks previews by how many replies leave them legal.
+A dashed preview can change while the server checks the actual position.
+A solid profile-colored arrow shows the server's recommendation.
 
 Both modes send their time control and request instant book lookup. The
 player's own archive takes priority. Uncovered positions through the first

@@ -48,7 +48,7 @@ with sync_playwright() as p:
  wait_button('Save').click()
  dock.locator('.move').filter(has_text='g1 → f3').wait_for()
  page.evaluate("""() => document.querySelector('wc-chess-board').setAttribute('fen','rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')""")
- dock.locator('.caption').filter(has_text='Saved · play it manually').wait_for()
+ dock.locator('.caption').filter(has_text='Saved · play manually').wait_for()
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==3
  wait_button('Settings').click()
  page.evaluate("reject=true")
@@ -62,11 +62,40 @@ with sync_playwright() as p:
  def set_fen(fen):
   page.evaluate("(fen)=>document.querySelector('wc-chess-board').setAttribute('fen',fen)",fen)
  set_fen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
- dock.locator('.caption').filter(has_text='Premove · play manually').wait_for(timeout=3000)
+ dock.locator('.caption').filter(has_text='Preview · tap to save').wait_for(timeout=3000)
  page.locator('svg.bot-overlay line[stroke-dasharray]').wait_for(state='attached',timeout=3000)
  page.evaluate("reject=true")
  set_fen("rnbqkbnr/ppppppp1/8/7p/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
- dock.locator('.caption').filter(has_text='Premove · Server busy').wait_for(timeout=3000)
+ page.wait_for_function("document.querySelector('#hk-panel').shadowRoot.querySelector('.output').title.includes('Server busy')")
+ preview=page.locator('svg.bot-overlay line[stroke-dasharray]')
+ red=page.locator('svg.bot-overlay line[stroke="#ff4242"]:not([stroke-dasharray])')
+ assert preview.count()==1 and red.count()==0
+ before="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+ set_fen(before)
+ dock.locator('.output[title="Confirm and save this premove"]').wait_for(timeout=3000)
+ panel=dock.locator('.output')
+ panel.click()
+ red.wait_for(state='attached',timeout=3000)
+ assert preview.count()==0
+ panel.click()
+ preview.wait_for(state='attached',timeout=3000)
+ panel.click()
+ red.wait_for(state='attached',timeout=3000)
+ saved=dock.locator('.move').inner_text()
+ count=page.evaluate("calls.length")
+ set_fen("rnbqkbnr/ppppppp1/8/7p/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+ dock.locator('.caption').filter(has_text='Saved · play manually').wait_for(timeout=3000)
+ assert red.count()==1 and dock.locator('.move').inner_text()==saved and page.evaluate("calls.length")==count
+ set_fen(before)
+ preview.wait_for(state='attached',timeout=3000)
+ # e5 is impossible after ...e5. Never promote a fallback to saved.
+ wait_button('Settings').click()
+ dock.get_by_label('Saved move').fill('e4e5')
+ wait_button('Save').click()
+ red.wait_for(state='attached',timeout=3000)
+ set_fen("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
+ preview.wait_for(state='attached',timeout=3000)
+ assert red.count()==0 and dock.locator('.move').inner_text()!='e4 → e5'
  assert page.evaluate("calls.filter(x=>x.type==='move').at(-1).body.time_control")== 'bullet'
  total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
