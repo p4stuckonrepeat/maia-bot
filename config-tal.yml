@@ -208,3 +208,27 @@ matchmaking:           # when idle, challenge other Lichess bots (to measure the
   idle_seconds: 60
   exclude: []
 
+# ChessDS practice style, separate from the Maia weights and band schedule.
+chessds_style:
+  target: 2720
+  control: rapid
+  offer_tilt: 0.0
+  max_wdl_drop: 0.060
+  # The legacy vector is frozen for off-target presets. Override individual
+  # keys under weights to change only the requested max training profile.
+  legacy_weights: &legacy_chessds_style {initiative_cap: 0.55, initiative_gain: 0.09, offer_scale: 0.43}
+  weights: {<<: *legacy_chessds_style}
+  # Offline fixed-pool conditional motif fit; broad style, not a sacrifice or
+  # rating calibration. Verified for the narrow legacy trainer route only.
+  conditional_prior:
+    enabled: true
+    coefficients:
+      check: 0.0621
+      capture: 0.1607
+      enemy_half: 0.0417
+      storm: -0.1403
+      lift: 0.0118
+      linked: -0.1889
+      trade: 0.1476
+      quiet_cover: 0.1181
+      sustained_pressure: -0.0782

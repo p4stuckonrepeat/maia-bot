@@ -4,10 +4,13 @@ These are local style signals, not centipawn estimates or saved engine lines.
 The caller decides book bypass and eligibility; this module never adds moves.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import islice
-from math import log1p
+from functools import lru_cache
+from math import fsum, isfinite, log1p, tanh
 from pathlib import Path
+from types import MappingProxyType
 
 import chess
 import yaml
@@ -20,14 +23,86 @@ STYLE_VERSION = "dsc-phase-v2"
 with (Path(__file__).resolve().parents[1] / "config-tal.yml").open() as stream:
     _brilliant = yaml.safe_load(stream)["brilliant"]
 TAL_MIN_PROB = float(_brilliant["min_prob"])
-TAL_OFFER_SCALE = float(_brilliant["chance"]) if _brilliant["enabled"] else 0.0
 MAX_CANDIDATES = 6
 MAX_TILT = .80
 MAX_TAL_REPLIES = 8
 MAX_OFFER_CAPTURES = 16
+_AUDIT_VALUE = {None: 0, chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5,
+                chess.QUEEN: 9, chess.KING: 100}
 ZONE_WEIGHTS = {chess.QUEEN: 18, chess.ROOK: 12, chess.KNIGHT: 7, chess.BISHOP: 7}
 KING_ZONES = tuple(sum(chess.BB_SQUARES[sq] for sq in chess.SQUARES
                        if 0 < chess.square_distance(king, sq) <= 2) for king in chess.SQUARES)
+
+
+# Style controls only. Never write these into rating, clock or failure policy.
+@dataclass(frozen=True)
+class ProfileStyle:
+    profile: str
+    target: int
+    control: str
+    offer_tilt: float
+    max_wdl_drop: float
+    weights: Mapping[str, float]
+    legacy_weights: Mapping[str, float]
+    conditional_enabled: bool = False
+    conditional_weights: Mapping[str, float] | None = None
+
+
+TAL_CONDITIONAL_VERSION = "tal-ordinary-motifs-v1"
+TAL_CONDITIONAL_FIELDS = ("check", "capture", "enemy_half", "storm", "lift",
+                          "linked", "trade", "quiet_cover", "sustained_pressure")
+
+
+_FIELDS = {
+    "tal": {"initiative_cap", "initiative_gain", "offer_scale"},
+    "hiraku": {"king_zone_divisor", "pawn_storm_divisor", "rook_activity_divisor",
+               "bishop_activity_divisor", "own_king_safety", "liability_penalty", "gift_penalty"},
+}
+
+
+@lru_cache(maxsize=2)
+def profile_config(profile):
+    if profile not in _FIELDS:
+        raise ValueError(f"Unknown practice profile: {profile!r}")
+    filename = "config-tal.yml" if profile == "tal" else "config-hikaru.yml"
+    with (Path(__file__).resolve().parents[1] / filename).open() as stream:
+        cfg = yaml.safe_load(stream)["chessds_style"]
+    def read_weights(key):
+        weights = cfg[key]
+        if set(weights) != _FIELDS[profile]:
+            raise ValueError(f"{filename}: unexpected ChessDS {key}")
+        numbers = {k: float(v) for k, v in weights.items()}
+        if not all(isfinite(v) and v >= 0 and (not k.endswith("_divisor") or v > 0)
+                   for k, v in numbers.items()):
+            raise ValueError(f"{filename}: invalid ChessDS {key}")
+        return MappingProxyType(numbers)
+
+    expected = (2720, "rapid") if profile == "tal" else (3200, "bullet")
+    if (cfg["target"], cfg["control"]) != expected:
+        raise ValueError(f"{filename}: max practice target must be {expected}")
+    tilt, tolerance = float(cfg["offer_tilt"]), float(cfg["max_wdl_drop"])
+    if not isfinite(tilt) or not 0 <= tolerance <= 1:
+        raise ValueError(f"{filename}: invalid tilt or value tolerance")
+    active, legacy = read_weights("weights"), read_weights("legacy_weights")
+    conditional = cfg.get("conditional_prior")
+    enabled, coefficients = False, None
+    if conditional is not None:
+        if profile != "tal" or not isinstance(conditional, dict) or set(conditional) != {"enabled", "coefficients"}:
+            raise ValueError(f"{filename}: unexpected conditional style config")
+        if type(conditional["enabled"]) is not bool:
+            raise ValueError(f"{filename}: invalid conditional enable flag")
+        enabled = conditional["enabled"]
+        raw = conditional["coefficients"]
+        if not isinstance(raw, dict) or set(raw) != set(TAL_CONDITIONAL_FIELDS):
+            raise ValueError(f"{filename}: invalid conditional coefficient keys")
+        coefficients = {k: float(raw[k]) for k in TAL_CONDITIONAL_FIELDS}
+        if not all(isfinite(v) and abs(v) <= (.2 if k == "sustained_pressure" else .35)
+                   for k,v in coefficients.items()):
+            raise ValueError(f"{filename}: conditional coefficient outside audited bounds")
+        if enabled and (active != legacy or tilt != 0.0 or tolerance != .06):
+            raise ValueError(f"{filename}: conditional style needs its verified baseline")
+        coefficients = MappingProxyType(coefficients)
+    return ProfileStyle(profile, *expected, tilt, tolerance, active, legacy, enabled, coefficients)
 
 
 @dataclass(frozen=True)
@@ -39,8 +114,20 @@ class StyleFeatures:
     hikaru_pawn_storm: float = 0
     hikaru_rook_activity: float = 0
     hikaru_bishop_activity: float = 0
-    tal_log_weight: float = 0
-    hiraku_log_weight: float = 0
+    # The pre-correction values remain available to A/B reports and callers
+    # comparing style features. Explicit overrides are used by selector tests.
+    tal_log_weight: float | None = None
+    hiraku_log_weight: float | None = None
+    geometric_offer: bool = False
+    own_king_safety_delta: int = 0
+    unsafe: bool = False
+
+    def __post_init__(self):
+        for profile in _FIELDS:
+            key = profile + "_log_weight"
+            if getattr(self, key) is None:
+                object.__setattr__(self, key, _weighted_base(profile, self, profile_config(profile).legacy_weights))
+
 
 
 @dataclass(frozen=True)
@@ -279,7 +366,14 @@ def move_features(board, moves):
         code = move.uci()
         if code in result:
             raise ValueError("A ChessDS shortlist must not contain duplicate moves")
+        # Match tools.style_audit.features()["offer"], including pinned attackers.
+        # This is geometric, not the Tal tactical gift or a judged blunder.
+        moved = board.piece_type_at(move.from_square)
+        cost = _AUDIT_VALUE[board.piece_type_at(move.to_square)]
         child.push(move)
+        offer = (board.fullmove_number >= 9 and moved != chess.KING and
+                 any(_AUDIT_VALUE[moved] - cost > _AUDIT_VALUE[child.piece_type_at(sq)]
+                     for sq in child.attackers(not side, move.to_square)))
         terminal = (child.is_insufficient_material() or child.halfmove_clock >= 150 or
                     not any(child.generate_legal_moves()))
         if terminal:
@@ -300,27 +394,82 @@ def move_features(board, moves):
         if not gift and not major_drop:
             sustained, gift, margin = _forcing_offer(child, move, original)
             gain = max(gain, sustained)
-        # Reward sustained initiative and scale the offer by its actual
-        # margin, including check and the pressure surviving acceptance.
-        tal = min(.55, .09 * gain) + TAL_OFFER_SCALE * log1p(margin)
-        hikaru = zone / 26 + storm / 34 + rooks / 54 + bishops / 65
-        # Hiraku favors pressure that keeps his own king covered. Charge
-        # unrecovered exchanges even when the attacking bonus was neutral.
         danger, _ = _pressure(child, not side)
-        hikaru += .08 * max(-4, min(4, old_danger - danger))
-        if major_drop or _direct_liability(child, move, side, original):
-            hikaru = min(0, hikaru) - .55
-        elif gift:
-            hikaru -= .16 * gift
-        result[code] = StyleFeatures(margin, gift, gain, zone, storm, rooks, bishops,
-                                    _clamp(log1p(tal)), _clamp(hikaru))
+        result[code] = StyleFeatures(
+            margin, gift, gain, zone, storm, rooks, bishops, geometric_offer=bool(offer),
+            own_king_safety_delta=max(-4, min(4, old_danger - danger)),
+            unsafe=bool(major_drop or _direct_liability(child, move, side, original)),
+        )
         child.pop()
     return result
 
 
-def style_log_weights(board, profile, moves):
+def _weighted_base(profile, detail, w):
+    if profile == "tal":
+        initiative = min(w["initiative_cap"], w["initiative_gain"] * detail.tal_sustained_pressure)
+        offer = w["offer_scale"] * log1p(detail.tal_sacrifice_margin)
+        return _clamp(log1p(initiative + offer))
+    score = (detail.hikaru_king_zone / w["king_zone_divisor"] +
+             detail.hikaru_pawn_storm / w["pawn_storm_divisor"] +
+             detail.hikaru_rook_activity / w["rook_activity_divisor"] +
+             detail.hikaru_bishop_activity / w["bishop_activity_divisor"] +
+             w["own_king_safety"] * detail.own_king_safety_delta)
+    if detail.unsafe:
+        score = min(0, score) - w["liability_penalty"]
+    else:
+        score -= w["gift_penalty"] * detail.tal_material_offer
+    return _clamp(score)
+
+
+def style_score(profile, detail, *, target=None, control=None, weights=None):
+    """Bounded feature log tilt; apply the archive correction only at the two fixed presets."""
+    cfg = profile_config(profile) if weights is None else weights
+    if profile not in _FIELDS or cfg.profile != profile:
+        raise ValueError("Mismatched practice style profile")
+    base = detail.tal_log_weight if profile == "tal" else detail.hiraku_log_weight
+    if (target, control) != (cfg.target, cfg.control):
+        return base
+    if cfg.weights != cfg.legacy_weights:
+        base = _weighted_base(profile, detail, cfg.weights)
+    return _clamp(base + cfg.offer_tilt) if detail.geometric_offer else base
+
+
+def tal_conditional_weight(board, uci, detail, base, config):
+    """Fixed-pool Tal ordinary-move correction from the historical conditional fit.
+
+    These are the non-offer feature definitions audited on shared positions.
+    A native compensated-gift score is never touched, and a geometrically unsafe
+    candidate never receives a positive correction. No new engine or model call.
+    """
+    if not config.conditional_enabled or config.conditional_weights is None or detail.tal_material_offer:
+        return base
+    move = chess.Move.from_uci(uci)
+    side = board.turn
+    src, dst = move.from_square, move.to_square
+    moving = board.piece_type_at(src)
+    cost, value = _AUDIT_VALUE[board.piece_type_at(dst)], _AUDIT_VALUE[moving]
+    after = board.copy(stack=False)
+    after.push(move)
+    rank = chess.square_rank(dst) if side else 7-chess.square_rank(dst)
+    capture, check = board.is_capture(move), board.gives_check(move)
+    extra = after.attacks(dst) - board.attacks(src)
+    values = (check, capture, moving not in (chess.PAWN, chess.KING) and rank >= 4,
+              moving == chess.PAWN and chess.square_file(dst) >= 5 and rank >= 3,
+              moving == chess.ROOK and chess.square_rank(src) == (0 if side else 7) and rank in (2,3),
+              moving == chess.PAWN and bool(after.attackers(side,dst) & after.pawns),
+              capture and cost >= 3 and cost == value,
+              not check and not capture and bool(extra & chess.SquareSet(board.occupied_co[side] & ~board.pawns)),
+              tanh(detail.tal_sustained_pressure/4.0))
+    delta = max(-.35, min(.35, fsum(config.conditional_weights[k]*v
+                                    for k,v in zip(TAL_CONDITIONAL_FIELDS,values))))
+    if detail.unsafe:
+        delta = min(0.,delta)
+    return _clamp(base+delta)
+
+
+def style_log_weights(board, profile, moves, *, target=None, control=None):
     """Return natural-log multipliers over exactly the caller's existing pool."""
-    if profile not in {"tal", "hiraku"}:
+    if profile not in _FIELDS:
         raise ValueError("Unknown profile")
-    return {uci: features.tal_log_weight if profile == "tal" else features.hiraku_log_weight
+    return {uci: style_score(profile, features, target=target, control=control)
             for uci, features in move_features(board, moves).items()}

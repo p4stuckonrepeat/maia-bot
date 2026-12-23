@@ -22,7 +22,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import dsc_budget
 from .dsc_maia_prior import optional_maia_prior, prior_requested as wants_prior
-from .dsc_middlegame import MAX_TILT, STYLE_VERSION, TAL_MIN_PROB, StyleFeatures, move_features
+from .dsc_middlegame import (MAX_TILT, STYLE_VERSION, TAL_MIN_PROB, StyleFeatures, move_features,
+                             profile_config, style_score, tal_conditional_weight, TAL_CONDITIONAL_VERSION)
 from .dsc_personality import OpeningEvidence, adapt_opening, recorded_choices
 from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
@@ -102,6 +103,7 @@ class SelectionEvidence:
     sampling: Sampling | None = None
     runner_up_mix: float = 0.
     outcome_gate: dict | None = None
+    conditional_style_prior: str | None = None
 
     @property
     def source(self):
@@ -212,7 +214,7 @@ def outcome_scores(policy, positions, side, control):
     return results
 
 
-def gate_bonuses(board, profile, features, details, policy, control, lock):
+def gate_bonuses(board, profile, features, details, policy, control, lock, *, style_target=None, weights=None):
     """Check positive attack bonuses only. Preserve every eligible DSC move."""
     from .dsc_middlegame import _unrecovered_material
     from .tal_style import _material
@@ -254,7 +256,11 @@ def gate_bonuses(board, profile, features, details, policy, control, lock):
                     acceptance[u].append(key)
         scores = outcome_scores(policy, positions, side, control)
         best = max(scores[u] for u in features)
-        tolerance = .06 if profile == "tal" else .010
+        cfg = profile_config(profile) if weights is None else weights
+        # The requested fixed-mode tolerance is independent of every older
+        # combination. In particular never relax a lower-strength shape.
+        tolerance = (cfg.max_wdl_drop if (style_target, control) == (cfg.target, cfg.control)
+                     else .06 if profile == "tal" else .010)
         rejected = 0
         for u in gated:
             value = scores[u]
@@ -278,7 +284,8 @@ def gate_bonuses(board, profile, features, details, policy, control, lock):
 
 def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_move=None,
            time_control=None, style_enabled=True, personality_prior=None, prior_lock=None,
-           prior_requested=False, value_policy=None, calibrated=None, scores=None, memory=None, scheduled_move=None):
+           prior_requested=False, value_policy=None, calibrated=None, scores=None, memory=None, scheduled_move=None,
+           style_target=None, weights=None, tal_conditional=False):
     log_priors, opening_evidence = adapt_opening(board, profile, log_priors)
     roots = sorted(log_priors, key=lambda uci: (-log_priors[uci], uci))[:6]
     best = log_priors[roots[0]]
@@ -306,6 +313,7 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     feature_weights = {}
     feature_details = {}
     prior_weights = {}
+    conditional_version = None
     if opening_evidence.source == "dsc-historical-opening":
         style_source, prior_status = "historical-opening", "book"
     elif len(pool) < 2:
@@ -314,8 +322,9 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
         # Both wire modes use the same style strength. The prior DSC gap and
         # temperature define eligibility and are not recomputed after styling.
         feature_details = move_features(board, tuple(pool))
-        weight_key = "tal_log_weight" if profile == "tal" else "hiraku_log_weight"
-        features = {uci: float(getattr(feature_details[uci], weight_key)) for uci in pool}
+        control = time_control or ("bullet" if mode == "raw" else "rapid")
+        features = {u: style_score(profile, feature_details[u], target=style_target,
+                                   control=control, weights=weights) for u in pool}
         if profile == "tal":
             mass = sum(exp(value - best) for value in log_priors.values())
             for uci, detail in feature_details.items():
@@ -323,9 +332,21 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
                     features[uci] = 0.
         if not all(isfinite(weight) and abs(weight) <= MAX_TILT for weight in features.values()):
             raise RuntimeError("Invalid ChessDS personality feature weights")
-        control = time_control or ("bullet" if mode == "raw" else "rapid")
         if value_policy is not None:
-            gate = gate_bonuses(board, profile, features, feature_details, value_policy, control, prior_lock)
+            gate = gate_bonuses(board, profile, features, feature_details, value_policy, control, prior_lock,
+                                style_target=style_target, weights=weights)
+        if (tal_conditional and not (gate and (gate.get("busy") or gate.get("unavailable")))
+                and profile == "tal" and style_target == 2720
+                and control == "rapid" and mode == "raw" and effective_k == 400
+                and not board.move_stack and board.fullmove_number >= 9
+                and value_policy is not None and personality_prior is None and not prior_requested
+                and calibrated is None and scores is None and memory is None):
+            cfg = profile_config(profile) if weights is None else weights
+            if (cfg.conditional_enabled and cfg.weights == cfg.legacy_weights
+                    and cfg.offer_tilt == 0.0 and cfg.max_wdl_drop == .06):
+                features = {u: tal_conditional_weight(board,u,feature_details[u],features[u],cfg)
+                            for u in pool}
+                conditional_version = TAL_CONDITIONAL_VERSION
         first = features[pool[0]]
         if any(features[uci] != first for uci in pool[1:]):
             feature_weights = features
@@ -356,8 +377,19 @@ def choose(board, profile, log_priors, *, rng, mode, effective_k=400, opening_mo
     uci = rng.choices(pool, odds, k=1)[0]
     evidence = SelectionEvidence(opening_evidence, style_source, prior_status,
                                  sum(adjustments[move] != 0.0 for move in pool),
-                                 feature_weights.get(uci, 0.0), feature_details.get(uci), sampling, mix, gate)
+                                 feature_weights.get(uci, 0.0), feature_details.get(uci), sampling, mix, gate,
+                                 conditional_version)
     return chess.Move.from_uci(uci), evidence, pool
+
+
+def tal_conditional_request(req, *, legacy_sampling, prior_requested, active_prior):
+    """Only the computer-practice legacy request actually covered by the audit."""
+    return bool(legacy_sampling and req.personality == "tal" and req.target_elo == 2720
+                and req.time_control == "rapid" and req.mode == "raw" and req.instant_book
+                and req.pipeline_version == "multipv_reweight" and req.previous_game_result is None
+                and req.strength_mode is None and req.session_id is None and req.session_game_number is None
+                and req.history is None and req.clock_ms is None and req.initial_clock_ms is None
+                and req.account_rating is None and not prior_requested and active_prior is None)
 
 
 def create_app(policy=None, personality_prior=None, evaluator=None):
@@ -456,6 +488,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     verified_profiles=sorted(verified),
                     profile_basis="shared-dsc-plus-recorded-openings-and-bounded-style-features",
                     personality_style=STYLE_VERSION,
+                    tal_conditional_prior_enabled=profile_config("tal").conditional_enabled,
+                    tal_conditional_prior_version=TAL_CONDITIONAL_VERSION if profile_config("tal").conditional_enabled else None,
                     personality_prior_requested=prior_requested,
                     personality_prior_enabled=active_prior is not None)
 
@@ -557,10 +591,14 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                                                 rng=random.Random(seed), mode=req.mode,
                                                 calibrated=calibrated, scores=scores, memory=memory, scheduled_move=scheduled_move,
                                                 effective_k=sampling_k, opening_move=opening_move,
+                                                style_target=(effective_target if effective_target == req.target_elo else None),
                                                 time_control=prediction.time_control,
                                                 personality_prior=active_prior, prior_lock=lock,
                                                 prior_requested=prior_requested,
-                                                value_policy=policy if isinstance(policy, DSCPolicy) else None)
+                                                value_policy=policy if isinstance(policy, DSCPolicy) else None,
+                                                tal_conditional=tal_conditional_request(req,
+                                                    legacy_sampling=legacy_sampling,
+                                                    prior_requested=prior_requested, active_prior=active_prior))
         guard_fired = False
         if human_game is not None and record is None and scheduled_move is None:
             with human.LOCK:
@@ -617,6 +655,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                 prior="maia" if evidence.prior_status == "applied" else
                       "features-only" if evidence.applied else "none",
                 prior_status=evidence.prior_status, eligible_candidates=len(candidates),
+                conditional_style_prior=evidence.conditional_style_prior,
                 adjusted_candidates=evidence.adjusted_candidates,
                 selected_feature_log_weight=None if override else evidence.selected_log_weight,
                 selected_features=None if override else evidence.components(req.personality),

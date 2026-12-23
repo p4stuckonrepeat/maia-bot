@@ -83,6 +83,35 @@ class DSCMiddlegame(unittest.TestCase):
         self.assertTrue(all(BOARD.is_legal(chess.Move.from_uci(u)) for u in data["candidates"]))
         return data
 
+    @unittest.skipUnless(os.getenv("REAL_DSC") == "1", "Pinned model is optional in local unit tests")
+    def test_real_model_default_conditional_release_scope(self):
+        # This file is already copied and executed by the existing Docker
+        # readiness test; no dependency or workflow changes are needed.
+        from .dsc_policy import DSCPolicy
+        from .dsc_middlegame import TAL_CONDITIONAL_VERSION, profile_config
+        fen = "r2q2k1/1b1n1ppp/p2p1b2/1p3N2/3Br3/1B5P/PP3PP1/2RQR1K1 w - - 0 22"
+        body = {"fen": fen, "personality": "tal", "target_elo": 2720,
+                "time_control": "rapid", "instant_book": True, "seed": 2027}
+        self.assertTrue(profile_config("tal").conditional_enabled)
+        with patch.dict(os.environ, {"MOVE_KEY": KEY["X-Move-Key"], "DSC_MAIA_PRIOR": "0",
+                                     "DSC_HUMAN_TIMING": "0", "DSC_CP_ENGINE": ""}), \
+                TestClient(dsc_native.create_app(DSCPolicy())) as client:
+            response = client.post("/move", headers=KEY, json=body)
+            self.assertEqual(response.status_code, 200, response.text)
+            actual = response.json()
+            self.assertEqual(actual["style_evidence"]["conditional_style_prior"], TAL_CONDITIONAL_VERSION)
+            self.assertEqual((actual["effective_target"], actual["sampling_k"], actual["dsc_mover_elo"]),
+                             (2720, 400, 2578))
+            self.assertFalse(actual["uses_stockfish"])
+            self.assertTrue(chess.Board(fen).is_legal(chess.Move.from_uci(actual["uci"])))
+            for other in ({"strength_mode": "custom"}, {"account_rating": 2700},
+                          {"time_control": "bullet"}, {"pipeline_version": "maia_sample_vet"},
+                          {"previous_game_result": "win"},
+                          {"personality": "hiraku", "target_elo": 3200, "time_control": "bullet"}):
+                result = client.post("/move", headers=KEY, json=body | other)
+                self.assertEqual(result.status_code, 200, result.text)
+                self.assertIsNone(result.json()["style_evidence"]["conditional_style_prior"])
+
     def test_style_changes_odds_on_existing_k_pool_and_both_modes(self):
         logp = ordinal_priors(BOARD)
         roots = tuple(logp)[:6]

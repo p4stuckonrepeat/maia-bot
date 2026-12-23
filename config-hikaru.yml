@@ -137,3 +137,14 @@ openings:
   book:
     enabled: true
     path: book-hikaru.json   # Hikaru's own openings from his games
+
+# ChessDS practice style, separate from the Maia weights and band schedule.
+chessds_style:
+  target: 3200
+  control: bullet
+  offer_tilt: 0.0
+  max_wdl_drop: 0.010
+  # The legacy vector is frozen for off-target presets. Override individual
+  # keys under weights to change only the requested max training profile.
+  legacy_weights: &legacy_chessds_style {king_zone_divisor: 26, pawn_storm_divisor: 34, rook_activity_divisor: 54, bishop_activity_divisor: 65, own_king_safety: 0.08, liability_penalty: 0.55, gift_penalty: 0.16}
+  weights: {<<: *legacy_chessds_style}
