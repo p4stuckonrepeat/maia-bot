@@ -1,4 +1,5 @@
 """The playing bot: player network + the player's own opening habits + Stockfish safety check."""
+from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -27,16 +28,32 @@ class TimeModel:
         lc = math.log(max(clock_frac, .003)); p = min(ply, 120)/40
         return [1, lc, lc*lc, p, p*p, float(ply < 10), entropy, float(recapture), float(check), float(nlegal <= 2),
                 float(known), math.log(max(opp_last_frac, .0005))]
-    def sample(s, f, base, rng):
-        q = s.d.get('by_recapture', {}).get(str(int(f[7])), s.d['resid'])
-        u = rng.random()*(len(q)-1); i = int(u); r = q[i]+(q[min(i+1, len(q)-1)]-q[i])*(u-i)
-        # Undo the offset used when fitting log((seconds + offset) / base).
-        seconds = math.exp(float(np.dot(s.d['w'], f))+r)*base*s.d.get('scale', 1)
-        return max(0., seconds - s.d.get('offset', 0.))
+    @staticmethod
+    def bucket(phase, clock, base, recapture):
+        stage = ('pressure' if clock < base*.25 else phase) if phase else 'legacy'
+        return stage + str(int(recapture))
+
+    def timed_turn(s, f, base, clock, rng, phase, previous=None):
+        """Keep pace local to the game. One uniform draw preserves the move RNG stream."""
+        normal = NormalDist()
+        u = rng.random()
+        z = normal.inv_cdf(max(1e-12, u))
+        rho = s.d.get('pace_rho', 0.)
+        if isinstance(previous, (int, float)) and abs(previous) <= 8 and rho:
+            z = rho*previous + math.sqrt(1-rho*rho)*z
+            u = normal.cdf(z)
+        group = s.bucket(phase, clock, base, f[7])
+        fallback = s.d.get('by_recapture', {}).get(str(int(f[7])), s.d['resid'])
+        q = s.d.get('pace_groups', {}).get(group, fallback)
+        index = u*(len(q)-1)
+        i = int(index)
+        residual = q[i]+(q[min(i+1, len(q)-1)]-q[i])*(index-i)
+        seconds = math.exp(float(np.dot(s.d['w'], f))+residual)*base*s.d.get('scale', 1)
+        floor = 0. if clock < base*.1 else .1
+        return min(clock*.35, max(floor, seconds-s.d.get('offset', 0.))), z
 
     def delay(s, f, base, clock, rng):
-        floor = 0. if clock < base*.1 else .1
-        return min(clock*.35, max(floor, s.sample(f, base, rng)))
+        return s.timed_turn(f, base, clock, rng, None)[0]
 
 class Bot:
     def __init__(s, name, threads=2, seed=None, **override):
@@ -70,7 +87,7 @@ class Bot:
         s.opening_draws[key] = (u + .5) % 1
         return u
 
-    def choose(s, h, clock=None, base=None, opp_last=None, practice=False):
+    def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
@@ -94,7 +111,8 @@ class Bot:
             if s.time and clock is not None:
                 rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
                 f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
-                info['think'] = s.time.delay(f, base, clock, s.rng)
+                phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
+                info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
             # A restricted candidate search cannot prove the whole position lost.
             # Confirm mate with unrestricted roots, and keep playing in time trouble.
             if practice and clock and clock > 5 and info['wp'] is not None and info['wp'] < .015:

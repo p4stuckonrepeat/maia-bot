@@ -122,8 +122,9 @@ def install_board(service, current_players):
             if not profile or not all(isinstance(v, (int,float)) and 0 <= v <= 86400
                                       for v in (clock, base, last if last is not None else 0)) or not base:
                 raise HTTPException(422, "Invalid player or clock")
-            move, info = players.pick(profile, board, practice=True, clock=clock, base=base, opp_last=last)
+            move, info = players.pick(profile, board, practice=True, clock=clock, base=base, opp_last=last, pace=data.get("pace"))
             result["think"] = info["think"]
+            result["pace"] = info["pace"]
             if info.get("resign"):
                 result["resign"] = True
             else:
