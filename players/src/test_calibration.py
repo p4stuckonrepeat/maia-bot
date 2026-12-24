@@ -3,8 +3,9 @@ import json
 from pathlib import Path
 import unittest
 
+import chess
 import numpy as np
-from practice_rules import book_distribution, decision_delay
+from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights
 
 
 def config(name: str) -> dict:
@@ -13,6 +14,94 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_passer_plan_survives_intervening_moves_and_color_flip(self):
+        board = chess.Board("6k1/7p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
+        for san in ('h3', 'h6', 'Kh2', 'Kh7'):
+            board.push_san(san)
+        for b in (board, board.mirror()):
+            moves = [chess.Move.from_uci(m) for m in (
+                ('a1d1', 'd5d6', 'a2a3') if b.turn else ('a8d8', 'd4d3', 'a7a6'))]
+            self.assertTrue(all(b.is_legal(m) for m in moves))
+            snapshot = b.fen(), list(b.move_stack)
+            q = np.array([.25, .25, .5])
+            result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+            np.testing.assert_allclose(result, [.3, .3, .4])
+            self.assertEqual(snapshot, (b.fen(), b.move_stack))
+            np.testing.assert_allclose(q, [.25, .25, .5])
+
+    def test_blocked_passer_and_tactical_exclusions(self):
+        b = chess.Board("6k1/2p4p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
+        moves = [b.parse_san(m) for m in ('Rd1', 'd6', 'a3')]
+        q = np.array([.25, .25, .5])
+        np.testing.assert_allclose(plan_weights(b, moves, q, np.full(3, .5), 1.5), q)
+        b.remove_piece_at(chess.C7)
+        np.testing.assert_allclose(plan_weights(b, moves, q, np.array([.3,.3,.5]), 1.5), q)
+        b.set_piece_at(chess.B3, chess.Piece(chess.KNIGHT, chess.BLACK))
+        result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+        self.assertEqual(result[0], q[0])
+        self.assertGreater(result[1], q[1])
+
+    def test_reinforce_existing_pressure(self):
+        b = chess.Board("6k1/3p4/8/8/8/8/7P/1B1R2K1 w - - 0 30")
+        moves = [b.parse_san(m) for m in ('Bf5', 'h3', 'Rxd7')]
+        q = np.array([.25, .25, .5])
+        result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+        self.assertGreater(result[0], result[1])
+        self.assertEqual(result[2], q[2])
+
+    def test_close_moves_keep_policy_odds(self):
+        loss = practice_loss(np.array([.50, .48, .45, .40]))
+        np.testing.assert_allclose(loss[:2], 0.)
+        self.assertTrue(0 < loss[2] < .05)
+        self.assertAlmostEqual(loss[3], .10)
+
+    def test_practice_keeps_alternative_and_skips_quiet_undo(self):
+        from unittest.mock import Mock
+        from bot import Bot, History
+        import chess.engine
+        import threading
+        for name in ('tal', 'caruana'):
+            bot = Bot.__new__(Bot)
+            bot.lock = threading.Lock()
+            bot.cfg = config(name)
+            bot.time = None
+            bot.sf = Mock()
+            bot.rng = Mock()
+            bot.rng.choices.return_value = [1]
+            h = History()
+            h.push(chess.Move.from_uci('g1f3'))
+            h.push(chess.Move.from_uci('d7d5'))
+            moves = [h.board.parse_san(m) for m in ('Ng1', 'd4', 'c4')]
+            bot.policy = lambda _: (moves, np.array([.55, .43, .02]), 0)
+            bot.sf.analyse.return_value = [
+                dict(pv=[m], score=chess.engine.PovScore(chess.engine.Cp(cp), chess.WHITE))
+                for m, cp in zip(moves, [0, -10, -20])]
+            bot.choose(h, practice=True)
+            weights = bot.rng.choices.call_args.args[1]
+            np.testing.assert_allclose(weights, [0., .43/.45, .02/.45])
+            self.assertEqual(len(h.board.move_stack), 2)
+
+    def test_board_tempo(self):
+        def delay(seconds, base=600, clock=500, uncertainty=1., forced=False):
+            return practice_delay(seconds, base, clock, uncertainty, forced, False)
+        self.assertLess(delay(148), 20)
+        self.assertLess(delay(8, forced=True), .56)
+        self.assertLess(delay(8, uncertainty=0.), delay(8))
+        self.assertTrue(0 < delay(.4, 60, 55) < delay(2, 60, 55))
+        self.assertEqual(delay(1, 60, 3), 0)
+
+    def test_quiet_return_spares_attacked_knight(self):
+        board = chess.Board()
+        board.push_san('Nf3')
+        board.push_san('d5')
+        self.assertTrue(quiet_return(board, board.parse_san('Ng1')))
+        self.assertFalse(quiet_return(board, board.parse_san('Ne5')))
+        board.pop()
+        board.push_san('e5')
+        board.push_san('Nxe5')
+        board.push_san('d6')
+        self.assertFalse(quiet_return(board, board.parse_san('Nf3')))
+
     def test_book_respects_cutoff_and_caps_discount(self):
         for name in ('tal', 'caruana'):
             cfg = config(name)
