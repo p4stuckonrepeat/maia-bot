@@ -1,0 +1,77 @@
+"""The playing bot: player network + the player's own opening habits + Stockfish safety check."""
+import json, math, os, platform, random, sys, threading
+import chess, chess.engine, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from encoding import History, legal_indices, planes
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+def stockfish_path():
+    if os.environ.get('STOCKFISH'): return os.environ['STOCKFISH']
+    s = platform.system(); arm = platform.machine().lower() in ('arm64', 'aarch64')
+    key = {'Windows': 'windows', 'Darwin': 'macos'}.get(s, 'ubuntu')
+    found = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(ROOT, 'engines')) for f in fs
+             if f.startswith('stockfish-'+key) and not f.endswith(('.tar', '.zip', '.gz'))]
+    if key == 'macos' and arm: found = [f for f in found if 'apple' in f] or found
+    if not found: raise FileNotFoundError('Stockfish not found under '+os.path.join(ROOT, 'engines'))
+    return found[0]
+
+def winprob(cp): return 1/(1+math.exp(-0.00368208*max(-1500, min(1500, cp))))   # Lichess formula
+def score_wp(s): return winprob(s.score(mate_score=10000))
+def book_key(b): return ' '.join(b.fen().split()[:4])
+
+class TimeModel:
+    """log(think time) = linear model + residual drawn from the player's real residuals."""
+    def __init__(s, d): s.d = d
+    @staticmethod
+    def features(clock_frac, ply, entropy, recapture, check, nlegal, known, opp_last_frac):
+        lc = math.log(max(clock_frac, .003)); p = min(ply, 120)/40
+        return [1, lc, lc*lc, p, p*p, float(ply < 10), entropy, float(recapture), float(check), float(nlegal <= 2),
+                float(known), math.log(max(opp_last_frac, .0005))]
+    def sample(s, f, base, rng):
+        q = s.d['resid']; u = rng.random()*(len(q)-1); i = int(u); r = q[i]+(q[min(i+1, len(q)-1)]-q[i])*(u-i)
+        return math.exp(float(np.dot(s.d['w'], f))+r)*base*s.d.get('scale', 1)
+
+class Bot:
+    def __init__(s, name, threads=2, seed=None, **override):
+        import onnxruntime as ort
+        s.cfg = json.load(open(os.path.join(ROOT, 'bots', name, 'config.json'))); s.cfg.update(override)
+        d = os.path.join(ROOT, 'bots', name); o = ort.SessionOptions(); o.intra_op_num_threads = threads; o.inter_op_num_threads = 1
+        s.net = ort.InferenceSession(os.path.join(d, 'net.onnx'), o, providers=['CPUExecutionProvider'])
+        s.book = json.load(open(os.path.join(d, 'book.json'))) if s.cfg.get('book_alpha') else {}
+        t = os.path.join(d, 'time.json'); s.time = TimeModel(json.load(open(t))) if os.path.exists(t) else None
+        s.rng = random.Random(seed); s.lock = threading.Lock(); s.sf = None; s.start_sf(threads)
+    def start_sf(s, threads):
+        s.sf = chess.engine.SimpleEngine.popen_uci(stockfish_path()); s.sf.configure({'Threads': 1, 'Hash': 32})
+    def close(s):
+        try: s.sf.quit()
+        except Exception: pass
+    def policy(s, h):
+        bb, me = h.record(); ms, ix = legal_indices(h.board, s.cfg['king_takes_rook'])
+        z = s.net.run(None, {'x': planes(bb[None], me[None])})[0][0][ix].astype(np.float64)
+        z -= z.max(); lp = z/s.cfg['temperature']; p = np.exp(lp-lp.max()); p /= p.sum()
+        n = np.zeros(len(ms)); bk = s.book.get(book_key(h.board), {})
+        if bk:
+            for i, m in enumerate(ms): n[i] = bk.get(m.uci(), 0)
+            a = s.cfg['book_alpha']; p = (n+a*p)/(n.sum()+a)
+        return ms, p, n.sum()
+    def choose(s, h, clock=None, base=None, opp_last=None):
+        """-> move, info. info['think'] is the human-like thinking time in seconds."""
+        with s.lock:
+            b = h.board; ms, p, known = s.policy(h); c = s.cfg
+            ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
+            cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
+            w = np.log(p[cand]+1e-12); wp = None
+            beta = c['scramble_beta'] if 'scramble_beta' in c and clock is not None and clock < c['scramble_below']*base else c['beta']   # errs more when short of time, like the player
+            if len(cand) > 1 and beta > 0:
+                r = s.sf.analyse(b, chess.engine.Limit(nodes=c['nodes']), multipv=len(cand), root_moves=[ms[i] for i in cand], game=id(h))
+                e = {x['pv'][0]: score_wp(x['score'].pov(b.turn)) for x in r if 'pv' in x}
+                lo = min(e.values()) if e else 0
+                wp = np.array([e.get(ms[i], lo) for i in cand]); w = w + beta*(wp-wp.max())
+            q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
+            i = cand[s.rng.choices(range(len(cand)), q)[0]]; m = ms[i]
+            info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None if wp is None else float(wp.max()))
+            if s.time and clock is not None:
+                rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
+                f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (opp_last or base/60)/base)
+                info['think'] = max(0.0 if clock < base*.1 else .1, min(s.time.sample(f, base, s.rng), clock*.35))
+            return m, info

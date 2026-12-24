@@ -25,4 +25,5 @@
 !bot/blunder.py
 !bot/memory.py
 !bot/style_memory.py
-!players-v1.zip
+!players/
+!players/**

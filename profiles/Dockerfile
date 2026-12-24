@@ -28,9 +28,8 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       rm /tmp/tal-79m.pt /tmp/hikaru-79m.pt; \
     fi
 RUN pip install --no-cache-dir onnxruntime==1.22.1
-COPY players-v1.zip /tmp/players-v1.zip
-RUN echo "044f3a021cde3b8a41d5236e8f689979118d4acc7bccf5905d164e52e1447bc0  /tmp/players-v1.zip" | sha256sum -c - \
-    && python -m zipfile -e /tmp/players-v1.zip /players
+COPY players /players
+RUN cd /players && sha256sum -c SHA256SUMS
 
 FROM python:3.12-slim-trixie
 COPY --from=build /players /players
