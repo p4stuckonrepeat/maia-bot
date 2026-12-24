@@ -1,0 +1,49 @@
+"""Profile regressions for the fixed-network practice build."""
+import json
+from pathlib import Path
+import unittest
+
+import numpy as np
+from practice_rules import book_distribution, decision_delay
+
+
+def config(name: str) -> dict:
+    file = Path(__file__).resolve().parents[1] / 'bots' / name / 'config.json'
+    return json.loads(file.read_text())
+
+
+class CalibrationTests(unittest.TestCase):
+    def test_book_respects_cutoff_and_caps_discount(self):
+        for name in ('tal', 'caruana'):
+            cfg = config(name)
+            q = np.array([.6, .3, .1, 0.])
+            wp = np.array([.55, .51, .38, .3])
+            new = book_distribution(q, wp, cfg['beta'], cfg['book_discount'], cfg['book_margin'])
+            self.assertAlmostEqual(new.sum(), 1.)
+            self.assertEqual(new[-1], 0.)
+            self.assertLess(new[0], q[0])
+            self.assertAlmostEqual(new[1] / new[2], q[1] / q[2])
+            np.testing.assert_allclose(book_distribution(q, wp, 0, .65, .025), q)
+
+    def test_rapid_familiarity_and_exemptions(self):
+        cfg = config('tal')
+        def delay(phase='opening', known=True, rec=False, forced=False):
+            return decision_delay(4., 600, 580, phase, known, rec, forced, 1., cfg)
+        self.assertLess(delay(), delay(known=False))
+        self.assertLess(delay(known=False), 4.)
+        self.assertEqual(delay('middle'), 4.)
+        self.assertEqual(delay(forced=True), 4.)
+        self.assertEqual(delay(rec=True), 4.)
+
+    def test_bullet_clock_and_upper_tail(self):
+        cfg = config('caruana')
+        def delay(t, clock=40):
+            return decision_delay(t, 60., clock, 'middle', False, False, False, 1., cfg)
+        values = [delay(i/100) for i in range(270, 350)]
+        self.assertTrue(all(x < y for x, y in zip(values, values[1:])))
+        self.assertLess(delay(3., 12), delay(3.))
+        for clock in (0., .1, 1., 5., 10.):
+            self.assertLessEqual(delay(8., clock), .35*clock)
+
+if __name__ == '__main__':
+    unittest.main()

@@ -3,7 +3,7 @@ from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from practice_rules import finish_mate, bullet_tail
+from practice_rules import finish_mate, book_distribution, decision_delay
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -108,6 +108,8 @@ class Bot:
                 lo = min(e.values()) if e else 0
                 wp = np.array([e.get(ms[i], lo) for i in cand]); w = w + beta*(wp-wp.max())
             q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
+            if wp is not None and known and b.ply() < 20 and c.get('book_discount'):
+                q = book_distribution(q, wp, beta, c['book_discount'], c['book_margin'])
             # Downweight optional exchanges only when a comparable quiet option
             # survived the original cutoff. Preserve forcing and tactical moves.
             if wp is not None and b.ply() >= 20 and not b.is_check():
@@ -133,10 +135,13 @@ class Bot:
                     move = ms[k]
                     if sacrifice(b, move):
                         q[j] *= c['sacrifice_weight']
+                    # Use the pre-move phase. Only prefer extra king pressure
+                    # when the line is also close to the best candidate.
+                    close = b.ply() >= 20 and wp[j] >= wp.max() - c.get('attack_margin', 0.)
                     b.push(move)
                     try:
                         if pressure_count() > initial:
-                            q[j] *= c['attack_weight']
+                            q[j] *= c.get('close_attack_weight', c['attack_weight']) if close else c['attack_weight']
                     finally:
                         b.pop()
                 q /= q.sum()
@@ -154,11 +159,8 @@ class Bot:
                 f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
                 phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
                 info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
-                if len(ms)>1 and not rec and info["think"] < base*.05:
-                    extra = c.get('decision_time_scale', 0)*(uncertainty + int(pressure))
-                    info['think'] = min(clock*.35, base*.05, info['think']*(1+extra))
-                if c.get('bullet_tail') and b.ply()>=20:
-                    info['think'] = bullet_tail(info['think'], base, clock)
+                info['think'] = decision_delay(info['think'], base, clock, phase,
+                                               known > 2, rec, len(ms) == 1, uncertainty, c)
             if practice and clock and clock > 5 and info['wp'] is not None:
                 info['resign'] = s.should_resign(b, info['wp'], opponent_clock)
             return m, info
