@@ -723,7 +723,17 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         move_key(x_move_key)
         board = position(req)
         if players and preset(req):
-            return await run_in_threadpool(players.reply, req, board, response, REVISION, context(req))
+            reply = await run_in_threadpool(players.reply, req, board, response, REVISION, context(req))
+            # The installed client plays on receipt. Include compute in the
+            # target delay and leave headroom for its 60-second timeout.
+            reply["think_time_ms"] = min(reply["think_time_ms"], 50000)
+            deadline = started + reply["think_time_ms"] / 1000
+            while (remaining := deadline - time.monotonic()) > 0:
+                if await request.is_disconnected():
+                    raise HTTPException(499, "Request cancelled")
+                await asyncio.sleep(min(.25, remaining))
+            reply["response_ms"] = round((time.monotonic() - started) * 1000)
+            return reply
         sitting, game, _ = human.behavior(req)
         # Play Bots can request a compact book response before neural inference.
         # Identified games still use the full selector for memory and retries.
