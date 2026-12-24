@@ -512,7 +512,23 @@
     if (!/^(K?Q?k?q?|-)$/.test(castle || '-') || !/^(-|[a-h][36])$/.test(ep || '-') ||
         !/^\d+$/.test(half) || !/^[1-9]\d*$/.test(full)) return;
     const fen = [layout,side,castle || '-',ep || '-',half,full].join(' ');
-    return previous = {id,layout,fen,b,side,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
+    if(previous?.id===id && previous.fen===fen)return previous;
+    const trail=recentMoves(previous,{id,layout,side,castle:castle||'-',ep,half:+half,full:+full});
+    return previous = {id,layout,fen,b,side,trail,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
+  }
+
+  // Only keep contiguous, observed moves. A new game or missed ply starts fresh.
+  function recentMoves(last, now){
+    if(!last || last.id!==now.id || last.side===now.side ||
+       now.full!==last.full+Number(last.side==='b'))return [];
+    for(const move of genMoves(last)){
+      const next=applyMove(last,move);
+      if(placement(next.b)!==now.layout || (next.castle||'-')!==now.castle)continue;
+      const half=move.cap || last.b[move.from].p==='p' ? 0 : last.half+1;
+      if(half!==now.half || (now.ep!=='-' && (next.ep===null || square(next.ep)!==now.ep)))continue;
+      return [...last.trail,{fen:last.fen,move:uci(move)}].slice(-7);
+    }
+    return [];
   }
 
   function updateSession(){
@@ -557,7 +573,9 @@
   }
 
   function moveBody(snap,personality){
-    return {fen:snap.state.fen,personality,instant_book:true,time_control:settings.mode,target_elo:profiles[personality].target,
+    const trail=snap.state.trail;
+    const history=trail?.length ? {root_fen:trail[0].fen,moves:trail.map(t=>t.move)} : undefined;
+    return {fen:snap.state.fen,history,personality,instant_book:true,time_control:settings.mode,target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }
 

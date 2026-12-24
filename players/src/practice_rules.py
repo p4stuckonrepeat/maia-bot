@@ -79,6 +79,18 @@ def quiet_return(board, move):
     if len(board.move_stack) < 2 or board.is_check():
         return False
     last = board.move_stack[-2]
-    return (move.from_square == last.to_square and move.to_square == last.from_square
-            and not board.is_capture(move) and not board.gives_check(move)
-            and not board.is_attacked_by(not board.turn, move.from_square))
+    if (move.from_square != last.to_square or move.to_square != last.from_square
+            or board.is_capture(move) or board.gives_check(move)
+            or board.is_attacked_by(not board.turn, move.from_square)):
+        return False
+    before = board.copy(stack=2)
+    before.pop()
+    before.pop()
+    return not (before.is_check() or before.is_capture(last) or before.gives_check(last)
+                or last.promotion or before.is_castling(last))
+
+
+def practice_loss(wp):
+    """Treat close moves as tied, restoring full penalties by an eight-point loss."""
+    loss = wp.max() - wp
+    return loss * np.clip((loss - .025) / .055, 0., 1.)

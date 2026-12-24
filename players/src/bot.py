@@ -3,7 +3,7 @@ from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from practice_rules import finish_mate, book_distribution, decision_delay, practice_delay, quiet_return
+from practice_rules import finish_mate, book_distribution, decision_delay, practice_delay, quiet_return, practice_loss
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -106,14 +106,12 @@ class Bot:
                 r = s.sf.analyse(b, chess.engine.Limit(nodes=c['nodes']), multipv=len(cand), root_moves=[ms[i] for i in cand], game=id(h))
                 e = {x['pv'][0]: score_wp(x['score'].pov(b.turn)) for x in r if 'pv' in x}
                 lo = min(e.values()) if e else 0
-                wp = np.array([e.get(ms[i], lo) for i in cand]); w = w + beta*(wp-wp.max())
+                wp = np.array([e.get(ms[i], lo) for i in cand])
+                loss = practice_loss(wp) if practice else wp.max() - wp
+                w -= beta * loss
             q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
-            if wp is not None and known and b.ply() < 20 and c.get('book_discount'):
+            if not practice and wp is not None and known and b.ply() < 20 and c.get('book_discount'):
                 q = book_distribution(q, wp, beta, c['book_discount'], c['book_margin'])
-            elif practice and wp is not None:
-                # Small evaluation differences at shallow depth are noisy.
-                # Trust the player's policy more in ambiguous positions.
-                q = book_distribution(q, wp, beta, .5 + .35*uncertainty, .035)
             # Downweight optional exchanges only when a comparable quiet option
             # survived the original cutoff. Preserve forcing and tactical moves.
             if wp is not None and b.ply() >= 20 and not b.is_check():
@@ -157,7 +155,7 @@ class Bot:
                         n != j and q[n] >= .25*q[j] and wp[n] >= wp[j]-.015
                         for n in range(len(cand))
                     ):
-                        q[j] *= .35
+                        q[j] = 0.
                         q /= q.sum()
                         break
             if practice and b.ply() < 2 and known:

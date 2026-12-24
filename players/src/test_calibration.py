@@ -5,7 +5,7 @@ import unittest
 
 import chess
 import numpy as np
-from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return
+from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss
 
 
 def config(name: str) -> dict:
@@ -14,6 +14,38 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_close_moves_keep_policy_odds(self):
+        loss = practice_loss(np.array([.50, .48, .45, .40]))
+        np.testing.assert_allclose(loss[:2], 0.)
+        self.assertTrue(0 < loss[2] < .05)
+        self.assertAlmostEqual(loss[3], .10)
+
+    def test_practice_keeps_alternative_and_skips_quiet_undo(self):
+        from unittest.mock import Mock
+        from bot import Bot, History
+        import chess.engine
+        import threading
+        for name in ('tal', 'caruana'):
+            bot = Bot.__new__(Bot)
+            bot.lock = threading.Lock()
+            bot.cfg = config(name)
+            bot.time = None
+            bot.sf = Mock()
+            bot.rng = Mock()
+            bot.rng.choices.return_value = [1]
+            h = History()
+            h.push(chess.Move.from_uci('g1f3'))
+            h.push(chess.Move.from_uci('d7d5'))
+            moves = [h.board.parse_san(m) for m in ('Ng1', 'd4', 'c4')]
+            bot.policy = lambda _: (moves, np.array([.55, .43, .02]), 0)
+            bot.sf.analyse.return_value = [
+                dict(pv=[m], score=chess.engine.PovScore(chess.engine.Cp(cp), chess.WHITE))
+                for m, cp in zip(moves, [0, -10, -20])]
+            bot.choose(h, practice=True)
+            weights = bot.rng.choices.call_args.args[1]
+            np.testing.assert_allclose(weights, [0., .43/.45, .02/.45])
+            self.assertEqual(len(h.board.move_stack), 2)
+
     def test_board_tempo(self):
         def delay(seconds, base=600, clock=500, uncertainty=1., forced=False):
             return practice_delay(seconds, base, clock, uncertainty, forced, False)

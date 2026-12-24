@@ -19,9 +19,10 @@ wait. The extension still gets immediate bullet replies. On a fresh 10+0
 clock Tal can spend up to 20 seconds on a complex decision. On 1+0 Caruana
 can spend up to two seconds. Forced replies have shorter budgets.
 
-Outside the existing opening adjustment, practice games discount the engine
-penalty on the first 3.5 percentage points of win probability loss. This gives
-the player network more influence among close candidates. The original cutoff
-still applies. A quiet immediate retreat gets less weight if the piece is safe
-and another plausible move scores similarly. This rule skips endgames with
-12 or fewer pieces and positions where every candidate scores below 48%.
+Practice treats engine scores within 2.5 percentage points of the best
+candidate as tied before filtering. The penalty increases gradually to its
+full value at eight points. When a comparable alternative exists, the bot
+skips immediately undoing a quiet move with an unattacked piece. It keeps
+tactical retreats and exempts positions with 12 or fewer pieces or a best
+candidate below 48%. The bundled computer-practice userscript supplies up
+to seven observed plies and resets history after a gap or game change.
