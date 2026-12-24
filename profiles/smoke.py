@@ -68,7 +68,7 @@ def check():
         with request("/players/api/bot", {"bot":player, "moves":["e2e4"], "base":base, "clock":base}, key=os.environ["MOVE_KEY"]) as r:
             game = json.load(r)
             assert game["turn"] == "w" and len(game["san"]) == 2
-            assert (game["think"] == 0 if control == "bullet" else game["think"] > 0)
+            assert 0 < game["think"] <= base / 30
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},

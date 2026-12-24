@@ -3,8 +3,9 @@ import json
 from pathlib import Path
 import unittest
 
+import chess
 import numpy as np
-from practice_rules import book_distribution, decision_delay
+from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return
 
 
 def config(name: str) -> dict:
@@ -13,6 +14,27 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_board_tempo(self):
+        def delay(seconds, base=600, clock=500, uncertainty=1., forced=False):
+            return practice_delay(seconds, base, clock, uncertainty, forced, False)
+        self.assertLess(delay(148), 20)
+        self.assertLess(delay(8, forced=True), .56)
+        self.assertLess(delay(8, uncertainty=0.), delay(8))
+        self.assertTrue(0 < delay(.4, 60, 55) < delay(2, 60, 55))
+        self.assertEqual(delay(1, 60, 3), 0)
+
+    def test_quiet_return_spares_attacked_knight(self):
+        board = chess.Board()
+        board.push_san('Nf3')
+        board.push_san('d5')
+        self.assertTrue(quiet_return(board, board.parse_san('Ng1')))
+        self.assertFalse(quiet_return(board, board.parse_san('Ne5')))
+        board.pop()
+        board.push_san('e5')
+        board.push_san('Nxe5')
+        board.push_san('d6')
+        self.assertFalse(quiet_return(board, board.parse_san('Nf3')))
+
     def test_book_respects_cutoff_and_caps_discount(self):
         for name in ('tal', 'caruana'):
             cfg = config(name)

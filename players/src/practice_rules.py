@@ -53,3 +53,32 @@ def decision_delay(seconds: float, base: float, clock: float, phase: str,
         knee = config.get('bullet_knee_units', 2.)
         seconds = bullet_tail(seconds, base, clock, knee)
     return min(clock * .35, seconds)
+
+
+def practice_delay(seconds, base, clock, uncertainty, forced, recapture):
+    """Target elapsed time on the board, including network and search time."""
+    if clock <= 3:
+        return 0.
+    if base <= 120:
+        # Keep a reserve for the rest of the bullet game.
+        budget = min(base / 30, clock / 15)
+    else:
+        budget = min(base / 30, clock / 12)
+    if forced:
+        budget = min(budget, .55)
+    elif recapture and uncertainty < .25:
+        budget = min(budget, base / 150)
+    else:
+        budget *= .55 + .45 * uncertainty
+    # Compress long pauses smoothly without piling moves up at a hard cap.
+    return budget * math.tanh(seconds / budget)
+
+
+def quiet_return(board, move):
+    """Spot an immediate change of mind without discouraging tactical retreats."""
+    if len(board.move_stack) < 2 or board.is_check():
+        return False
+    last = board.move_stack[-2]
+    return (move.from_square == last.to_square and move.to_square == last.from_square
+            and not board.is_capture(move) and not board.gives_check(move)
+            and not board.is_attacked_by(not board.turn, move.from_square))

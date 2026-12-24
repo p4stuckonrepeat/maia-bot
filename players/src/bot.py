@@ -3,7 +3,7 @@ from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from practice_rules import finish_mate, book_distribution, decision_delay
+from practice_rules import finish_mate, book_distribution, decision_delay, practice_delay, quiet_return
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -110,6 +110,10 @@ class Bot:
             q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
             if wp is not None and known and b.ply() < 20 and c.get('book_discount'):
                 q = book_distribution(q, wp, beta, c['book_discount'], c['book_margin'])
+            elif practice and wp is not None:
+                # Small evaluation differences at shallow depth are noisy.
+                # Trust the player's policy more in ambiguous positions.
+                q = book_distribution(q, wp, beta, .5 + .35*uncertainty, .035)
             # Downweight optional exchanges only when a comparable quiet option
             # survived the original cutoff. Preserve forcing and tactical moves.
             if wp is not None and b.ply() >= 20 and not b.is_check():
@@ -145,6 +149,17 @@ class Bot:
                     finally:
                         b.pop()
                 q /= q.sum()
+            # Keep a quiet plan when a similarly good alternative exists.
+            # Leave defensive resources and endgame manoeuvres alone.
+            if practice and wp is not None and wp.max() >= .48 and len(b.piece_map()) > 12:
+                for j,k in enumerate(cand):
+                    if q[j] and quiet_return(b, ms[k]) and any(
+                        n != j and q[n] >= .25*q[j] and wp[n] >= wp[j]-.015
+                        for n in range(len(cand))
+                    ):
+                        q[j] *= .35
+                        q /= q.sum()
+                        break
             if practice and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
@@ -161,6 +176,9 @@ class Bot:
                 info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
                 info['think'] = decision_delay(info['think'], base, clock, phase,
                                                known > 2, rec, len(ms) == 1, uncertainty, c)
+                if practice:
+                    info['think'] = practice_delay(info['think'], base, clock, uncertainty,
+                                                   len(ms) == 1, rec)
             if practice and clock and clock > 5 and info['wp'] is not None:
                 info['resign'] = s.should_resign(b, info['wp'], opponent_clock)
             return m, info
