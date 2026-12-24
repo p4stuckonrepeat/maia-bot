@@ -163,3 +163,53 @@ def bullet_pressure(ply, remaining=None):
     # Least-squares logistic fit to the same weights on the 2,563 archived
     # Caruana clocks. The archive caps its ply feature at 120.
     return 1 / (1 + math.exp((87 - min(ply, 120)) / 13))
+
+
+def positional_choices(board, moves, q, wp, exponent):
+    """Allow alternative quiet plans and reward following through on recent threats."""
+    if board.is_check() or len(board.move_stack) < 2:
+        return q
+    side = board.turn
+    # Stay within the selector's tied band. Keep tactical and forced replies intact.
+    best = wp.max()
+    quiet = [i for i, move in enumerate(moves)
+             if q[i] and wp[i] >= best - .025 and not move.promotion
+             and not board.is_capture(move) and not board.gives_check(move)
+             and not board.is_castling(move)]
+    if len(quiet) < 2:
+        return q
+
+    # Find enemy pieces still attacked by a piece we developed or moved recently.
+    targets = 0
+    for recent in board.move_stack[-2:-7:-2]:
+        if board.color_at(recent.to_square) == side:
+            targets |= board.attacks_mask(recent.to_square)
+    targets &= board.occupied_co[not side] & ~board.kings
+    # An attacked piece can be moved, defended, or shielded from the last move.
+    threats = board.attacks_mask(board.peek().to_square) & board.occupied_co[side]
+    threats &= ~board.pawns
+    goals = chess.scan_forward(threats or targets)
+    support = {sq: board.attackers_mask(side, sq).bit_count() for sq in goals}
+
+    # Keep the original ranking when a piece is under attack. Only broaden
+    # choices in calmer positions, before applying profile-specific bonuses.
+    weights = q[quiet].copy() if threats else q[quiet] ** exponent
+    for j, i in enumerate(quiet):
+        if not support:
+            break
+        move = moves[i]
+        board.push(move)
+        try:
+            for square, count in support.items():
+                dest = move.to_square if square == move.from_square else square
+                protected = threats and not board.is_attacked_by(not side, dest)
+                reinforced = dest == square and board.attackers_mask(side, dest).bit_count() > count
+                if protected or reinforced:
+                    weights[j] *= 1.5
+                    break
+        finally:
+            board.pop()
+
+    result = q.copy()
+    result[quiet] = weights * (q[quiet].sum() / weights.sum())
+    return result

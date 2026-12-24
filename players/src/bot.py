@@ -5,7 +5,7 @@ import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from practice_rules import (
     book_distribution, bullet_pressure, decision_delay, finish_mate,
-    plan_weights, practice_delay, practice_loss, quiet_return,
+    plan_weights, positional_choices, practice_delay, practice_loss, quiet_return,
 )
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -122,6 +122,9 @@ class Bot:
             q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
             if not practice and wp is not None and known and b.ply() < 20 and c.get('book_discount'):
                 q = book_distribution(q, wp, beta, c['book_discount'], c['book_margin'])
+            if practice and not known and wp is not None and b.ply() >= 16:
+                q = positional_choices(b, [ms[k] for k in cand], q, wp,
+                                       c.get("quiet_exponent", 1.))
             # Downweight optional exchanges only when a comparable quiet option
             # survived the original cutoff. Preserve forcing and tactical moves.
             if wp is not None and b.ply() >= 20 and not b.is_check():
