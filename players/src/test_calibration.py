@@ -14,6 +14,22 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_missing_bullet_clock_tracks_game_progress(self):
+        from practice_rules import bullet_pressure
+        weights = [bullet_pressure(ply) for ply in range(121)]
+        self.assertLess(weights[20], .01)
+        self.assertAlmostEqual(weights[87], .5)
+        self.assertTrue(all(0 < step < .02 for step in np.diff(weights)))
+        self.assertEqual(bullet_pressure(220), bullet_pressure(120))
+
+    def test_real_clock_has_no_scramble_cliff(self):
+        from practice_rules import bullet_pressure
+        weights = [bullet_pressure(90, seconds/60) for seconds in range(60, -1, -1)]
+        self.assertEqual(weights[30], 0.)
+        self.assertEqual(weights[57], 1.)
+        self.assertTrue(all(0 <= step < .06 for step in np.diff(weights)))
+        self.assertEqual(bullet_pressure(10, .25), bullet_pressure(100, .25))
+
     def test_passer_plan_survives_intervening_moves_and_color_flip(self):
         board = chess.Board("6k1/7p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
         for san in ('h3', 'h6', 'Kh2', 'Kh7'):
