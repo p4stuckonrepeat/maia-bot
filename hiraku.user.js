@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.4.2
+// @version      5.4.3
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -55,7 +55,7 @@
   };
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
     preview:{off:'Off',on:'On'},position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',preview:'on',position:'top'};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',preview:'off',position:'top'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
@@ -213,7 +213,7 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  add(sheet,'small','note','Caruana Bullet previews are local. Dashed arrows are suggestions. Red arrows are saved moves.');
+  add(sheet,'small','note','Solid arrows show the player’s choice. Optional dashed previews appear during the opponent’s turn. Tap to save one in red.');
   for(const [k,title] of Object.entries({mode:'Time control',preview:'Local premoves',side:'Your color',position:'Toolbar'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
@@ -573,7 +573,6 @@
       if(seq===health && allowed())connection.textContent=info.ok?'Server ready':'Unavailable';
     }).catch(()=>{if(seq===health && allowed())connection.textContent='Server did not answer'}).finally(()=>{
       busyWarm=null;
-      if(arrowKind==='preview'&&ourTurn)lastKey='';
       if(allowed())tick();
     });
     return busyWarm;
@@ -605,7 +604,7 @@
     }
     return [...choices.values()].sort((a,b)=>b.count-a.count||b.score-a.score).map(x=>x.move);
   }
-  let premoves=null, savedAt=null, arrowKind='';
+  let savedAt=null, arrowKind='';
   function savePremove(move,snap){
     savedAt=snap;savedMove=move;savedInput.value=move;savedInput.setCustomValidity('');
   }
@@ -619,7 +618,6 @@
   }
   function reset(){
     arrowKind='';
-    premoves=null;
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
   function snapshot(){
@@ -682,7 +680,6 @@
         const options=premoveOptions(state);
         const first=savedMove?options.find(m=>uci(m)===savedMove):options[0];
         if(!first){clearPremove();show('idle','No premove','No legal continuation');return}
-        premoves={id:state.id,side:snap.side,board:snap.board,state,options};
         displayArrow(snap,first,savedMove?'saved':'preview');return;
       }
       reset();lastKey=key;
@@ -699,16 +696,8 @@
       }
       clearPremove();
     }
-    let instant=null;
-    if(bullet&&premoves&&isReply(premoves,snap)){
-      const legal=new Map(moves.map(m=>[uci(m),m]));
-      instant=premoves.options.map(m=>legal.get(uci(m))).find(Boolean)||moves[0];
-    }
-    if(instant&&(!credential||!woke||busyWarm)){
-      if(credential&&!woke)warm();
-      reset();lastKey=key;displayArrow(snap,instant,'preview');return;
-    }
-    if(!instant&&lastKey)reset();
+    // A speculative arrow expires when the opponent completes their move.
+    if(lastKey)reset();
     if(!credential){show('idle','Connect','Existing move key');return;}
     if(!woke){show('busy','Starting…','Warming the existing API');warm();return;}
     if(busyWarm){show('busy','Starting…','Waiting for server');return;}
@@ -718,9 +707,7 @@
     const requestMode=settings.mode, started=performance.now();
     const current=()=>allowed()&&!job.signal.aborted&&pending===job&&
       snapshot()?.key===key&&findBoard()===snap.board;
-    if(instant){
-      displayArrow(snap,instant,'preview');
-    }else show('busy','Thinking…',side);
+    show('busy','Thinking…',side);
     connection.textContent='Requesting move…';
     try{
       const d=await json(SERVER+'/move',{
@@ -745,8 +732,7 @@
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',
         'Profile mismatch':'Wrong profile','Illegal move':'Illegal move'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
       connection.textContent=reason;
-      if(instant)output.title='Tap to save preview · '+reason;
-      else show('error',reason,'Tap to retry');
+      show('error',reason,'Tap to retry');
     }finally{
       if(pending===job)pending=null;
     }
