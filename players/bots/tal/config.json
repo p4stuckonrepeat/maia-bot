@@ -10,5 +10,6 @@
  "optional_capture_weight": 0.4,
  "uncertain_beta_scale": 0.75,
  "attack_weight": 1.15,
- "sacrifice_weight": 1.65
+ "sacrifice_weight": 1.65,
+ "finish_mate": true
 }

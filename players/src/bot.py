@@ -3,6 +3,7 @@ from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from practice_rules import finish_mate, bullet_tail
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -144,6 +145,8 @@ class Bot:
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
             else:
                 i = cand[s.rng.choices(range(len(cand)), q)[0]]
+            if c.get('finish_mate'):
+                i = ms.index(finish_mate(b, ms[i]))
             m = ms[i]
             info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None if wp is None else float(wp.max()))
             if s.time and clock is not None:
@@ -154,6 +157,8 @@ class Bot:
                 if len(ms)>1 and not rec and info["think"] < base*.05:
                     extra = c.get('decision_time_scale', 0)*(uncertainty + int(pressure))
                     info['think'] = min(clock*.35, base*.05, info['think']*(1+extra))
+                if c.get('bullet_tail') and b.ply()>=20:
+                    info['think'] = bullet_tail(info['think'], base, clock)
             if practice and clock and clock > 5 and info['wp'] is not None:
                 info['resign'] = s.should_resign(b, info['wp'], opponent_clock)
             return m, info
