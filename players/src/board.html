@@ -43,7 +43,7 @@ $('accept').onclick=()=>{if(G&&!G.over&&!G.busy&&G.s.turn===G.me)end('Draw by ag
 function end(m,r){$('accept').hidden=true;G.over=true;G.result=r;pre=sel=null;$('msg').textContent=m;$('res').disabled=true;draw()}
 function apply(s,mv){const now=performance.now(),c=G.s.turn,used=G.moves.length?(now-G.t0)/1000:0;G.last[c]=used;G.clk[c]+=G.inc-used;G.t0=now;G.moves.push(mv);G.s=s;if(sel&&grid(s.fen)[sel]?.[0]!=G.me)sel=null;
  if(s.over){const w=s.over.result,mine=w=='1/2-1/2'?'Draw':(w=='1-0')==(G.me=='w')?'You won':'You lost';end(`${mine}: ${s.over.why}.`,w)}else draw()}
-async function botMove(){const g=gen,b=G.s.turn,t=performance.now();$('msg').textContent='';try{const r=await api('/api/bot',{bot:G.bot,moves:G.moves,clock:G.clk[b],base:G.base,pace:G.pace,oppLast:G.last[G.me]});
+async function botMove(){const g=gen,b=G.s.turn,t=performance.now();$('msg').textContent='';try{const r=await api('/api/bot',{bot:G.bot,moves:G.moves,clock:G.clk[b],base:G.base,opponentClock:G.clk[G.me],pace:G.pace,oppLast:G.last[G.me]});
  const wait=r.think*1000-(performance.now()-t);if(wait>0)await new Promise(k=>setTimeout(k,wait));if(g!=gen||G.over)return;
  G.pace=r.pace;
  if(r.resign){end('Your opponent resigned.',G.me==='w'?'1-0':'0-1');return}

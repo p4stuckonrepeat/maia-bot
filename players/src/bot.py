@@ -87,7 +87,7 @@ class Bot:
         s.opening_draws[key] = (u + .5) % 1
         return u
 
-    def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None):
+    def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
@@ -95,12 +95,50 @@ class Bot:
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
             w = np.log(p[cand]+1e-12); wp = None
             beta = c['scramble_beta'] if 'scramble_beta' in c and clock is not None and clock < c['scramble_below']*base else c['beta']   # errs more when short of time, like the player
+            # High entropy means the policy itself has no settled preference.
+            uncertainty = min(1., max(0., ent-1.))
+            pressure = clock is not None and clock < base*c.get('scramble_below', 0)
+            beta *= 1 - uncertainty*(1-c.get('uncertain_beta_scale', 1))
+            if pressure:
+                w *= 1 - uncertainty*c.get('pressure_flatten', 0)
             if len(cand) > 1 and beta > 0:
                 r = s.sf.analyse(b, chess.engine.Limit(nodes=c['nodes']), multipv=len(cand), root_moves=[ms[i] for i in cand], game=id(h))
                 e = {x['pv'][0]: score_wp(x['score'].pov(b.turn)) for x in r if 'pv' in x}
                 lo = min(e.values()) if e else 0
                 wp = np.array([e.get(ms[i], lo) for i in cand]); w = w + beta*(wp-wp.max())
             q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
+            # Downweight optional exchanges only when a comparable quiet option
+            # survived the original cutoff. Preserve forcing and tactical moves.
+            if wp is not None and b.ply() >= 20 and not b.is_check():
+                quiet = any(q[j] and not b.is_capture(ms[k]) and wp[j]>=wp.max()-.02
+                            for j,k in enumerate(cand))
+                if quiet:
+                    for j,k in enumerate(cand):
+                        move = ms[k]
+                        recapture = b.move_stack and b.peek().to_square == move.to_square
+                        if b.is_capture(move) and not recapture and not move.promotion and not b.gives_check(move):
+                            q[j] *= c.get('optional_capture_weight', 1.)
+                    q /= q.sum()
+            if wp is not None and c.get('attack_weight') and b.ply() >= 12:
+                from sacrifice import sacrifice
+                zone = chess.BB_KING_ATTACKS[b.king(not b.turn)]
+                side = b.turn
+                def pressure_count():
+                    return sum(b.is_attacked_by(side, square) for square in chess.scan_forward(zone))
+                initial = pressure_count()
+                for j,k in enumerate(cand):
+                    if not q[j] or wp[j] < wp.max()-.06:
+                        continue
+                    move = ms[k]
+                    if sacrifice(b, move):
+                        q[j] *= c['sacrifice_weight']
+                    b.push(move)
+                    try:
+                        if pressure_count() > initial:
+                            q[j] *= c['attack_weight']
+                    finally:
+                        b.pop()
+                q /= q.sum()
             if practice and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
@@ -113,10 +151,25 @@ class Bot:
                 f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
                 phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
                 info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
-            # A restricted candidate search cannot prove the whole position lost.
-            # Confirm mate with unrestricted roots, and keep playing in time trouble.
-            if practice and clock and clock > 5 and info['wp'] is not None and info['wp'] < .015:
-                result = s.sf.analyse(b, chess.engine.Limit(nodes=8000))
-                mate = result['score'].pov(b.turn).mate()
-                info['resign'] = mate is not None and -8 <= mate <= -2
+                if len(ms)>1 and not rec and info["think"] < base*.05:
+                    extra = c.get('decision_time_scale', 0)*(uncertainty + int(pressure))
+                    info['think'] = min(clock*.35, base*.05, info['think']*(1+extra))
+            if practice and clock and clock > 5 and info['wp'] is not None:
+                info['resign'] = s.should_resign(b, info['wp'], opponent_clock)
             return m, info
+
+
+    def should_resign(s, board, candidate_wp, opponent_clock):
+        """Check unrestricted roots before conceding. Never infer a missing rival clock."""
+        threshold = s.cfg.get('resign_cp')
+        eligible = (threshold is not None and isinstance(opponent_clock, (int, float))
+                    and opponent_clock > 5 and candidate_wp < winprob(-threshold))
+        if not eligible and candidate_wp >= .015:
+            return False
+        first = s.sf.analyse(board, chess.engine.Limit(nodes=8000))['score'].pov(board.turn)
+        if first.is_mate() and -8 <= first.mate() <= -2:
+            return True
+        if not eligible or first.score(mate_score=10000) > -threshold or board.can_claim_draw():
+            return False
+        second = s.sf.analyse(board, chess.engine.Limit(nodes=24000))['score'].pov(board.turn)
+        return second.score(mate_score=10000) <= -threshold
