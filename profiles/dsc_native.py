@@ -712,6 +712,9 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             reply["clamped_from"] = req.target_elo
         return reply
 
+    from .players import install_board
+    install_board(service, lambda: players)
+
     @service.post("/move")
     async def delayed_move(req: Request, response: Response, request: HTTPRequest,
                            x_move_key: str | None = Header(None)):

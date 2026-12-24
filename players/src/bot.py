@@ -28,8 +28,15 @@ class TimeModel:
         return [1, lc, lc*lc, p, p*p, float(ply < 10), entropy, float(recapture), float(check), float(nlegal <= 2),
                 float(known), math.log(max(opp_last_frac, .0005))]
     def sample(s, f, base, rng):
-        q = s.d['resid']; u = rng.random()*(len(q)-1); i = int(u); r = q[i]+(q[min(i+1, len(q)-1)]-q[i])*(u-i)
-        return math.exp(float(np.dot(s.d['w'], f))+r)*base*s.d.get('scale', 1)
+        q = s.d.get('by_recapture', {}).get(str(int(f[7])), s.d['resid'])
+        u = rng.random()*(len(q)-1); i = int(u); r = q[i]+(q[min(i+1, len(q)-1)]-q[i])*(u-i)
+        # Undo the offset used when fitting log((seconds + offset) / base).
+        seconds = math.exp(float(np.dot(s.d['w'], f))+r)*base*s.d.get('scale', 1)
+        return max(0., seconds - s.d.get('offset', 0.))
+
+    def delay(s, f, base, clock, rng):
+        floor = 0. if clock < base*.1 else .1
+        return min(clock*.35, max(floor, s.sample(f, base, rng)))
 
 class Bot:
     def __init__(s, name, threads=2, seed=None, **override):
@@ -39,6 +46,7 @@ class Bot:
         s.net = ort.InferenceSession(os.path.join(d, 'net.onnx'), o, providers=['CPUExecutionProvider'])
         s.book = json.load(open(os.path.join(d, 'book.json'))) if s.cfg.get('book_alpha') else {}
         t = os.path.join(d, 'time.json'); s.time = TimeModel(json.load(open(t))) if os.path.exists(t) else None
+        s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock(); s.sf = None; s.start_sf(threads)
     def start_sf(s, threads):
         s.sf = chess.engine.SimpleEngine.popen_uci(stockfish_path()); s.sf.configure({'Threads': 1, 'Hash': 32})
@@ -54,7 +62,15 @@ class Bot:
             for i, m in enumerate(ms): n[i] = bk.get(m.uci(), 0)
             a = s.cfg['book_alpha']; p = (n+a*p)/(n.sum()+a)
         return ms, p, n.sum()
-    def choose(s, h, clock=None, base=None, opp_last=None):
+    def opening_draw(s, key):
+        """Pair consecutive visits half a CDF apart. Each draw is marginally uniform."""
+        u = s.rng.random()
+        if key in s.opening_draws:
+            return s.opening_draws.pop(key)
+        s.opening_draws[key] = (u + .5) % 1
+        return u
+
+    def choose(s, h, clock=None, base=None, opp_last=None, practice=False):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
@@ -68,10 +84,21 @@ class Bot:
                 lo = min(e.values()) if e else 0
                 wp = np.array([e.get(ms[i], lo) for i in cand]); w = w + beta*(wp-wp.max())
             q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
-            i = cand[s.rng.choices(range(len(cand)), q)[0]]; m = ms[i]
+            if practice and b.ply() < 2 and known:
+                u = s.opening_draw(book_key(b))
+                i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
+            else:
+                i = cand[s.rng.choices(range(len(cand)), q)[0]]
+            m = ms[i]
             info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None if wp is None else float(wp.max()))
             if s.time and clock is not None:
                 rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
-                f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (opp_last or base/60)/base)
-                info['think'] = max(0.0 if clock < base*.1 else .1, min(s.time.sample(f, base, s.rng), clock*.35))
+                f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
+                info['think'] = s.time.delay(f, base, clock, s.rng)
+            # A restricted candidate search cannot prove the whole position lost.
+            # Confirm mate with unrestricted roots, and keep playing in time trouble.
+            if practice and clock and clock > 5 and info['wp'] is not None and info['wp'] < .015:
+                result = s.sf.analyse(b, chess.engine.Limit(nodes=8000))
+                mate = result['score'].pov(b.turn).mate()
+                info['resign'] = mate is not None and -8 <= mate <= -2
             return m, info
