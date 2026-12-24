@@ -153,11 +153,13 @@ def plan_weights(board, moves, q, wp, strength):
     return result
 
 
-def bullet_pressure(ply):
-    """Estimate the share of Caruana games below 15s when the client omits clocks.
+def bullet_pressure(ply, remaining=None):
+    """Continuous scramble weight for a clock fraction or a clockless request."""
+    if remaining is not None:
+        # Ease from normal to scramble play between 30s and 3s at 1+0.
+        t = min(1., max(0., (.50 - remaining) / .45))
+        return t * t * (3 - 2 * t)
 
-    Ten-ply bins from analysis/calibration/caruana.jsonl.gz, kind=time.
-    The archived ply feature saturates at 120. Interpolate between bin centers.
-    """
-    return float(np.interp(ply, [35, 45, 55, 65, 75, 85, 95, 105, 115, 120],
-                          [0., .016, .025, .078, .192, .362, .705, .754, .816, .984]))
+    # Least-squares logistic fit to the same weights on the 2,563 archived
+    # Caruana clocks. The archive caps its ply feature at 120.
+    return 1 / (1 + math.exp((87 - min(ply, 120)) / 13))

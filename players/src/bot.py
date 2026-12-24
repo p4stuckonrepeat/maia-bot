@@ -99,12 +99,16 @@ class Bot:
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
             w = np.log(p[cand]+1e-12); wp = None
-            # Blend the normal and scramble settings for clockless bullet clients.
-            if estimate_pressure:
-                pressure = bullet_pressure(b.ply())
-            else:
-                pressure = float(clock is not None and clock < base*c.get('scramble_below', 0))
-            beta = c['beta'] + pressure * (c.get('scramble_beta', c['beta']) - c['beta'])
+            pressure = 0.
+            beta = c['beta']
+            if beta > 0 and 'scramble_beta' in c and clock is not None:
+                if practice and base <= 120:
+                    remaining = None if estimate_pressure else clock / base
+                    pressure = bullet_pressure(b.ply(), remaining)
+                else:
+                    pressure = float(clock < base * c['scramble_below'])
+                # Equal steps in pressure reduce search influence proportionally.
+                beta *= (c['scramble_beta'] / beta) ** pressure
             uncertainty = min(1., max(0., ent-1.))
             beta *= 1 - uncertainty*(1-c.get('uncertain_beta_scale', 1))
             w *= 1 - pressure * uncertainty * c.get('pressure_flatten', 0)
@@ -166,7 +170,7 @@ class Bot:
                         break
             if (practice and c.get("plan_weight") and wp is not None and pressure < 1
                     and base is not None and base <= 120 and clock is not None
-                    and clock > 5 and not known):
+                    and not known):
                 strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
                 q = plan_weights(b, [ms[k] for k in cand], q, wp, strength)
             if practice and b.ply() < 2 and known:
