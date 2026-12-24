@@ -5,6 +5,7 @@
  "nodes": 1000,
  "candidates": 6,
  "min_p": 0.005,
+ "quiet_exponent": 0.8,
  "cutoff": 0.02,
  "book_alpha": 10,
  "scramble_below": 0.25,

@@ -5,7 +5,7 @@ import unittest
 
 import chess
 import numpy as np
-from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights
+from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights, positional_choices
 
 
 def config(name: str) -> dict:
@@ -14,6 +14,39 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_answer_new_threat_before_continuing_attack(self):
+        board = chess.Board()
+        for san in ('e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'):
+            board.push_san(san)
+        moves = [board.parse_san(m) for m in ('Ba4', 'a4', 'h3', 'Bxc6', 'd4')]
+        original = board.fen(), board.move_stack.copy()
+        q = np.full(5, .2)
+        result = positional_choices(board, moves, q, np.array([.5]*4 + [.4]), .6)
+        self.assertGreater(result[0], result[2])  # Retreat.
+        self.assertGreater(result[1], result[2])  # Defend the bishop.
+        np.testing.assert_array_equal(result[3:], q[3:])
+        self.assertAlmostEqual(result.sum(), 1.)
+        self.assertEqual(original, (board.fen(), board.move_stack))
+
+    def test_check_evasions_keep_original_odds(self):
+        board = chess.Board("4k3/b7/8/8/8/8/B6P/4K1R1 w - - 0 15")
+        board.push_san("Rg2")
+        board.push_san("Bf2+")
+        moves = list(board.legal_moves)
+        q = np.full(len(moves), 1 / len(moves))
+        result = positional_choices(board, moves, q, np.full(len(moves), .5), .6)
+        np.testing.assert_array_equal(result, q)
+
+    def test_reinforce_target_from_earlier_turn(self):
+        board = chess.Board()
+        for san in ('e4', 'e5', 'Nf3', 'Nc6', 'h3', 'a6'):
+            board.push_san(san)
+        moves = [board.parse_san(m) for m in ('d4', 'a3', 'Nxe5', 'b3')]
+        q = np.array([.3, .3, .4, 0.])
+        result = positional_choices(board, moves, q, np.full(4, .5), .8)
+        self.assertGreater(result[0], result[1])
+        np.testing.assert_array_equal(result[2:], q[2:])
+
     def test_missing_bullet_clock_tracks_game_progress(self):
         from practice_rules import bullet_pressure
         weights = [bullet_pressure(ply) for ply in range(121)]
