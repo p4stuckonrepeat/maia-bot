@@ -67,7 +67,8 @@ def check():
         base = 60 if player == "caruana" else 600
         with request("/players/api/bot", {"bot":player, "moves":["e2e4"], "base":base, "clock":base}, key=os.environ["MOVE_KEY"]) as r:
             game = json.load(r)
-            assert game["turn"] == "w" and len(game["san"]) == 2 and game["think"] > 0
+            assert game["turn"] == "w" and len(game["san"]) == 2
+            assert (game["think"] == 0 if control == "bullet" else game["think"] > 0)
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
@@ -79,7 +80,9 @@ def check():
             assert reply["src"] == "chessds" and reply["model"] == "dsc-23m"
             assert reply["style_version"] == "tuned-v1" and reply["selector"] == "profiles-v2"
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
-            if not payload.get("instant_book"):
+            if control == "bullet":
+                assert reply["think_time_ms"] == 0
+            elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
             assert reply["player"] == player and reply["backend_model"] == player + "/net.onnx"
             assert reply["history_plies"] == (7 if "history" in payload else 0)

@@ -61,6 +61,7 @@ class Players:
         clock = base if req.clock_ms is None else req.clock_ms / 1000
         move, info = self.pick(req.personality, board, practice=True, clock=clock, base=base)
         elapsed = round((time.monotonic() - start) * 1000)
+        instant = control == "bullet" or (req.instant_book and info["known"])
         name = PLAYERS[req.personality]
         response.headers.update({"Cache-Control": "no-store", "X-Pipeline": "player-onnx-v1",
                                  "X-Compute-Ms": str(elapsed)})
@@ -68,7 +69,7 @@ class Players:
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
-                    response_ms=elapsed, think_ms=elapsed, think_time_ms=0 if req.instant_book and info["known"] else round(info["think"]*1000),
+                    response_ms=elapsed, think_ms=elapsed, think_time_ms=0 if instant else round(info["think"]*1000),
                     resign=info.get("resign", False), book_count=info["known"],
                     uses_stockfish=info["wp"] is not None, search_calls=int(info["wp"] is not None))
 
@@ -123,7 +124,7 @@ def install_board(service, current_players):
                                       for v in (clock, base, last if last is not None else 0)) or not base:
                 raise HTTPException(422, "Invalid player or clock")
             move, info = players.pick(profile, board, practice=True, clock=clock, base=base, opp_last=last, pace=data.get("pace"), opponent_clock=data.get("opponentClock"))
-            result["think"] = info["think"]
+            result["think"] = 0 if base <= 120 else info["think"]
             result["pace"] = info["pace"]
             if info.get("resign"):
                 result["resign"] = True
