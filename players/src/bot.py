@@ -3,7 +3,10 @@ from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from practice_rules import finish_mate, book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights
+from practice_rules import (
+    book_distribution, bullet_pressure, decision_delay, finish_mate,
+    plan_weights, practice_delay, practice_loss, quiet_return,
+)
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -88,20 +91,23 @@ class Bot:
         s.opening_draws[key] = (u + .5) % 1
         return u
 
-    def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None):
+    def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
+               estimate_pressure=False):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
             w = np.log(p[cand]+1e-12); wp = None
-            beta = c['scramble_beta'] if 'scramble_beta' in c and clock is not None and clock < c['scramble_below']*base else c['beta']   # errs more when short of time, like the player
-            # High entropy means the policy itself has no settled preference.
+            # Blend the normal and scramble settings for clockless bullet clients.
+            if estimate_pressure:
+                pressure = bullet_pressure(b.ply())
+            else:
+                pressure = float(clock is not None and clock < base*c.get('scramble_below', 0))
+            beta = c['beta'] + pressure * (c.get('scramble_beta', c['beta']) - c['beta'])
             uncertainty = min(1., max(0., ent-1.))
-            pressure = clock is not None and clock < base*c.get('scramble_below', 0)
             beta *= 1 - uncertainty*(1-c.get('uncertain_beta_scale', 1))
-            if pressure:
-                w *= 1 - uncertainty*c.get('pressure_flatten', 0)
+            w *= 1 - pressure * uncertainty * c.get('pressure_flatten', 0)
             if len(cand) > 1 and beta > 0:
                 r = s.sf.analyse(b, chess.engine.Limit(nodes=c['nodes']), multipv=len(cand), root_moves=[ms[i] for i in cand], game=id(h))
                 e = {x['pv'][0]: score_wp(x['score'].pov(b.turn)) for x in r if 'pv' in x}
@@ -158,10 +164,11 @@ class Bot:
                         q[j] = 0.
                         q /= q.sum()
                         break
-            if (practice and c.get("plan_weight") and wp is not None and not pressure
+            if (practice and c.get("plan_weight") and wp is not None and pressure < 1
                     and base is not None and base <= 120 and clock is not None
                     and clock > 5 and not known):
-                q = plan_weights(b, [ms[k] for k in cand], q, wp, c["plan_weight"])
+                strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
+                q = plan_weights(b, [ms[k] for k in cand], q, wp, strength)
             if practice and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]

@@ -14,6 +14,13 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_missing_bullet_clock_tracks_game_progress(self):
+        from practice_rules import bullet_pressure
+        self.assertEqual(bullet_pressure(20), 0)
+        self.assertAlmostEqual(bullet_pressure(95), .705)
+        self.assertLess(bullet_pressure(80), bullet_pressure(90))
+        self.assertEqual(bullet_pressure(220), bullet_pressure(120))
+
     def test_passer_plan_survives_intervening_moves_and_color_flip(self):
         board = chess.Board("6k1/7p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
         for san in ('h3', 'h6', 'Kh2', 'Kh7'):

@@ -59,7 +59,10 @@ class Players:
         start = time.monotonic()
         base = req.initial_clock_ms / 1000 if req.initial_clock_ms else (60 if control == "bullet" else 600)
         clock = base if req.clock_ms is None else req.clock_ms / 1000
-        move, info = self.pick(req.personality, board, practice=True, clock=clock, base=base)
+        estimate_pressure = (req.clock_ms is None and control == "bullet"
+                             and PLAYERS[req.personality] == "caruana")
+        move, info = self.pick(req.personality, board, practice=True, clock=clock,
+                               base=base, estimate_pressure=estimate_pressure)
         elapsed = round((time.monotonic() - start) * 1000)
         instant = control == "bullet" or (req.instant_book and info["known"])
         name = PLAYERS[req.personality]

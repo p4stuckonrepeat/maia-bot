@@ -151,3 +151,13 @@ def plan_weights(board, moves, q, wp, strength):
     adjusted = q[eligible] * factors
     result[eligible] = adjusted * (q[eligible].sum() / adjusted.sum())
     return result
+
+
+def bullet_pressure(ply):
+    """Estimate the share of Caruana games below 15s when the client omits clocks.
+
+    Ten-ply bins from analysis/calibration/caruana.jsonl.gz, kind=time.
+    The archived ply feature saturates at 120. Interpolate between bin centers.
+    """
+    return float(np.interp(ply, [35, 45, 55, 65, 75, 85, 95, 105, 115, 120],
+                          [0., .016, .025, .078, .192, .362, .705, .754, .816, .984]))
