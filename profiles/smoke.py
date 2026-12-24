@@ -62,31 +62,27 @@ def check():
     for profile,target,control in (("tal",2720,"rapid"),("hiraku",3200,"bullet")):
         body = legacy|{"personality":profile,"target_elo":target, "time_control":control,
                        "mode":"raw" if control=="bullet" else "signature"}
-        # 1.e4 f6 is outside both historical archives and covered by the CC0 supplement.
-        extra = body | dict(instant_book=True, fen="rnbqkbnr/ppppp1pp/5p2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
-        with request("/move", extra, key=os.environ["MOVE_KEY"]) as r:
-            hit = json.load(r)
-            assert hit["selector"] == "book" and hit["think_time_ms"] == hit["search_calls"] == 0
-            print(profile, "book response_ms", hit["response_ms"])
-        for payload in (body, body|{"pipeline_version":"maia_sample_vet"},
-                        body|{"fen":FEN[:-1]+"7", "history":HISTORY}):
-            t = time.monotonic()
-            with request("/move",payload,key=os.environ["MOVE_KEY"]) as r:
-                reply=json.load(r)
-                assert r.headers["X-Pipeline"]=="chessds-dsc-v1"
-            assert reply["revision"]==health["revision"] and reply["personality"]==profile
-            assert reply["src"]=="chessds" and reply["model"]=="dsc-23m" and reply["time_control"]==control and reply["style_version"]=="tuned-v1"
-            assert reply["selector"]=="profiles-v2" and reply["backend_selector"]=="chessds-dsc-v1"
-            assert reply["uses_stockfish"] is False and reply["search_calls"]==0 and reply["cp"] is None
-            assert reply["think_time_ms"] >= 0 and 0 <= reply["complexity"] <= 1
-            assert reply["response_ms"] >= reply["think_ms"]
+        player = {"hiraku": "caruana", "tal": "tal"}[profile]
+        assert health["preset_players"][profile] == player
+        start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+        for payload in (body | {"instant_book": True, "fen": start},
+                        body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
+                        body | {"fen": FEN[:-1]+"7", "history": HISTORY}):
+            with request("/move", payload, key=os.environ["MOVE_KEY"]) as r:
+                reply = json.load(r)
+                assert r.headers["X-Pipeline"] == "player-onnx-v1"
+            assert reply["revision"] == health["revision"] and reply["personality"] == profile
+            assert reply["src"] == "chessds" and reply["model"] == "dsc-23m"
+            assert reply["style_version"] == "tuned-v1" and reply["selector"] == "profiles-v2"
+            assert reply["time_control"] == control and reply["think_time_ms"] == 0
+            assert reply["player"] == player and reply["backend_model"] == player + "/net.onnx"
             assert reply["history_plies"] == (7 if "history" in payload else 0)
-            uci=reply["uci"]
-            assert uci in LEGAL
-            assert 1 <= len(reply["candidates"]) <= 6 and uci in reply["candidates"]
-            assert set(reply["candidates"]) <= LEGAL
-            print(profile, "dsc_ms", reply["timing"]["dsc_ms"], "roundtrip_ms", round((time.monotonic()-t)*1000))
-
+            if payload["fen"] == start:
+                assert reply["book_count"] > 0
+                assert re.fullmatch(r"([a-h])2\1[34]|[bg]1[acfh]3", reply["uci"])
+            else:
+                assert reply["uci"] in LEGAL
+            print(player, "response_ms", reply["response_ms"])
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):
@@ -169,7 +165,8 @@ def check_isolated_practice():
                     assert re.fullmatch(r"[0-9a-f]{8,32}", instance or ""), "Missing or invalid practice routing hint"
             if body is None:
                 assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
-                assert b"Start practice" in r.read()
+                page = r.read()
+                assert b"Start practice" in page and b"Caruana" in page
                 return None
             return json.load(r)
 

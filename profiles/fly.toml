@@ -3,7 +3,7 @@
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-# Release: ChessDS middlegame-style overlay (Hiraku 5.4.2).
+# Default Play Bots presets use Tal and Caruana ONNX networks.
 app = 'maia-bot'
 primary_region = 'fra'
 

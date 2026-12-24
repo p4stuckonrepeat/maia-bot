@@ -360,6 +360,8 @@ def mount_practice_board(service, picker):
     @service.get("/practice", include_in_schema=False)
     def practice_page():
         page = Path(__file__).with_name("isolated_board.html").read_text(encoding="utf-8")
+        if os.getenv("PRACTICE_PLAYERS") == "1":
+            page = page.replace("Hikaru", "Caruana").replace("Hiraku", "Caruana")
         headers = NO_CACHE | {
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; "
             "style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; "

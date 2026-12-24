@@ -27,7 +27,13 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       mv /tmp/tal.half.pt /tmp/hikaru.half.pt /models/ && \
       rm /tmp/tal-79m.pt /tmp/hikaru-79m.pt; \
     fi
+RUN pip install --no-cache-dir onnxruntime==1.22.1
+COPY players-v1.zip /tmp/players-v1.zip
+RUN echo "044f3a021cde3b8a41d5236e8f689979118d4acc7bccf5905d164e52e1447bc0  /tmp/players-v1.zip" | sha256sum -c - \
+    && python -m zipfile -e /tmp/players-v1.zip /players
+
 FROM python:3.12-slim-trixie
+COPY --from=build /players /players
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 stockfish \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local /usr/local
@@ -36,6 +42,7 @@ WORKDIR /app
 COPY calibration/human-stats.json calibration/
 COPY calibration/pilot/settings.json calibration/pilot/
 COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py bot/memory.py bot/style_memory.py bot/
+COPY profiles/players.py profiles/
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
@@ -49,7 +56,8 @@ RUN test -x /usr/games/stockfish && DSC_HUMAN_TIMING=0 DSC_MAIA_PRIOR=0 REAL_DSC
 RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
-ENV DSC_CP_ENGINE=/usr/games/stockfish
+ENV DSC_CP_ENGINE=/usr/games/stockfish STOCKFISH=/usr/games/stockfish PYTHONPATH=/players PRACTICE_PLAYERS=1
+RUN REAL_DSC=1 python -m unittest profiles.test_isolated_board
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
 EXPOSE 8080

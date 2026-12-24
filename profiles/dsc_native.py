@@ -6,7 +6,7 @@ import random
 import secrets
 import threading
 import time
-from contextlib import asynccontextmanager, nullcontext
+from contextlib import ExitStack, asynccontextmanager, nullcontext
 from dataclasses import dataclass
 from math import exp, isfinite, log, sqrt
 
@@ -28,6 +28,7 @@ from .dsc_personality import OpeningEvidence, adapt_opening, recorded_choices
 from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
+from .players import PLAYERS, Players, preset
 from .practice_http import TARGETS, Request, move_key, position
 
 REVISION = os.getenv("APP_REVISION", "local")
@@ -393,6 +394,7 @@ def tal_conditional_request(req, *, legacy_sampling, prior_requested, active_pri
 
 
 def create_app(policy=None, personality_prior=None, evaluator=None):
+    players = None
     cp_lock = threading.Lock()
     cp_engine = None
     lock = threading.Lock()
@@ -404,7 +406,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        nonlocal cp_engine, policy, ready, startup_ms, active_prior, prior_requested
+        nonlocal players, cp_engine, policy, ready, startup_ms, active_prior, prior_requested
         if not os.getenv("MOVE_KEY"):
             raise RuntimeError("MOVE_KEY must be configured")
         started = time.monotonic()
@@ -430,9 +432,15 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             cp_engine = chess.engine.SimpleEngine.popen_uci(path, timeout=5)
             cp_engine.timeout = .35
             cp_engine.ping()
-        ready = True
         try:
-            yield
+            with ExitStack() as resources:
+                if os.getenv("PRACTICE_PLAYERS") == "1":
+                    players = Players(resources)
+                startup_ms = round((time.monotonic() - started) * 1000)
+                ready = True
+                yield
+                ready = False
+                players = None
         finally:
             if cp_engine is not None:
                 cp_engine.close()
@@ -480,7 +488,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     @service.get("/health")
     def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
-        return dict(ok=ready, loaded=ready, revision=REVISION, selector=SELECTOR,
+        return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
                     model="dsc-23m", uses_stockfish=cp_engine is not None, search_calls=0,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     practice_controls_version=1, session_cp_enabled=cp_engine is not None or evaluator is not None,
@@ -711,6 +719,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         # Session pause belongs before inference and is cancellable without holding model locks.
         move_key(x_move_key)
         board = position(req)
+        if players and preset(req):
+            return await run_in_threadpool(players.reply, req, board, response, REVISION, context(req))
         sitting, game, _ = human.behavior(req)
         # Play Bots can request a compact book response before neural inference.
         # Identified games still use the full selector for memory and retries.
@@ -766,6 +776,13 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     def isolated_practice_pick(board, rng):
         if not ready or policy is None:
             raise PracticeUnavailable()
+        if players:
+            try:
+                return players.pick("hiraku", board)[0]
+            except HTTPException as exc:
+                if exc.status_code == 429:
+                    raise PracticeBusy() from exc
+                raise PracticeUnavailable() from exc
         # Never queue practice inference behind an existing shared request.
         # The controller already admits only a single practice turn globally.
         if not lock.acquire(blocking=False):

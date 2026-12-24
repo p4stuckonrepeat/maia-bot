@@ -18,3 +18,11 @@
 !bot/timing.py
 !bot/session.py
 !bot/quality.py
+
+!profiles/isolated_board.html
+!profiles/isolated_hikaru_weights.json
+!profiles/opening-fallback.json
+!bot/blunder.py
+!bot/memory.py
+!bot/style_memory.py
+!players-v1.zip
