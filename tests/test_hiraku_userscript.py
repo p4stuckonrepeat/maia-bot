@@ -11,6 +11,7 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e: failures.append(str(e)))
  page.route('https://www.chess.com/**',lambda route:route.fulfill(status=200,content_type='text/html',body=f'<wc-chess-board orientation="white" fen="{FEN}" style="display:block;width:500px;height:500px"></wc-chess-board>'))
  page.add_init_script('''
+ localStorage.setItem('hk_strength','1600');
  window.calls=[];window.reject=false;
  window.GM_getValue=()=> 'test-key-only';window.GM_setValue=()=>{};window.GM_deleteValue=()=>{};
  window.fetch=async (url, opts)=>{
@@ -19,8 +20,11 @@ with sync_playwright() as p:
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(reject)return new Response('{}',{status:429});
     const uci=body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
-    return new Response(JSON.stringify({selector:'profiles-v2',src:'maia',personality:body.personality,
-      model:body.personality==='tal'?'tal.half.pt':'hikaru.half.pt',style_version:'tuned-v1',uci}),{status:200});
+    const player=body.personality==='tal'?'tal':'caruana';
+    const meta=body.strength_mode==='custom'?
+      {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
+      {backend_selector:'player-onnx-v1',player,backend_model:player+'/net.onnx',book_count:42};
+    return new Response(JSON.stringify({...meta,personality:body.personality,style_version:'tuned-v1',uci}),{status:200});
  };
  ''')
  # Only the new sanitized script is executed. Expose its local shadow DOM for assertions.
@@ -57,12 +61,12 @@ with sync_playwright() as p:
  dock.locator('.move').filter(has_text='Server busy').wait_for()
  page.wait_for_timeout(350)
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==4
- wait_button('Hikaru').click()
+ wait_button('Caruana').click()
  page.evaluate("reject=false")
  def set_fen(fen):
   page.evaluate("(fen)=>document.querySelector('wc-chess-board').setAttribute('fen',fen)",fen)
  set_fen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1")
- dock.locator('.caption').filter(has_text='Preview · tap to save').wait_for(timeout=3000)
+ dock.locator('.caption').filter(has_text='Local · tap to save').wait_for(timeout=3000)
  page.locator('svg.bot-overlay line[stroke-dasharray]').wait_for(state='attached',timeout=3000)
  page.evaluate("reject=true")
  set_fen("rnbqkbnr/ppppppp1/8/7p/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
@@ -97,6 +101,19 @@ with sync_playwright() as p:
  preview.wait_for(state='attached',timeout=3000)
  assert red.count()==0 and dock.locator('.move').inner_text()!='e4 → e5'
  assert page.evaluate("calls.filter(x=>x.type==='move').at(-1).body.time_control")== 'bullet'
+ page.evaluate("reject=false")
+ wait_button('Settings').click()
+ wait_button('Off').click()
+ set_fen(before)
+ dock.locator('.move').filter(has_text='Waiting').wait_for(timeout=3000)
+ assert preview.count()==0
+ set_fen(FEN)
+ dock.locator('.caption').filter(has_text='Book + net').wait_for(timeout=3000)
+ assert dock.locator('select').count()==0 and wait_button('Hikaru').count()==0
+ for request in page.evaluate("calls.filter(c=>c.type==='move').map(c=>c.body)"):
+  assert 'strength_mode' not in request and request['instant_book']
+  assert request['target_elo']=={'tal':2720,'hiraku':3200}[request['personality']]
+ wait_button('Close').click()
  total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
  dock.wait_for(state='hidden')
@@ -105,5 +122,5 @@ with sync_playwright() as p:
  page.add_script_tag(path=str(JS))
  assert page.locator('#hk-panel').count()==0 and page.evaluate('calls.length')==0
  assert not failures,failures
- print('Original-panel copy: API, private key, both profiles, reply-independent premoves, retained saved move, no busy retry, live-route guard PASS')
+ print('Tal and Caruana only: API, private key, both profiles, reply-independent premoves, retained saved move, no busy retry, live-route guard PASS')
  b.close()

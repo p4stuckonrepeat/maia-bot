@@ -1,7 +1,8 @@
 // ==UserScript==
 // @name         Hiraku
+// @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.3.0
+// @version      5.4.1
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -49,12 +50,12 @@
   }
 
   const profiles = {
-    tal:{name:'Tal',target:2720,model:'tal.half.pt',color:'#ffbc88'},
-    hiraku:{name:'Hikaru',target:3200,model:'hikaru.half.pt',color:'#87e4d2'}
+    tal:{name:'Tal',target:2720,player:'tal',color:'#ffbc88'},
+    hiraku:{name:'Caruana',target:3200,player:'caruana',color:'#87e4d2'}
   };
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
-    strength:{reduced:'Reduced',max:'Max'},preview:{off:'Off',on:'On'},position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',strength:'max',preview:'off',position:'top'};
+    preview:{off:'Off',on:'On'},position:{top:'Top',bottom:'Bottom'}};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',preview:'on',position:'top'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
@@ -62,7 +63,7 @@
         if(Object.hasOwn(k==='personality'?profiles:choices[k],v)) settings[k]=v;
       } catch {}
     }
-    settings.strength='max'; // The currently deployed rated-target API accepts max targets only.
+
   }
   function restoreProfile(){
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
@@ -82,6 +83,7 @@
       try{localStorage.setItem('hk_profile_'+settings.mode,v)}catch{}
     }
     try{localStorage.setItem('hk_'+k,v)}catch{}
+    if(['mode','personality','side'].includes(k))clearPremove();
     highlight(); reset(); tick();
   }
   const host = document.createElement('div');
@@ -181,6 +183,8 @@
     .saved-entry input{min-width:0;width:8ch;border-radius:7px;border:1px solid var(--line);font:inherit}
     .saved-entry button{border:1px solid var(--line);border-radius:7px;font:inherit}
     .note{overflow-wrap:anywhere}
+    .dock .group button{padding:0 8px}
+    @media(max-width:370px){.dock .group button{padding:0 5px}.dock{gap:3px}}
     @media(prefers-reduced-motion:reduce){button{transition:none}}
   `;
   const dock=add(root,'div','dock'),buttons=[];
@@ -192,7 +196,7 @@
       b.onclick=()=>choose(k,v);buttons.push({b,k,v});
     }
   }
-  group(dock,'Profile','personality',{tal:'Tal',hiraku:'Hikaru'});
+  group(dock,'Profile','personality',{tal:'Tal',hiraku:'Caruana'});
   const output=add(dock,'button','output'),cap=add(output,'span','caption');
   add(cap,'i','dot');
   const subtitle=add(cap,'span'),moveLabel=add(output,'span','move');
@@ -203,13 +207,14 @@
   }
   const gear=iconButton(dock,'Settings','M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0');
   const dialog=add(root,'dialog'),sheet=add(dialog,'div','sheet');
-  dialog.setAttribute('aria-label','Maia settings');
+  dialog.setAttribute('aria-label','Practice settings');
   add(sheet,'div','handle');
-  const header=add(sheet,'header','','Maia settings'),close=iconButton(header,'Close','M6 6l12 12M6 18L18 6');
+  const header=add(sheet,'header','','Practice settings'),close=iconButton(header,'Close','M6 6l12 12M6 18L18 6');
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar'})){
+  add(sheet,'small','note','Caruana Bullet previews are local. Dashed arrows are suggestions. Red arrows are saved moves.');
+  for(const [k,title] of Object.entries({mode:'Time control',preview:'Local premoves',side:'Your color',position:'Toolbar'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
   const savedForm=add(sheet,'form','saved-entry');
@@ -238,13 +243,13 @@
   const form=add(account,'form','entry'),input=add(form,'input'),save=add(form,'button','','Connect');
   input.id='access';input.type='password';input.autocomplete='off';input.required=true;
   input.placeholder='Existing move key';input.autocapitalize='none';input.spellcheck=false;
-  const note=add(account,'span','note','The key is saved privately by your userscript manager when supported. It is not in this file. Maia arrows are available only on the computer game page.');
+  const note=add(account,'span','note','The key is saved privately by your userscript manager when supported. It is not in this file. Practice arrows are available only on the computer game page.');
   const forget=add(account,'button','forget','Disconnect');
   function highlight(){
     for(const {b,k,v} of buttons)b.setAttribute('aria-pressed',String(settings[k]===v));
     const p=profiles[settings.personality];
     host.style.setProperty('--accent',p.color);
-    active.textContent=p.name+' · '+choices.mode[settings.mode]+' · Computer practice';
+    active.textContent=p.name+' · '+choices.mode[settings.mode];
     dock.classList.toggle('bottom',settings.position==='bottom');
     forget.hidden=!credential;
     save.textContent=credential?'Update':'Connect';
@@ -557,7 +562,8 @@
   }
 
   function moveBody(snap,personality){
-    return {fen:snap.state.fen,personality,instant_book:true,time_control:settings.mode,target_elo:profiles[personality].target,
+    return {fen:snap.state.fen,personality,instant_book:true,time_control:settings.mode,
+      target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }
 
@@ -604,13 +610,13 @@
     const state=readPosition(board,id);if(!state)return;
     const side=settings.side==='auto'?detectSide(board):settings.side;
     const mine=side==='auto'||side===state.side;
-    return {board,state,mine,side,key:[id,state.fen,side,settings.personality,settings.mode,settings.strength,settings.preview].join('|')};
+    return {board,state,mine,side,key:[id,state.fen,side,settings.personality,settings.mode,settings.preview].join('|')};
   }
   function displayArrow(snap,move,kind){
     suggestion=move;arrowKind=kind;drawing='';
     const saved=kind==='saved';
     output.title=saved?'Cancel saved premove':'Confirm and save this premove';
-    show('ready',formatMove(uci(move)),saved?(snap.mine?'Saved · play manually':'Saved · tap to cancel'):'Preview · tap to save');
+    show('ready',formatMove(uci(move)),saved?(snap.mine?'Saved · play manually':'Saved · tap to cancel'):'Local · tap to save');
     paint(snap);
   }
   function paint({board}){
@@ -649,7 +655,7 @@
     lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
-    const bullet=settings.mode==='bullet'&&settings.personality==='hiraku';
+    const bullet=settings.preview==='on'&&settings.mode==='bullet'&&settings.personality==='hiraku';
     if(!mine && snap.side!=='auto'){
       if(bullet||savedMove){
         reset();lastKey=key;
@@ -703,17 +709,16 @@
         body:JSON.stringify(moveBody(snap,personality))
       },requestMode==='bullet'?4200:45000,job.signal);
       if(!current())return;
-      if(!['legacy','book','profiles-v2'].includes(d.selector)||
-         d.personality!==personality||
-         !((d.src==='maia'&&d.model===p.model)||(d.src==='chessds'&&d.model==='dsc-23m')||
-           (d.src==='book'&&d.selector==='book'&&['book',p.model].includes(d.model)))||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
+      const matches=d.backend_selector==='player-onnx-v1'&&d.player===p.player&&d.backend_model===p.player+'/net.onnx';
+      if(!matches||d.personality!==personality||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
       const move=moves.find(m=>uci(m)===d.uci);
       if(!move)throw Error('Illegal move');
       drawing='';arrowKind='engine';suggestion=move;
       const ms=Math.round(performance.now()-started);
-      connection.textContent=p.name+' · '+ms+' ms';
-      output.title=p.name+' · '+d.uci+' · '+ms+' ms total';
-      show('ready',formatMove(d.uci),choices.mode[requestMode]+' · '+ms+' ms');
+      const source=d.book_count>0?'Book + net':'Network';
+      connection.textContent=source+' · '+ms+' ms';
+      output.title=p.name+' · '+source+' · '+d.uci+' · '+ms+' ms total';
+      show('ready',formatMove(d.uci),source+' · '+ms+' ms');
       paint(snap);countGame(state.id);
     }catch(err){
       if(!current())return;
