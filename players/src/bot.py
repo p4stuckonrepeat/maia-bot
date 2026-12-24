@@ -3,7 +3,7 @@ from statistics import NormalDist
 import json, math, os, platform, random, sys, threading
 import chess, chess.engine, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from practice_rules import finish_mate, book_distribution, decision_delay, practice_delay, quiet_return, practice_loss
+from practice_rules import finish_mate, book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -158,6 +158,10 @@ class Bot:
                         q[j] = 0.
                         q /= q.sum()
                         break
+            if (practice and c.get("plan_weight") and wp is not None and not pressure
+                    and base is not None and base <= 120 and clock is not None
+                    and clock > 5 and not known):
+                q = plan_weights(b, [ms[k] for k in cand], q, wp, c["plan_weight"])
             if practice and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]

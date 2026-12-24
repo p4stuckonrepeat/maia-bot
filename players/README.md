@@ -26,3 +26,14 @@ skips immediately undoing a quiet move with an unattacked piece. It keeps
 tactical retreats and exempts positions with 12 or fewer pieces or a best
 candidate below 48%. The bundled computer-practice userscript supplies up
 to seven observed plies and resets history after a gap or game change.
+
+### Caruana bullet plans
+
+For non-book practice at up to 120 seconds, Caruana uses the pawn structure
+to carry goals across turns. It favors advancing or supporting advanced passed
+pawns and adding pressure to already attacked pawns lacking pawn protection.
+The adjustment redistributes probability only among close quiet moves. It
+does not run another search, store game state, or change Tal. It switches off
+in check, below 35% estimated best win probability, below a quarter of the
+starting clock, or at five seconds or less. This is a positional heuristic,
+not a search for a forced continuation.

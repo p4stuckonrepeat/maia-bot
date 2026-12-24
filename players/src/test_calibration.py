@@ -5,7 +5,7 @@ import unittest
 
 import chess
 import numpy as np
-from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss
+from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights
 
 
 def config(name: str) -> dict:
@@ -14,6 +14,41 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_passer_plan_survives_intervening_moves_and_color_flip(self):
+        board = chess.Board("6k1/7p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
+        for san in ('h3', 'h6', 'Kh2', 'Kh7'):
+            board.push_san(san)
+        for b in (board, board.mirror()):
+            moves = [chess.Move.from_uci(m) for m in (
+                ('a1d1', 'd5d6', 'a2a3') if b.turn else ('a8d8', 'd4d3', 'a7a6'))]
+            self.assertTrue(all(b.is_legal(m) for m in moves))
+            snapshot = b.fen(), list(b.move_stack)
+            q = np.array([.25, .25, .5])
+            result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+            np.testing.assert_allclose(result, [.3, .3, .4])
+            self.assertEqual(snapshot, (b.fen(), b.move_stack))
+            np.testing.assert_allclose(q, [.25, .25, .5])
+
+    def test_blocked_passer_and_tactical_exclusions(self):
+        b = chess.Board("6k1/2p4p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
+        moves = [b.parse_san(m) for m in ('Rd1', 'd6', 'a3')]
+        q = np.array([.25, .25, .5])
+        np.testing.assert_allclose(plan_weights(b, moves, q, np.full(3, .5), 1.5), q)
+        b.remove_piece_at(chess.C7)
+        np.testing.assert_allclose(plan_weights(b, moves, q, np.array([.3,.3,.5]), 1.5), q)
+        b.set_piece_at(chess.B3, chess.Piece(chess.KNIGHT, chess.BLACK))
+        result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+        self.assertEqual(result[0], q[0])
+        self.assertGreater(result[1], q[1])
+
+    def test_reinforce_existing_pressure(self):
+        b = chess.Board("6k1/3p4/8/8/8/8/7P/1B1R2K1 w - - 0 30")
+        moves = [b.parse_san(m) for m in ('Bf5', 'h3', 'Rxd7')]
+        q = np.array([.25, .25, .5])
+        result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+        self.assertGreater(result[0], result[1])
+        self.assertEqual(result[2], q[2])
+
     def test_close_moves_keep_policy_odds(self):
         loss = practice_loss(np.array([.50, .48, .45, .40]))
         np.testing.assert_allclose(loss[:2], 0.)

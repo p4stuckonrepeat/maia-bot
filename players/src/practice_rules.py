@@ -94,3 +94,60 @@ def practice_loss(wp):
     """Treat close moves as tied, restoring full penalties by an eight-point loss."""
     loss = wp.max() - wp
     return loss * np.clip((loss - .025) / .055, 0., 1.)
+
+
+def plan_weights(board, moves, q, wp, strength):
+    """Redistribute only quiet, close choices around persistent pawn targets."""
+    if board.is_check() or wp.max() < .35:
+        return q
+    eligible = [i for i, m in enumerate(moves)
+                if q[i] and wp[i] >= wp.max() - .025
+                and not (board.is_capture(m) or m.promotion or board.gives_check(m)
+                         or board.is_castling(m)
+                         or board.is_attacked_by(not board.turn, m.from_square))]
+    if len(eligible) < 2:
+        return q
+
+    side = board.turn
+    own = board.pieces_mask(chess.PAWN, side)
+    enemy = board.pieces_mask(chess.PAWN, not side)
+    targets = []
+    # Reinforce an existing attack on a pawn without pawn protection.
+    for sq in chess.scan_forward(enemy):
+        if not (board.attackers_mask(not side, sq) & enemy):
+            count = board.attackers_mask(side, sq).bit_count()
+            if count:
+                targets.append((sq, count, False))
+    # Advanced passers stay relevant even after intervening moves or exchanges.
+    for sq in chess.scan_forward(own):
+        rank = chess.square_rank(sq)
+        if (rank if side else 7-rank) < 4:
+            continue
+        files = chess.BB_FILES[chess.square_file(sq)]
+        files |= chess.shift_left(files) | chess.shift_right(files)
+        ahead = chess.BB_ALL << (8*(rank+1)) if side else (1 << (8*rank))-1
+        if not enemy & files & ahead:
+            targets.append((sq, board.attackers_mask(side, sq).bit_count(), True))
+    if not targets:
+        return q
+
+    factors = []
+    for i in eligible:
+        move = moves[i]
+        board.push(move)
+        try:
+            progress = 0
+            for sq, count, passer in targets:
+                advancing = passer and move.from_square == sq
+                dest = move.to_square if advancing else sq
+                support = board.attackers_mask(side, dest).bit_count()
+                if advancing and board.is_attacked_by(not side, dest) and not support:
+                    continue
+                progress += support - count + int(advancing)
+            factors.append(strength ** max(-1, min(1, progress)))
+        finally:
+            board.pop()
+    result = q.copy()
+    adjusted = q[eligible] * factors
+    result[eligible] = adjusted * (q[eligible].sum() / adjusted.sum())
+    return result

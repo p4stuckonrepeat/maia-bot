@@ -12,6 +12,7 @@
  "optional_capture_weight": 0.8,
  "uncertain_beta_scale": 0.9,
  "pressure_flatten": 0.12,
+ "plan_weight": 1.5,
  "decision_time_scale": 0.07,
  "resign_cp": 700,
  "bullet_tail": true,
