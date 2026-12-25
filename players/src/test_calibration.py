@@ -172,6 +172,18 @@ class CalibrationTests(unittest.TestCase):
         np.testing.assert_array_equal(bot.review(h, moves, p, .03), p)
         self.assertEqual(bot.continuation_scores.call_count, 1)
 
+    def test_bullet_can_find_low_probability_defense(self):
+        from bot import Bot, History
+        from unittest.mock import Mock
+        bot = Bot.__new__(Bot)
+        h = History()
+        for san in ("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"):
+            h.push(h.board.parse_san(san))
+        moves = [h.board.parse_san(m) for m in ("O-O", "Ba4")]
+        bot.continuation_scores = Mock(return_value=np.array([.22, .52]))
+        result = bot.review(h, moves, np.array([.995, .005]), 1.)
+        self.assertGreater(result[1], .95)
+
     def test_bullet_proposals_use_only_scratch_network(self):
         from bot import Bot, History
         from unittest.mock import patch
