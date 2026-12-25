@@ -5,7 +5,7 @@ import unittest
 
 import chess
 import numpy as np
-from practice_rules import book_distribution, decision_delay, practice_delay, quiet_return, practice_loss, plan_weights, positional_choices
+from practice_rules import decision_delay, practice_delay, quiet_return, plan_weights, positional_choices
 
 
 def config(name: str) -> dict:
@@ -21,7 +21,7 @@ class CalibrationTests(unittest.TestCase):
         moves = [board.parse_san(m) for m in ('Ba4', 'a4', 'h3', 'Bxc6', 'd4')]
         original = board.fen(), board.move_stack.copy()
         q = np.full(5, .2)
-        result = positional_choices(board, moves, q, np.array([.5]*4 + [.4]), .6)
+        result = positional_choices(board, moves, q, np.array([True]*4 + [False]), .6)
         self.assertGreater(result[0], result[2])  # Retreat.
         self.assertGreater(result[1], result[2])  # Defend the bishop.
         np.testing.assert_array_equal(result[3:], q[3:])
@@ -34,7 +34,7 @@ class CalibrationTests(unittest.TestCase):
         board.push_san("Bf2+")
         moves = list(board.legal_moves)
         q = np.full(len(moves), 1 / len(moves))
-        result = positional_choices(board, moves, q, np.full(len(moves), .5), .6)
+        result = positional_choices(board, moves, q, np.ones(len(moves), dtype=bool), .6)
         np.testing.assert_array_equal(result, q)
 
     def test_reinforce_target_from_earlier_turn(self):
@@ -43,7 +43,7 @@ class CalibrationTests(unittest.TestCase):
             board.push_san(san)
         moves = [board.parse_san(m) for m in ('d4', 'a3', 'Nxe5', 'b3')]
         q = np.array([.3, .3, .4, 0.])
-        result = positional_choices(board, moves, q, np.full(4, .5), .8)
+        result = positional_choices(board, moves, q, np.ones(4, dtype=bool), .8)
         self.assertGreater(result[0], result[1])
         np.testing.assert_array_equal(result[2:], q[2:])
 
@@ -73,7 +73,7 @@ class CalibrationTests(unittest.TestCase):
             self.assertTrue(all(b.is_legal(m) for m in moves))
             snapshot = b.fen(), list(b.move_stack)
             q = np.array([.25, .25, .5])
-            result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+            result = plan_weights(b, moves, q, np.ones(3, dtype=bool), 1.5)
             np.testing.assert_allclose(result, [.3, .3, .4])
             self.assertEqual(snapshot, (b.fen(), b.move_stack))
             np.testing.assert_allclose(q, [.25, .25, .5])
@@ -82,11 +82,11 @@ class CalibrationTests(unittest.TestCase):
         b = chess.Board("6k1/2p4p/8/3P4/8/8/P6P/R5K1 w - - 0 30")
         moves = [b.parse_san(m) for m in ('Rd1', 'd6', 'a3')]
         q = np.array([.25, .25, .5])
-        np.testing.assert_allclose(plan_weights(b, moves, q, np.full(3, .5), 1.5), q)
+        np.testing.assert_allclose(plan_weights(b, moves, q, np.ones(3, dtype=bool), 1.5), q)
         b.remove_piece_at(chess.C7)
-        np.testing.assert_allclose(plan_weights(b, moves, q, np.array([.3,.3,.5]), 1.5), q)
+        np.testing.assert_allclose(plan_weights(b, moves, q, np.array([False, False, True]), 1.5), q)
         b.set_piece_at(chess.B3, chess.Piece(chess.KNIGHT, chess.BLACK))
-        result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+        result = plan_weights(b, moves, q, np.ones(3, dtype=bool), 1.5)
         self.assertEqual(result[0], q[0])
         self.assertGreater(result[1], q[1])
 
@@ -94,27 +94,19 @@ class CalibrationTests(unittest.TestCase):
         b = chess.Board("6k1/3p4/8/8/8/8/7P/1B1R2K1 w - - 0 30")
         moves = [b.parse_san(m) for m in ('Bf5', 'h3', 'Rxd7')]
         q = np.array([.25, .25, .5])
-        result = plan_weights(b, moves, q, np.full(3, .5), 1.5)
+        result = plan_weights(b, moves, q, np.ones(3, dtype=bool), 1.5)
         self.assertGreater(result[0], result[1])
         self.assertEqual(result[2], q[2])
-
-    def test_close_moves_keep_policy_odds(self):
-        loss = practice_loss(np.array([.50, .48, .45, .40]))
-        np.testing.assert_allclose(loss[:2], 0.)
-        self.assertTrue(0 < loss[2] < .05)
-        self.assertAlmostEqual(loss[3], .10)
 
     def test_practice_keeps_alternative_and_skips_quiet_undo(self):
         from unittest.mock import Mock
         from bot import Bot, History
-        import chess.engine
         import threading
         for name in ('tal', 'caruana'):
             bot = Bot.__new__(Bot)
             bot.lock = threading.Lock()
             bot.cfg = config(name)
             bot.time = None
-            bot.sf = Mock()
             bot.rng = Mock()
             bot.rng.choices.return_value = [1]
             h = History()
@@ -122,9 +114,6 @@ class CalibrationTests(unittest.TestCase):
             h.push(chess.Move.from_uci('d7d5'))
             moves = [h.board.parse_san(m) for m in ('Ng1', 'd4', 'c4')]
             bot.policy = lambda _: (moves, np.array([.55, .43, .02]), 0)
-            bot.sf.analyse.return_value = [
-                dict(pv=[m], score=chess.engine.PovScore(chess.engine.Cp(cp), chess.WHITE))
-                for m, cp in zip(moves, [0, -10, -20])]
             bot.choose(h, practice=True)
             weights = bot.rng.choices.call_args.args[1]
             np.testing.assert_allclose(weights, [0., .43/.45, .02/.45])
@@ -151,17 +140,24 @@ class CalibrationTests(unittest.TestCase):
         board.push_san('d6')
         self.assertFalse(quiet_return(board, board.parse_san('Nf3')))
 
-    def test_book_respects_cutoff_and_caps_discount(self):
-        for name in ('tal', 'caruana'):
-            cfg = config(name)
-            q = np.array([.6, .3, .1, 0.])
-            wp = np.array([.55, .51, .38, .3])
-            new = book_distribution(q, wp, cfg['beta'], cfg['book_discount'], cfg['book_margin'])
-            self.assertAlmostEqual(new.sum(), 1.)
-            self.assertEqual(new[-1], 0.)
-            self.assertLess(new[0], q[0])
-            self.assertAlmostEqual(new[1] / new[2], q[1] / q[2])
-            np.testing.assert_allclose(book_distribution(q, wp, 0, .65, .025), q)
+    def test_network_only_startup_and_play(self):
+        from unittest.mock import patch
+        from bot import Bot, History
+        with patch("subprocess.Popen", side_effect=AssertionError("unexpected worker")):
+            for name in ("tal", "caruana"):
+                player = Bot(name, threads=1, seed=4)
+                self.addCleanup(player.close)
+                history = History()
+                for san in ("e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Ba4", "Nf6", "O-O", "Be7"):
+                    history.push(history.board.parse_san(san))
+                for _ in range(20):
+                    if history.board.is_game_over():
+                        break
+                    move, info = player.choose(history, practice=True, base=60, clock=12)
+                    self.assertTrue(history.board.is_legal(move))
+                    self.assertIsNone(info["wp"])
+                    self.assertFalse(info.get("resign", False))
+                    history.push(move)
 
     def test_rapid_familiarity_and_exemptions(self):
         cfg = config('tal')

@@ -24,17 +24,6 @@ def bullet_tail(seconds: float, base: float, clock: float, knee_units: float = 2
         return seconds
     return knee + unit*math.log1p((seconds-knee)/unit)
 
-def book_distribution(q: np.ndarray, wp: np.ndarray, beta: float,
-                      discount: float, margin: float) -> np.ndarray:
-    """Return some weight to the repertoire without reviving cut-off moves.
-
-    Discount the engine penalty only on the first few points of win probability.
-    For larger gaps every additional point still carries the full penalty.
-    """
-    adjusted = q * np.exp(beta * discount * np.minimum(wp.max() - wp, margin))
-    return adjusted / adjusted.sum()
-
-
 def decision_delay(seconds: float, base: float, clock: float, phase: str,
                    familiar: bool, recapture: bool, forced: bool,
                    uncertainty: float, config: dict) -> float:
@@ -90,18 +79,12 @@ def quiet_return(board, move):
                 or last.promotion or before.is_castling(last))
 
 
-def practice_loss(wp):
-    """Treat close moves as tied, restoring full penalties by an eight-point loss."""
-    loss = wp.max() - wp
-    return loss * np.clip((loss - .025) / .055, 0., 1.)
-
-
-def plan_weights(board, moves, q, wp, strength):
+def plan_weights(board, moves, q, comparable, strength):
     """Redistribute only quiet, close choices around persistent pawn targets."""
-    if board.is_check() or wp.max() < .35:
+    if board.is_check():
         return q
     eligible = [i for i, m in enumerate(moves)
-                if q[i] and wp[i] >= wp.max() - .025
+                if q[i] and comparable[i]
                 and not (board.is_capture(m) or m.promotion or board.gives_check(m)
                          or board.is_castling(m)
                          or board.is_attacked_by(not board.turn, m.from_square))]
@@ -165,15 +148,13 @@ def bullet_pressure(ply, remaining=None):
     return 1 / (1 + math.exp((87 - min(ply, 120)) / 13))
 
 
-def positional_choices(board, moves, q, wp, exponent):
+def positional_choices(board, moves, q, comparable, exponent):
     """Allow alternative quiet plans and reward following through on recent threats."""
     if board.is_check() or len(board.move_stack) < 2:
         return q
     side = board.turn
-    # Stay within the selector's tied band. Keep tactical and forced replies intact.
-    best = wp.max()
     quiet = [i for i, move in enumerate(moves)
-             if q[i] and wp[i] >= best - .025 and not move.promotion
+             if q[i] and comparable[i] and not move.promotion
              and not board.is_capture(move) and not board.gives_check(move)
              and not board.is_castling(move)]
     if len(quiet) < 2:

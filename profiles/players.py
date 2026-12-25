@@ -18,7 +18,7 @@ def preset(req: Request) -> bool:
 
 
 class Players:
-    """One warmed network and one serialized UCI worker per player."""
+    """One warmed, serialized network per player."""
 
     def __init__(self, resources: ExitStack):
         from src.bot import Bot
@@ -42,11 +42,7 @@ class Players:
             raise HTTPException(429, "Player busy", headers={"Retry-After": "1"})
         try:
             bot = self.bots[profile]
-            try:
-                move, info = bot.choose(history, **options)
-            except chess.engine.EngineTerminatedError:
-                bot.start_sf(1)
-                move, info = bot.choose(history, **options)
+            move, info = bot.choose(history, **options)
             if not board.is_legal(move):
                 raise HTTPException(503, "Invalid player response")
             return move, info
@@ -74,7 +70,7 @@ class Players:
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
                     response_ms=elapsed, think_ms=elapsed, think_time_ms=0 if instant else round(info["think"]*1000),
                     resign=info.get("resign", False), book_count=info["known"],
-                    uses_stockfish=info["wp"] is not None, search_calls=int(info["wp"] is not None))
+                    uses_stockfish=False, search_calls=0)
 
 
 def install_board(service, current_players):
@@ -129,14 +125,13 @@ def install_board(service, current_players):
             move, info = players.pick(profile, board, practice=True, clock=clock, base=base, opp_last=last, pace=data.get("pace"), opponent_clock=data.get("opponentClock"))
             result["think"] = info["think"]
             result["pace"] = info["pace"]
-            if info.get("resign"):
-                result["resign"] = True
-            else:
-                san.append(board.san(move))
-                board.push(move)
-                wp = info["wp"]
-                result.update(move=move.uci(), offer=wp is not None and abs(wp-.5)<.02
-                              and len(board.piece_map()) <= 12 and board.is_repetition(2))
+            san.append(board.san(move))
+            board.push(move)
+            # Offer a draw only on a repeated endgame with matching material.
+            offer = (board.occupied.bit_count() <= 12 and board.is_repetition(2)
+                     and all(len(board.pieces(piece, chess.WHITE)) == len(board.pieces(piece, chess.BLACK))
+                             for piece in chess.PIECE_TYPES))
+            result.update(move=move.uci(), offer=offer)
         outcome = board.outcome(claim_draw=True)
         return dict(**result, fen=board.fen(), turn="w" if board.turn else "b",
                     legal=[m.uci() for m in board.legal_moves], san=san, check=board.is_check(),
