@@ -19,10 +19,11 @@ clock Tal can spend up to 20 seconds on a complex decision. On 1+0 Caruana
 can spend up to two seconds. Forced replies have shorter budgets.
 
 Caruana Bullet scores every legal move with a [dedicated network](BULLET.md).
-It blends in Caruana’s opening frequencies and checks tactical replies. Tal continues to use
+It blends in Caruana’s opening frequencies and uses the bundled Caruana
+policy and value heads to review alternatives and likely replies. Tal continues to use
 the original network, personal opening book and style adjustments.
 
-On Fly, only the standard Caruana Bullet preset uses Stockfish review. Score-based resignations are disabled.
+The service runs without a UCI engine. Score-based resignations are disabled.
 The practice board can offer a draw in a repeated endgame with matching material.
-Move replies report whether Stockfish contributed and the number of attempted searches.
+The API returns uses_stockfish=false and search_calls=0 for the presets.
 The calibration reports describe historical builds and use frozen fixtures.

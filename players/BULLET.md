@@ -3,28 +3,38 @@
 The standard Bullet practice preset starts with probabilities over all legal moves
 from `bullet/caruana/net.onnx`. A shared neural network scores each move
 using two hidden layers of 96 and 48 units with ReLU activations. The
-training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior. Revision 8 on Fly adds Stockfish review
-after the learned policy and uses the player's pace model for board timing.
+training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. Revision 9 combines the Bullet model with the bundled Leela-derived
+Caruana network. The existing pace model controls timing.
 
-## Bullet selector revision 8
+## Bullet selector revision 9
 
-The Fly service sets `CARUANA_STOCKFISH=/usr/games/stockfish` and reuses
-one UCI process under the Caruana lock. The search covers all legal moves,
-including moves the learned shortlist missed. With over ten seconds left,
-it requests five lines in familiar openings (75 ms) or three elsewhere
-(up to 270 ms, depending on uncertainty and clock). It requests two lines
-at ten seconds or less (40 ms) and one in the last three seconds (12 ms).
-These are engine budgets. Actual elapsed time also includes inference,
-scheduling and network overhead.
+This replaces the external review introduced in revision 8. Both networks
+run locally with ONNX Runtime. No UCI process or external evaluation service
+participates. The scratch model and tactical rules supply the first estimate.
+The Caruana policy independently scores all legal moves, including defenses
+omitted by the scratch model. Familiar openings use a 55/45 mixture in favor
+of the Bullet network. Elsewhere the Caruana policy leads, with the Bullet
+model adjusting the odds. Immediate mates take priority. Candidate screening
+rejects moves allowing mate in one when a safe alternative exists.
 
-Only lines within 32 centipawns of the best score participate. A forced
-mate takes priority by distance. Each eligible line receives weight
-`(0.025 + prior)^0.58 * exp(-gap_cp / 13)`. Practice boards play familiar
-lines quickly and spend longer on surprising resources. The extension adds
-no artificial wait. Forced legal replies bypass search. If the engine is
-absent or fails, the revision 7 neural review remains available. Standalone
-Bot callers can enable search with the `bullet_engine` constructor argument.
-These changes have no calibrated Elo rating.
+For contested decisions the value head compares up to five continuations.
+Above 15 seconds outside familiar openings, it can also check the most likely
+reply to each of two leading moves, giving more weight to refutations.
+This is selective lookahead and can miss unexpected defenses. Alternatives
+within 1.2 percentage points of the top expected result keep their relative
+odds. Larger gaps reduce their weight, with a cutoff at 8.5 points.
+
+At ten seconds or less the shortlist shrinks to two. At three seconds the
+bot skips position evaluation and adds no artificial wait. In the last second
+it uses the scratch policy and tactical rules alone. The practice board plays
+familiar lines faster and gives more time to surprising resources.
+
+In a local comparison against revision 7 the new selector won 15 and drew
+one of 16 simulated 1+0 games. Each played both colors after each of eight
+opening pairs (e4 e5, d4 Nf6, e4 c5, c4 e5, d4 d5, e4 c6, Nf3 d5, e4 e6).
+Clocks counted the longer of local computation and sampled thinking time.
+These games measure relative performance against one opponent. They do
+not establish an Elo rating.
 
 Version 2 has 159 inputs per legal move. To compare threats on both sides
 of the board, the network sees the most exposed piece and the number of

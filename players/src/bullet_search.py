@@ -1,79 +1,115 @@
-"""Bounded Stockfish review for Caruana computer practice."""
-import logging
-import math
+"""Small, batched lookahead using the two bundled Caruana networks."""
+from copy import copy
 
-import chess.engine
 import numpy as np
 
-
-def budget(seconds, probabilities, familiar):
-    """Seconds and line count. Spend more when the player model is torn."""
-    if seconds <= 3:
-        return .012, 1
-    if seconds <= 10:
-        return .040, 2
-    if familiar:
-        return .075, 5
-    uncertainty = 1 - probabilities.max()
-    return min(seconds / 100, .13 + .14 * uncertainty), 3
+from encoding import legal_indices, planes
+from practice_rules import allows_mate, quiet_return
 
 
-def blend(board, moves, prior, lines):
-    """Keep Caruana's favorites within a narrow band of the best line."""
-    weights = np.zeros_like(prior)
-    scores = {}
-    for line in lines:
-        if not line.get("pv") or "score" not in line:
-            continue
-        move = line["pv"][0]
-        if move in moves:
-            scores[moves.index(move)] = line["score"].pov(board.turn).score(mate_score=100000)
-    if not scores:
-        return None
-    best = max(scores.values())
-    for i, score in scores.items():
-        gap = best - score
-        # Always finish a forced mate by the shortest route. Never trade a
-        # viable defense for a familiar move that permits a forced mate.
-        if gap > 32 or (gap and abs(best) > 90000):
-            continue
-        # Floor admits strong resources even if the tactical shortlist missed
-        # them. Temper the prior so close alternatives get played across games.
-        weights[i] = (.025 + prior[i]) ** .58 * math.exp(-gap / 13)
+def child(history, move):
+    branch = copy(history)
+    branch.board = history.board.copy(stack=False)
+    branch.snaps = history.snaps[-7:]
+    branch.seen = history.seen.copy()
+    branch.push(move)
+    return branch
+
+
+def predict(net, branches, replies=False):
+    """Return expected points for the side to move and optional policy logits."""
+    boards, meta = map(np.stack, zip(*(branch.record() for branch in branches)))
+    values, *policy = net.run(['v', 'p'] if replies else ['v'], {'x': planes(boards, meta)})
+    values = values.astype(np.float64)
+    wdl = np.exp(values - values.max(axis=1, keepdims=True))
+    points = (wdl[:, 0] + .5 * wdl[:, 1]) / wdl.sum(axis=1)
+    return points, policy[0] if replies else None
+
+
+def evaluate(bot, history, moves, deep):
+    """Compare moves from our side, then check the likely reply to close leaders."""
+    branches = [child(history, move) for move in moves]
+    expected, logits = predict(bot.net, branches, deep)
+    scores = 1 - expected
+    continuations, parents = [], []
+    for i, branch in enumerate(branches):
+        board = branch.board
+        if board.is_checkmate():
+            scores[i] = 1.
+        elif (board.is_stalemate() or board.is_insufficient_material() or board.is_fifty_moves()
+              or branch.seen[board._transposition_key()] >= 3):
+            scores[i] = .5
+        elif deep:
+            parents.append(i)
+    for i in sorted(parents, key=lambda i: -scores[i])[:2]:
+        if scores[i] < scores.max() - .09:
+            break
+        branch = branches[i]
+        replies, indices = legal_indices(branch.board, bot.cfg['king_takes_rook'])
+        reply = replies[np.argmax(logits[i, indices])]
+        continuations.append((i, child(branch, reply)))
+    if continuations:
+        replies, _ = predict(bot.net, [branch for _, branch in continuations])
+        for (i, branch), value in zip(continuations, replies):
+            board = branch.board
+            if board.is_checkmate():
+                scores[i] = 0.
+            else:
+                if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
+                    value = .5
+                # A plausible refutation matters more than a cooperative reply.
+                scores[i] += (.65 if value < scores[i] else .2) * (value - scores[i])
+    return scores
+
+
+def sample_weights(prior, scores):
+    """Keep the player's preferences for close alternatives, penalize clear losses."""
+    if not np.isfinite(scores).all():
+        return prior / prior.sum()
+    gap = scores.max() - scores
+    weights = prior * np.exp(-48 * np.maximum(0., gap - .012))
+    weights[gap > .085] = 0.
     return weights / weights.sum()
 
 
-class BulletSearch:
-    """One reusable single-thread process, called under the player lock."""
+def review(bot, history, moves, instinct, seconds, familiar):
+    board = history.board
+    if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
+        return instinct
+    # The tactical policy already finds all immediate mates. Do not dilute them.
+    first = moves[instinct.argmax()]
+    if board.gives_check(first) and child(history, first).board.is_checkmate():
+        return instinct
+    if seconds <= 1:
+        return instinct
 
-    def __init__(self, path):
-        self.path = path
-        self.status = "cold"
-        self.engine = None
-
-    def close(self):
-        if self.engine is not None:
-            self.engine.close()
-            self.engine = None
-
-    def review(self, board, moves, prior, seconds, familiar):
-        duration, count = budget(seconds, prior, familiar)
-        try:
-            if self.engine is None:
-                # Cold Fly workers must load both NNUE networks before the
-                # UCI handshake. Keep this separate from the per-move timeout.
-                self.engine = chess.engine.SimpleEngine.popen_uci(self.path, timeout=12.)
-                self.engine.ping()
-                self.engine.timeout = 1.
-            lines = self.engine.analyse(board, chess.engine.Limit(time=float(duration)),
-                                        multipv=min(count, len(moves)),
-                                        info=chess.engine.INFO_SCORE | chess.engine.INFO_PV)
-            weights = blend(board, moves, prior, lines)
-            self.status = "ready" if weights is not None else "no_lines"
-            return weights
-        except (OSError, TimeoutError, chess.engine.EngineError) as error:
-            stage = "start" if self.engine is None else "search"
-            self.status = f"{stage}_{type(error).__name__}"
-            logging.exception("Caruana search unavailable, using neural review")
-            self.close()
-            return None
+    # Both policies score all legal moves. Give resources missed by the small
+    # network a path back in, even if its shortlist assigned them zero mass.
+    candidates, player, _ = bot.policy(history)
+    by_move = dict(zip(candidates, player))
+    strategic = np.array([by_move[m] for m in moves])
+    if familiar:
+        prior = .55 * instinct + .45 * strategic
+    else:
+        prior = (strategic + .0001) ** .86 * (.04 + instinct) ** .32
+    limit = 2 if seconds <= 10 else 5
+    selected = []
+    for i in np.argsort(-prior):
+        if not allows_mate(board, moves[i]):
+            selected.append(i)
+        if len(selected) == limit:
+            break
+    if not selected:
+        return instinct
+    weights = prior[selected].copy()
+    for j, i in enumerate(selected):
+        if quiet_return(board, moves[i]):
+            weights[j] *= .35
+    if (seconds > 3 and len(selected) > 1 and not (familiar and board.ply() < 6)
+            and weights[0] < .97 * weights.sum()):
+        moves_to_check = [moves[i] for i in selected]
+        scores = evaluate(bot, history, moves_to_check, deep=seconds > 15 and not familiar)
+        weights = sample_weights(weights, scores)
+    result = np.zeros_like(instinct)
+    result[selected] = weights / weights.sum()
+    return result

@@ -33,7 +33,7 @@ RUN cd /players && sha256sum -c SHA256SUMS
 
 FROM python:3.12-slim-trixie
 COPY --from=build /players /players
-RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 stockfish \
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local /usr/local
 COPY --from=build /models /models
@@ -55,7 +55,8 @@ RUN DSC_HUMAN_TIMING=0 DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.t
 RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
-ENV PYTHONPATH=/players PRACTICE_PLAYERS=1 CARUANA_STOCKFISH=/usr/games/stockfish
+ENV PYTHONPATH=/players PRACTICE_PLAYERS=1
+RUN test ! -e /usr/games/stockfish && cd /players/src && python -m unittest test_bullet_search
 RUN REAL_DSC=1 python -m unittest profiles.test_isolated_board
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION

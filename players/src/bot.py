@@ -11,6 +11,7 @@ from practice_rules import (
     plan_weights, positional_choices, practice_delay, quiet_return, avoid_mate_in_one,
 )
 from encoding import History, legal_indices, planes
+from bullet_search import review as review_bullet
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def book_key(b): return ' '.join(b.fen().split()[:4])
@@ -51,7 +52,7 @@ class TimeModel:
         return s.timed_turn(f, base, clock, rng, None)[0]
 
 class Bot:
-    def __init__(s, name, threads=2, seed=None, bullet_engine=None, **override):
+    def __init__(s, name, threads=2, seed=None, **override):
         import onnxruntime as ort
         directory = Path(ROOT) / 'bots' / name
         s.cfg = json.loads((directory / 'config.json').read_text())
@@ -65,8 +66,6 @@ class Bot:
         s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
         from bullet_net import BulletNet
         s.bullet_net = BulletNet(Path(ROOT) / 'bullet' / name / 'net.onnx') if name == 'caruana' else None
-        from bullet_search import BulletSearch
-        s.search = BulletSearch(bullet_engine) if bullet_engine and name == "caruana" else None
         s.player = name
         s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock()
@@ -74,8 +73,6 @@ class Bot:
     def close(s):
         """Release the ONNX session for callers managing a player's lifetime."""
         with s.lock:
-            if s.search:
-                s.search.close()
             s.net = None
 
     def policy(s, h):
@@ -112,30 +109,6 @@ class Bot:
         # The opponent is now on move, so their loss is our win.
         return probabilities[:, 2] + .5 * probabilities[:, 1]
 
-    def review(self, history, moves, probabilities, remaining):
-        """Screen Bullet suggestions for large positional losses, keeping close choices."""
-        if (history.board.ply() < 6 or remaining <= .05
-                or history.board.occupied_co[not history.board.turn].bit_count() == 1):
-            return probabilities
-        # The Bullet policy supplies every candidate. Batch the most plausible
-        # continuations and use only the existing network's position output.
-        order = np.argsort(-probabilities)
-        limit = 2 if remaining < .18 else 4
-        indices = [i for i in order[:limit] if probabilities[i] >= .002]
-        if len(indices) < 2:
-            return probabilities
-        scores = self.continuation_scores(history, [moves[i] for i in indices])
-        if not np.isfinite(scores).all():
-            return probabilities
-        # Keep close alternatives in their original proportions. Give a clear
-        # positional escape enough weight to overcome a strong but losing prior.
-        gap = scores.max() - scores
-        loss = np.maximum(0., gap - .025)
-        penalty = 26. * loss + 18. * np.maximum(0., gap - .10)
-        weights = np.zeros_like(probabilities)
-        weights[indices] = probabilities[indices] * np.exp(-penalty)
-        return weights / weights.sum()
-
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
                estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
@@ -152,16 +125,10 @@ class Bot:
                 moves, probs = s.bullet_net.policy(h.board, remaining)
                 board = h.board
                 familiar = board.ply() < 16 and book_key(board) in s.bullet_net.continuations
-                searched = None
-                attempted = bool(s.search and len(moves) > 1)
-                if attempted:
-                    seconds = remaining * (base or 60)
-                    searched = s.search.review(board, moves, probs, seconds, familiar)
-                weights = searched if searched is not None else s.review(h, moves, probs, remaining)
+                weights = review_bullet(s, h, moves, probs, remaining * (base or 60), familiar)
                 index = s.rng.choices(range(len(moves)), weights=weights)[0]
                 move, info = s._result(board, moves, weights, index, 0, clock, base, opp_last, pace, practice,
                                        familiar, float(probs[index]))
-                info.update(search_calls=int(attempted), uses_stockfish=searched is not None)
                 return move, info
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)

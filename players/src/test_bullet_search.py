@@ -1,66 +1,75 @@
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-import chess.engine
+import chess
 import numpy as np
 
-from bullet_search import BulletSearch, blend, budget
+from bot import Bot, History
+from bullet_search import evaluate, review
+
+
+def line(*moves):
+    h = History()
+    for san in moves:
+        h.push(h.board.parse_san(san))
+    return h
 
 
 class SearchTests(unittest.TestCase):
-    def setUp(self):
-        self.board = chess.Board()
-        self.board.push_san("e4")
-        self.moves = [self.board.parse_san(m) for m in ("e5", "c5", "a6")]
-        self.prior = np.array([0., .05, .95])
+    def test_recover_defense_absent_from_scratch_shortlist(self):
+        h = line("e4", "e5", "Nf3", "Nc6", "Bb5", "a6")
+        moves = [h.board.parse_san(m) for m in ("O-O", "Ba4")]
+        bot = Mock()
+        bot.policy.return_value = (moves[::-1], np.array([.3, .7]), 0)
+        with patch("bullet_search.evaluate", return_value=np.array([.15, .55])):
+            weights = review(bot, h, moves, np.array([1., 0.]), 50, False)
+        np.testing.assert_array_equal(weights, [0., 1.])
 
-    def evaluate(self, scores):
-        lines = [dict(pv=[move], score=chess.engine.PovScore(score, chess.WHITE))
-                 for move, score in zip(self.moves, scores)]
-        return blend(self.board, self.moves, self.prior, lines)
+    def test_never_reintroduce_mating_reply(self):
+        h = line("f3", "e5")
+        moves = [h.board.parse_san(m) for m in ("g4", "e4")]
+        bot = Mock()
+        bot.policy.return_value = (moves, np.array([.999, .001]), 0)
+        weights = review(bot, h, moves, np.array([0., 1.]), 2, False)
+        np.testing.assert_array_equal(weights, [0., 1.])
 
-    def test_black_only_defense_outside_shortlist(self):
-        result = self.evaluate(map(chess.engine.Cp, [10, 70, 200]))
-        np.testing.assert_array_equal(result, [1., 0., 0.])
+    def test_reply_refutes_favorite_without_changing_history(self):
+        h = line("e4", "c5")
+        moves = [h.board.parse_san(m) for m in ("Nf3", "Nc3")]
+        before = h.board.fen(), h.seen.copy(), h.snaps.copy(), h.board.move_stack.copy()
+        bot = Mock(cfg={"king_takes_rook": True})
+        with patch("bullet_search.predict", side_effect=[
+            (np.array([.40, .42]), np.zeros((2, 4288))),
+            (np.array([.10, .58]), None)
+        ]) as net:
+            scores = evaluate(bot, h, moves, deep=True)
+        self.assertLess(scores[0], scores[1])
+        self.assertEqual(net.call_count, 2)
+        self.assertEqual(before, (h.board.fen(), h.seen, h.snaps, h.board.move_stack))
 
-    def test_variety_within_safe_band(self):
-        result = self.evaluate(map(chess.engine.Cp, [20, 20, 60]))
-        self.assertGreater(result[0], 0)
-        self.assertGreater(result[1], result[0])
-        self.assertEqual(result[2], 0)
-        self.assertAlmostEqual(result.sum(), 1.)
+    def test_terminal_positions_override_neural_values(self):
+        h = History(chess.Board("7k/8/5KQ1/8/8/8/8/8 w - - 0 42"))
+        moves = [h.board.parse_san(m) for m in ("Qg7#", "Qf7")]
+        with patch("bullet_search.predict", return_value=(np.array([.99, .01]), None)):
+            np.testing.assert_array_equal(evaluate(Mock(), h, moves, True), [1., .5])
 
-    def test_mate_distance(self):
-        result = self.evaluate(map(chess.engine.Mate, [-1, -3, 1]))
-        np.testing.assert_array_equal(result, [1., 0., 0.])
-
-    def test_time_pressure(self):
-        self.assertLess(budget(2, self.prior, False)[0], budget(9, self.prior, False)[0])
-        self.assertLess(budget(60, self.prior, True)[0], budget(60, self.prior, False)[0])
-
-    def test_failure_falls_back_and_releases_process(self):
-        search = BulletSearch("stockfish")
-        with patch.object(chess.engine.SimpleEngine, "popen_uci") as launch:
-            launch.return_value.analyse.side_effect = TimeoutError
-            with self.assertLogs(level="ERROR"):
-                self.assertIsNone(search.review(self.board, self.moves, self.prior, 60, True))
-            launch.return_value.close.assert_called_once()
-            self.assertIsNone(search.engine)
-
-    @unittest.skipUnless(os.getenv("CARUANA_STOCKFISH"), "requires Stockfish")
-    def test_real_bullet_and_rapid_routing(self):
-        from bot import Bot, History
-        bot = Bot("caruana", threads=1, seed=3, bullet_engine=os.environ["CARUANA_STOCKFISH"])
-        self.addCleanup(bot.close)
+    def test_scramble_uses_only_bullet_policy(self):
         h = History()
-        for uci in ("f2f3", "e7e5", "g2g4"):
-            h.push(chess.Move.from_uci(uci))
-        fen = h.board.fen()
-        move, info = bot.choose(h, practice=True, base=60, clock=2)
-        self.assertEqual(move.uci(), "d8h4")
-        self.assertTrue(info["uses_stockfish"])
-        self.assertEqual(info["think"], 0)
-        self.assertEqual(h.board.fen(), fen)
-        with patch.object(bot.search, "review", side_effect=AssertionError):
-            bot.choose(History(), practice=True, base=600, clock=600)
+        moves = list(h.board.legal_moves)
+        prior = np.full(len(moves), 1 / len(moves))
+        bot = Mock()
+        self.assertIs(review(bot, h, moves, prior, 1, True), prior)
+        bot.policy.assert_not_called()
+
+    def test_no_engine_even_with_obsolete_environment_setting(self):
+        with patch.dict(os.environ, {"CARUANA_STOCKFISH": "/usr/games/stockfish"}), \
+             patch("subprocess.Popen", side_effect=AssertionError("unexpected external engine")):
+            bot = Bot("caruana", threads=1, seed=3)
+            self.addCleanup(bot.close)
+            h = line("e4", "c5", "Nf3", "d6", "d4", "cxd4", "Nxd4", "Nf6", "Nc3", "a6")
+            move, _ = bot.choose(h, practice=True, base=60, clock=45)
+            self.assertTrue(h.board.is_legal(move))
+            move, info = bot.choose(line("f3", "e5", "g4"), practice=True, base=60, clock=2)
+            self.assertEqual(move.uci(), "d8h4")
+            self.assertEqual(info["think"], 0)

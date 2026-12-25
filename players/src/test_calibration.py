@@ -155,42 +155,26 @@ class CalibrationTests(unittest.TestCase):
             self.assertEqual(len(h.board.move_stack), 2)
 
     def test_bullet_review_preserves_close_odds_and_avoids_large_losses(self):
-        from bot import Bot, History
-        from unittest.mock import Mock
-        bot = Bot.__new__(Bot)
-        h = History()
-        for san in ("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"):
-            h.push(h.board.parse_san(san))
-        moves = [h.board.parse_san(m) for m in ("Ba4", "Bxc6", "O-O", "d3")]
+        from bullet_search import sample_weights
         p = np.array([.35, .25, .4, 0.])
-        bot.continuation_scores = Mock(return_value=np.array([.18, .52, .51]))
-        result = bot.review(h, moves, p, .75)
+        result = sample_weights(p, np.array([.52, .51, .18, .5]))
         self.assertAlmostEqual(result[0] / result[1], .35 / .25)
         self.assertLess(result[2], .01)
         self.assertEqual(result[3], 0.)
         self.assertAlmostEqual(result.sum(), 1.)
-        np.testing.assert_array_equal(bot.review(h, moves, p, .03), p)
-        self.assertEqual(bot.continuation_scores.call_count, 1)
 
     def test_bullet_can_find_low_probability_defense(self):
-        from bot import Bot, History
-        from unittest.mock import Mock
-        bot = Bot.__new__(Bot)
-        h = History()
-        for san in ("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"):
-            h.push(h.board.parse_san(san))
-        moves = [h.board.parse_san(m) for m in ("O-O", "Ba4")]
-        bot.continuation_scores = Mock(return_value=np.array([.22, .52]))
-        result = bot.review(h, moves, np.array([.995, .005]), 1.)
+        from bullet_search import sample_weights
+        result = sample_weights(np.array([.995, .005]), np.array([.22, .52]))
         self.assertGreater(result[1], .95)
 
-    def test_bullet_proposals_use_only_scratch_network(self):
+    def test_bullet_combines_player_and_scratch_networks(self):
         from bot import Bot, History
         from unittest.mock import patch
         bot = Bot("caruana", threads=1, seed=7)
         self.addCleanup(bot.close)
         h = History()
-        with patch.object(bot, "policy", side_effect=AssertionError("legacy policy used")):
+        with patch.object(bot, "policy", wraps=bot.policy) as strategic:
             for ply in range(60):
                 if h.board.is_game_over():
                     break
@@ -200,6 +184,7 @@ class CalibrationTests(unittest.TestCase):
                 self.assertIn(move, h.board.legal_moves)
                 self.assertEqual(info["known"], 0)
                 h.push(move)
+        self.assertTrue(strategic.called)
         self.assertFalse(bot.opening_draws)
         with patch.object(bot.bullet_net, "policy", side_effect=AssertionError("bullet in rapid")):
             bot.choose(History(), practice=True, base=60, control="rapid")
