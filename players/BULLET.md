@@ -6,6 +6,27 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 12
+
+The selector now tightens its evaluation as the board empties, independent
+of move number. Under pressure it reduces this adjustment by up to 55%,
+so that the learned Caruana policy still influences late decisions.
+The mate checks, candidate count and clock budget are unchanged.
+
+Run `python players/audit_bullet_curve.py ARCHIVE_DIR` to compare revisions
+11 and 12 on identical shortlists. The late rows are a subset of the
+overall results starting at ply 66, the old phase transition. The audit
+counts only turns that reach the value comparison, excluding the last
+three seconds. Its internal estimates cannot measure Elo or game ratings.
+
+With recorded clocks, the expected share of moves losing at least five
+percentage points of predicted result changed as follows.
+
+| Sample | Decisions | Revision 11 | Revision 12 | Recorded moves |
+| --- | ---: | ---: | ---: | ---: |
+| Overall | 409 | 17.5% | 18.1% | 19.3% |
+| Ply 66 onward | 105 | 9.5% | 12.1% | 17.1% |
+
 ## Bullet selector revision 11
 
 Revision 10 strongly preferred the highest estimated result even when
@@ -16,7 +37,7 @@ influence of small differences in estimated result. The penalty steepens
 above a 10.5 percentage point gap. In the middlegame, the cutoff ranges
 from 15 points in calm positions to 22 under maximum pressure.
 
-A first trial gave up too much strength in long games. The deployed
+A first trial gave up too much strength in long games. The revision 11
 selector gradually tightens its evaluation and gives more weight to
 the tactical shortlist as the game progresses. This starts after ply
 66 or below 14 pieces, whichever happens first. The adjustment reaches
@@ -24,8 +45,8 @@ its full effect at ply 98 or eight pieces. At that point the cutoff is
 8.5 points even under pressure.
 
 Calibration used 463 reviewed decisions from the scratch network's
-validation split. Opponent ratings are used only for reporting. The audit
-compares revisions 10 and 11 on identical inputs, using the same loss
+validation split. Opponent ratings are used only for reporting. The revision 11 audit
+compared revisions 10 and 11 on identical inputs, using the same loss
 definition and sampling protocol described below. Run it with
 `--alternate` to sample up to three additional turns from each game after
 excluding the initial sample. Both sets use the same test games, and

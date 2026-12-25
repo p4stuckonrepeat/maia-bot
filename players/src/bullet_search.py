@@ -103,10 +103,18 @@ def player_weights(prior, scores, pressure, confidence, strategic, ending):
     """Let the Caruana policy guide the final choice among tactical candidates."""
     # The shortlist already blends both networks. Temper that blend before
     # restoring the player policy's preference for familiar continuations.
+    # Under pressure retain more of the learned policy, even in a pawn
+    # ending. Keep enough of the stricter cutoff to protect forced defenses.
+    ending *= 1. - .55 * pressure
     style = prior ** (.42 - .12 * pressure)
     style *= (strategic + .0001) ** (.40 + .34 * confidence)
     style = style ** (1. - ending) * prior ** (1.25 * ending)
     return sample_weights(style, scores, pressure, ending)
+
+
+def endgame_weight(board):
+    """Phase depends on exchanges, independent of move number."""
+    return np.clip((14 - board.occupied.bit_count()) / 6, 0., 1.)
 
 
 def review(bot, history, moves, instinct, seconds, familiar):
@@ -148,8 +156,8 @@ def review(bot, history, moves, instinct, seconds, familiar):
         scores = evaluate(bot, history, moves_to_check, deep=seconds > 15 and not familiar)
         pressure = decision_pressure(board, strategic, instinct, seconds)
         confidence = np.clip((strategic.max() - .65) / .25, 0., 1.)
-        ending = np.clip(max((board.ply() - 66) / 32,
-                             (14 - board.occupied.bit_count()) / 6), 0., 1.)
+        # Long tactical middlegames can last well past move 50.
+        ending = endgame_weight(board)
         weights = player_weights(weights, scores, pressure, confidence, strategic[selected], ending)
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
