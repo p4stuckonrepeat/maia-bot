@@ -75,6 +75,7 @@ class Game:
     revision: int = 0
     white_ms: float = CLOCK_MS
     black_ms: float = CLOCK_MS
+    pace: float | None = None
     result: str | None = None
     termination: str | None = None
     moves: list[str] = field(default_factory=list)
@@ -99,7 +100,8 @@ def _busy(message="Practice board busy. Retry the same move."):
 class PracticeGames:
     """Bounded in-memory games; all mutations commit under one game lock."""
 
-    def __init__(self, picker, *, now=time.monotonic):
+    def __init__(self, picker, *, now=time.monotonic, timed=False):
+        self.timed = timed
         self.picker = picker
         self.now = now
         self.games: dict[str, Game] = {}
@@ -214,6 +216,7 @@ class PracticeGames:
             game.board = chess.Board()
             game.moves.clear()
             game.white_ms = game.black_ms = CLOCK_MS
+            game.pace = None
             game.result = game.termination = None
             game.turn_started = now
             game.last_reset = now
@@ -250,6 +253,7 @@ class PracticeGames:
             white = game.white_ms - max(0., now - game.turn_started) * 1000
             black = game.black_ms
             handoff = now
+            info = {}
             if result is None:
                 if not self.flight.acquire(blocking=False):
                     raise _busy()
@@ -264,7 +268,13 @@ class PracticeGames:
                     f"{game.session_id}:{game.revision}".encode()).digest(), "big")
                 bot_started = self.now()
                 try:
-                    selected = self.picker(next_board.copy(), random.Random(seed))
+                    args = next_board.copy(), random.Random(seed)
+                    if self.timed:
+                        selected, info = self.picker(
+                            *args, base=CLOCK_MS / 1000, clock=black / 1000,
+                            opp_last=max(0., now - game.turn_started), pace=game.pace)
+                    else:
+                        selected = self.picker(*args)
                 except PracticeBusy:
                     raise _busy() from None
                 except PracticeUnavailable:
@@ -272,10 +282,16 @@ class PracticeGames:
                 except Exception:
                     LOG.exception("Isolated practice reply failed")
                     raise HTTPException(503, "Practice opponent unavailable. Retry the same move.") from None
-                handoff = self.now()
                 if not isinstance(selected, chess.Move) or not next_board.is_legal(selected):
                     LOG.error("Isolated practice returned an illegal reply")
                     raise HTTPException(503, "Practice opponent unavailable. Retry the same move.")
+                # Other games can run inference while this opponent thinks.
+                self.flight.release()
+                flight = False
+                remaining = info.get("think", 0.) - (self.now() - bot_started)
+                if remaining > 0:
+                    time.sleep(remaining)
+                handoff = self.now()
                 black -= max(0., handoff - bot_started) * 1000
                 if black <= 0:
                     black = 0.
@@ -290,6 +306,7 @@ class PracticeGames:
 
             # Atomic publication of this complete legal turn (or terminal
             # move/flag). No caller-controlled board is ever stored.
+            game.pace = info.get("pace")
             game.board = next_board
             game.moves.extend(notation)
             game.white_ms, game.black_ms = max(0., white), max(0., black)
@@ -348,9 +365,9 @@ async def _payload(request, model):
         raise HTTPException(422, "Invalid practice request.") from None
 
 
-def mount_practice_board(service, picker):
+def mount_practice_board(service, picker, *, timed=False):
     """Mount only the isolated playable board on an existing FastAPI app."""
-    games = PracticeGames(picker)
+    games = PracticeGames(picker, timed=timed)
     service.state.isolated_practice = games
     # The opaque session still authorizes each operation. This public routing
     # hint only keeps a per-process game on the Machine which created it.

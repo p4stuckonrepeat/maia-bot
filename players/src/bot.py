@@ -6,7 +6,7 @@ import chess
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from practice_rules import (
-    bullet_pressure, decision_delay, finish_mate,
+    bullet_choices, bullet_pressure, decision_delay, finish_mate,
     plan_weights, positional_choices, practice_delay, quiet_return,
 )
 from encoding import History, legal_indices, planes
@@ -62,6 +62,7 @@ class Bot:
         s.book = json.loads((directory / 'book.json').read_text()) if s.cfg.get('book_alpha') else {}
         timing = directory / 'time.json'
         s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
+        s.player = name
         s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock()
 
@@ -88,13 +89,15 @@ class Bot:
         return u
 
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
-               estimate_pressure=False):
+               estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
             w = np.log(p[cand]+1e-12)
+            bullet = practice and s.player == "caruana" and (
+                control == "bullet" if control else bool(base and base <= 120))
             pressure = 0.
             if 'scramble_below' in c and clock is not None and base:
                 if practice and base <= 120:
@@ -113,7 +116,7 @@ class Bot:
             if len(cand) > 1 and not known:
                 if practice and b.ply() >= 16:
                     q = positional_choices(b, moves, q, comparable, c.get('quiet_exponent', 1.))
-                if b.ply() >= 20 and not b.is_check():
+                if not bullet and b.ply() >= 20 and not b.is_check():
                     quiet = any(comparable[j] and not b.is_capture(m) and not b.gives_check(m)
                                 for j, m in enumerate(moves))
                     if quiet:
@@ -150,7 +153,9 @@ class Bot:
                 if practice and c.get('plan_weight') and pressure < 1 and base and base <= 120:
                     strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
                     q = plan_weights(b, moves, q, comparable, strength)
-            if practice and b.ply() < 2 and known:
+                if bullet:
+                    q = bullet_choices(b, moves, q, pressure)
+            if practice and not bullet and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
             else:
