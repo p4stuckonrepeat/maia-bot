@@ -99,10 +99,21 @@ def check():
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
                            instant_book=True)
     after = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
-    for fen, count in ((start, 0), (after, 2)):
-        with request("/move", bullet | {"fen": fen}, key=os.environ["MOVE_KEY"]) as r:
-            reply = json.load(r)
+    from http.client import HTTPSConnection
+    third = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+    connection = HTTPSConnection("maia-bot.fly.dev", timeout=30)
+    try:
+        for fen, count in ((start, 0), (after, 2), (third, 4)):
+            connection.request("POST", "/move", json.dumps(bullet | {"fen": fen}),
+                               {"Content-Type": "application/json", "Origin": ORIGIN,
+                                "X-Move-Key": os.environ["MOVE_KEY"]})
+            response = connection.getresponse()
+            assert response.status == 200, response.status
+            reply = json.loads(response.read())
+            print("verified bullet history", count, reply["history_plies"], reply["think_time_ms"])
             assert reply["history_plies"] == count and reply["think_time_ms"] == 0
+    finally:
+        connection.close()
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):

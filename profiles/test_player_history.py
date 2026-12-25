@@ -35,11 +35,15 @@ class PlayerHistory(unittest.TestCase):
     def test_expired_unrelated_and_invalid_transitions(self):
         cache = RecentTurns()
         board = chess.Board()
+        board.push_san('e4')
+        board.push_san('e5')
+        self.assertEqual(len(cache.observe(('cold',), chess.Board(board.fen())).move_stack), 2)
+        cache = RecentTurns()
         with patch('profiles.players.time.monotonic', return_value=0):
             cache.observe(('a',), board.copy())
             cache.observe(('b',), board.copy())
-        board.push_san('e4')
-        board.push_san('e5')
+        board.push_san('Nf3')
+        board.push_san('Nc6')
         with patch('profiles.players.time.monotonic', return_value=1):
             self.assertFalse(cache.observe(('c',), chess.Board(board.fen())).move_stack)
             wrong = chess.Board(board.fen())

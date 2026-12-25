@@ -43,7 +43,10 @@ class RecentTurns:
                     board = start
                     break
                 start.pop()
-        elif prior and board.ply() > 1:
+        elif board.ply() == 2:
+            # The first full move is recoverable even after a cold start.
+            board = connect_turns(chess.Board(), board)
+        elif prior and board.ply() > 2:
             last = prior[1]
             board = last if last.fen() == board.fen() else connect_turns(last, board)
         self.entries[key] = (now, board)
