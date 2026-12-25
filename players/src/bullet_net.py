@@ -141,6 +141,11 @@ def describe(board, remaining):
     return moves, np.asarray(rows, dtype=np.float32)
 
 
+def edge_distance(sq):
+    rank, file = divmod(sq, 8)
+    return min(rank, file, 7 - rank, 7 - file)
+
+
 def finish_ending(board, moves, probabilities):
     """Handle immediate endings and help a heavy piece corner a lone king."""
     side = board.turn
@@ -167,8 +172,11 @@ def finish_ending(board, moves, probabilities):
                     safe[i] = 0.
                 else:
                     approach = distance - chess.square_distance(board.king(side), king)
-                    escapes = board.legal_moves.count()
-                    safe[i] *= 2. ** (2 * approach - escapes)
+                    escapes = list(board.legal_moves)
+                    # Cut off the most central escape before bringing the king up.
+                    center = max((edge_distance(m.to_square)
+                                  for m in escapes), default=0)
+                    safe[i] = safe[i] ** .28 * 2. ** (3 * approach - len(escapes) - center)
         finally:
             board.pop()
     if mates.sum():
@@ -214,12 +222,88 @@ def tactical_balance(board, move):
         board.pop()
 
 
+def fork_risk(board):
+    """Estimate threats from safe knight and pawn forks on the next turn."""
+    side = board.turn
+    own = board.occupied_co[side]
+    targets = board.occupied_co[not side] & ~board.pawns
+    if targets.bit_count() < 2:
+        return 0
+    worst = 0
+    for move in board.generate_legal_moves(from_mask=own & (board.knights | board.pawns)):
+        if move.promotion:
+            continue
+        sq = move.to_square
+        knight = board.piece_type_at(move.from_square) == chess.KNIGHT
+        attacks = chess.BB_KNIGHT_ATTACKS[sq] if knight else chess.BB_PAWN_ATTACKS[side][sq]
+        hits = attacks & targets
+        if hits.bit_count() < 2:
+            continue
+        board.push(move)
+        try:
+            if any(board.generate_legal_captures(to_mask=chess.BB_SQUARES[sq])):
+                continue
+            cost = 3 if knight else 1
+            values = [VALUE[board.piece_type_at(t)] - (cost if board.is_attacked_by(not side, t) else 0)
+                      for t in chess.scan_forward(hits)]
+            worst = max(worst, sorted(values)[-2])
+        finally:
+            board.pop()
+    return worst
+
+
+def purpose(board, move, balance):
+    """Favor development, active pieces and follow-through in comparable positions."""
+    side = board.turn
+    a, b = move.from_square, move.to_square
+    piece = board.piece_type_at(a)
+    early = board.ply() < 24
+    score = 0.
+    if early:
+        home = 0 if side else 7
+        if board.is_castling(move):
+            score += .5
+        elif piece in (chess.KNIGHT, chess.BISHOP) and a // 8 == home:
+            score += .35
+        elif piece == chess.KING and not board.is_check():
+            score -= .6
+    capture = board.is_capture(move)
+    recapture = capture and board.move_stack and board.peek().to_square == b
+    if not capture and not board.is_check() and len(board.move_stack) >= 2:
+        last = board.move_stack[-2]
+        if (a == last.to_square and b == last.from_square
+                and not board.is_attacked_by(not side, a) and not board.gives_check(move)):
+            score -= .5
+    passed = pawn_shape(board, side)[2] if piece == chess.PAWN else 0
+    old = board.attacks_mask(a)
+    board.push(move)
+    try:
+        if capture and not recapture and balance == 0 and not board.is_check():
+            score -= .65
+        if piece in (chess.KNIGHT, chess.BISHOP, chess.ROOK):
+            attacks = board.attacks_mask(b)
+            score += .055 * (attacks.bit_count() - old.bit_count())
+            zone = chess.BB_KING_ATTACKS[board.king(not side)]
+            score += .14 * ((attacks & zone).bit_count() - (old & zone).bit_count())
+        if board.is_check() and not capture and balance == 0:
+            score -= .22
+        if piece == chess.PAWN and board.occupied.bit_count() <= 14:
+            progress = pawn_shape(board, side)[2]
+            score += min(1., (progress - passed) * 4)
+        score -= min(3., fork_risk(board) * .85)
+    finally:
+        board.pop()
+    return score
+
+
 def tactical_choices(board, moves, p, remaining):
     """Keep the learned ordering for sound alternatives and screen tactical outliers."""
     if __package__:
         from .practice_rules import allows_mate
     else:
         from practice_rules import allows_mate
+    if board.ply() < 2 and board.occupied.bit_count() == 32 and board.root().fen() == chess.STARTING_FEN:
+        return p
     order = np.argsort(-p)
     mates = np.zeros_like(p)
     for i in order:
@@ -245,7 +329,10 @@ def tactical_choices(board, moves, p, remaining):
         # Preserve some risk in the scramble. Reward clear material wins only.
         viable |= balance >= -1
         adjustment = min(2., max(0., balance - 2) * .45) + max(-7., min(0., balance) * 1.65)
-        weights[i] = p[i] * np.exp(focus * adjustment)
+        adjustment += purpose(board, moves[i], balance)
+        # Trust a clear preference more when time permits.
+        confidence = min(1., max(0., p[order[0]] - .35) * 2)
+        weights[i] = p[i] ** (1 + .5 * confidence * focus) * np.exp(focus * adjustment)
     return weights / weights.sum() if weights.any() else p
 
 
@@ -266,4 +353,7 @@ class BulletNet:
         scores = self.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
         p = np.exp(scores - scores.max())
         p = finish_ending(board, moves, p / p.sum())
+        if board.occupied_co[not board.turn].bit_count() == 1 and (
+                board.occupied_co[board.turn] & (board.rooks | board.queens)):
+            return moves, p
         return moves, tactical_choices(board, moves, p, remaining)

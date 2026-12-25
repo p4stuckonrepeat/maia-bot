@@ -100,3 +100,15 @@ In 24 seeded 1+0 self-play simulations the raw network produced four
 stalemates. With the ending rule the same seeds produced 21 mates, two
 threefold repetitions and one insufficient-material draw. These simulations
 used the model clocks for decisions and a 240-ply limit without flagging.
+
+## Bullet selector revision 3
+
+The selector checks whether the opponent can land a knight or pawn fork
+without an immediate recapture. It also favors development, castling,
+activity near the king and passed pawn advances. It discounts unforced
+backtracking, routine equal exchanges and some quiet checks. Strong model
+preferences carry more weight with time on the clock.
+
+Against a lone king, the rook and queen ending rule now scores all legal
+choices directly to retain king approaches outside the usual shortlist.
+It gives extra weight to keeping the defending king near the edge.
