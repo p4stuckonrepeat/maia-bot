@@ -6,7 +6,7 @@ import chess
 import numpy as np
 
 from bot import Bot, History
-from bullet_search import decision_pressure, evaluate, player_weights, review, sample_weights
+from bullet_search import decision_pressure, endgame_weight, evaluate, player_weights, review, sample_weights
 
 
 def line(*moves):
@@ -99,6 +99,22 @@ class SearchTests(unittest.TestCase):
         self.assertGreater(rushed[0], rushed[1])
         ending = player_weights(prior, scores, 1., 0., prior, 1.)
         np.testing.assert_array_equal(ending, [1., 0., 0.])
+
+    def test_late_move_number_does_not_force_endgame_play(self):
+        board = chess.Board()
+        board.fullmove_number = 55
+        self.assertEqual(endgame_weight(board), 0.)
+        board = chess.Board("8/5k2/4p3/8/8/4P3/5K2/8 w - - 0 20")
+        self.assertEqual(endgame_weight(board), 1.)
+
+    def test_rushed_ending_keeps_playable_alternatives(self):
+        prior = np.array([.5, .4, .1])
+        scores = np.array([.63, .57, .25])
+        calm = player_weights(prior, scores, 0., 0., prior, 1.)
+        rushed = player_weights(prior, scores, 1., 0., prior, 1.)
+        self.assertGreater(rushed[1], calm[1])
+        self.assertEqual(rushed[2], 0.)
+        self.assertGreater(rushed[0], rushed[1])
 
     def test_only_defense_survives_maximum_pressure(self):
         scores = np.array([.14, .52, .23])

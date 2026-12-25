@@ -1,4 +1,4 @@
-"""Replay held-out Caruana decisions against the revision 10 and 11 samplers.
+"""Replay held-out Caruana decisions against the revision 11 and 12 samplers.
 
 Run from the repo root with python players/audit_bullet_curve.py ARCHIVE_DIR.
 Uses the same monthly files as prepare_bullet.py. No external engine.
@@ -51,12 +51,11 @@ def compare(history, move, seconds):
 
     def paired(prior, scores, pressure, confidence, strategic, ending):
         # Both selectors see exactly the same network outputs and shortlist.
-        gap = scores.max() - scores
-        exponent = 1. + .4 * confidence - .28 * pressure
-        slope = 4. + 38. * (1. - pressure) ** 2
-        old = prior ** exponent * np.exp(-slope * np.maximum(0., gap - .012 - .018 * pressure))
-        old[gap > .085 + .08 * pressure] = 0.
-        captured.append(old / old.sum())
+        phase = max(ending, np.clip((board.ply() - 66) / 32, 0., 1.))
+        style = prior ** (.42 - .12 * pressure)
+        style *= (strategic + .0001) ** (.40 + .34 * confidence)
+        style = style ** (1. - phase) * prior ** (1.25 * phase)
+        captured.append(bullet_search.sample_weights(style, scores, pressure, phase))
         return original(prior, scores, pressure, confidence, strategic, ending)
 
     evaluate = bullet_search.evaluate
@@ -113,6 +112,8 @@ def replay(item):
             metrics = compare(history, move, seconds)
             if metrics is not None:
                 rows.append((mode, group, metrics))
+                if not spread and board.ply() >= 66:
+                    rows.append((mode + '-late', group, metrics))
     if spread and rows:
         # Keep each game's weight equal, independent of how long it lasted.
         return [('game', group, np.mean([r[2] for r in rows], axis=0))]
@@ -135,10 +136,10 @@ if __name__ == '__main__':
             for mode, group, metrics in rows:
                 groups[mode, group].append(metrics)
                 groups[mode, 'all'].append(metrics)
-    print('mode, opponent, count, mean loss (human/v10/v11), fraction losing >=5 points (human/v10/v11)')
+    print('mode, opponent, count, mean loss (human/v11/v12), fraction losing >=5 points (human/v11/v12)')
     for key, rows in sorted(groups.items()):
         print(*key, len(rows), np.round(np.mean(rows, axis=0), 4))
 
         if args.spread:
-            print('Game mean loss, 10th/50th/90th percentiles, columns human/v10/v11')
+            print('Game mean loss, 10th/50th/90th percentiles, columns human/v11/v12')
             print(np.round(np.percentile(np.array(rows)[:, :3], [10, 50, 90], axis=0), 3))
