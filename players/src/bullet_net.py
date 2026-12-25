@@ -177,6 +177,78 @@ def finish_ending(board, moves, probabilities):
     return safe / total if total else probabilities
 
 
+def material_gain(board, move):
+    victim = board.piece_type_at(move.to_square) or int(board.is_en_passant(move))
+    return VALUE[victim] + (VALUE[move.promotion] - 1 if move.promotion else 0)
+
+
+def tactical_balance(board, move):
+    """Material after the strongest immediate capture and exchanges on its square."""
+    if __package__:
+        from .sacrifice import exchange
+    else:
+        from sacrifice import exchange
+    gain = material_gain(board, move)
+    board.push(move)
+    try:
+        loss = 0
+        # Include promotions, even when the pawn advances without capturing.
+        targets = board.occupied_co[not board.turn]
+        if board.ep_square is not None:
+            targets |= chess.BB_SQUARES[board.ep_square]
+        if board.turn == chess.BLACK and board.pawns & board.occupied_co[board.turn] & chess.BB_RANK_2:
+            targets |= chess.BB_RANK_1
+        if board.turn == chess.WHITE and board.pawns & board.occupied_co[board.turn] & chess.BB_RANK_7:
+            targets |= chess.BB_RANK_8
+        for reply in list(board.generate_legal_moves(to_mask=targets)):
+            taken = material_gain(board, reply)
+            if taken <= loss:
+                continue
+            board.push(reply)
+            try:
+                loss = max(loss, taken - exchange(board, reply.to_square, depth=3))
+            finally:
+                board.pop()
+        return gain - loss
+    finally:
+        board.pop()
+
+
+def tactical_choices(board, moves, p, remaining):
+    """Keep the learned ordering for sound alternatives and screen tactical outliers."""
+    if __package__:
+        from .practice_rules import allows_mate
+    else:
+        from practice_rules import allows_mate
+    order = np.argsort(-p)
+    mates = np.zeros_like(p)
+    for i in order:
+        if board.gives_check(moves[i]):
+            board.push(moves[i])
+            try:
+                if board.is_checkmate():
+                    mates[i] = p[i]
+            finally:
+                board.pop()
+    if mates.any():
+        return mates / mates.sum()
+    # Do not let a large number of individually unlikely moves dominate sampling.
+    weights = np.zeros_like(p)
+    viable = False
+    focus = .7 + .3 * min(1., remaining / .25)
+    for rank, i in enumerate(order):
+        if viable and (rank >= 10 or p[i] < p[order[0]] * .035):
+            break
+        if not p[i] or allows_mate(board, moves[i]):
+            continue
+        balance = tactical_balance(board, moves[i])
+        # Preserve some risk in the scramble. Reward clear material wins only.
+        viable |= balance >= -1
+        adjustment = min(2., max(0., balance - 2) * .45) + max(-7., min(0., balance) * 1.65)
+        weights[i] = p[i] * np.exp(focus * adjustment)
+    return weights / weights.sum() if weights.any() else p
+
+
 class BulletNet:
     def __init__(self, path):
         import onnxruntime as ort
@@ -193,4 +265,5 @@ class BulletNet:
             raise ValueError('No legal moves')
         scores = self.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
         p = np.exp(scores - scores.max())
-        return moves, finish_ending(board, moves, p / p.sum())
+        p = finish_ending(board, moves, p / p.sum())
+        return moves, tactical_choices(board, moves, p, remaining)

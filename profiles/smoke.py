@@ -96,6 +96,10 @@ def check():
                 assert reply["uci"] in LEGAL
             print(player, "response_ms", reply["response_ms"])
 
+    mate = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"
+    with request("/move", legacy | dict(fen=mate, personality="hiraku", target_elo=3200, time_control="bullet", mode="raw"), key=os.environ["MOVE_KEY"]) as r:
+        assert json.load(r)["uci"] == "d8h4"
+
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
                            instant_book=True)

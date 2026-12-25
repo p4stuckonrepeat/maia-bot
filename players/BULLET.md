@@ -1,6 +1,6 @@
 # Caruana Bullet
 
-The standard Bullet practice preset samples the softmax over all legal moves
+The standard Bullet practice preset starts with probabilities over all legal moves
 from `bullet/caruana/net.onnx`. A shared neural network scores each move
 using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses no
@@ -20,6 +20,14 @@ checks, mate, recent moves and the clock before the decision. Missing clocks
 use interpolated median training clock fractions at ten-ply intervals,
 pooling plies from 100 onward. Only the last four plies enter directly.
 The network has no recurrent state or explicit long-term planner.
+
+The selector takes mate in one and screens for immediate mating replies.
+It normally considers up to ten moves with at least 3.5% of the leading
+probability. It widens the choices if none avoid immediate mate and a
+material loss of two or more points. It checks captures and promotions
+on the entire board, including up to three further captures on the same
+square. Material influences sampling less under time pressure. This short
+lookahead can miss forks and underestimate sacrifices with delayed compensation.
 
 One endgame rule adjusts sampling when Caruana has a rook or queen and
 faces only a king with at most one pawn. Prefer immediate mate and avoid
@@ -67,7 +75,7 @@ feature shards outside the repository.
 
 Run `python evaluate_bullet.py /tmp/bullet-data/features bullet/caruana/net.onnx`
 with the training dependencies and ONNX Runtime. Add `--validation` for the
-validation split. This measures raw network outputs before the endgame rule.
+validation split. This measures raw network outputs before tactical and endgame adjustments.
 
 | Test metric on 9,572 decisions | First network | Version 2 |
 | --- | ---: | ---: |
