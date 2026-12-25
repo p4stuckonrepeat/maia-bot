@@ -6,7 +6,7 @@ import chess
 import numpy as np
 
 from bot import Bot, History
-from bullet_search import evaluate, review
+from bullet_search import decision_pressure, evaluate, review, sample_weights
 
 
 def line(*moves):
@@ -53,6 +53,36 @@ class SearchTests(unittest.TestCase):
         moves = [h.board.parse_san(m) for m in ("Qg7#", "Qf7")]
         with patch("bullet_search.predict", return_value=(np.array([.99, .01]), None)):
             np.testing.assert_array_equal(evaluate(Mock(), h, moves, True), [1., .5])
+
+    def test_complexity_and_time_change_close_decisions(self):
+        board = line("e4", "e5", "Nf3", "Nc6").board
+        clear = np.array([.92, .05, .03])
+        split = np.array([.36, .34, .30])
+        easy = decision_pressure(board, clear, clear, 50)
+        tense = decision_pressure(board, split, clear, 50)
+        rushed = decision_pressure(board, split, clear, 7)
+        self.assertLess(easy, tense)
+        self.assertLess(tense, rushed)
+        scores = np.array([.55, .48, .25])
+        distributions = [sample_weights(split, scores, p) for p in (easy, tense, rushed)]
+        self.assertLess(distributions[0][1], distributions[1][1])
+        self.assertLess(distributions[1][1], distributions[2][1])
+        for weights in distributions:
+            self.assertEqual(weights[2], 0.)
+            self.assertAlmostEqual(weights.sum(), 1.)
+
+    def test_recent_check_adds_pressure_without_mutating_history(self):
+        board = line("e4", "d5", "exd5", "Qxd5", "Nc3", "Qe5+", "Be2", "Nf6").board
+        before = board.fen(), board.move_stack.copy()
+        p = np.array([.55, .45])
+        self.assertGreater(decision_pressure(board, p, p, 40),
+                           decision_pressure(board.copy(stack=False), p, p, 40))
+        self.assertEqual(before, (board.fen(), board.move_stack))
+
+    def test_only_defense_survives_maximum_pressure(self):
+        scores = np.array([.14, .52, .23])
+        weights = sample_weights(np.array([.99, .001, .009]), scores, pressure=1.)
+        np.testing.assert_array_equal(weights, [0., 1., 0.])
 
     def test_scramble_uses_only_bullet_policy(self):
         h = History()

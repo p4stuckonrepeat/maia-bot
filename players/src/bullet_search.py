@@ -62,13 +62,37 @@ def evaluate(bot, history, moves, deep):
     return scores
 
 
-def sample_weights(prior, scores):
-    """Keep the player's preferences for close alternatives, penalize clear losses."""
+def decision_pressure(board, strategic, instinct, seconds):
+    """Estimate how hard this decision is from information available before play."""
+    ambiguity = np.clip((.85 - strategic.max()) / .5, 0., 1.)
+    # Total variation between the two move distributions. Agreement on an
+    # obvious response should keep play precise even against a strong player.
+    disagreement = 1. - np.minimum(strategic, instinct).sum()
+    urgency = np.clip((30. - seconds) / 25., 0., 1.)
+    # Only use the history shared by the practice board and extension. Avoid
+    # storing form on the Bot object, which serves multiple games at once.
+    recent = board.copy(stack=6)
+    checks = int(recent.is_check())
+    while len(recent.move_stack) >= 2:
+        recent.pop()
+        recent.pop()
+        checks += int(recent.is_check())
+    return min(1., .53 * ambiguity + .28 * disagreement + .24 * urgency
+               + .06 * min(2, checks))
+
+
+def sample_weights(prior, scores, pressure=0., confidence=0.):
+    """Vary selectivity with difficulty, keeping a ceiling on positional loss."""
     if not np.isfinite(scores).all():
         return prior / prior.sum()
     gap = scores.max() - scores
-    weights = prior * np.exp(-48 * np.maximum(0., gap - .012))
-    weights[gap > .085] = 0.
+    # Preserve decisive reads. When rushed or uncertain, allow plausible
+    # second choices without adding uniform noise over legal moves.
+    exponent = 1. + .4 * confidence - .28 * pressure
+    slope = 4. + 38. * (1. - pressure) ** 2
+    tolerance = .012 + .018 * pressure
+    weights = prior ** exponent * np.exp(-slope * np.maximum(0., gap - tolerance))
+    weights[gap > .085 + .08 * pressure] = 0.
     return weights / weights.sum()
 
 
@@ -109,7 +133,9 @@ def review(bot, history, moves, instinct, seconds, familiar):
             and weights[0] < .97 * weights.sum()):
         moves_to_check = [moves[i] for i in selected]
         scores = evaluate(bot, history, moves_to_check, deep=seconds > 15 and not familiar)
-        weights = sample_weights(weights, scores)
+        pressure = decision_pressure(board, strategic, instinct, seconds)
+        confidence = np.clip((strategic.max() - .65) / .25, 0., 1.)
+        weights = sample_weights(weights, scores, pressure, confidence)
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
     return result

@@ -3,8 +3,60 @@
 The standard Bullet practice preset starts with probabilities over all legal moves
 from `bullet/caruana/net.onnx`. A shared neural network scores each move
 using two hidden layers of 96 and 48 units with ReLU activations. The
-training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. Revision 9 combines the Bullet model with the bundled Leela-derived
+training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
+
+## Bullet selector revision 10
+
+Caruana can play a very clean game when the opponent leaves clear replies.
+Close, unfamiliar decisions allow a wider range of plausible moves. The
+extension supplies up to seven previous plies and no opponent rating. Both
+interfaces respond to the position the opponent creates. Neither assigns
+a target accuracy or game rating.
+
+The selector uses the leading policy probability, disagreement between
+the two networks, checks faced on the last four turns, and time remaining.
+When the extension omits clocks, the same training medians described below
+supply an estimate. A check stays in the recent history for several turns.
+No player state is shared between games. The pressure adjustment applies
+only when the selector compares continuations. It leaves familiar book starts,
+forced replies and the last three seconds on their existing paths.
+
+The prior gets sharper when the player policy has a clear favorite. Under
+pressure, the penalty for a plausible alternative falls more gradually.
+The maximum allowed difference in predicted expected points rises from
+8.5 to 16.5 percentage points. The existing mate checks still apply.
+
+Run `python players/audit_bullet_curve.py ARCHIVE_DIR --workers 4` on
+the monthly files from `fetch_bullet.py`. The audit samples up to 50 games
+per opponent rating range from the scratch model's test split. It selects
+up to three decisions per game from ply 12 with more than three seconds
+left and replays the last seven plies. For decisions where the sampler
+applies, it compares both revisions on the same candidates and includes
+the recorded move in the scoring pool even if absent from the shortlist.
+Loss is the drop from the best one-ply expected result in that pool.
+The audit averages over the bot's distribution of moves. The evaluator
+also participates in selection, so these numbers are internal diagnostics.
+The larger network's training overlap with these games is unknown.
+
+The December 2026 archive sample contained 2,234 games. On the extension
+path, the following percentages show how often a move lost at least five
+percentage points of predicted expected result. The opponent groups use
+the Chess.com Bullet rating recorded in the archive.
+
+| Opponent | Reviewed positions | Caruana | Revision 9 | Revision 10 |
+| --- | ---: | ---: | ---: | ---: |
+| Below 2700 | 135 | 20.7% | 7.9% | 13.4% |
+| 2700–2999 | 138 | 21.0% | 6.1% | 14.4% |
+| 3000 and above | 135 | 16.3% | 5.7% | 12.6% |
+| All | 408 | 19.4% | 6.6% | 13.5% |
+
+With recorded clocks, the corresponding aggregate rates across 409 positions
+were 19.3%, 6.4% and 13.6%. Clock-dependent shortlists change which decisions
+qualify. Add `--spread` to replay every qualifying decision in up to ten
+games per group with estimated clocks and report percentiles of mean loss
+across games. Replays always follow the recorded game after each decision.
+These comparisons do not measure playing Elo or Chess.com Game Review scores.
 
 ## Bullet selector revision 9
 

@@ -109,6 +109,12 @@ class Bot:
         # The opponent is now on move, so their loss is our win.
         return probabilities[:, 2] + .5 * probabilities[:, 1]
 
+    @staticmethod
+    def estimated_remaining(ply):
+        """Median clock fraction every ten plies in the Bullet training split."""
+        return float(np.interp(ply, range(0, 101, 10),
+            [1., .973, .917, .830, .723, .606, .490, .385, .305, .238, .118]))
+
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
                estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
@@ -117,9 +123,7 @@ class Bot:
                 control == "bullet" if control else bool(base and base <= 120))
             if bullet:
                 if estimate_pressure or clock is None or not base:
-                    # Median clock fractions every ten plies in the training split.
-                    remaining = float(np.interp(h.board.ply(), range(0, 101, 10),
-                        [1., .973, .917, .830, .723, .606, .490, .385, .305, .238, .118]))
+                    remaining = s.estimated_remaining(h.board.ply())
                 else:
                     remaining = min(1., max(0., clock / base))
                 moves, probs = s.bullet_net.policy(h.board, remaining)
