@@ -102,18 +102,31 @@ def check():
     from http.client import HTTPSConnection
     third = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
     connection = HTTPSConnection("maia-bot.fly.dev", timeout=30)
+    headers = {"Content-Type": "application/json", "Origin": ORIGIN,
+               "X-Move-Key": os.environ["MOVE_KEY"]}
     try:
         for fen, count in ((start, 0), (after, 2), (third, 4)):
             connection.request("POST", "/move", json.dumps(bullet | {"fen": fen}),
-                               {"Content-Type": "application/json", "Origin": ORIGIN,
-                                "X-Move-Key": os.environ["MOVE_KEY"]})
+                               headers)
             response = connection.getresponse()
             assert response.status == 200, response.status
             reply = json.loads(response.read())
+            # Each worker holds its own legacy observations. Pin this test
+            # like the isolated board test below.
+            machine = response.getheader("X-Practice-Instance")
+            if machine:
+                assert re.fullmatch(r"[0-9a-f]{8,32}", machine)
+                headers["fly-force-instance-id"] = machine
             print("verified bullet history", count, reply["history_plies"], reply["think_time_ms"])
             assert reply["history_plies"] == count and reply["think_time_ms"] == 0
     finally:
         connection.close()
+
+    # The current extension includes its own trail, so either worker can reply.
+    trail = {"root_fen": start, "moves": ["e2e4", "e7e5", "g1f3", "b8c6"]}
+    with request("/move", bullet | {"fen": third, "history": trail}, key=os.environ["MOVE_KEY"]) as r:
+        reply = json.load(r)
+        assert reply["history_plies"] == 4 and reply["think_time_ms"] == 0
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):

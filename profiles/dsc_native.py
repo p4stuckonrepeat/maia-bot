@@ -714,6 +714,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         board = position(req)
         if players and preset(req):
             control = context(req)
+            if os.getenv("FLY_MACHINE_ID"):
+                response.headers["X-Practice-Instance"] = os.environ["FLY_MACHINE_ID"]
             if req.history is None and req.side == ("w" if board.turn else "b"):
                 # The installed client has no game ID. Scope observations to a
                 # process-local peer hash and verify every transition by replay.
