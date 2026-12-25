@@ -23,9 +23,11 @@ The network has no recurrent state or explicit long-term planner.
 The selector takes mate in one and screens for immediate mating replies.
 It normally considers up to ten moves with at least 3.5% of the leading
 probability. It widens the choices if none avoid immediate mate and a
-material loss of two or more points. It checks captures and promotions
-on the entire board, including up to three further captures on the same
-square. Material influences sampling less under time pressure. This short
+material loss of two or more points. Revision 5 also considers promotions and captures of pieces outside
+the shortlist when they gain at least two points. It examines up to four
+further plies of captures, promotions and forced check evasions anywhere
+on the board, capped at 64 reply moves per candidate. This is a local
+tactical search. The API search_calls field counts external engine calls. Material influences sampling less under time pressure. This short
 lookahead can miss forks and underestimate sacrifices with delayed compensation.
 
 One endgame rule adjusts sampling when Caruana has a rook or queen and

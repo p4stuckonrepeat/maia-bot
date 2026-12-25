@@ -193,34 +193,51 @@ def material_gain(board, move):
     return VALUE[victim] + (VALUE[move.promotion] - 1 if move.promotion else 0)
 
 
-def tactical_balance(board, move):
-    """Material after the strongest immediate capture and exchanges on its square."""
-    if __package__:
-        from .sacrifice import exchange
+def forcing_gain(board, depth, alpha, beta, budget):
+    """Bounded material swing over captures, promotions and forced evasions."""
+    checked = board.is_check()
+    if not depth or budget[0] <= 0:
+        return 0
+    best = -100 if checked else 0
+    if best >= beta:
+        return best
+    alpha = max(alpha, best)
+    if checked:
+        replies = list(board.legal_moves)
     else:
-        from sacrifice import exchange
-    gain = material_gain(board, move)
-    board.push(move)
-    try:
-        loss = 0
-        # Include promotions, even when the pawn advances without capturing.
         targets = board.occupied_co[not board.turn]
         if board.ep_square is not None:
             targets |= chess.BB_SQUARES[board.ep_square]
-        if board.turn == chess.BLACK and board.pawns & board.occupied_co[board.turn] & chess.BB_RANK_2:
-            targets |= chess.BB_RANK_1
-        if board.turn == chess.WHITE and board.pawns & board.occupied_co[board.turn] & chess.BB_RANK_7:
-            targets |= chess.BB_RANK_8
-        for reply in list(board.generate_legal_moves(to_mask=targets)):
-            taken = material_gain(board, reply)
-            if taken <= loss:
-                continue
-            board.push(reply)
-            try:
-                loss = max(loss, taken - exchange(board, reply.to_square, depth=3))
-            finally:
-                board.pop()
-        return gain - loss
+        penultimate = chess.BB_RANK_7 if board.turn else chess.BB_RANK_2
+        if board.pawns & board.occupied_co[board.turn] & penultimate:
+            targets |= chess.BB_RANK_8 if board.turn else chess.BB_RANK_1
+        replies = list(board.generate_legal_moves(to_mask=targets))
+    replies.sort(key=lambda m: 16 * material_gain(board, m) - VALUE[board.piece_type_at(m.from_square)],
+                 reverse=True)
+    for move in replies:
+        if budget[0] <= 0:
+            # An unexplored evasion could save the piece.
+            return max(best, 0)
+        budget[0] -= 1
+        taken = material_gain(board, move)
+        board.push(move)
+        try:
+            score = taken - forcing_gain(board, depth - 1, taken - beta, taken - alpha, budget)
+        finally:
+            board.pop()
+        best = max(best, score)
+        if best >= beta:
+            break
+        alpha = max(alpha, best)
+    return best
+
+
+def tactical_balance(board, move):
+    """Allow an intermediate check or a capture elsewhere in an exchange."""
+    gain = material_gain(board, move)
+    board.push(move)
+    try:
+        return gain - forcing_gain(board, 4, -100, 100, [64])
     finally:
         board.pop()
 
@@ -336,11 +353,16 @@ def tactical_choices(board, moves, p, remaining):
     viable = False
     focus = .7 + .3 * min(1., remaining / .25)
     for rank, i in enumerate(order):
-        if viable and (rank >= 10 or p[i] < p[order[0]] * .035):
-            break
+        outside = viable and (rank >= 10 or p[i] < p[order[0]] * .035)
+        if outside:
+            # A rare capture may win material even when the network overlooks it.
+            if not (moves[i].promotion or material_gain(board, moves[i]) >= 3):
+                continue
         if not p[i] or allows_mate(board, moves[i]):
             continue
         balance = tactical_balance(board, moves[i])
+        if outside and balance < 2:
+            continue
         # Preserve some risk in the scramble. Reward clear material wins only.
         viable |= balance >= -1
         adjustment = min(2., max(0., balance - 1) * .55) + max(-7., min(0., balance) * 1.65)
@@ -354,7 +376,15 @@ def tactical_choices(board, moves, p, remaining):
                 adjustment -= .18
         # Trust a clear preference more when time permits.
         confidence = min(1., max(0., p[order[0]] - .35) * 2) if board.ply() >= 10 else 0.
-        weights[i] = p[i] ** (1 + .75 * confidence * focus) * np.exp(focus * adjustment)
+        prior = p[i]
+        if balance >= 2:
+            prior = max(prior, p[order[0]] * .12)
+        if board.ply() >= 12:
+            adjustment += min(3., max(0., balance - 1) * .9) - min(3., max(0., -balance) * .8)
+            confidence += .45
+            if balance == 0 and not board.is_check() and board.gives_check(moves[i]):
+                adjustment -= .3
+        weights[i] = prior ** (1 + .75 * confidence * focus) * np.exp(focus * adjustment)
     return weights / weights.sum() if weights.any() else p
 
 
