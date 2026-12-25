@@ -128,6 +128,12 @@ def check():
         reply = json.load(r)
         assert reply["history_plies"] == 4 and reply["think_time_ms"] == 0
 
+    # Caruana should take a direct mate even when it falls outside the shortlist.
+    finish = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2"
+    with request("/move", bullet | {"fen": finish, "side": "b"}, key=os.environ["MOVE_KEY"]) as r:
+        reply = json.load(r)
+        assert reply["uci"] == "d8h4" and reply["think_time_ms"] == 0
+
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):
         payload = legacy | dict(personality="tal", target_elo=target,

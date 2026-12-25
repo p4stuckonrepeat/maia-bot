@@ -14,5 +14,7 @@
  "bullet_tail": true,
  "bullet_knee_units": 2.45,
  "pressure_time_scale": 0.04,
- "continuation_weight": 1.57
+ "continuation_weight": 1.57,
+ "forcing_weight": 1.65,
+ "finish_mate": true
 }

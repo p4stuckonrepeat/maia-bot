@@ -14,6 +14,40 @@ def config(name: str) -> dict:
 
 
 class CalibrationTests(unittest.TestCase):
+    def test_mate_reply_preserves_board_and_respects_exclusions(self):
+        from practice_rules import avoid_mate_in_one
+        board = chess.Board()
+        board.push_san("f3")
+        board.push_san("e5")
+        before = board.fen(), board.move_stack.copy()
+        moves = [board.parse_san(m) for m in ("g4", "e4", "d4")]
+        weights = np.array([.65, .35, 0.])
+        np.testing.assert_array_equal(avoid_mate_in_one(board, moves, weights), [0., 1., 0.])
+        self.assertEqual(before, (board.fen(), board.move_stack))
+        np.testing.assert_array_equal(weights, [.65, .35, 0.])
+
+    def test_only_escape_below_cutoff(self):
+        from practice_rules import avoid_mate_in_one
+        board = chess.Board("b3r1k1/p1rR2pp/2n5/2P5/8/PBB4P/2P1p1P1/3R3K b - - 1 30")
+        moves = [board.parse_uci(u) for u in ("g8h8", "g8f8", "e8e6")]
+        weights = avoid_mate_in_one(board, moves, np.array([.56, .44, 0.]))
+        np.testing.assert_array_equal(weights, [0., 0., 1.])
+
+    def test_continuations_use_mover_perspective_and_separate_histories(self):
+        from bot import Bot, History
+        from unittest.mock import Mock
+        bot = Bot.__new__(Bot)
+        bot.net = Mock()
+        bot.net.run.return_value = [np.array([[3., 0., -3.], [-3., 0., 3.]])]
+        history = History()
+        moves = [history.board.parse_san(m) for m in ("e4", "d4")]
+        before = history.board.fen(), history.seen.copy(), len(history.snaps)
+        scores = bot.continuation_scores(history, moves)
+        self.assertGreater(scores[1], scores[0])
+        inputs = bot.net.run.call_args.args[1]["x"]
+        self.assertFalse(np.array_equal(inputs[0], inputs[1]))
+        self.assertEqual(before, (history.board.fen(), history.seen, len(history.snaps)))
+
     def test_answer_new_threat_before_continuing_attack(self):
         board = chess.Board()
         for san in ('e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'):

@@ -1,4 +1,5 @@
 """Player networks, personal repertoires and practice move selection."""
+from copy import copy
 from statistics import NormalDist
 from pathlib import Path
 import json, math, os, random, sys, threading
@@ -7,7 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from practice_rules import (
     bullet_choices, bullet_pressure, decision_delay, finish_mate,
-    plan_weights, positional_choices, practice_delay, quiet_return,
+    plan_weights, positional_choices, practice_delay, quiet_return, avoid_mate_in_one,
 )
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -88,6 +89,23 @@ class Bot:
         s.opening_draws[key] = (u + .5) % 1
         return u
 
+    def continuation_scores(self, history: History, moves: list[chess.Move]) -> np.ndarray:
+        """Score the next boards in one batch using the player network's WDL head."""
+        records = []
+        for move in moves:
+            child = copy(history)
+            child.board = history.board.copy(stack=False)
+            child.snaps = history.snaps[-7:]
+            child.seen = history.seen.copy()
+            child.push(move)
+            records.append(child.record())
+        boards, metadata = map(np.stack, zip(*records))
+        logits = self.net.run(['v'], {'x': planes(boards, metadata)})[0].astype(np.float64)
+        probabilities = np.exp(logits - logits.max(axis=1, keepdims=True))
+        probabilities /= probabilities.sum(axis=1, keepdims=True)
+        # The opponent is now on move, so their loss is our win.
+        return probabilities[:, 2] + .5 * probabilities[:, 1]
+
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
                estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
@@ -165,6 +183,25 @@ class Bot:
                     q = plan_weights(b, moves, q, comparable, strength)
                 if bullet:
                     q = bullet_choices(b, moves, q, pressure)
+                    # In the middle confidence band Caruana follows his first
+                    # instinct more often on checks and immediate recaptures.
+                    first = moves[0]
+                    recapture = (b.move_stack and b.is_capture(first)
+                                 and first.to_square == b.peek().to_square)
+                    if (.5 <= p[cand[0]] < .8 and (recapture or b.gives_check(first))):
+                        q[0] *= c.get('forcing_weight', 1.)
+                        q /= q.sum()
+                if practice:
+                    q = avoid_mate_in_one(b, moves, q)
+                    active = np.flatnonzero(q)
+                    if (not bullet and c.get('position_weight') and b.ply() >= 4
+                            and len(active) > 1):
+                        scores = s.continuation_scores(h, [moves[j] for j in active])
+                        # Soften the overconfident policy while retaining an
+                        # independent signal for the consequences of each move.
+                        q[active] = q[active] ** c['choice_exponent'] * np.exp(
+                            c['position_weight'] * (scores - scores.max()))
+                        q /= q.sum()
             if practice and not bullet and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]

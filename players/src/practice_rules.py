@@ -239,3 +239,39 @@ def bullet_choices(board, moves, weights, pressure):
     adjusted[trades] *= .8 + .2 * pressure
     adjusted[safe] *= 1 + (weights.sum() - adjusted.sum()) / weights[safe].sum()
     return adjusted
+
+
+def allows_mate(board: chess.Board, move: chess.Move) -> bool:
+    """Check legal replies, restoring the caller's full board history."""
+    board.push(move)
+    try:
+        for reply in board.legal_moves:
+            if not board.gives_check(reply):
+                continue
+            board.push(reply)
+            try:
+                if board.is_checkmate():
+                    return True
+            finally:
+                board.pop()
+        return False
+    finally:
+        board.pop()
+
+
+def avoid_mate_in_one(board: chess.Board, moves: list[chess.Move],
+                      weights: np.ndarray) -> np.ndarray:
+    """Preserve the relative odds of moves that avoid an immediate mate."""
+    safe = weights.copy()
+    for i in np.flatnonzero(weights):
+        if allows_mate(board, moves[i]):
+            safe[i] = 0.
+    if safe.any():
+        return safe / safe.sum()
+    # A rare defensive move may have fallen just below the sampling cutoff.
+    # The shortlist is already sorted by the player's policy.
+    for i in np.flatnonzero(weights == 0):
+        if not allows_mate(board, moves[i]):
+            safe[i] = 1.
+            return safe
+    return weights
