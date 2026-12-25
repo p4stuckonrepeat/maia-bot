@@ -1,4 +1,5 @@
 """Adapter for the uploaded Tal and Caruana practice networks."""
+import os
 import threading
 import time
 from collections import OrderedDict
@@ -64,11 +65,11 @@ class Players:
         self.bots = {}
         self.locks = {}
         for profile, name in PLAYERS.items():
-            bot = Bot(name, threads=1)
+            bot = Bot(name, threads=1, bullet_engine=os.getenv("CARUANA_STOCKFISH"))
             resources.callback(bot.close)
             self.bots[profile] = bot
             self.locks[profile] = threading.Lock()
-            self.pick(profile, chess.Board())
+            self.pick(profile, chess.Board(), practice=bool(bot.search), control="bullet")
 
     def pick(self, profile: str, board: chess.Board, **options) -> tuple[chess.Move, dict]:
         """Replay the supplied legal history before using the player's original selector."""
@@ -105,13 +106,13 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": 7} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": 8} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v2" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
                     response_ms=elapsed, think_ms=elapsed, think_time_ms=0 if instant else round(info["think"]*1000),
                     resign=info.get("resign", False), book_count=info["known"],
-                    uses_stockfish=False, search_calls=0)
+                    uses_stockfish=info.get("uses_stockfish", False), search_calls=info.get("search_calls", 0))
 
 
 def install_board(service, current_players):

@@ -3,7 +3,28 @@
 The standard Bullet practice preset starts with probabilities over all legal moves
 from `bullet/caruana/net.onnx`. A shared neural network scores each move
 using two hidden layers of 96 and 48 units with ReLU activations. The
-training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The existing pace model still controls timing.
+training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior. Revision 8 on Fly adds Stockfish review
+after the learned policy and uses the player's pace model for board timing.
+
+## Bullet selector revision 8
+
+The Fly service sets `CARUANA_STOCKFISH=/usr/games/stockfish` and reuses
+one UCI process under the Caruana lock. The search covers all legal moves,
+including moves the learned shortlist missed. With over ten seconds left,
+it requests five lines in familiar openings (75 ms) or three elsewhere
+(up to 270 ms, depending on uncertainty and clock). It requests two lines
+at ten seconds or less (40 ms) and one in the last three seconds (12 ms).
+These are engine budgets. Actual elapsed time also includes inference,
+scheduling and network overhead.
+
+Only lines within 32 centipawns of the best score participate. A forced
+mate takes priority by distance. Each eligible line receives weight
+`(0.025 + prior)^0.58 * exp(-gap_cp / 13)`. Practice boards play familiar
+lines quickly and spend longer on surprising resources. The extension adds
+no artificial wait. Forced legal replies bypass search. If the engine is
+absent or fails, the revision 7 neural review remains available. Standalone
+Bot callers can enable search with the `bullet_engine` constructor argument.
+These changes have no calibrated Elo rating.
 
 Version 2 has 159 inputs per legal move. To compare threats on both sides
 of the board, the network sees the most exposed piece and the number of

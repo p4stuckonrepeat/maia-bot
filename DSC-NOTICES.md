@@ -11,6 +11,7 @@ specification. The API offers the source and attribution from its public root.
 One shared compute model scores legal moves. Tal and Hikaru selections use their
 existing recorded opening books when there is sufficient evidence. They are
 not separate ChessDS checkpoints, and the shared middle/endgame policy is not
-presented as reproducing either individual. The service uses no Maia weights,
-no engine search and no Stockfish. Compatibility names and preset numbers in
+presented as reproducing either individual. The DSC policy runs without Stockfish. The separate
+Caruana Bullet practice preset uses [Stockfish](https://stockfishchess.org/),
+GPLv3, via UCI from the [Debian trixie package](https://packages.debian.org/trixie/stockfish). Compatibility names and preset numbers in
 the wire format are not claims about the engine or rating.

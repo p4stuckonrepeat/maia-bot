@@ -22,7 +22,7 @@ Caruana Bullet scores every legal move with a [dedicated network](BULLET.md).
 It blends in Caruana’s opening frequencies and checks tactical replies. Tal continues to use
 the original network, personal opening book and style adjustments.
 
-The service runs without a UCI engine. Score-based resignations are disabled.
+On Fly, only the standard Caruana Bullet preset uses Stockfish review. Score-based resignations are disabled.
 The practice board can offer a draw in a repeated endgame with matching material.
-The API returns uses_stockfish=false and search_calls=0 for the presets.
+Move replies report whether Stockfish contributed and the number of attempted searches.
 The calibration reports describe historical builds and use frozen fixtures.

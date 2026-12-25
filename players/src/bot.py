@@ -51,7 +51,7 @@ class TimeModel:
         return s.timed_turn(f, base, clock, rng, None)[0]
 
 class Bot:
-    def __init__(s, name, threads=2, seed=None, **override):
+    def __init__(s, name, threads=2, seed=None, bullet_engine=None, **override):
         import onnxruntime as ort
         directory = Path(ROOT) / 'bots' / name
         s.cfg = json.loads((directory / 'config.json').read_text())
@@ -65,6 +65,8 @@ class Bot:
         s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
         from bullet_net import BulletNet
         s.bullet_net = BulletNet(Path(ROOT) / 'bullet' / name / 'net.onnx') if name == 'caruana' else None
+        from bullet_search import BulletSearch
+        s.search = BulletSearch(bullet_engine) if bullet_engine and name == "caruana" else None
         s.player = name
         s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock()
@@ -72,6 +74,8 @@ class Bot:
     def close(s):
         """Release the ONNX session for callers managing a player's lifetime."""
         with s.lock:
+            if s.search:
+                s.search.close()
             s.net = None
 
     def policy(s, h):
@@ -146,9 +150,19 @@ class Bot:
                 else:
                     remaining = min(1., max(0., clock / base))
                 moves, probs = s.bullet_net.policy(h.board, remaining)
-                probs = s.review(h, moves, probs, remaining)
-                index = s.rng.choices(range(len(moves)), weights=probs)[0]
-                return s._result(h.board, moves, probs, index, 0, clock, base, opp_last, pace, practice)
+                board = h.board
+                familiar = board.ply() < 16 and book_key(board) in s.bullet_net.continuations
+                searched = None
+                attempted = bool(s.search and len(moves) > 1)
+                if attempted:
+                    seconds = remaining * (base or 60)
+                    searched = s.search.review(board, moves, probs, seconds, familiar)
+                weights = searched if searched is not None else s.review(h, moves, probs, remaining)
+                index = s.rng.choices(range(len(moves)), weights=weights)[0]
+                move, info = s._result(board, moves, weights, index, 0, clock, base, opp_last, pace, practice,
+                                       familiar, float(probs[index]))
+                info.update(search_calls=int(attempted), uses_stockfish=searched is not None)
+                return move, info
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
@@ -262,19 +276,23 @@ class Bot:
                                                    len(ms) == 1, rec)
             return m, info
 
-    def _result(s, b, ms, p, i, known, clock, base, opp_last, pace, practice):
+    def _result(s, b, ms, p, i, known, clock, base, opp_last, pace, practice, familiar, instinct):
         c = s.cfg
         ent = float(-(p*np.log(p+1e-12)).sum())
-        uncertainty = min(1., max(0., ent-1.))
+        uncertainty = min(1., max(ent / 1.4, 1 - instinct))
         m = ms[i]
         info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None)
         if s.time and clock is not None:
             rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
-            f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
+            f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), familiar, (base/60 if opp_last is None else opp_last)/base)
             phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
             info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
             info['think'] = decision_delay(info['think'], base, clock, phase,
-                                           known > 2, rec, len(ms) == 1, uncertainty, c)
+                                           familiar, rec, len(ms) == 1, uncertainty, c)
+            # Recognized lines flow quickly. Pause on a resource the policy
+            # would rarely find, even if it is the only sound choice.
+            if not rec and len(ms) > 1:
+                info['think'] *= .65 if familiar else .8 + .7 * uncertainty
             if practice:
                 info['think'] = practice_delay(info['think'], base, clock, uncertainty,
                                                len(ms) == 1, rec)
