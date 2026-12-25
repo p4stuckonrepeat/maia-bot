@@ -713,10 +713,18 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         move_key(x_move_key)
         board = position(req)
         if players and preset(req):
-            reply = await run_in_threadpool(players.reply, req, board, response, REVISION, context(req))
+            control = context(req)
+            if req.history is None and req.side == ("w" if board.turn else "b"):
+                # The installed client has no game ID. Scope observations to a
+                # process-local peer hash and verify every transition by replay.
+                peer = request.headers.get("fly-client-ip") or (request.client.host if request.client else "")
+                if peer:
+                    client = hash((peer, request.headers.get("user-agent")))
+                    board = players.turns.observe((client, req.personality, control, req.side), board)
+            reply = await run_in_threadpool(players.reply, req, board, response, REVISION, control)
             # The installed client plays on receipt. Include compute in the
-            # target delay and leave headroom for its 60-second timeout.
-            reply["think_time_ms"] = min(reply["think_time_ms"], 50000)
+            # target delay and leave headroom for its 45-second rapid timeout.
+            reply["think_time_ms"] = min(reply["think_time_ms"], 40000)
             deadline = started + reply["think_time_ms"] / 1000
             while (remaining := deadline - time.monotonic()) > 0:
                 if await request.is_disconnected():

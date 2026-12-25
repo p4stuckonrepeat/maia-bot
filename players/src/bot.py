@@ -136,6 +136,9 @@ class Bot:
                     for j, move in enumerate(moves):
                         if not comparable[j]:
                             continue
+                        if (b.ply() >= 20 and b.piece_type_at(move.from_square) == chess.PAWN
+                                and not b.is_capture(move)):
+                            q[j] *= c.get('quiet_pawn_weight', 1.)
                         if sacrifice(b, move):
                             q[j] *= c['sacrifice_weight']
                         b.push(move)
@@ -144,6 +147,13 @@ class Bot:
                                 q[j] *= attack_bonus
                         finally:
                             b.pop()
+                # In close bullet decisions favor following up with the same
+                # piece. Run the existing tactical and reversal checks afterward.
+                if bullet and b.ply() >= 20 and len(b.move_stack) >= 2:
+                    last_square = b.move_stack[-2].to_square
+                    for j, move in enumerate(moves):
+                        if comparable[j] and move.from_square == last_square and not b.is_capture(move):
+                            q[j] *= c.get('continuation_weight', 1.)
                 if practice and sum(comparable) > 1 and b.occupied.bit_count() > 12:
                     for j, move in enumerate(moves):
                         if quiet_return(b, move):

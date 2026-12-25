@@ -1,11 +1,13 @@
 """Adapter for the uploaded Tal and Caruana practice networks."""
 import threading
 import time
+from collections import OrderedDict
 from contextlib import ExitStack
 
 import chess
 from fastapi import HTTPException, Response
 
+from .history import connect_turns
 from .practice_http import Request, TARGETS
 
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
@@ -17,11 +19,45 @@ def preset(req: Request) -> bool:
             and req.account_rating is None and req.session_id is None)
 
 
+class RecentTurns:
+    """Bounded, process-local observations for the board-only practice client."""
+
+    CAPACITY = 256
+    MAX_AGE = 600
+
+    def __init__(self):
+        self.entries = OrderedDict()
+
+    def observe(self, key: tuple, board: chess.Board) -> chess.Board:
+        """Called synchronously on the request loop before inference starts."""
+        now = time.monotonic()
+        while self.entries and now - next(iter(self.entries.values()))[0] > self.MAX_AGE:
+            self.entries.popitem(last=False)
+        prior = self.entries.pop(key, None)
+        if board.ply() == 1:
+            # Black can recover White's opening move on the very first call.
+            start = chess.Board()
+            for move in list(start.legal_moves):
+                start.push(move)
+                if start.fen() == board.fen():
+                    board = start
+                    break
+                start.pop()
+        elif prior and board.ply() > 1:
+            last = prior[1]
+            board = last if last.fen() == board.fen() else connect_turns(last, board)
+        self.entries[key] = (now, board)
+        if len(self.entries) > self.CAPACITY:
+            self.entries.popitem(last=False)
+        return board
+
+
 class Players:
     """One warmed, serialized network per player."""
 
     def __init__(self, resources: ExitStack):
         from src.bot import Bot
+        self.turns = RecentTurns()
         self.bots = {}
         self.locks = {}
         for profile, name in PLAYERS.items():
@@ -123,7 +159,7 @@ def install_board(service, current_players):
                                       for v in (clock, base, last if last is not None else 0)) or not base:
                 raise HTTPException(422, "Invalid player or clock")
             move, info = players.pick(profile, board, practice=True, clock=clock, base=base, opp_last=last, pace=data.get("pace"), opponent_clock=data.get("opponentClock"))
-            result["think"] = info["think"]
+            result["think"] = 0 if base <= 120 else info["think"]
             result["pace"] = info["pace"]
             san.append(board.san(move))
             board.push(move)

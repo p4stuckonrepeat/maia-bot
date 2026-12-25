@@ -69,7 +69,7 @@ def check():
         with request("/players/api/bot", {"bot":player, "moves":["e2e4"], "base":base, "clock":base}, key=os.environ["MOVE_KEY"]) as r:
             game = json.load(r)
             assert game["turn"] == "w" and len(game["san"]) == 2
-            assert 0 < game["think"] <= base / 30
+            assert (game["think"] == 0 if control == "bullet" else 0 < game["think"] <= base / 30)
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
@@ -94,6 +94,15 @@ def check():
             else:
                 assert reply["uci"] in LEGAL
             print(player, "response_ms", reply["response_ms"])
+
+    # Verify that the installed board-only client can recover both real plies.
+    bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
+                           instant_book=True)
+    after = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+    for fen, count in ((start, 0), (after, 2)):
+        with request("/move", bullet | {"fen": fen}, key=os.environ["MOVE_KEY"]) as r:
+            reply = json.load(r)
+            assert reply["history_plies"] == count and reply["think_time_ms"] == 0
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):

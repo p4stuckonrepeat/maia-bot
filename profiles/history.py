@@ -49,3 +49,34 @@ def replay_position(root_fen: str, moves) -> chess.Board:
             raise ValueError("Null moves are not supported in history")
         board.push(move)
     return board
+
+
+def connect_turns(previous: chess.Board, current: chess.Board) -> chess.Board:
+    """Recover a unique legal pair of plies between observed same-side turns.
+
+    An arrow may be ignored. Infer both moves from the boards, never from a
+    suggested continuation. Compare rights, en passant and both counters too.
+    """
+    if previous.turn != current.turn or current.ply() != previous.ply() + 2:
+        return current
+    side = previous.turn
+    # Both moves vacate a friendly square. Filtering on the source
+    # handles castling and recaptures on originally occupied squares.
+    departed = previous.occupied_co[side] & ~current.occupied_co[side]
+    reply_sources = previous.occupied_co[not side] & ~current.occupied_co[not side]
+    if not departed or not reply_sources:
+        return current
+    trial = previous.copy(stack=HISTORY_PLIES - 2)
+    result = None
+    target = current.fen()
+    for first in list(trial.generate_legal_moves(from_mask=departed)):
+        trial.push(first)
+        for second in list(trial.generate_legal_moves(from_mask=reply_sources)):
+            trial.push(second)
+            if trial.occupied == current.occupied and trial.fen() == target:
+                if result is not None:
+                    return current
+                result = trial.copy()
+            trial.pop()
+        trial.pop()
+    return result if result is not None else current
