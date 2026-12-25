@@ -208,6 +208,38 @@ class CalibrationTests(unittest.TestCase):
         moves = [board.parse_san(m) for m in ("Qg7#", "Qe8+")]
         np.testing.assert_array_equal(finish_ending(board, moves, np.array([.1, .9])), [1., 0.])
 
+    def test_bullet_looks_beyond_likely_moves_to_escape_mate(self):
+        from bullet_net import tactical_choices
+        b = chess.Board()
+        for san in ("f3", "e5"):
+            b.push_san(san)
+        moves = [b.parse_san(m) for m in ("g4", "e4")]
+        weights = tactical_choices(b, moves, np.array([.995, .005]), .1)
+        np.testing.assert_array_equal(weights, [0., 1.])
+        self.assertEqual(len(b.move_stack), 2)
+        b.push_san("g4")
+        moves = [b.parse_san(m) for m in ("Nc6", "Qh4#")]
+        weights = tactical_choices(b, moves, np.array([.995, .005]), .1)
+        np.testing.assert_array_equal(weights, [0., 1.])
+
+    def test_bullet_saves_attacked_queen(self):
+        from bullet_net import tactical_choices, tactical_balance
+        b = chess.Board("4k3/8/8/8/8/2n5/7P/3Q2K1 w - - 0 25")
+        moves = [b.parse_san(m) for m in ("h3", "Qd2")]
+        self.assertEqual(tactical_balance(b, moves[0]), -9)
+        self.assertLess(tactical_choices(b, moves, np.array([.65, .35]), 1.)[0], .01)
+        self.assertFalse(b.move_stack)
+
+    def test_bullet_preserves_safe_choices_and_counts_recaptures(self):
+        from bullet_net import tactical_choices, tactical_balance
+        b = chess.Board()
+        moves = [b.parse_san(m) for m in ("e4", "d4", "Nf3")]
+        p = np.array([.45, .35, .2])
+        np.testing.assert_allclose(tactical_choices(b, moves, p, 1.), p)
+        for san in ("e4", "d5"):
+            b.push_san(san)
+        self.assertEqual(tactical_balance(b, b.parse_san("exd5")), 0)
+
     def test_bullet_special_moves(self):
         from bullet_net import BulletNet
         net = BulletNet(Path(__file__).resolve().parents[1] / 'bullet/caruana/net.onnx')
