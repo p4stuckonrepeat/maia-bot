@@ -268,6 +268,23 @@ class CalibrationTests(unittest.TestCase):
         self.assertGreater(p[moves.index(board.parse_san("Nf3"))], .05)
         self.assertAlmostEqual(p.sum(), 1.)
 
+    def test_bullet_can_answer_a_capture_on_another_square(self):
+        from bullet_net import tactical_balance
+        board = chess.Board("q5k1/8/8/8/1n6/8/2R3BP/6K1 w - - 0 25")
+        # After h3, Nxc2 would drop the queen to Bxa8.
+        original = board.fen()
+        self.assertEqual(tactical_balance(board, board.parse_san("h3")), 0)
+        self.assertEqual(board.fen(), original)
+        self.assertFalse(board.move_stack)
+
+    def test_bullet_reconsiders_overlooked_queen(self):
+        from bullet_net import tactical_choices
+        board = chess.Board("6k1/8/3q4/8/5B2/6P1/7P/6K1 w - - 0 25")
+        moves = [board.parse_san(m) for m in ("h3", "Bxd6")]
+        weights = tactical_choices(board, moves, np.array([.995, .005]), 1.)
+        self.assertGreater(weights[1], weights[0])
+        self.assertAlmostEqual(weights.sum(), 1.)
+
     def test_bullet_special_moves(self):
         from bullet_net import BulletNet
         net = BulletNet(Path(__file__).resolve().parents[1] / 'bullet/caruana/net.onnx')
