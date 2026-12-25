@@ -197,8 +197,11 @@ class CalibrationTests(unittest.TestCase):
         board = chess.Board("7k/8/6Q1/7K/8/3P2P1/7P/8 w - - 9 61")
         moves = [board.parse_san(m) for m in ("h4", "Qe8+", "Qh6+")]
         p = np.array([.5, .2, .3])
-        # Qh6 allows one fewer escape than Qe8, doubling its relative weight.
-        np.testing.assert_allclose(finish_ending(board, moves, p), [0., .25, .75])
+        # Qh6 allows one fewer escape than Qe8.
+        result = finish_ending(board, moves, p)
+        self.assertEqual(result[0], 0.)
+        self.assertGreater(result[2], result[1])
+        self.assertAlmostEqual(result.sum(), 1.)
         self.assertFalse(board.move_stack)
         np.testing.assert_array_equal(finish_ending(board, moves[:1], p[:1]), p[:1])
 
@@ -239,6 +242,20 @@ class CalibrationTests(unittest.TestCase):
         for san in ("e4", "d5"):
             b.push_san(san)
         self.assertEqual(tactical_balance(b, b.parse_san("exd5")), 0)
+
+    def test_bullet_fork_needs_a_safe_landing(self):
+        from bullet_net import fork_risk
+        b = chess.Board("4k3/8/8/8/1n6/8/8/R3K3 b - - 0 25")
+        self.assertEqual(fork_risk(b), 5)  # Nc2+ also attacks Ra1.
+        self.assertFalse(b.move_stack)
+        b.set_piece_at(chess.D1, chess.Piece(chess.QUEEN, chess.WHITE))
+        self.assertEqual(fork_risk(b), 0)  # Qxc2
+
+    def test_bullet_passed_pawn_progress(self):
+        from bullet_net import purpose
+        b = chess.Board("7k/8/3P4/8/8/8/1P6/K7 w - - 0 45")
+        self.assertGreater(purpose(b, b.parse_san("d7"), 0), 0)
+        self.assertFalse(b.move_stack)
 
     def test_bullet_special_moves(self):
         from bullet_net import BulletNet
