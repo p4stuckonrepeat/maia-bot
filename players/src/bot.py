@@ -117,16 +117,19 @@ class Bot:
         # continuations and use only the existing network's position output.
         order = np.argsort(-probabilities)
         limit = 2 if remaining < .18 else 4
-        indices = [i for i in order[:limit] if probabilities[i] >= .008]
+        indices = [i for i in order[:limit] if probabilities[i] >= .002]
         if len(indices) < 2:
             return probabilities
         scores = self.continuation_scores(history, [moves[i] for i in indices])
         if not np.isfinite(scores).all():
             return probabilities
-        # Do not let small evaluation differences override style.
-        loss = np.maximum(0., scores.max() - scores - .045)
+        # Keep close alternatives in their original proportions. Give a clear
+        # positional escape enough weight to overcome a strong but losing prior.
+        gap = scores.max() - scores
+        loss = np.maximum(0., gap - .025)
+        penalty = 26. * loss + 18. * np.maximum(0., gap - .10)
         weights = np.zeros_like(probabilities)
-        weights[indices] = probabilities[indices] * np.exp(-18. * loss)
+        weights[indices] = probabilities[indices] * np.exp(-penalty)
         return weights / weights.sum()
 
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
