@@ -5,7 +5,7 @@ import unittest
 
 import chess
 import numpy as np
-from practice_rules import bullet_choices, decision_delay, practice_delay, quiet_return, plan_weights, positional_choices
+from practice_rules import decision_delay, practice_delay, quiet_return, plan_weights, positional_choices
 
 
 def config(name: str) -> dict:
@@ -120,44 +120,37 @@ class CalibrationTests(unittest.TestCase):
             np.testing.assert_allclose(weights, [0., .43/.45, .02/.45])
             self.assertEqual(len(h.board.move_stack), 2)
 
-    def test_bullet_openings_do_not_depend_on_previous_game(self):
+    def test_bullet_uses_only_scratch_network(self):
         from bot import Bot, History
-        import threading
-        import random
-        bot = Bot.__new__(Bot)
-        bot.player = "caruana"
-        bot.cfg = config(bot.player)
-        bot.time = None
-        bot.lock = threading.Lock()
-        bot.rng = random.Random(12)
-        bot.opening_draws = {}
+        from unittest.mock import patch
+        bot = Bot("caruana", threads=1, seed=7)
+        self.addCleanup(bot.close)
         h = History()
-        moves = [h.board.parse_san(m) for m in ("e4", "d4")]
-        bot.policy = lambda _: (moves, np.array([.6, .4]), 50)
-        bot.choose(h, practice=True, base=60, control="bullet")
+        with patch.object(bot, "policy", side_effect=AssertionError("legacy policy used")):
+            for ply in range(60):
+                if h.board.is_game_over():
+                    break
+                fen = h.board.fen()
+                move, info = bot.choose(h, practice=True, base=60, clock=60-ply)
+                self.assertEqual(h.board.fen(), fen)
+                self.assertIn(move, h.board.legal_moves)
+                self.assertEqual(info["known"], 0)
+                h.push(move)
         self.assertFalse(bot.opening_draws)
-        bot.choose(h, practice=True, base=60, control="rapid")
-        self.assertTrue(bot.opening_draws)
+        with patch.object(bot.bullet_net, "policy", side_effect=AssertionError("bullet in rapid")):
+            bot.choose(History(), practice=True, base=60, control="rapid")
 
-    def test_bullet_exposure_and_clock(self):
-        board = chess.Board("4k3/8/8/8/8/2p5/1N5P/4K3 w - - 0 20")
-        moves = [board.parse_san(m) for m in ("Nd3", "h3", "h4")]
-        q = np.array([.5, .45, .05])
-        normal = bullet_choices(board, moves, q, 0)
-        rushed = bullet_choices(board, moves, q, 1)
-        self.assertGreater(normal[0], rushed[0])
-        self.assertLess(rushed[1], q[1])
-        self.assertAlmostEqual(normal.sum(), 1)
-        np.testing.assert_array_equal(bullet_choices(board, moves[1:], q[1:], 0), q[1:])
-        self.assertFalse(board.move_stack)
-
-    def test_bullet_trade_requires_legal_recapture(self):
-        for pawn in ("2p5", "8"):
-            board = chess.Board(f"4k3/{pawn}/3n4/8/5B2/8/7P/4K3 w - - 0 20")
-            moves = [board.parse_san(m) for m in ("Bxd6", "h3")]
-            q = np.array([.5, .5])
-            result = bullet_choices(board, moves, q, 0)
-            self.assertAlmostEqual(result[0], .5 if pawn == "8" else .4)
+    def test_bullet_special_moves(self):
+        from bullet_net import BulletNet
+        net = BulletNet(Path(__file__).resolve().parents[1] / 'bullet/caruana/net.onnx')
+        for fen in ("4k3/P7/8/8/8/8/8/4K3 w - - 0 42",
+                    "r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 20",
+                    "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 30"):
+            board = chess.Board(fen)
+            moves, probs = net.policy(board, .3)
+            self.assertEqual(set(moves), set(board.legal_moves))
+            self.assertAlmostEqual(probs.sum(), 1)
+            self.assertEqual(board.fen(), fen)
 
     def test_board_tempo(self):
         def delay(seconds, base=600, clock=500, uncertainty=1., forced=False):

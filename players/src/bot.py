@@ -6,7 +6,7 @@ import chess
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from practice_rules import (
-    bullet_choices, bullet_pressure, decision_delay, finish_mate,
+    bullet_pressure, decision_delay, finish_mate,
     plan_weights, positional_choices, practice_delay, quiet_return,
 )
 from encoding import History, legal_indices, planes
@@ -62,6 +62,8 @@ class Bot:
         s.book = json.loads((directory / 'book.json').read_text()) if s.cfg.get('book_alpha') else {}
         timing = directory / 'time.json'
         s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
+        from bullet_net import BulletNet
+        s.bullet_net = BulletNet(Path(ROOT) / 'bullet' / name / 'net.onnx') if name == 'caruana' else None
         s.player = name
         s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock()
@@ -70,6 +72,7 @@ class Bot:
         """Release the ONNX session for callers managing a player's lifetime."""
         with s.lock:
             s.net = None
+            s.bullet_net = None
 
     def policy(s, h):
         bb, me = h.record(); ms, ix = legal_indices(h.board, s.cfg['king_takes_rook'])
@@ -92,12 +95,22 @@ class Bot:
                estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
+            bullet = practice and s.player == "caruana" and (
+                control == "bullet" if control else bool(base and base <= 120))
+            if bullet:
+                if estimate_pressure or clock is None or not base:
+                    # Median clock fractions every ten plies in the training split.
+                    remaining = float(np.interp(h.board.ply(), range(0, 101, 10),
+                        [1., .973, .917, .830, .723, .606, .490, .385, .305, .238, .118]))
+                else:
+                    remaining = min(1., max(0., clock / base))
+                moves, probs = s.bullet_net.policy(h.board, remaining)
+                index = s.rng.choices(range(len(moves)), weights=probs)[0]
+                return s._result(h.board, moves, probs, index, 0, clock, base, opp_last, pace, practice)
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
             w = np.log(p[cand]+1e-12)
-            bullet = practice and s.player == "caruana" and (
-                control == "bullet" if control else bool(base and base <= 120))
             pressure = 0.
             if 'scramble_below' in c and clock is not None and base:
                 if practice and base <= 120:
@@ -116,7 +129,7 @@ class Bot:
             if len(cand) > 1 and not known:
                 if practice and b.ply() >= 16:
                     q = positional_choices(b, moves, q, comparable, c.get('quiet_exponent', 1.))
-                if not bullet and b.ply() >= 20 and not b.is_check():
+                if b.ply() >= 20 and not b.is_check():
                     quiet = any(comparable[j] and not b.is_capture(m) and not b.gives_check(m)
                                 for j, m in enumerate(moves))
                     if quiet:
@@ -153,25 +166,29 @@ class Bot:
                 if practice and c.get('plan_weight') and pressure < 1 and base and base <= 120:
                     strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
                     q = plan_weights(b, moves, q, comparable, strength)
-                if bullet:
-                    q = bullet_choices(b, moves, q, pressure)
-            if practice and not bullet and b.ply() < 2 and known:
+            if practice and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
             else:
                 i = cand[s.rng.choices(range(len(cand)), q)[0]]
             if c.get('finish_mate'):
                 i = ms.index(finish_mate(b, ms[i]))
-            m = ms[i]
-            info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None)
-            if s.time and clock is not None:
-                rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
-                f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
-                phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
-                info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
-                info['think'] = decision_delay(info['think'], base, clock, phase,
-                                               known > 2, rec, len(ms) == 1, uncertainty, c)
-                if practice:
-                    info['think'] = practice_delay(info['think'], base, clock, uncertainty,
-                                                   len(ms) == 1, rec)
-            return m, info
+            return s._result(b, ms, p, i, known, clock, base, opp_last, pace, practice)
+
+    def _result(s, b, ms, p, i, known, clock, base, opp_last, pace, practice):
+        c = s.cfg
+        ent = float(-(p*np.log(p+1e-12)).sum())
+        uncertainty = min(1., max(0., ent-1.))
+        m = ms[i]
+        info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None)
+        if s.time and clock is not None:
+            rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
+            f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
+            phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
+            info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
+            info['think'] = decision_delay(info['think'], base, clock, phase,
+                                           known > 2, rec, len(ms) == 1, uncertainty, c)
+            if practice:
+                info['think'] = practice_delay(info['think'], base, clock, uncertainty,
+                                               len(ms) == 1, rec)
+        return m, info
