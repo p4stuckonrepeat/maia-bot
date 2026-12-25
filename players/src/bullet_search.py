@@ -27,7 +27,7 @@ def predict(net, branches, replies=False):
 
 
 def evaluate(bot, history, moves, deep):
-    """Compare moves from our side, then check the likely reply to close leaders."""
+    """Compare candidates and check a bounded set of plausible refutations."""
     branches = [child(history, move) for move in moves]
     expected, logits = predict(bot.net, branches, deep)
     scores = 1 - expected
@@ -41,24 +41,46 @@ def evaluate(bot, history, moves, deep):
             scores[i] = .5
         elif deep:
             parents.append(i)
-    for i in sorted(parents, key=lambda i: -scores[i])[:2]:
-        if scores[i] < scores.max() - .09:
+    # A quiet, high-value candidate can hide a forcing reply. Check the
+    # expected continuation of the two leaders and reserve at most two
+    # more slots for credible checks, captures and promotions elsewhere.
+    threats = []
+    for rank, i in enumerate(sorted(parents, key=lambda i: -scores[i])):
+        if scores[i] < scores.max() - .22:
             break
         branch = branches[i]
         replies, indices = legal_indices(branch.board, bot.cfg['king_takes_rook'])
-        reply = replies[np.argmax(logits[i, indices])]
-        continuations.append((i, child(branch, reply)))
+        policy = logits[i, indices]
+        order = np.argsort(-policy, kind='stable')[:3]
+        principal = rank < 2 and scores[i] >= scores.max() - .09
+        if principal:
+            continuations.append((i, child(branch, replies[order[0]])))
+        alternatives = order[1:] if principal else order
+        for j in alternatives:
+            reply = replies[j]
+            gap = float(policy[order[0]] - policy[j])
+            if gap > 2.5:
+                break
+            check = branch.board.gives_check(reply)
+            if check or reply.promotion or branch.board.is_capture(reply):
+                threats.append((gap - float(check), i, reply))
+                break
+    for _, i, reply in sorted(threats)[:2]:
+        continuations.append((i, child(branches[i], reply)))
     if continuations:
         replies, _ = predict(bot.net, [branch for _, branch in continuations])
+        reviewed = {}
         for (i, branch), value in zip(continuations, replies):
             board = branch.board
             if board.is_checkmate():
                 scores[i] = 0.
-            else:
-                if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
-                    value = .5
-                # A plausible refutation matters more than a cooperative reply.
-                scores[i] += (.65 if value < scores[i] else .2) * (value - scores[i])
+                value = 0.
+            elif board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
+                value = .5
+            reviewed[i] = min(value, reviewed.get(i, 1.))
+        for i, value in reviewed.items():
+            # Never average a refutation away with a cooperative response.
+            scores[i] += (.8 if value < scores[i] else .2) * (value - scores[i])
     return scores
 
 
@@ -112,12 +134,40 @@ def player_weights(prior, scores, pressure, confidence, strategic, ending):
     style = prior ** (.42 - .12 * pressure)
     style *= (strategic + .0001) ** (.40 + .34 * confidence)
     style = style ** (1. - technique) * prior ** (1.25 * technique)
+    # Tempering the policy can overpromote its long tail. Keep speculative
+    # alternatives when they offer a clear improvement or the choice is close.
+    relative = prior / prior.max()
+    marginal = (relative < .20) & (scores < scores.max() - .025)
+    style[marginal] *= .55 + .45 * relative[marginal] / .20
     return sample_weights(style, scores, pressure, safety, technique)
 
 
 def endgame_weight(board):
     """Phase depends on exchanges, independent of move number."""
     return np.clip((14 - board.occupied.bit_count()) / 6, 0., 1.)
+
+
+def adjust_exchanges(board, moves, weights, scores, strategic):
+    """Distinguish following through on a trade from initiating a dubious one."""
+    if board.is_check():
+        return weights
+    recapture = None
+    if board.move_stack:
+        before = board.copy(stack=1)
+        last = before.pop()
+        if before.is_capture(last):
+            recapture = last.to_square
+    best = scores.max()
+    adjusted = weights.copy()
+    for i, move in enumerate(moves):
+        if (not weights[i] or not board.is_capture(move) or move.promotion
+                or scores[i] > best - .01 or board.gives_check(move)):
+            continue
+        if move.to_square == recapture:
+            adjusted[i] *= 1.15
+        elif scores[i] < best - .03 and strategic[i] < .45:
+            adjusted[i] *= .58
+    return adjusted / adjusted.sum()
 
 
 def review(bot, history, moves, instinct, seconds, familiar):
@@ -162,9 +212,11 @@ def review(bot, history, moves, instinct, seconds, familiar):
         # Long tactical middlegames can last well past move 50.
         ending = endgame_weight(board)
         weights = player_weights(weights, scores, pressure, confidence, strategic[selected], ending)
+        weights = adjust_exchanges(board, moves_to_check, weights, scores, strategic[selected])
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
     return result
+
 
 def plan_replies(bot, history):
     """Prepare conditional arrows without consuming the game's random draws."""
