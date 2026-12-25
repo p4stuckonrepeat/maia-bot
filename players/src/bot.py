@@ -63,6 +63,8 @@ class Bot:
         s.book = json.loads((directory / 'book.json').read_text()) if s.cfg.get('book_alpha') else {}
         timing = directory / 'time.json'
         s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
+        from bullet_net import BulletNet
+        s.bullet_net = BulletNet(Path(ROOT) / 'bullet' / name / 'net.onnx') if name == 'caruana' else None
         s.player = name
         s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock()
@@ -110,6 +112,18 @@ class Bot:
                estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
+            bullet = practice and s.player == "caruana" and (
+                control == "bullet" if control else bool(base and base <= 120))
+            if bullet:
+                if estimate_pressure or clock is None or not base:
+                    # Median clock fractions every ten plies in the training split.
+                    remaining = float(np.interp(h.board.ply(), range(0, 101, 10),
+                        [1., .973, .917, .830, .723, .606, .490, .385, .305, .238, .118]))
+                else:
+                    remaining = min(1., max(0., clock / base))
+                moves, probs = s.bullet_net.policy(h.board, remaining)
+                index = s.rng.choices(range(len(moves)), weights=probs)[0]
+                return s._result(h.board, moves, probs, index, 0, clock, base, opp_last, pace, practice)
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
@@ -222,3 +236,21 @@ class Bot:
                     info['think'] = practice_delay(info['think'], base, clock, uncertainty,
                                                    len(ms) == 1, rec)
             return m, info
+
+    def _result(s, b, ms, p, i, known, clock, base, opp_last, pace, practice):
+        c = s.cfg
+        ent = float(-(p*np.log(p+1e-12)).sum())
+        uncertainty = min(1., max(0., ent-1.))
+        m = ms[i]
+        info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None)
+        if s.time and clock is not None:
+            rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
+            f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
+            phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
+            info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
+            info['think'] = decision_delay(info['think'], base, clock, phase,
+                                           known > 2, rec, len(ms) == 1, uncertainty, c)
+            if practice:
+                info['think'] = practice_delay(info['think'], base, clock, uncertainty,
+                                               len(ms) == 1, rec)
+        return m, info
