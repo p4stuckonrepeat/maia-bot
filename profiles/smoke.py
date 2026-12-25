@@ -37,7 +37,8 @@ def check():
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
-                    and health.get("uses_stockfish") is True and health.get("history_max_plies") == 7
+                    and health.get("uses_stockfish") is False and health.get("session_cp_enabled") is False
+                    and health.get("search_calls") == 0 and health.get("history_max_plies") == 7
                     and set(health.get("verified_profiles", [])) == {"tal", "hiraku"}):
                 break
         except OSError:
@@ -84,6 +85,7 @@ def check():
                 assert reply["think_time_ms"] == 0
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
+            assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == player + "/net.onnx"
             assert reply["history_plies"] == (7 if "history" in payload else 0)
             if payload["fen"] == start:

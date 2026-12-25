@@ -1,22 +1,16 @@
 {
  "king_takes_rook": true,
  "temperature": 0.6,
- "beta": 32,
- "nodes": 4000,
  "candidates": 6,
  "min_p": 0.005,
  "quiet_exponent": 0.6,
  "cutoff": 0.02,
  "book_alpha": 10,
  "optional_capture_weight": 0.4,
- "uncertain_beta_scale": 0.75,
  "attack_weight": 1.15,
  "sacrifice_weight": 1.65,
  "finish_mate": true,
- "book_discount": 0.65,
- "book_margin": 0.025,
  "close_attack_weight": 1.6,
- "attack_margin": 0.025,
  "familiar_time_scale": 0.75,
  "opening_time_scale": 0.85
 }

@@ -11,7 +11,7 @@ import random
 
 import numpy as np
 from bot import ROOT, TimeModel
-from practice_rules import book_distribution, bullet_tail, decision_delay
+from practice_rules import bullet_tail, decision_delay
 
 from sklearn.pipeline import make_pipeline
 from sklearn.linear_model import LogisticRegression
@@ -39,17 +39,28 @@ def classify(groups,tag,bullet):
         p[test]=model.predict_proba(X[test])[:,1]
     return round(np.mean((p>.5)==y).item(),4),round(roc_auc_score(y,p),4)
 
-def openings(rows: list[dict], cfg: dict) -> None:
+def book_distribution(q: np.ndarray, wp: np.ndarray, beta: float,
+                      discount: float, margin: float) -> np.ndarray:
+    """Return some weight to the repertoire without reviving cut-off moves.
+
+    Discount the engine penalty only on the first few points of win probability.
+    For larger gaps every additional point still carries the full penalty.
+    """
+    adjusted = q * np.exp(beta * discount * np.minimum(wp.max() - wp, margin))
+    return adjusted / adjusted.sum()
+
+
+def openings(rows: list[dict], name: str) -> None:
     """Multiclass Brier score over all legal choices, including unseen replies."""
     stats = []
     for row in rows:
         moves, prior, q, values = zip(*row['options'])
         q = np.asarray(q)
-        beta = cfg['beta']
+        beta, scale = (32, .75) if name == 'tal' else (20, .9)
         # Reconstruct the engine weight from the *full* policy entropy where available.
         if values[0] is not None:
-            beta *= 1 - min(1., max(0., row['entropy'] - 1.)) * (1 - cfg['uncertain_beta_scale'])
-            new = book_distribution(q, np.asarray(values), beta, cfg['book_discount'], cfg['book_margin'])
+            beta *= 1 - min(1., max(0., row['entropy'] - 1.)) * (1 - scale)
+            new = book_distribution(q, np.asarray(values), beta, .65, .025)
         else:
             new = q
         actual = np.asarray(moves) == row['actual']
@@ -113,7 +124,7 @@ def main() -> None:
             for r in map(json.loads, stream):
                 items[r['kind']].append(r)
         print(name)
-        openings(items['book'],cfg)
+        openings(items['book'],name)
         timing(items['time'],cfg,model,600 if name=='tal' else 60)
         decisions(items['pair'],name=='caruana')
 

@@ -396,7 +396,6 @@ def tal_conditional_request(req, *, legacy_sampling, prior_requested, active_pri
 def create_app(policy=None, personality_prior=None, evaluator=None):
     players = None
     cp_lock = threading.Lock()
-    cp_engine = None
     lock = threading.Lock()
     ready = False
     startup_ms = None
@@ -406,7 +405,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
 
     @asynccontextmanager
     async def lifespan(app):
-        nonlocal players, cp_engine, policy, ready, startup_ms, active_prior, prior_requested
+        nonlocal players, policy, ready, startup_ms, active_prior, prior_requested
         if not os.getenv("MOVE_KEY"):
             raise RuntimeError("MOVE_KEY must be configured")
         started = time.monotonic()
@@ -427,11 +426,6 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                 raise RuntimeError("DSC profile smoke failed")
             verified.add(profile)
         startup_ms = round((time.monotonic() - started) * 1000)
-        path = os.getenv("DSC_CP_ENGINE")
-        if path and evaluator is None:
-            cp_engine = chess.engine.SimpleEngine.popen_uci(path, timeout=5)
-            cp_engine.timeout = .35
-            cp_engine.ping()
         try:
             with ExitStack() as resources:
                 if os.getenv("PRACTICE_PLAYERS") == "1":
@@ -439,12 +433,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                 startup_ms = round((time.monotonic() - started) * 1000)
                 ready = True
                 yield
-                ready = False
-                players = None
         finally:
-            if cp_engine is not None:
-                cp_engine.close()
-                cp_engine = None
+            players = None
             ready = False
             verified.clear()
             active_prior = None
@@ -489,9 +479,9 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
         return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
-                    model="dsc-23m", uses_stockfish=cp_engine is not None, search_calls=0,
+                    model="dsc-23m", uses_stockfish=False, search_calls=0,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
-                    practice_controls_version=1, session_cp_enabled=cp_engine is not None or evaluator is not None,
+                    practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
                     verified_profiles=sorted(verified),
                     profile_basis="shared-dsc-plus-recorded-openings-and-bounded-style-features",
@@ -568,14 +558,14 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         search_ms = 0
         if budget is not None and not opening_move:
             calibrated = dsc_budget.controls(board, tier, clock, form, game_mode == "reduced")
-            if board.ply() >= 10 and (cp_engine is not None or evaluator is not None):
+            if board.ply() >= 10 and evaluator is not None:
                 if not cp_lock.acquire(blocking=False):
                     raise HTTPException(429, "Practice evaluator busy", headers={"Retry-After": "1"})
                 try:
-                    scores = evaluator(board) if evaluator else dsc_budget.evaluate(cp_engine, board)
+                    scores = evaluator(board)
                     if not scores or not scores.keys() <= prediction.log_priors.keys():
                         raise HTTPException(503, "Incomplete practice evaluation")
-                except (chess.engine.EngineError, TimeoutError, OSError) as exc:
+                except (TimeoutError, OSError) as exc:
                     raise HTTPException(503, "Practice evaluation unavailable") from exc
                 finally:
                     cp_lock.release()
@@ -646,7 +636,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             src="chessds", selector="book" if book_hit else "profiles-v2", backend_selector=SELECTOR,
             style_version=req.style_version, mode=req.mode, time_control=prediction.time_control,
             blunder_budget_remaining=remaining, blunder_fired=override is not None,
-            uses_stockfish=bool(scores), search_calls=int(bool(scores)),
+            uses_stockfish=False, search_calls=int(bool(scores)),
             cp=max(scores.values()) if scores else None,
             delta_cp=max(scores.values())-scores[selected.uci()] if scores and selected.uci() in scores else None,
             timing=dict(dsc_ms=dsc_ms, search_ms=search_ms, queue_ms=queue_ms,

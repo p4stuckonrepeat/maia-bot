@@ -1,27 +1,17 @@
-"""The playing bot: player network + the player's own opening habits + Stockfish safety check."""
+"""Player networks, personal repertoires and practice move selection."""
 from statistics import NormalDist
-import json, math, os, platform, random, sys, threading
-import chess, chess.engine, numpy as np
+from pathlib import Path
+import json, math, os, random, sys, threading
+import chess
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from practice_rules import (
-    book_distribution, bullet_pressure, decision_delay, finish_mate,
-    plan_weights, positional_choices, practice_delay, practice_loss, quiet_return,
+    bullet_pressure, decision_delay, finish_mate,
+    plan_weights, positional_choices, practice_delay, quiet_return,
 )
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-def stockfish_path():
-    if os.environ.get('STOCKFISH'): return os.environ['STOCKFISH']
-    s = platform.system(); arm = platform.machine().lower() in ('arm64', 'aarch64')
-    key = {'Windows': 'windows', 'Darwin': 'macos'}.get(s, 'ubuntu')
-    found = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(ROOT, 'engines')) for f in fs
-             if f.startswith('stockfish-'+key) and not f.endswith(('.tar', '.zip', '.gz'))]
-    if key == 'macos' and arm: found = [f for f in found if 'apple' in f] or found
-    if not found: raise FileNotFoundError('Stockfish not found under '+os.path.join(ROOT, 'engines'))
-    return found[0]
-
-def winprob(cp): return 1/(1+math.exp(-0.00368208*max(-1500, min(1500, cp))))   # Lichess formula
-def score_wp(s): return winprob(s.score(mate_score=10000))
 def book_key(b): return ' '.join(b.fen().split()[:4])
 
 class TimeModel:
@@ -62,18 +52,24 @@ class TimeModel:
 class Bot:
     def __init__(s, name, threads=2, seed=None, **override):
         import onnxruntime as ort
-        s.cfg = json.load(open(os.path.join(ROOT, 'bots', name, 'config.json'))); s.cfg.update(override)
-        d = os.path.join(ROOT, 'bots', name); o = ort.SessionOptions(); o.intra_op_num_threads = threads; o.inter_op_num_threads = 1
-        s.net = ort.InferenceSession(os.path.join(d, 'net.onnx'), o, providers=['CPUExecutionProvider'])
-        s.book = json.load(open(os.path.join(d, 'book.json'))) if s.cfg.get('book_alpha') else {}
-        t = os.path.join(d, 'time.json'); s.time = TimeModel(json.load(open(t))) if os.path.exists(t) else None
+        directory = Path(ROOT) / 'bots' / name
+        s.cfg = json.loads((directory / 'config.json').read_text())
+        s.cfg.update(override)
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = threads
+        options.inter_op_num_threads = 1
+        s.net = ort.InferenceSession(str(directory / 'net.onnx'), options, providers=['CPUExecutionProvider'])
+        s.book = json.loads((directory / 'book.json').read_text()) if s.cfg.get('book_alpha') else {}
+        timing = directory / 'time.json'
+        s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
         s.opening_draws = {}
-        s.rng = random.Random(seed); s.lock = threading.Lock(); s.sf = None; s.start_sf(threads)
-    def start_sf(s, threads):
-        s.sf = chess.engine.SimpleEngine.popen_uci(stockfish_path()); s.sf.configure({'Threads': 1, 'Hash': 32})
+        s.rng = random.Random(seed); s.lock = threading.Lock()
+
     def close(s):
-        try: s.sf.quit()
-        except Exception: pass
+        """Release the ONNX session for callers managing a player's lifetime."""
+        with s.lock:
+            s.net = None
+
     def policy(s, h):
         bb, me = h.record(); ms, ix = legal_indices(h.board, s.cfg['king_takes_rook'])
         z = s.net.run(None, {'x': planes(bb[None], me[None])})[0][0][ix].astype(np.float64)
@@ -98,84 +94,62 @@ class Bot:
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
-            w = np.log(p[cand]+1e-12); wp = None
+            w = np.log(p[cand]+1e-12)
             pressure = 0.
-            beta = c['beta']
-            if beta > 0 and 'scramble_beta' in c and clock is not None:
+            if 'scramble_below' in c and clock is not None and base:
                 if practice and base <= 120:
                     remaining = None if estimate_pressure else clock / base
                     pressure = bullet_pressure(b.ply(), remaining)
                 else:
                     pressure = float(clock < base * c['scramble_below'])
-                # Equal steps in pressure reduce search influence proportionally.
-                beta *= (c['scramble_beta'] / beta) ** pressure
             uncertainty = min(1., max(0., ent-1.))
-            beta *= 1 - uncertainty*(1-c.get('uncertain_beta_scale', 1))
             w *= 1 - pressure * uncertainty * c.get('pressure_flatten', 0)
-            if len(cand) > 1 and beta > 0:
-                r = s.sf.analyse(b, chess.engine.Limit(nodes=c['nodes']), multipv=len(cand), root_moves=[ms[i] for i in cand], game=id(h))
-                e = {x['pv'][0]: score_wp(x['score'].pov(b.turn)) for x in r if 'pv' in x}
-                lo = min(e.values()) if e else 0
-                wp = np.array([e.get(ms[i], lo) for i in cand])
-                loss = practice_loss(wp) if practice else wp.max() - wp
-                w -= beta * loss
-            q = np.exp(w-w.max()); q[q < c.get('cutoff', .02)] = 0; q /= q.sum()
-            if not practice and wp is not None and known and b.ply() < 20 and c.get('book_discount'):
-                q = book_distribution(q, wp, beta, c['book_discount'], c['book_margin'])
-            if practice and not known and wp is not None and b.ply() >= 16:
-                q = positional_choices(b, [ms[k] for k in cand], q, wp,
-                                       c.get("quiet_exponent", 1.))
-            # Downweight optional exchanges only when a comparable quiet option
-            # survived the original cutoff. Preserve forcing and tactical moves.
-            if wp is not None and b.ply() >= 20 and not b.is_check():
-                quiet = any(q[j] and not b.is_capture(ms[k]) and wp[j]>=wp.max()-.02
-                            for j,k in enumerate(cand))
-                if quiet:
-                    for j,k in enumerate(cand):
-                        move = ms[k]
-                        recapture = b.move_stack and b.peek().to_square == move.to_square
-                        if b.is_capture(move) and not recapture and not move.promotion and not b.gives_check(move):
-                            q[j] *= c.get('optional_capture_weight', 1.)
-                    q /= q.sum()
-            if wp is not None and c.get('attack_weight') and b.ply() >= 12:
-                from sacrifice import sacrifice
-                zone = chess.BB_KING_ATTACKS[b.king(not b.turn)]
-                side = b.turn
-                def pressure_count():
-                    return sum(b.is_attacked_by(side, square) for square in chess.scan_forward(zone))
-                initial = pressure_count()
-                for j,k in enumerate(cand):
-                    if not q[j] or wp[j] < wp.max()-.06:
-                        continue
-                    move = ms[k]
-                    if sacrifice(b, move):
-                        q[j] *= c['sacrifice_weight']
-                    # Use the pre-move phase. Only prefer extra king pressure
-                    # when the line is also close to the best candidate.
-                    close = b.ply() >= 20 and wp[j] >= wp.max() - c.get('attack_margin', 0.)
-                    b.push(move)
-                    try:
-                        if pressure_count() > initial:
-                            q[j] *= c.get('close_attack_weight', c['attack_weight']) if close else c['attack_weight']
-                    finally:
-                        b.pop()
+            q = np.exp(w - w.max())
+            q[q < c.get('cutoff', .02)] = 0
+            q /= q.sum()
+            moves = [ms[k] for k in cand]
+            # Limit style bonuses to moves the player network already considers plausible.
+            comparable = q >= q.max() * .25
+            if len(cand) > 1 and not known:
+                if practice and b.ply() >= 16:
+                    q = positional_choices(b, moves, q, comparable, c.get('quiet_exponent', 1.))
+                if b.ply() >= 20 and not b.is_check():
+                    quiet = any(comparable[j] and not b.is_capture(m) and not b.gives_check(m)
+                                for j, m in enumerate(moves))
+                    if quiet:
+                        for j, move in enumerate(moves):
+                            if (comparable[j] and b.is_capture(move) and not move.promotion
+                                    and not b.gives_check(move)
+                                    and (not b.move_stack or b.peek().to_square != move.to_square)):
+                                q[j] *= c.get('optional_capture_weight', 1.)
+                if c.get('attack_weight') and b.ply() >= 12:
+                    from sacrifice import sacrifice
+                    side = b.turn
+                    zone = chess.BB_KING_ATTACKS[b.king(not side)]
+                    def pressure_count():
+                        return sum(b.is_attacked_by(side, square) for square in chess.scan_forward(zone))
+                    initial = pressure_count()
+                    attack_bonus = c['close_attack_weight'] if b.ply() >= 20 else c['attack_weight']
+                    for j, move in enumerate(moves):
+                        if not comparable[j]:
+                            continue
+                        if sacrifice(b, move):
+                            q[j] *= c['sacrifice_weight']
+                        b.push(move)
+                        try:
+                            if pressure_count() > initial:
+                                q[j] *= attack_bonus
+                        finally:
+                            b.pop()
+                if practice and sum(comparable) > 1 and b.occupied.bit_count() > 12:
+                    for j, move in enumerate(moves):
+                        if quiet_return(b, move):
+                            q[j] = 0.
+                            break
                 q /= q.sum()
-            # Keep a quiet plan when a similarly good alternative exists.
-            # Leave defensive resources and endgame manoeuvres alone.
-            if practice and wp is not None and wp.max() >= .48 and len(b.piece_map()) > 12:
-                for j,k in enumerate(cand):
-                    if q[j] and quiet_return(b, ms[k]) and any(
-                        n != j and q[n] >= .25*q[j] and wp[n] >= wp[j]-.015
-                        for n in range(len(cand))
-                    ):
-                        q[j] = 0.
-                        q /= q.sum()
-                        break
-            if (practice and c.get("plan_weight") and wp is not None and pressure < 1
-                    and base is not None and base <= 120 and clock is not None
-                    and not known):
-                strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
-                q = plan_weights(b, [ms[k] for k in cand], q, wp, strength)
+                if practice and c.get('plan_weight') and pressure < 1 and base and base <= 120:
+                    strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
+                    q = plan_weights(b, moves, q, comparable, strength)
             if practice and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
@@ -184,7 +158,7 @@ class Bot:
             if c.get('finish_mate'):
                 i = ms.index(finish_mate(b, ms[i]))
             m = ms[i]
-            info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None if wp is None else float(wp.max()))
+            info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None)
             if s.time and clock is not None:
                 rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
                 f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
@@ -195,22 +169,4 @@ class Bot:
                 if practice:
                     info['think'] = practice_delay(info['think'], base, clock, uncertainty,
                                                    len(ms) == 1, rec)
-            if practice and clock and clock > 5 and info['wp'] is not None:
-                info['resign'] = s.should_resign(b, info['wp'], opponent_clock)
             return m, info
-
-
-    def should_resign(s, board, candidate_wp, opponent_clock):
-        """Check unrestricted roots before conceding. Never infer a missing rival clock."""
-        threshold = s.cfg.get('resign_cp')
-        eligible = (threshold is not None and isinstance(opponent_clock, (int, float))
-                    and opponent_clock > 5 and candidate_wp < winprob(-threshold))
-        if not eligible and candidate_wp >= .015:
-            return False
-        first = s.sf.analyse(board, chess.engine.Limit(nodes=8000))['score'].pov(board.turn)
-        if first.is_mate() and -8 <= first.mate() <= -2:
-            return True
-        if not eligible or first.score(mate_score=10000) > -threshold or board.can_claim_draw():
-            return False
-        second = s.sf.analyse(board, chess.engine.Limit(nodes=24000))['score'].pov(board.turn)
-        return second.score(mate_score=10000) <= -threshold

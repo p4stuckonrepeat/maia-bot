@@ -7,7 +7,6 @@ from pathlib import Path
 from threading import Lock
 
 import chess
-import chess.engine
 
 _ROOT = Path(__file__).resolve().parents[1] / "calibration"
 STATS = json.loads((_ROOT / "human-stats.json").read_text())
@@ -28,13 +27,6 @@ def controls(board, tier, clock, form, reduced):
         k *= 250 / row["k"][1]
     return (("opening", "middlegame", "endgame")[i], k * clock * form,
             row["temperature"][i] * clock**.25, row["second"])
-
-
-def evaluate(engine, board):
-    lines = engine.analyse(board, chess.engine.Limit(time=.075),
-                           multipv=board.legal_moves.count())
-    return {line["pv"][0].uci(): line["score"].pov(board.turn).score(mate_score=100000)
-            for line in lines if line.get("pv") and "score" in line}
 
 
 def plausibility(board, uci, prior, loss):
