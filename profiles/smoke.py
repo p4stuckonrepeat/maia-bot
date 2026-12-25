@@ -28,6 +28,7 @@ def request(path, data=None, key=None, **kw):
 
 
 def check():
+    health = {}
     for _ in range(12):
         try:
             with request("/health") as r:
@@ -45,7 +46,7 @@ def check():
             pass
         time.sleep(3)
     else:
-        raise RuntimeError("ChessDS revision unavailable")
+        raise RuntimeError(f"ChessDS revision unavailable, Bullet search {health.get('bullet_search')}")
     print("verified ChessDS revision", health["revision"], "startup_ms", health.get("startup_ms"))
     preflight = Request(BASE+"/move", method="OPTIONS", headers={
         "Origin": ORIGIN, "Access-Control-Request-Method":"POST",
@@ -86,7 +87,8 @@ def check():
                 assert reply["bullet_revision"] == 8
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
-            assert reply["uses_stockfish"] is (control == "bullet") and reply["search_calls"] == int(control == "bullet")
+            assert reply["uses_stockfish"] is (control == "bullet"), (player, reply["search_calls"], reply["response_ms"])
+            assert reply["search_calls"] == int(control == "bullet")
             assert reply["player"] == player and reply["backend_model"] == player + "/net.onnx"
             assert reply["policy_family"] == ("bullet-mlp-v2" if control == "bullet" else "lc0")
             assert reply["history_plies"] == (7 if "history" in payload else 0)

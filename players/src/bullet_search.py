@@ -48,6 +48,7 @@ class BulletSearch:
 
     def __init__(self, path):
         self.path = path
+        self.status = "cold"
         self.engine = None
 
     def close(self):
@@ -59,12 +60,20 @@ class BulletSearch:
         duration, count = budget(seconds, prior, familiar)
         try:
             if self.engine is None:
-                self.engine = chess.engine.SimpleEngine.popen_uci(self.path, timeout=1.)
+                # Cold Fly workers must load both NNUE networks before the
+                # UCI handshake. Keep this separate from the per-move timeout.
+                self.engine = chess.engine.SimpleEngine.popen_uci(self.path, timeout=12.)
+                self.engine.ping()
+                self.engine.timeout = 1.
             lines = self.engine.analyse(board, chess.engine.Limit(time=float(duration)),
                                         multipv=min(count, len(moves)),
                                         info=chess.engine.INFO_SCORE | chess.engine.INFO_PV)
-            return blend(board, moves, prior, lines)
-        except (OSError, TimeoutError, chess.engine.EngineError):
+            weights = blend(board, moves, prior, lines)
+            self.status = "ready" if weights is not None else "no_lines"
+            return weights
+        except (OSError, TimeoutError, chess.engine.EngineError) as error:
+            stage = "start" if self.engine is None else "search"
+            self.status = f"{stage}_{type(error).__name__}"
             logging.exception("Caruana search unavailable, using neural review")
             self.close()
             return None

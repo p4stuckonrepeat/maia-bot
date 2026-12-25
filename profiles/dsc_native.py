@@ -478,8 +478,10 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     @service.get("/health")
     def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
+        search = players.bots["hiraku"].search if players else None
         return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
-                    model="dsc-23m", uses_stockfish=bool(players and players.bots["hiraku"].search), search_calls=0,
+                    model="dsc-23m", uses_stockfish=bool(search and search.status == "ready"), search_calls=0,
+                    bullet_search=search.status if search else "disabled",
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
