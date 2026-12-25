@@ -8,9 +8,12 @@
  "book_alpha": 10,
  "optional_capture_weight": 0.4,
  "attack_weight": 1.15,
- "sacrifice_weight": 1.65,
+ "sacrifice_weight": 5.3,
  "finish_mate": true,
- "close_attack_weight": 1.6,
+ "close_attack_weight": 1.04,
  "familiar_time_scale": 0.75,
- "opening_time_scale": 0.85
+ "opening_time_scale": 0.85,
+ "quiet_pawn_weight": 1.46,
+ "choice_exponent": 0.75,
+ "position_weight": 7.0
 }

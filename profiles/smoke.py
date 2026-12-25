@@ -69,7 +69,7 @@ def check():
         with request("/players/api/bot", {"bot":player, "moves":["e2e4"], "base":base, "clock":base}, key=os.environ["MOVE_KEY"]) as r:
             game = json.load(r)
             assert game["turn"] == "w" and len(game["san"]) == 2
-            assert 0 < game["think"] <= base / 30
+            assert (game["think"] == 0 if control == "bullet" else 0 < game["think"] <= base / 30)
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
@@ -95,6 +95,45 @@ def check():
             else:
                 assert reply["uci"] in LEGAL
             print(player, "response_ms", reply["response_ms"])
+
+    # Verify that the installed board-only client can recover both real plies.
+    bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
+                           instant_book=True)
+    after = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+    from http.client import HTTPSConnection
+    third = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+    connection = HTTPSConnection("maia-bot.fly.dev", timeout=30)
+    headers = {"Content-Type": "application/json", "Origin": ORIGIN,
+               "X-Move-Key": os.environ["MOVE_KEY"]}
+    try:
+        for fen, count in ((start, 0), (after, 2), (third, 4)):
+            connection.request("POST", "/move", json.dumps(bullet | {"fen": fen}),
+                               headers)
+            response = connection.getresponse()
+            assert response.status == 200, response.status
+            reply = json.loads(response.read())
+            # Each worker holds its own legacy observations. Pin this test
+            # like the isolated board test below.
+            machine = response.getheader("X-Practice-Instance")
+            if machine:
+                assert re.fullmatch(r"[0-9a-f]{8,32}", machine)
+                headers["fly-force-instance-id"] = machine
+            print("verified bullet history", count, reply["history_plies"], reply["think_time_ms"])
+            assert reply["history_plies"] == count and reply["think_time_ms"] == 0
+    finally:
+        connection.close()
+
+    # The current extension includes its own trail, so either worker can reply.
+    trail = {"root_fen": start, "moves": ["e2e4", "e7e5", "g1f3", "b8c6"]}
+    with request("/move", bullet | {"fen": third, "history": trail}, key=os.environ["MOVE_KEY"]) as r:
+        reply = json.load(r)
+        assert reply["history_plies"] == 4 and reply["think_time_ms"] == 0
+
+    # Caruana should take a direct mate even when it falls outside the shortlist.
+    finish = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2"
+    with request("/move", bullet | {"fen": finish, "side": "b"}, key=os.environ["MOVE_KEY"]) as r:
+        reply = json.load(r)
+        assert reply["uci"] == "d8h4" and reply["think_time_ms"] == 0
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):

@@ -1,4 +1,5 @@
 """Player networks, personal repertoires and practice move selection."""
+from copy import copy
 from statistics import NormalDist
 from pathlib import Path
 import json, math, os, random, sys, threading
@@ -6,8 +7,8 @@ import chess
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from practice_rules import (
-    bullet_pressure, decision_delay, finish_mate,
-    plan_weights, positional_choices, practice_delay, quiet_return,
+    bullet_choices, bullet_pressure, decision_delay, finish_mate,
+    plan_weights, positional_choices, practice_delay, quiet_return, avoid_mate_in_one,
 )
 from encoding import History, legal_indices, planes
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -72,7 +73,6 @@ class Bot:
         """Release the ONNX session for callers managing a player's lifetime."""
         with s.lock:
             s.net = None
-            s.bullet_net = None
 
     def policy(s, h):
         bb, me = h.record(); ms, ix = legal_indices(h.board, s.cfg['king_takes_rook'])
@@ -90,6 +90,23 @@ class Bot:
             return s.opening_draws.pop(key)
         s.opening_draws[key] = (u + .5) % 1
         return u
+
+    def continuation_scores(self, history: History, moves: list[chess.Move]) -> np.ndarray:
+        """Score the next boards in one batch using the player network's WDL head."""
+        records = []
+        for move in moves:
+            child = copy(history)
+            child.board = history.board.copy(stack=False)
+            child.snaps = history.snaps[-7:]
+            child.seen = history.seen.copy()
+            child.push(move)
+            records.append(child.record())
+        boards, metadata = map(np.stack, zip(*records))
+        logits = self.net.run(['v'], {'x': planes(boards, metadata)})[0].astype(np.float64)
+        probabilities = np.exp(logits - logits.max(axis=1, keepdims=True))
+        probabilities /= probabilities.sum(axis=1, keepdims=True)
+        # The opponent is now on move, so their loss is our win.
+        return probabilities[:, 2] + .5 * probabilities[:, 1]
 
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
                estimate_pressure=False, control=None):
@@ -111,6 +128,8 @@ class Bot:
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
             cand = [i for i in order[:c['candidates']] if p[i] > c.get('min_p', .005)] or [order[0]]
             w = np.log(p[cand]+1e-12)
+            bullet = practice and s.player == "caruana" and (
+                control == "bullet" if control else bool(base and base <= 120))
             pressure = 0.
             if 'scramble_below' in c and clock is not None and base:
                 if practice and base <= 120:
@@ -129,7 +148,7 @@ class Bot:
             if len(cand) > 1 and not known:
                 if practice and b.ply() >= 16:
                     q = positional_choices(b, moves, q, comparable, c.get('quiet_exponent', 1.))
-                if b.ply() >= 20 and not b.is_check():
+                if not bullet and b.ply() >= 20 and not b.is_check():
                     quiet = any(comparable[j] and not b.is_capture(m) and not b.gives_check(m)
                                 for j, m in enumerate(moves))
                     if quiet:
@@ -149,6 +168,9 @@ class Bot:
                     for j, move in enumerate(moves):
                         if not comparable[j]:
                             continue
+                        if (b.ply() >= 20 and b.piece_type_at(move.from_square) == chess.PAWN
+                                and not b.is_capture(move)):
+                            q[j] *= c.get('quiet_pawn_weight', 1.)
                         if sacrifice(b, move):
                             q[j] *= c['sacrifice_weight']
                         b.push(move)
@@ -157,6 +179,13 @@ class Bot:
                                 q[j] *= attack_bonus
                         finally:
                             b.pop()
+                # In close bullet decisions favor following up with the same
+                # piece. Run the existing tactical and reversal checks afterward.
+                if bullet and b.ply() >= 20 and len(b.move_stack) >= 2:
+                    last_square = b.move_stack[-2].to_square
+                    for j, move in enumerate(moves):
+                        if comparable[j] and move.from_square == last_square and not b.is_capture(move):
+                            q[j] *= c.get('continuation_weight', 1.)
                 if practice and sum(comparable) > 1 and b.occupied.bit_count() > 12:
                     for j, move in enumerate(moves):
                         if quiet_return(b, move):
@@ -166,14 +195,47 @@ class Bot:
                 if practice and c.get('plan_weight') and pressure < 1 and base and base <= 120:
                     strength = 1 + (1 - pressure) * (c["plan_weight"] - 1)
                     q = plan_weights(b, moves, q, comparable, strength)
-            if practice and b.ply() < 2 and known:
+                if bullet:
+                    q = bullet_choices(b, moves, q, pressure)
+                    # In the middle confidence band Caruana follows his first
+                    # instinct more often on checks and immediate recaptures.
+                    first = moves[0]
+                    recapture = (b.move_stack and b.is_capture(first)
+                                 and first.to_square == b.peek().to_square)
+                    if (.5 <= p[cand[0]] < .8 and (recapture or b.gives_check(first))):
+                        q[0] *= c.get('forcing_weight', 1.)
+                        q /= q.sum()
+                if practice:
+                    q = avoid_mate_in_one(b, moves, q)
+                    active = np.flatnonzero(q)
+                    if (not bullet and c.get('position_weight') and b.ply() >= 4
+                            and len(active) > 1):
+                        scores = s.continuation_scores(h, [moves[j] for j in active])
+                        # Soften the overconfident policy while retaining an
+                        # independent signal for the consequences of each move.
+                        q[active] = q[active] ** c['choice_exponent'] * np.exp(
+                            c['position_weight'] * (scores - scores.max()))
+                        q /= q.sum()
+            if practice and not bullet and b.ply() < 2 and known:
                 u = s.opening_draw(book_key(b))
                 i = cand[min(int(np.searchsorted(q.cumsum(), u, side='right')), len(cand)-1)]
             else:
                 i = cand[s.rng.choices(range(len(cand)), q)[0]]
             if c.get('finish_mate'):
                 i = ms.index(finish_mate(b, ms[i]))
-            return s._result(b, ms, p, i, known, clock, base, opp_last, pace, practice)
+            m = ms[i]
+            info = dict(p=float(p[i]), entropy=ent, known=int(known), wp=None)
+            if s.time and clock is not None:
+                rec = bool(b.move_stack) and b.is_capture(m) and b.move_stack[-1].to_square == m.to_square
+                f = TimeModel.features(clock/base, b.ply(), ent, rec, b.is_check(), len(ms), known > 2, (base/60 if opp_last is None else opp_last)/base)
+                phase = 'opening' if b.ply() < 20 else 'end' if len(b.piece_map()) <= 12 else 'middle'
+                info['think'], info['pace'] = s.time.timed_turn(f, base, clock, s.rng, phase, pace)
+                info['think'] = decision_delay(info['think'], base, clock, phase,
+                                               known > 2, rec, len(ms) == 1, uncertainty, c)
+                if practice:
+                    info['think'] = practice_delay(info['think'], base, clock, uncertainty,
+                                                   len(ms) == 1, rec)
+            return m, info
 
     def _result(s, b, ms, p, i, known, clock, base, opp_last, pace, practice):
         c = s.cfg

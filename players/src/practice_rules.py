@@ -194,3 +194,84 @@ def positional_choices(board, moves, q, comparable, exponent):
     result = q.copy()
     result[quiet] = weights * (q[quiet].sum() / weights.sum())
     return result
+
+
+def bullet_choices(board, moves, weights, pressure):
+    """Distinguish routine exchanges, loose pieces and forcing play in bullet."""
+    if board.is_check() or board.ply() < 12:
+        return weights
+    side = board.turn
+    last = board.peek() if board.move_stack else None
+    plausible = weights >= weights.max() * .25
+    safe, loose, trades = [], [], []
+    minor = (chess.KNIGHT, chess.BISHOP)
+    for i, move in enumerate(moves):
+        if not weights[i] or move.promotion or board.gives_check(move):
+            continue
+        capture = board.is_capture(move)
+        if capture:
+            if not plausible[i] or (last and move.to_square == last.to_square):
+                continue
+            a = board.piece_type_at(move.from_square)
+            b = board.piece_type_at(move.to_square)
+            if a != b and not (a in minor and b in minor):
+                continue
+        board.push(move)
+        try:
+            if capture:
+                if any(board.generate_legal_captures(to_mask=chess.BB_SQUARES[move.to_square])):
+                    trades.append(i)
+                continue
+            targets = board.occupied_co[side] & (board.knights | board.bishops | board.rooks | board.queens)
+            exposed = any(not board.is_attacked_by(side, reply.to_square)
+                          for reply in board.generate_legal_captures(to_mask=targets))
+            if exposed:
+                loose.append(i)
+            elif plausible[i]:
+                safe.append(i)
+        finally:
+            board.pop()
+    if not safe or not (loose or trades):
+        return weights
+    # Redistribute only within this group. Keep forcing moves and long shots intact.
+    adjusted = weights.copy()
+    adjusted[loose] *= .25 + .6 * pressure
+    adjusted[trades] *= .8 + .2 * pressure
+    adjusted[safe] *= 1 + (weights.sum() - adjusted.sum()) / weights[safe].sum()
+    return adjusted
+
+
+def allows_mate(board: chess.Board, move: chess.Move) -> bool:
+    """Check legal replies, restoring the caller's full board history."""
+    board.push(move)
+    try:
+        for reply in board.legal_moves:
+            if not board.gives_check(reply):
+                continue
+            board.push(reply)
+            try:
+                if board.is_checkmate():
+                    return True
+            finally:
+                board.pop()
+        return False
+    finally:
+        board.pop()
+
+
+def avoid_mate_in_one(board: chess.Board, moves: list[chess.Move],
+                      weights: np.ndarray) -> np.ndarray:
+    """Preserve the relative odds of moves that avoid an immediate mate."""
+    safe = weights.copy()
+    for i in np.flatnonzero(weights):
+        if allows_mate(board, moves[i]):
+            safe[i] = 0.
+    if safe.any():
+        return safe / safe.sum()
+    # A rare defensive move may have fallen just below the sampling cutoff.
+    # The shortlist is already sorted by the player's policy.
+    for i in np.flatnonzero(weights == 0):
+        if not allows_mate(board, moves[i]):
+            safe[i] = 1.
+            return safe
+    return weights
