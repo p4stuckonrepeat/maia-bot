@@ -257,6 +257,17 @@ class CalibrationTests(unittest.TestCase):
         self.assertGreater(purpose(b, b.parse_san("d7"), 0), 0)
         self.assertFalse(b.move_stack)
 
+    def test_bullet_familiar_opening_is_still_sampled(self):
+        from bullet_net import BulletNet
+        net = BulletNet(Path(__file__).resolve().parents[1] / 'bullet/caruana/net.onnx')
+        board = chess.Board()
+        board.push_san("e4")
+        board.push_san("e5")
+        moves, p = net.policy(board, 1.)
+        self.assertGreater(p[moves.index(board.parse_san("Nc3"))], .5)
+        self.assertGreater(p[moves.index(board.parse_san("Nf3"))], .05)
+        self.assertAlmostEqual(p.sum(), 1.)
+
     def test_bullet_special_moves(self):
         from bullet_net import BulletNet
         net = BulletNet(Path(__file__).resolve().parents[1] / 'bullet/caruana/net.onnx')

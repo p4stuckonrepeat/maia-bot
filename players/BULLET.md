@@ -3,8 +3,7 @@
 The standard Bullet practice preset starts with probabilities over all legal moves
 from `bullet/caruana/net.onnx`. A shared neural network scores each move
 using two hidden layers of 96 and 48 units with ReLU activations. The
-training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses no
-opening book or external engine. The existing pace model still controls timing.
+training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The existing pace model still controls timing.
 
 Version 2 has 159 inputs per legal move. To compare threats on both sides
 of the board, the network sees the most exposed piece and the number of
@@ -112,3 +111,17 @@ preferences carry more weight with time on the clock.
 Against a lone king, the rook and queen ending rule now scores all legal
 choices directly to retain king approaches outside the usual shortlist.
 It gives extra weight to keeping the defending king near the edge.
+
+## Bullet selector revision 4
+
+For the first 16 plies, 434 recurring positions have move counts from
+Caruana’s 1+0 training split. Rebuild them with
+`python fit_continuations.py /tmp/bullet-data/games bullet/caruana/continuations.json`.
+Positions need four observations. Counts contribute up to 85% of the
+starting probabilities before tactical screening. The network handles
+unfamiliar positions directly.
+
+In the middlegame the selector favors maintaining cover around the king
+and supporting pawn targets when quiet alternatives are similarly likely.
+The board uses the sampled decision time with no extra delay in the last
+three seconds. Extension responses remain immediate.

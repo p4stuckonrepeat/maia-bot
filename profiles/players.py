@@ -105,7 +105,7 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": 3} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": 4} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v2" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
@@ -164,7 +164,7 @@ def install_board(service, current_players):
                                       for v in (clock, base, last if last is not None else 0)) or not base:
                 raise HTTPException(422, "Invalid player or clock")
             move, info = players.pick(profile, board, practice=True, clock=clock, base=base, opp_last=last, pace=data.get("pace"), opponent_clock=data.get("opponentClock"))
-            result["think"] = 0 if base <= 120 else info["think"]
+            result["think"] = info["think"] if profile == "hiraku" or base > 120 else 0
             result["pace"] = info["pace"]
             san.append(board.san(move))
             board.push(move)
