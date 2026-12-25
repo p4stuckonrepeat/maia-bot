@@ -5,14 +5,17 @@ from pathlib import Path
 import sys
 import chess.pgn
 import numpy as np
-from src.bullet_net import describe
+from src.bullet_net import FEATURES, describe
 
 
 def prepare(source, dest):
+    dest.mkdir(parents=True, exist_ok=True)
     for path in sorted(source.glob('*.json'), reverse=True):
         target = dest / (path.stem + '.npz')
         if target.exists():
-            continue
+            with np.load(target) as cache:
+                if cache['x'].shape[-1] == FEATURES:
+                    continue
         rows, labels, sizes, ids = [], [], [], []
         for record in json.loads(path.read_text()):
             if (record['rules'], record['time_class'], record['time_control']) != ('chess', 'bullet', '60'):

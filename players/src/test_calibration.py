@@ -140,6 +140,40 @@ class CalibrationTests(unittest.TestCase):
         with patch.object(bot.bullet_net, "policy", side_effect=AssertionError("bullet in rapid")):
             bot.choose(History(), practice=True, base=60, control="rapid")
 
+    def test_whole_board_exposure(self):
+        from bullet_net import exposure, describe
+        board = chess.Board("4k3/8/8/8/8/2n5/7P/3Q2K1 w - - 0 25")
+        self.assertEqual(exposure(board, chess.WHITE), (9, 1))
+        moves, features = describe(board, .75)
+        self.assertEqual(features.shape, (len(moves), 159))
+        self.assertEqual(board.fen(), "4k3/8/8/8/8/2n5/7P/3Q2K1 w - - 0 25")
+        board.push_san("Qd2")
+        self.assertEqual(exposure(board, chess.WHITE), (0, 0))
+
+    def test_bullet_pawn_structure(self):
+        from bullet_net import structure, pawn_shape
+        board = chess.Board("4k3/8/8/3P4/8/3P4/8/4K3 w - - 0 25")
+        self.assertEqual(structure(board), structure(board.mirror()))
+        self.assertEqual(pawn_shape(board, chess.WHITE), (2, 2, 1))
+        board.push_san("d6")
+        self.assertGreater(pawn_shape(board, chess.WHITE)[2], 1)
+
+    def test_bullet_endgame_keeps_non_stalemating_choices(self):
+        from bullet_net import finish_ending
+        board = chess.Board("7k/8/6Q1/7K/8/3P2P1/7P/8 w - - 9 61")
+        moves = [board.parse_san(m) for m in ("h4", "Qe8+", "Qh6+")]
+        p = np.array([.5, .2, .3])
+        # Qh6 allows one fewer escape than Qe8, doubling its relative weight.
+        np.testing.assert_allclose(finish_ending(board, moves, p), [0., .25, .75])
+        self.assertFalse(board.move_stack)
+        np.testing.assert_array_equal(finish_ending(board, moves[:1], p[:1]), p[:1])
+
+    def test_bullet_lone_king_mate(self):
+        from bullet_net import finish_ending
+        board = chess.Board("7k/8/5KQ1/8/8/8/8/8 w - - 0 42")
+        moves = [board.parse_san(m) for m in ("Qg7#", "Qe8+")]
+        np.testing.assert_array_equal(finish_ending(board, moves, np.array([.1, .9])), [1., 0.])
+
     def test_bullet_special_moves(self):
         from bullet_net import BulletNet
         net = BulletNet(Path(__file__).resolve().parents[1] / 'bullet/caruana/net.onnx')

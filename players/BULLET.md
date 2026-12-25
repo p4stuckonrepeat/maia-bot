@@ -3,20 +3,33 @@
 The standard Bullet practice preset samples the softmax over all legal moves
 from `bullet/caruana/net.onnx`. A shared neural network scores each move
 using two hidden layers of 96 and 48 units with ReLU activations. The
-training objective is to predict Caruana’s actual move. There are no
-teacher scores, pretrained weights, opening book lookups or search calls
-in this selector. The existing pace model still controls timing.
+training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses no
+opening book or external engine. The existing pace model still controls timing.
 
-The inputs are hand-designed chess features. They describe piece counts,
+Version 2 has 159 inputs per legal move. To compare threats on both sides
+of the board, the network sees the most exposed piece and the number of
+pieces under pressure before or after a move. The exposure estimate uses
+attacker and defender geometry. It can count pinned attackers or miss a
+tactical defense. It never vetoes a move.
+
+The network can identify changes to isolated, doubled and passed pawns.
+It also sees progress and missing pawns on each file for both players.
+The remaining inputs are hand-designed chess features. They describe piece counts,
 source and destination squares, exchanges, attacks, defenders, king proximity,
 checks, mate, recent moves and the clock before the decision. Missing clocks
 use interpolated median training clock fractions at ten-ply intervals,
 pooling plies from 100 onward. Only the last four plies enter directly.
 The network has no recurrent state or explicit long-term planner.
 
+One endgame rule adjusts sampling when Caruana has a rook or queen and
+faces only a king with at most one pawn. Prefer immediate mate and avoid
+immediate stalemate when alternatives exist. Against a bare king, avoid
+offering a heavy piece, favor bringing the king closer and restrict escape
+squares. If all options are filtered out, retain the original distribution.
+
 The service loads both networks so it can also serve rapid. Both have the
 relative name `caruana/net.onnx` within their respective directories.
-The API returns `policy_family=bullet-mlp-v1` for the scratch network.
+The API returns `policy_family=bullet-mlp-v2` for the scratch network.
 Tal and non-Bullet presets retain their previous behavior. Custom ratings
 and session modes remain on their own backend.
 
@@ -26,7 +39,8 @@ The public Chess.com archives yielded 2,234 standard 60+0 games. We retained
 2,230 with usable decisions. Positions with only one legal move are excluded.
 The split uses SHA-256 of the numeric game ID modulo ten. Bucket zero is
 test, one is validation and all others are training. Openings can recur across
-splits. The validation loss selects the checkpoint.
+splits. Training uses AdamW with a cosine learning rate schedule for up to 24 epochs.
+Validation loss selects the checkpoint.
 
 | Split | Games | Decisions |
 | --- | ---: | ---: |
@@ -52,16 +66,29 @@ feature shards outside the repository.
 ## Results and limitations
 
 Run `python evaluate_bullet.py /tmp/bullet-data/features bullet/caruana/net.onnx`
-with the training dependencies and ONNX Runtime. On the original 9,572
-test decisions the exported model had mean log loss 2.04653. Its most
-likely move matched the recorded move 37.60% of the time. Sampling from
-the distribution gives an expected match of 25.68%, compared with 4.91%
-for uniform legal choices.
+with the training dependencies and ONNX Runtime. Add `--validation` for the
+validation split. This measures raw network outputs before the endgame rule.
 
-In a separate spot check of one position per test game from ply 16 onward,
-the previous network with book blending matched 60.8% by top choice and
-the new network matched 38.3%. The old network's training overlap is
-unknown. This comparison excludes the previous selector's final sampling
-adjustments. In 24 seeded self-play games, 23 ended in mate and one in
-insufficient material. Some games featured early king walks and missed
-attacks on queens. These checks do not establish GM strength or style fidelity.
+| Test metric on 9,572 decisions | First network | Version 2 |
+| --- | ---: | ---: |
+| Top choice match | 37.60% | 40.24% |
+| Expected sampled match | 25.68% | 27.54% |
+| Mean log loss | 2.04653 | 1.94521 |
+
+On 9,011 validation boards the first network assigned 2.52% of total
+probability to quiet moves leaving at least three points of material
+exposed. Version 2 assigned 0.72%. Caruana played such moves 0.64% of
+the time. Quiet excludes checks, evasions, captures and promotions.
+This measure can include deliberate sacrifices. On test boards, quiet
+immediate reversals remain less common than recorded, 1.65% versus 2.13%.
+
+On a smaller sample of one position per test game from ply 16 onward,
+the previous live selector matched 61.3% by top choice and version 2
+matched 40.1%. The live network’s training overlap is unknown. The
+test split was also used for reporting the first network, so these results
+are exploratory. They do not establish GM strength or style fidelity.
+
+In 24 seeded 1+0 self-play simulations the raw network produced four
+stalemates. With the ending rule the same seeds produced 21 mates, two
+threefold repetitions and one insufficient-material draw. These simulations
+used the model clocks for decisions and a 240-ply limit without flagging.

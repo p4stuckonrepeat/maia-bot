@@ -5,6 +5,7 @@ import sys
 import numpy as np
 import torch
 from torch import nn
+from src.bullet_net import FEATURES
 
 
 def split(game):
@@ -18,6 +19,8 @@ def dataset(folder):
     for path in sorted(folder.glob('*.npz')):
         with np.load(path) as data:
             x, y, lengths, games = (data[k] for k in ('x', 'y', 'n', 'game'))
+        if x.shape[-1] != FEATURES:
+            raise ValueError(f'Run prepare_bullet.py again to rebuild stale features in {path}')
         offset = 0
         for n, label, game in zip(lengths, y, games):
             k = split(game)
@@ -67,10 +70,12 @@ def train(folder, output):
                           nn.Dropout(.12), nn.Linear(96, 48), nn.ReLU(),
                           nn.Linear(48, 1, bias=False))
     optimizer = torch.optim.AdamW(model.parameters(), lr=.003)
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=24, eta_min=.0003)
     best = float('inf')
-    for step in range(35):
+    for step in range(24):
         loss, hit = epoch(model, training, optimizer)
         score, match = epoch(model, valid)
+        schedule.step()
         print(step, loss, hit, score, match, flush=True)
         if score < best:
             best, last = score, step

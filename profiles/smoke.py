@@ -87,7 +87,7 @@ def check():
                 assert reply["think_time_ms"] > 0
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == player + "/net.onnx"
-            assert reply["policy_family"] == ("bullet-mlp-v1" if control == "bullet" else "lc0")
+            assert reply["policy_family"] == ("bullet-mlp-v2" if control == "bullet" else "lc0")
             assert reply["history_plies"] == (7 if "history" in payload else 0)
             if payload["fen"] == start:
                 assert (reply["book_count"] == 0 if control == "bullet" else reply["book_count"] > 0)

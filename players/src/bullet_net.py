@@ -2,6 +2,7 @@
 import chess
 import numpy as np
 
+FEATURES = 159
 VALUE = (0, 1, 3, 3, 5, 9, 12)
 ONE = [[int(i == j) for j in range(8)] for i in range(8)]
 
@@ -26,6 +27,50 @@ def risk(board, side, sq):
             max(0, value - (cost if own else 0)) / 3 if enemy else 0]
 
 
+def structure(board):
+    features = []
+    for side in (board.turn, not board.turn):
+        pawns = board.pieces_mask(chess.PAWN, side)
+        if not side:
+            pawns = chess.flip_vertical(pawns)
+        for file in chess.BB_FILES:
+            mask = pawns & file
+            # Progress of the leading pawn and a separate missing-pawn flag.
+            features.extend([(mask.bit_length() - 1) // 8 / 3 if mask else 0, not mask])
+    return features
+
+
+def exposure(board, side):
+    """Approximate the most valuable loose piece and how many pieces need help."""
+    worst = count = 0
+    pieces = board.occupied_co[side] & ~(board.pawns | board.kings)
+    for sq in chess.scan_forward(pieces):
+        enemies = board.attackers_mask(not side, sq)
+        if not enemies:
+            continue
+        cost = cheapest(board, enemies) if board.is_attacked_by(side, sq) else 0
+        loss = VALUE[board.piece_type_at(sq)] - cost
+        if loss > 0:
+            count += 1
+            worst = max(worst, loss)
+    return worst, count
+
+
+def pawn_shape(board, side):
+    own = board.pieces_mask(chess.PAWN, side)
+    enemy = board.pieces_mask(chess.PAWN, not side)
+    doubled = isolated = passed = 0
+    for sq in chess.scan_forward(own):
+        file = chess.BB_FILES[sq % 8]
+        adjacent = chess.shift_left(file) | chess.shift_right(file)
+        doubled += (own & file).bit_count() > 1
+        isolated += not (own & adjacent)
+        ahead = chess.BB_ALL << (8 * (sq // 8 + 1)) if side else (1 << (8 * (sq // 8))) - 1
+        if not (enemy & (file | adjacent) & ahead):
+            passed += (sq // 8 if side else 7 - sq // 8) / 6
+    return doubled, isolated, passed
+
+
 def describe(board, remaining):
     side = board.turn
     flip = 0 if side else 56
@@ -36,6 +81,11 @@ def describe(board, remaining):
                board.ply() < 16, board.is_check(), side]
     for color in (side, not side):
         context.extend(board.pieces_mask(p, color).bit_count() / 2 for p in range(1, 6))
+    loose, count = exposure(board, side)
+    threat, _ = exposure(board, not side)
+    structure_before = structure(board)
+    shape = pawn_shape(board, side)
+    context.extend([loose / 3, count, threat / 3, board.has_castling_rights(side)])
     moves = list(board.legal_moves)
     rows = []
     before = {m.from_square: None for m in moves}
@@ -46,14 +96,18 @@ def describe(board, remaining):
         piece = board.piece_type_at(a)
         victim = board.piece_type_at(b) or int(board.is_en_passant(m))
         x, y = a ^ flip, b ^ flip
+        castle = board.is_castling(m)
         row = (context + ONE[piece] + ONE[victim] + ONE[m.promotion or 0]
                + ONE[x % 8] + ONE[x // 8] + ONE[y % 8] + ONE[y // 8]
-               + [board.is_castling(m), chess.square_distance(a, b) / 7,
+               + [castle, chess.square_distance(a, b) / 7,
                   y // 8 - x // 8, chess.square_distance(b, king) / 7,
                   b == recent[0], a == recent[1], b == recent[2], a == recent[3],
                   len(board.move_stack) >= 2 and b == board.move_stack[-2].from_square,
                   VALUE[victim] / 3, (VALUE[victim] - VALUE[piece]) / 3]
                + before[a])
+        previous = board.attacks_mask(a)
+        retreat = (len(board.move_stack) >= 2 and a == recent[1]
+                   and b == board.move_stack[-2].from_square)
         board.push(m)
         try:
             attacks = board.attacks_mask(b)
@@ -67,10 +121,60 @@ def describe(board, remaining):
             for group in (board.pawns, board.knights | board.bishops, board.rooks, board.queens):
                 row.append((targets & group).bit_count())
             row.append(sum(not board.is_attacked_by(not side, sq) for sq in chess.scan_forward(targets)))
+            left, n = exposure(board, side)
+            created, forks = exposure(board, not side)
+            new_shape = pawn_shape(board, side) if piece == chess.PAWN or victim == chess.PAWN else shape
+            row.extend([(loose - left) / 3, left / 3, n, (VALUE[victim] - left) / 3,
+                        created / 3, (created - threat) / 3, forks, retreat,
+                        (attacks & ~previous & zone).bit_count(),
+                        (attacks & ~previous & board.occupied_co[side] & ~board.pawns).bit_count(),
+                        piece == chess.KING and not castle,
+                        piece in (chess.KNIGHT, chess.BISHOP) and x // 8 == 0,
+                        bool(board.pawns & board.occupied_co[side] & chess.BB_FILES[b % 8]),
+                        (board.pawns & chess.BB_KING_ATTACKS[board.king(side)]
+                         & board.occupied_co[side]).bit_count()])
+            row.extend(new - old for new, old in zip(new_shape, shape))
+            row.extend(structure_before)
             rows.append(row)
         finally:
             board.pop()
     return moves, np.asarray(rows, dtype=np.float32)
+
+
+def finish_ending(board, moves, probabilities):
+    """Handle immediate endings and help a heavy piece corner a lone king."""
+    side = board.turn
+    own, enemy = board.occupied_co[side], board.occupied_co[not side]
+    if (len(moves) < 2 or not own & (board.rooks | board.queens)
+            or enemy & ~(board.kings | board.pawns) or enemy.bit_count() > 2):
+        return probabilities
+    safe = probabilities.copy()
+    mates = np.zeros_like(safe)
+    bare = enemy.bit_count() == 1
+    king = board.king(not side)
+    distance = chess.square_distance(board.king(side), king)
+    for i, move in enumerate(moves):
+        board.push(move)
+        try:
+            if board.is_checkmate():
+                mates[i] = probabilities[i]
+            elif board.is_stalemate():
+                safe[i] = 0.
+            elif bare:
+                # Against a lone king, support the mating piece and confine the king.
+                heavy = board.occupied_co[side] & (board.rooks | board.queens)
+                if any(board.generate_legal_captures(to_mask=heavy)):
+                    safe[i] = 0.
+                else:
+                    approach = distance - chess.square_distance(board.king(side), king)
+                    escapes = board.legal_moves.count()
+                    safe[i] *= 2. ** (2 * approach - escapes)
+        finally:
+            board.pop()
+    if mates.sum():
+        return mates / mates.sum()
+    total = safe.sum()
+    return safe / total if total else probabilities
 
 
 class BulletNet:
@@ -80,6 +184,8 @@ class BulletNet:
         options.intra_op_num_threads = 1
         options.inter_op_num_threads = 1
         self.net = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
+        if self.net.get_inputs()[0].shape[-1] != FEATURES:
+            raise ValueError('Bullet feature layout does not match the model')
 
     def policy(self, board, remaining):
         moves, x = describe(board, remaining)
@@ -87,4 +193,4 @@ class BulletNet:
             raise ValueError('No legal moves')
         scores = self.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
         p = np.exp(scores - scores.max())
-        return moves, p / p.sum()
+        return moves, finish_ending(board, moves, p / p.sum())
