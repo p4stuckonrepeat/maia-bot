@@ -19,7 +19,7 @@ clock Tal can spend up to 20 seconds on a complex decision. On 1+0 Caruana
 can spend up to two seconds. Forced replies have shorter budgets.
 
 Caruana Bullet scores every legal move with a [dedicated network](BULLET.md).
-Its choices use no book or additional move bonuses. Tal continues to use
+It blends in Caruana’s opening frequencies and checks tactical replies. Tal continues to use
 the original network, personal opening book and style adjustments.
 
 The service runs without a UCI engine. Score-based resignations are disabled.

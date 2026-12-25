@@ -1,4 +1,7 @@
 """Legal move descriptors shared by the Bullet trainer and ONNX inference."""
+import json
+from pathlib import Path
+
 import chess
 import numpy as np
 
@@ -276,6 +279,13 @@ def purpose(board, move, balance):
             score -= .5
     passed = pawn_shape(board, side)[2] if piece == chess.PAWN else 0
     old = board.attacks_mask(a)
+    king = board.king(side)
+    shield = chess.BB_KING_ATTACKS[king]
+    sheltered = king % 8 in (0, 1, 2, 6, 7) and board.queens & board.occupied_co[not side]
+    if sheltered and piece == chess.PAWN and chess.BB_SQUARES[a] & shield and not recapture:
+        score -= .65
+    if piece == chess.KING and sheltered and not board.is_check() and not capture:
+        score -= .45
     board.push(move)
     try:
         if capture and not recapture and balance == 0 and not board.is_check():
@@ -290,6 +300,11 @@ def purpose(board, move, balance):
         if piece == chess.PAWN and board.occupied.bit_count() <= 14:
             progress = pawn_shape(board, side)[2]
             score += min(1., (progress - passed) * 4)
+        if sheltered and piece != chess.KING:
+            # Give a defender credit for covering holes next to its king.
+            holes = shield & ~board.occupied_co[side]
+            score += .15 * ((board.attacks_mask(b) & holes).bit_count()
+                            - (old & holes).bit_count())
         score -= min(3., fork_risk(board) * .85)
     finally:
         board.pop()
@@ -328,17 +343,25 @@ def tactical_choices(board, moves, p, remaining):
         balance = tactical_balance(board, moves[i])
         # Preserve some risk in the scramble. Reward clear material wins only.
         viable |= balance >= -1
-        adjustment = min(2., max(0., balance - 2) * .45) + max(-7., min(0., balance) * 1.65)
+        adjustment = min(2., max(0., balance - 1) * .55) + max(-7., min(0., balance) * 1.65)
         adjustment += purpose(board, moves[i], balance)
+        if board.ply() >= 16 and balance == 0 and not board.is_check():
+            move = moves[i]
+            recapture = board.move_stack and move.to_square == board.peek().to_square
+            if board.is_capture(move) and not recapture:
+                adjustment -= .15
+            elif board.gives_check(move) and not board.is_capture(move):
+                adjustment -= .18
         # Trust a clear preference more when time permits.
-        confidence = min(1., max(0., p[order[0]] - .35) * 2)
-        weights[i] = p[i] ** (1 + .5 * confidence * focus) * np.exp(focus * adjustment)
+        confidence = min(1., max(0., p[order[0]] - .35) * 2) if board.ply() >= 10 else 0.
+        weights[i] = p[i] ** (1 + .75 * confidence * focus) * np.exp(focus * adjustment)
     return weights / weights.sum() if weights.any() else p
 
 
 class BulletNet:
     def __init__(self, path):
         import onnxruntime as ort
+        self.continuations = json.loads(Path(path).with_name('continuations.json').read_text())
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1
         options.inter_op_num_threads = 1
@@ -352,8 +375,28 @@ class BulletNet:
             raise ValueError('No legal moves')
         scores = self.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
         p = np.exp(scores - scores.max())
-        p = finish_ending(board, moves, p / p.sum())
+        p /= p.sum()
+        if board.ply() < 16:
+            counts = self.continuations.get(' '.join(board.fen().split()[:4]))
+            if counts:
+                # Small samples should only nudge the network. Even on familiar
+                # boards every legal alternative remains available for screening.
+                prior = np.array([counts.get(m.uci(), 0) for m in moves], dtype=float)
+                n = prior.sum()
+                if n:
+                    mix = min(.85, n / (n + 10))
+                    p = (1 - mix) * p + mix * prior / n
+        p = finish_ending(board, moves, p)
         if board.occupied_co[not board.turn].bit_count() == 1 and (
                 board.occupied_co[board.turn] & (board.rooks | board.queens)):
             return moves, p
-        return moves, tactical_choices(board, moves, p, remaining)
+        p = tactical_choices(board, moves, p, remaining)
+        if board.ply() >= 16 and remaining > .08:
+            if __package__:
+                from .practice_rules import plan_weights
+            else:
+                from practice_rules import plan_weights
+            # Follow through on weak pawn targets and support passed pawns.
+            p = plan_weights(board, moves, p, p >= p.max() * .28,
+                             1. + min(.55, remaining - .08))
+        return moves, p
