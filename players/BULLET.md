@@ -6,6 +6,52 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 11
+
+Revision 10 strongly preferred the highest estimated result even when
+Caruana's recorded choices favored a different move. Revision 11 keeps
+the same candidates and reply checks. When it compares continuations,
+it gives more weight to the bundled Caruana policy and reduces the
+influence of small differences in estimated result. The penalty steepens
+above a 10.5 percentage point gap. In the middlegame, the cutoff ranges
+from 15 points in calm positions to 22 under maximum pressure.
+
+A first trial gave up too much strength in long games. The deployed
+selector gradually tightens its evaluation and gives more weight to
+the tactical shortlist as the game progresses. This starts after ply
+66 or below 14 pieces, whichever happens first. The adjustment reaches
+its full effect at ply 98 or eight pieces. At that point the cutoff is
+8.5 points even under pressure.
+
+Calibration used 463 reviewed decisions from the scratch network's
+validation split. Opponent ratings are used only for reporting. The audit
+compares revisions 10 and 11 on identical inputs, using the same loss
+definition and sampling protocol described below. Run it with
+`--alternate` to sample up to three additional turns from each game after
+excluding the initial sample. Both sets use the same test games, and
+the larger Caruana network may have seen these games during training.
+
+With estimated clocks, the following share of reviewed decisions lost
+at least five percentage points of predicted expected result.
+
+| Opponent | Positions | Caruana | Revision 10 | Revision 11 |
+| --- | ---: | ---: | ---: | ---: |
+| Below 2700 | 135 | 20.7% | 13.4% | 16.2% |
+| 2700–2999 | 138 | 21.0% | 14.4% | 19.2% |
+| 3000 and above | 135 | 16.3% | 12.6% | 16.8% |
+| All | 408 | 19.4% | 13.5% | 17.4% |
+
+The average estimated loss per reviewed move rose from 1.76 to 2.23
+percentage points, compared with 2.98 for Caruana. With recorded clocks,
+the rate of losses of at least five points was 13.6% for revision 10,
+17.5% for revision 11 and 19.3% for Caruana across 409 positions.
+
+Revision 11 scored one win, four draws and three losses against revision
+10 in local 1+0 simulations, swapping colors after e4 e5, d4 Nf6, e4 c5
+and c4 e5. This small sample suggests a possible strength cost. The
+calibration metric uses the same network that helps choose moves and
+cannot establish an independent accuracy score or playing rating.
+
 ## Bullet selector revision 10
 
 Caruana can play a very clean game when the opponent leaves clear replies.

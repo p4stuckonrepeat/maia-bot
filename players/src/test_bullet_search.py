@@ -6,7 +6,7 @@ import chess
 import numpy as np
 
 from bot import Bot, History
-from bullet_search import decision_pressure, evaluate, review, sample_weights
+from bullet_search import decision_pressure, evaluate, player_weights, review, sample_weights
 
 
 def line(*moves):
@@ -78,6 +78,27 @@ class SearchTests(unittest.TestCase):
         self.assertGreater(decision_pressure(board, p, p, 40),
                            decision_pressure(board.copy(stack=False), p, p, 40))
         self.assertEqual(before, (board.fen(), board.move_stack))
+
+    def test_player_preference_survives_small_value_disagreement(self):
+        prior = np.array([.50, .45, .05])
+        scores = np.array([.56, .50, .27])
+        strategic = np.array([.15, .81, .04])
+        weights = player_weights(prior, scores, .5, .65, strategic, 0.)
+        self.assertGreater(weights[1], weights[0])
+        self.assertEqual(weights[2], 0.)
+        self.assertAlmostEqual(weights.sum(), 1.)
+
+    def test_pressure_can_restore_playable_choice_but_not_forced_loss(self):
+        prior = np.array([.6, .35, .05])
+        scores = np.array([.63, .46, .21])
+        steady = player_weights(prior, scores, 0., 0., prior, 0.)
+        rushed = player_weights(prior, scores, 1., 0., prior, 0.)
+        np.testing.assert_array_equal(steady, [1., 0., 0.])
+        self.assertGreater(rushed[1], 0.)
+        self.assertEqual(rushed[2], 0.)
+        self.assertGreater(rushed[0], rushed[1])
+        ending = player_weights(prior, scores, 1., 0., prior, 1.)
+        np.testing.assert_array_equal(ending, [1., 0., 0.])
 
     def test_only_defense_survives_maximum_pressure(self):
         scores = np.array([.14, .52, .23])
