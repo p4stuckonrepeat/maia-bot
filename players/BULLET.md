@@ -6,6 +6,22 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 13
+
+In sparse positions the selector relaxes its preference for small value
+advantages when under pressure and unsure of the next move. It retains
+revision 12's rejection threshold for large losses. On the same 105 late
+positions with recorded clocks the expected share losing at least five
+points rose slightly from 12.1% to 12.4% (recorded moves 17.1%).
+The paired audit now compares revisions 12 and 13. It measures internal
+predictions on reviewed moves only and excludes speculative previews.
+
+The optional authenticated /premoves route estimates up to three likely
+computer replies from the policy and opening frequencies. It checks each
+response for immediate mate threats and skips uncertain branches. Planning
+uses a bounded review without the deep second pass and never consumes the
+regular move sampler's random draws.
+
 ## Bullet selector revision 12
 
 The selector now tightens its evaluation as the board empties, independent
@@ -13,8 +29,7 @@ of move number. Under pressure it reduces this adjustment by up to 55%,
 so that the learned Caruana policy still influences late decisions.
 The mate checks, candidate count and clock budget are unchanged.
 
-Run `python players/audit_bullet_curve.py ARCHIVE_DIR` to compare revisions
-11 and 12 on identical shortlists. The late rows are a subset of the
+Run `python players/audit_bullet_curve.py ARCHIVE_DIR` to compare the latest two revisions on identical shortlists. The late rows are a subset of the
 overall results starting at ply 66, the old phase transition. The audit
 counts only turns that reach the value comparison, excluding the last
 three seconds. Its internal estimates cannot measure Elo or game ratings.

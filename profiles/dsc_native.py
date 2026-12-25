@@ -705,6 +705,18 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     from .players import install_board
     install_board(service, lambda: players)
 
+    @service.post("/premoves")
+    async def premoves(req: Request, response: Response, x_move_key: str | None = Header(None)):
+        move_key(x_move_key)
+        board = position(req)
+        if not players or not preset(req) or req.personality != "hiraku" or context(req) != "bullet":
+            raise HTTPException(422, "Caruana Bullet preset required")
+        if req.side != ("b" if board.turn else "w"):
+            raise HTTPException(422, "Expected the computer to move")
+        response.headers["Cache-Control"] = "no-store"
+        lines = await run_in_threadpool(players.plans, board)
+        return dict(player="caruana", fen=req.fen, lines=lines, revision=REVISION)
+
     @service.post("/move")
     async def delayed_move(req: Request, response: Response, request: HTTPRequest,
                            x_move_key: str | None = Header(None)):

@@ -6,7 +6,7 @@ import chess
 import numpy as np
 
 from bot import Bot, History
-from bullet_search import decision_pressure, endgame_weight, evaluate, player_weights, review, sample_weights
+from bullet_search import plan_replies, decision_pressure, endgame_weight, evaluate, player_weights, review, sample_weights
 
 
 def line(*moves):
@@ -120,6 +120,28 @@ class SearchTests(unittest.TestCase):
         scores = np.array([.14, .52, .23])
         weights = sample_weights(np.array([.99, .001, .009]), scores, pressure=1.)
         np.testing.assert_array_equal(weights, [0., 1., 0.])
+
+    def test_conditional_sicilian_recapture(self):
+        h = line("e4", "c5", "Nf3", "d6", "d4")
+        bot = Bot("caruana", threads=1, seed=3)
+        self.addCleanup(bot.close)
+        before = h.board.fen(), bot.rng.getstate()
+        lines = plan_replies(bot, h)
+        self.assertIn(dict(trigger="c5d4", move="f3d4"), lines)
+        self.assertLessEqual(len(lines), 3)
+        for plan in lines:
+            board = h.board.copy()
+            board.push_uci(plan["trigger"])
+            board.push_uci(plan["move"])
+        self.assertEqual(before, (h.board.fen(), bot.rng.getstate()))
+
+    def test_uncertain_endgame_widens_only_safe_choices(self):
+        prior = np.array([.55, .4, .05])
+        scores = np.array([.7, .64, .50])
+        uncertain = player_weights(prior, scores, .8, 0., prior, 1.)
+        confident = player_weights(prior, scores, .8, 1., prior, 1.)
+        self.assertGreater(uncertain[1], confident[1])
+        self.assertEqual(uncertain[2], 0.)
 
     def test_scramble_uses_only_bullet_policy(self):
         h = History()

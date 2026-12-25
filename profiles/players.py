@@ -61,6 +61,7 @@ class Players:
     def __init__(self, resources: ExitStack):
         from src.bot import Bot
         self.turns = RecentTurns()
+        self.planning = threading.Lock()
         self.bots = {}
         self.locks = {}
         for profile, name in PLAYERS.items():
@@ -88,6 +89,21 @@ class Players:
         finally:
             lock.release()
 
+    def plans(self, board):
+        from src.bot import History
+        from bullet_search import plan_replies
+        # ONNX inference is thread safe. Limit speculation separately so
+        # an arriving move request never waits for the prediction lock.
+        if not self.planning.acquire(blocking=False):
+            return []
+        try:
+            history = History(board.root())
+            for move in board.move_stack:
+                history.push(move)
+            return plan_replies(self.bots["hiraku"], history)
+        finally:
+            self.planning.release()
+
     def reply(self, req: Request, board: chess.Board, response: Response,
               revision: str, control: str) -> dict:
         """The installed userscript strictly checks the legacy src/model pair."""
@@ -105,7 +121,7 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": 12} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": 13} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v2" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),

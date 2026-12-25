@@ -1,4 +1,4 @@
-"""Replay held-out Caruana decisions against the revision 11 and 12 samplers.
+"""Replay held-out Caruana decisions against the revision 12 and 13 samplers.
 
 Run from the repo root with python players/audit_bullet_curve.py ARCHIVE_DIR.
 Uses the same monthly files as prepare_bullet.py. No external engine.
@@ -51,7 +51,7 @@ def compare(history, move, seconds):
 
     def paired(prior, scores, pressure, confidence, strategic, ending):
         # Both selectors see exactly the same network outputs and shortlist.
-        phase = max(ending, np.clip((board.ply() - 66) / 32, 0., 1.))
+        phase = ending * (1. - .55 * pressure)
         style = prior ** (.42 - .12 * pressure)
         style *= (strategic + .0001) ** (.40 + .34 * confidence)
         style = style ** (1. - phase) * prior ** (1.25 * phase)
@@ -136,10 +136,10 @@ if __name__ == '__main__':
             for mode, group, metrics in rows:
                 groups[mode, group].append(metrics)
                 groups[mode, 'all'].append(metrics)
-    print('mode, opponent, count, mean loss (human/v11/v12), fraction losing >=5 points (human/v11/v12)')
+    print('mode, opponent, count, mean loss (human/v12/v13), fraction losing >=5 points (human/v12/v13)')
     for key, rows in sorted(groups.items()):
         print(*key, len(rows), np.round(np.mean(rows, axis=0), 4))
 
         if args.spread:
-            print('Game mean loss, 10th/50th/90th percentiles, columns human/v11/v12')
+            print('Game mean loss, 10th/50th/90th percentiles, columns human/v12/v13')
             print(np.round(np.percentile(np.array(rows)[:, :3], [10, 50, 90], axis=0), 3))
