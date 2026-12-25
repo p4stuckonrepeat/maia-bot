@@ -6,6 +6,30 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 14
+
+In deeper reviews the bot considers up to two additional forcing replies
+in the existing second inference batch. An alternative check, promotion
+or capture can refute an otherwise appealing move. The fast path stays
+in place at 15 seconds or less. The selector discounts unlikely moves
+that also trail on value, and distinguishes initiating an exchange from
+taking back a piece. The paired curve audit compares v13 and v14 on
+reviewed decisions with identical shortlists.
+
+Against a lone king, the rook and queen routines now compare escape
+areas, bring the king closer, discourage repeated positions and look
+for mate in two near the edge. For a reproducible check run
+`python players/audit_bullet_endings.py` from the repository root.
+The same starts and random seeds produced these results within 100 plies.
+
+| Material | Positions | v13 mates | v14 mates |
+| --- | ---: | ---: | ---: |
+| King and rook | 60 | 21 | 58 |
+| King and queen | 60 | 51 | 60 |
+
+The defending king prefers free captures and the center. Results against
+that simple defense do not establish a game rating or guaranteed conversion.
+
 ## Bullet selector revision 13
 
 In sparse positions the selector relaxes its preference for small value
@@ -13,7 +37,7 @@ advantages when under pressure and unsure of the next move. It retains
 revision 12's rejection threshold for large losses. On the same 105 late
 positions with recorded clocks the expected share losing at least five
 points rose slightly from 12.1% to 12.4% (recorded moves 17.1%).
-The paired audit now compares revisions 12 and 13. It measures internal
+The earlier paired audit compared revisions 12 and 13. It measures internal
 predictions on reviewed moves only and excludes speculative previews.
 
 The optional authenticated /premoves route estimates up to three likely

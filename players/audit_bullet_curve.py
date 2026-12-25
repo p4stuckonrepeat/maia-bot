@@ -1,4 +1,4 @@
-"""Replay held-out Caruana decisions against the revision 12 and 13 samplers.
+"""Replay held-out Caruana decisions against the revision 13 and 14 samplers.
 
 Run from the repo root with python players/audit_bullet_curve.py ARCHIVE_DIR.
 Uses the same monthly files as prepare_bullet.py. No external engine.
@@ -18,6 +18,8 @@ import numpy as np
 
 from src.bot import Bot, History, book_key
 import bullet_search
+from bullet_search import child, predict
+from encoding import legal_indices
 
 
 def sample_games(folder, spread, alternate):
@@ -42,20 +44,61 @@ def initialize():
     player = Bot('caruana', threads=1)
 
 
+def evaluate_v13(bot, history, moves, deep):
+    """Frozen two-reply baseline for comparison with the expanded v14 review."""
+    branches = [child(history, move) for move in moves]
+    expected, logits = predict(bot.net, branches, deep)
+    scores = 1 - expected
+    continuations, parents = [], []
+    for i, branch in enumerate(branches):
+        board = branch.board
+        if board.is_checkmate():
+            scores[i] = 1.
+        elif (board.is_stalemate() or board.is_insufficient_material() or board.is_fifty_moves()
+              or branch.seen[board._transposition_key()] >= 3):
+            scores[i] = .5
+        elif deep:
+            parents.append(i)
+    for i in sorted(parents, key=lambda i: -scores[i])[:2]:
+        if scores[i] < scores.max() - .09:
+            break
+        branch = branches[i]
+        replies, indices = legal_indices(branch.board, bot.cfg['king_takes_rook'])
+        reply = replies[np.argmax(logits[i, indices])]
+        continuations.append((i, child(branch, reply)))
+    if continuations:
+        replies, _ = predict(bot.net, [branch for _, branch in continuations])
+        for (i, branch), value in zip(continuations, replies):
+            board = branch.board
+            if board.is_checkmate():
+                scores[i] = 0.
+            else:
+                if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
+                    value = .5
+                # A plausible refutation matters more than a cooperative reply.
+                scores[i] += (.65 if value < scores[i] else .2) * (value - scores[i])
+    return scores
+
+
 def compare(history, move, seconds):
     board = history.board
     moves, instinct = player.bullet_net.policy(board, seconds / 60)
-    familiar = book_key(board) in player.bullet_net.continuations
+    familiar = board.ply() < 16 and book_key(board) in player.bullet_net.continuations
     original = bullet_search.player_weights
     captured = []
 
     def paired(prior, scores, pressure, confidence, strategic, ending):
-        # Both selectors see exactly the same network outputs and shortlist.
+        # No extra evaluation for shallow reviews, which share root scores.
+        if evaluated.call_args.kwargs["deep"]:
+            old_scores = evaluate_v13(*evaluated.call_args.args, deep=True)
+        else:
+            old_scores = scores
         phase = ending * (1. - .55 * pressure)
         style = prior ** (.42 - .12 * pressure)
         style *= (strategic + .0001) ** (.40 + .34 * confidence)
-        style = style ** (1. - phase) * prior ** (1.25 * phase)
-        captured.append(bullet_search.sample_weights(style, scores, pressure, phase))
+        technique = phase * (1. - pressure * (1. - confidence))
+        style = style ** (1. - technique) * prior ** (1.25 * technique)
+        captured.append(bullet_search.sample_weights(style, old_scores, pressure, phase, technique))
         return original(prior, scores, pressure, confidence, strategic, ending)
 
     evaluate = bullet_search.evaluate
@@ -63,7 +106,7 @@ def compare(history, move, seconds):
          patch.object(bullet_search, 'evaluate', wraps=evaluate) as evaluated:
         result = bullet_search.review(player, history, moves, instinct, seconds, familiar)
     if not captured:
-        return None  # The revisions have identical behavior on these turns.
+        return None  # Only compare reviewed moves. Lone-king endings use a separate policy.
     shortlist = evaluated.call_args.args[2]
     choices = list(dict.fromkeys(shortlist + [move]))
     # One-ply expected points, using the same network as the selector.
@@ -136,10 +179,10 @@ if __name__ == '__main__':
             for mode, group, metrics in rows:
                 groups[mode, group].append(metrics)
                 groups[mode, 'all'].append(metrics)
-    print('mode, opponent, count, mean loss (human/v12/v13), fraction losing >=5 points (human/v12/v13)')
+    print('mode, opponent, count, mean loss (human/v13/v14), fraction losing >=5 points (human/v13/v14)')
     for key, rows in sorted(groups.items()):
         print(*key, len(rows), np.round(np.mean(rows, axis=0), 4))
 
         if args.spread:
-            print('Game mean loss, 10th/50th/90th percentiles, columns human/v12/v13')
+            print('Game mean loss, 10th/50th/90th percentiles, columns human/v13/v14')
             print(np.round(np.percentile(np.array(rows)[:, :3], [10, 50, 90], axis=0), 3))

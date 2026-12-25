@@ -149,6 +149,47 @@ def edge_distance(sq):
     return min(rank, file, 7 - rank, 7 - file)
 
 
+def mate_next(board, escapes):
+    """Can we deliver mate after every king escape?"""
+    for escape in escapes:
+        board.push(escape)
+        try:
+            for move in board.legal_moves:
+                if not board.gives_check(move):
+                    continue
+                board.push(move)
+                try:
+                    if board.is_checkmate():
+                        break
+                finally:
+                    board.pop()
+            else:
+                return False
+        finally:
+            board.pop()
+    return True
+
+
+def confinement(board, escapes):
+    """Estimate the worst escape using the heavy piece barrier and king support."""
+    heavy = chess.msb(board.rooks | board.queens)
+    rank, file = divmod(heavy, 8)
+    king = board.king(not board.turn)
+    worst = 0
+    for escape in escapes:
+        target = escape.to_square
+        y, x = divmod(target, 8)
+        width = file if x < file else 7 - file
+        height = rank if y < rank else 7 - rank
+        # A check may send the king to either side. If our own king blocks
+        # a line of the rook, do not count that line as a barrier.
+        area = (width if x != file else 8) * (height if y != rank else 8)
+        distance = chess.square_distance(king, target)
+        approach = chess.square_manhattan_distance(king, target)
+        worst = max(worst, .48 * area + 2.5 * distance + approach + 2.6 * edge_distance(target))
+    return worst
+
+
 def finish_ending(board, moves, probabilities):
     """Handle immediate endings and help a heavy piece corner a lone king."""
     side = board.turn
@@ -176,6 +217,17 @@ def finish_ending(board, moves, probabilities):
                 else:
                     approach = distance - chess.square_distance(board.king(side), king)
                     escapes = list(board.legal_moves)
+                    if board.occupied.bit_count() == 3:
+                        if (len(escapes) <= 2 and edge_distance(king) == 0
+                                and chess.square_distance(board.king(side), king) <= 3
+                                and mate_next(board, escapes)):
+                            safe[i] = 1.
+                            continue
+                        cost = confinement(board, escapes) + 1.1 * len(escapes)
+                        if board.is_repetition(2):
+                            cost += 12.
+                        safe[i] = safe[i] ** .2 * 2. ** (-1.25 * cost)
+                        continue
                     # Cut off the most central escape before bringing the king up.
                     center = max((edge_distance(m.to_square)
                                   for m in escapes), default=0)

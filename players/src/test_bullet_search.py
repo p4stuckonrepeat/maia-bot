@@ -6,7 +6,9 @@ import chess
 import numpy as np
 
 from bot import Bot, History
-from bullet_search import plan_replies, decision_pressure, endgame_weight, evaluate, player_weights, review, sample_weights
+from bullet_search import (adjust_exchanges, child, decision_pressure, endgame_weight,
+                           evaluate, plan_replies, player_weights, review, sample_weights)
+from encoding import legal_indices
 
 
 def line(*moves):
@@ -47,6 +49,63 @@ class SearchTests(unittest.TestCase):
         self.assertLess(scores[0], scores[1])
         self.assertEqual(net.call_count, 2)
         self.assertEqual(before, (h.board.fen(), h.seen, h.snaps, h.board.move_stack))
+
+    def test_forcing_reply_behind_quiet_favorite(self):
+        h = line("e4", "d5")
+        move = h.board.parse_san("Nc3")
+        branch = child(h, move)
+        replies, indices = legal_indices(branch.board, True)
+        logits = np.full((1, 4288), -20.)
+        for san, score in (("Nf6", 2.), ("dxe4", 1.)):
+            reply = branch.board.parse_san(san)
+            logits[0, indices[replies.index(reply)]] = score
+        bot = Mock(cfg={"king_takes_rook": True})
+        with patch("bullet_search.predict", side_effect=[
+            (np.array([.3]), logits), (np.array([.9, .1]), None)
+        ]) as net:
+            scores = evaluate(bot, h, [move], deep=True)
+        self.assertEqual(len(net.call_args.args[1]), 2)
+        self.assertLess(scores[0], .3)
+
+    def test_capture_bias_preserves_tactics_and_recaptures(self):
+        h = line("e4", "d5", "exd5", "Qxd5", "d4", "Qxd4")
+        b = h.board
+        moves = [b.parse_san(san) for san in ("Qxd4", "Qf3", "Nc3")]
+        w = np.array([.4, .4, .2])
+        result = adjust_exchanges(b, moves, w, np.array([.53, .58, .38]), w)
+        self.assertGreater(result[0], result[1])
+        np.testing.assert_array_equal(adjust_exchanges(b, moves, w, np.array([.7, .5, .4]), w), w)
+
+    def test_unnecessary_capture_loses_weight_without_reviving_a_refuted_move(self):
+        b = line("e4", "d5").board
+        moves = [b.parse_san(san) for san in ("exd5", "Nc3", "a3")]
+        w = np.array([.4, .6, 0.])
+        result = adjust_exchanges(b, moves, w, np.array([.50, .58, .3]), w)
+        self.assertLess(result[0], w[0])
+        self.assertEqual(result[2], 0.)
+        self.assertAlmostEqual(result.sum(), 1.)
+
+    def test_rook_and_queen_finish_against_center_seeking_king(self):
+        from bullet_net import finish_ending
+        for fen in ("8/1k6/8/8/6R1/7K/8/8 w - - 0 52", "4k3/8/8/7K/6Q1/8/8/8 w - - 0 52"):
+            board = chess.Board(fen)
+            for _ in range(60):
+                if board.is_game_over(claim_draw=True):
+                    break
+                moves = list(board.legal_moves)
+                if board.turn:
+                    before = board.fen(), board.move_stack.copy()
+                    weights = finish_ending(board, moves, np.ones(len(moves)) / len(moves))
+                    self.assertEqual(before, (board.fen(), board.move_stack))
+                    move = moves[weights.argmax()]
+                else:
+                    def escape(m):
+                        rank, file = divmod(m.to_square, 8)
+                        return (board.is_capture(m), min(file, rank, 7-file, 7-rank),
+                                chess.square_distance(m.to_square, board.king(chess.WHITE)))
+                    move = max(moves, key=escape)
+                board.push(move)
+            self.assertTrue(board.is_checkmate(), board.fen())
 
     def test_terminal_positions_override_neural_values(self):
         h = History(chess.Board("7k/8/5KQ1/8/8/8/8/8 w - - 0 42"))
