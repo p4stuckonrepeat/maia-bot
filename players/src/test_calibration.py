@@ -154,7 +154,25 @@ class CalibrationTests(unittest.TestCase):
             np.testing.assert_allclose(weights, [0., .43/.45, .02/.45])
             self.assertEqual(len(h.board.move_stack), 2)
 
-    def test_bullet_uses_only_scratch_network(self):
+    def test_bullet_review_preserves_close_odds_and_avoids_large_losses(self):
+        from bot import Bot, History
+        from unittest.mock import Mock
+        bot = Bot.__new__(Bot)
+        h = History()
+        for san in ("e4", "e5", "Nf3", "Nc6", "Bb5", "a6"):
+            h.push(h.board.parse_san(san))
+        moves = [h.board.parse_san(m) for m in ("Ba4", "Bxc6", "O-O", "d3")]
+        p = np.array([.35, .25, .4, 0.])
+        bot.continuation_scores = Mock(return_value=np.array([.18, .52, .51]))
+        result = bot.review(h, moves, p, .75)
+        self.assertAlmostEqual(result[0] / result[1], .35 / .25)
+        self.assertLess(result[2], .01)
+        self.assertEqual(result[3], 0.)
+        self.assertAlmostEqual(result.sum(), 1.)
+        np.testing.assert_array_equal(bot.review(h, moves, p, .03), p)
+        self.assertEqual(bot.continuation_scores.call_count, 1)
+
+    def test_bullet_proposals_use_only_scratch_network(self):
         from bot import Bot, History
         from unittest.mock import patch
         bot = Bot("caruana", threads=1, seed=7)

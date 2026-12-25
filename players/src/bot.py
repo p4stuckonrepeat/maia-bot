@@ -108,6 +108,27 @@ class Bot:
         # The opponent is now on move, so their loss is our win.
         return probabilities[:, 2] + .5 * probabilities[:, 1]
 
+    def review(self, history, moves, probabilities, remaining):
+        """Screen Bullet suggestions for large positional losses, keeping close choices."""
+        if (history.board.ply() < 6 or remaining <= .05
+                or history.board.occupied_co[not history.board.turn].bit_count() == 1):
+            return probabilities
+        # The Bullet policy supplies every candidate. Batch the most plausible
+        # continuations and use only the existing network's position output.
+        order = np.argsort(-probabilities)
+        limit = 2 if remaining < .18 else 4
+        indices = [i for i in order[:limit] if probabilities[i] >= .008]
+        if len(indices) < 2:
+            return probabilities
+        scores = self.continuation_scores(history, [moves[i] for i in indices])
+        if not np.isfinite(scores).all():
+            return probabilities
+        # Do not let small evaluation differences override style.
+        loss = np.maximum(0., scores.max() - scores - .045)
+        weights = np.zeros_like(probabilities)
+        weights[indices] = probabilities[indices] * np.exp(-18. * loss)
+        return weights / weights.sum()
+
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
                estimate_pressure=False, control=None):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
@@ -122,6 +143,7 @@ class Bot:
                 else:
                     remaining = min(1., max(0., clock / base))
                 moves, probs = s.bullet_net.policy(h.board, remaining)
+                probs = s.review(h, moves, probs, remaining)
                 index = s.rng.choices(range(len(moves)), weights=probs)[0]
                 return s._result(h.board, moves, probs, index, 0, clock, base, opp_last, pace, practice)
             b = h.board; ms, p, known = s.policy(h); c = s.cfg

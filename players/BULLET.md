@@ -127,3 +127,15 @@ In the middlegame the selector favors maintaining cover around the king
 and supporting pawn targets when quiet alternatives are similarly likely.
 The board uses the sampled decision time with no extra delay in the last
 three seconds. Extension responses remain immediate.
+
+## Bullet selector revision 6
+
+The scratch model and tactical rules supply all move proposals. Starting
+at ply six, the position output of the bundled Leela-derived Caruana
+network estimates the expected result after up to four proposals with at
+least 0.8% probability. Its move output is unused. Within 4.5 percentage
+points of the best estimate, proposals keep their relative odds. Larger
+gaps reduce sampling weight exponentially. At less than 18% clock remaining
+only two proposals are evaluated. At 5% or below, with a lone opposing king
+or a single qualifying candidate, the selector skips the extra evaluation.
+This adds inference time, and the estimates can be wrong.
