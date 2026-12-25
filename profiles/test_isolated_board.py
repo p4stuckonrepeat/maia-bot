@@ -131,6 +131,26 @@ class IsolatedBoard(unittest.TestCase):
                 self.assertNotIn("X-Practice-Instance", start.headers)
                 self.assertEqual(len(games.games), 1 if expected == 200 else 0)
 
+    def test_bullet_clock_and_pace(self):
+        calls = []
+        def pick(board, rng, **options):
+            calls.append(options)
+            self.clock.advance(.125)
+            return reply(board, rng), dict(think=.5, pace=.25)
+
+        client, games = self.make_client(pick)
+        games.timed = True
+        sid = self.start(client)["session_id"]
+        with patch("profiles.isolated_board.time.sleep", side_effect=self.clock.advance):
+            for revision, move in enumerate(("e2e4", "g1f3")):
+                self.clock.advance(1.)
+                state = games.move(HumanMoveRequest(session_id=sid, revision=revision, move=move))
+                self.assertEqual(state["black_ms"], 60000 - 500 * (revision + 1))
+        self.assertEqual(calls, [dict(base=60, clock=60, opp_last=1, pace=None),
+                                 dict(base=60, clock=59.5, opp_last=1, pace=.25)])
+        games.reset(RevisionRequest(session_id=sid, revision=2))
+        self.assertIsNone(games.games[sid].pace)
+
     def test_committed_legal_turn_and_stale_request(self):
         client, games = self.make_client()
         s = self.start(client)

@@ -776,12 +776,12 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     # an externally provided FEN, /move request or userscript through it.
     from .isolated_board import PracticeBusy, PracticeUnavailable, mount_practice_board
 
-    def isolated_practice_pick(board, rng):
+    def isolated_practice_pick(board, rng, **timing):
         if not ready or policy is None:
             raise PracticeUnavailable()
         if players:
             try:
-                return players.pick("hiraku", board)[0]
+                return players.pick("hiraku", board, practice=True, control="bullet", **timing)
             except HTTPException as exc:
                 if exc.status_code == 429:
                     raise PracticeBusy() from exc
@@ -792,11 +792,11 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             raise PracticeBusy()
         try:
             from .isolated_hikaru import pick_hikaru
-            return pick_hikaru(policy, board, rng)
+            return pick_hikaru(policy, board, rng), {}
         finally:
             lock.release()
 
-    mount_practice_board(service, isolated_practice_pick)
+    mount_practice_board(service, isolated_practice_pick, timed=True)
     return service
 
 

@@ -58,7 +58,7 @@ class Players:
         estimate_pressure = (req.clock_ms is None and control == "bullet"
                              and PLAYERS[req.personality] == "caruana")
         move, info = self.pick(req.personality, board, practice=True, clock=clock,
-                               base=base, estimate_pressure=estimate_pressure)
+                               base=base, estimate_pressure=estimate_pressure, control=control)
         elapsed = round((time.monotonic() - start) * 1000)
         instant = control == "bullet" or (req.instant_book and info["known"])
         name = PLAYERS[req.personality]
