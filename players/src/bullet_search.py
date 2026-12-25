@@ -7,9 +7,9 @@ from encoding import legal_indices, planes
 from practice_rules import allows_mate, quiet_return
 
 
-def child(history, move):
+def child(history, move, *, stack=False):
     branch = copy(history)
-    branch.board = history.board.copy(stack=False)
+    branch.board = history.board.copy(stack=stack)
     branch.snaps = history.snaps[-7:]
     branch.seen = history.seen.copy()
     branch.push(move)
@@ -81,7 +81,7 @@ def decision_pressure(board, strategic, instinct, seconds):
                + .06 * min(2, checks))
 
 
-def sample_weights(prior, scores, pressure=0., ending=0.):
+def sample_weights(prior, scores, pressure=0., ending=0., technique=None):
     """Apply a mild value preference, then screen out major losses."""
     if not np.isfinite(scores).all():
         return prior / prior.sum()
@@ -92,7 +92,7 @@ def sample_weights(prior, scores, pressure=0., ending=0.):
     penalty += 5. * np.maximum(0., gap - .105)
     # Narrow the choice gradually as the board empties. A single inaccurate
     # king move in a pawn ending can reverse the result.
-    penalty += 38. * ending * np.maximum(0., gap - .012)
+    penalty += 38. * (ending if technique is None else technique) * np.maximum(0., gap - .012)
     weights = prior * np.exp(-penalty)
     cutoff = (1. - ending) * (.15 + .07 * pressure) + ending * .085
     weights[gap > cutoff] = 0.
@@ -105,11 +105,14 @@ def player_weights(prior, scores, pressure, confidence, strategic, ending):
     # restoring the player policy's preference for familiar continuations.
     # Under pressure retain more of the learned policy, even in a pawn
     # ending. Keep enough of the stricter cutoff to protect forced defenses.
-    ending *= 1. - .55 * pressure
+    # Confidence and time pressure should change the preference between
+    # playable moves more than they change the safety boundary.
+    safety = ending * (1. - .55 * pressure)
+    technique = safety * (1. - pressure * (1. - confidence))
     style = prior ** (.42 - .12 * pressure)
     style *= (strategic + .0001) ** (.40 + .34 * confidence)
-    style = style ** (1. - ending) * prior ** (1.25 * ending)
-    return sample_weights(style, scores, pressure, ending)
+    style = style ** (1. - technique) * prior ** (1.25 * technique)
+    return sample_weights(style, scores, pressure, safety, technique)
 
 
 def endgame_weight(board):
@@ -162,3 +165,42 @@ def review(bot, history, moves, instinct, seconds, familiar):
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
     return result
+
+def plan_replies(bot, history):
+    """Prepare conditional arrows without consuming the game's random draws."""
+    moves, likelihood, _ = bot.policy(history)
+    # Estimate opening replies from games where Caruana faced them, not
+    # just from what he himself tends to play on the other side.
+    if history.board.ply() < 16:
+        counts = []
+        for move in moves:
+            after = child(history, move).board
+            counts.append(sum(bot.book.get(' '.join(after.fen().split()[:4]), {}).values()))
+        likelihood = (np.array(counts) + 24 * likelihood) / (sum(counts) + 24)
+    plans = []
+    for i in np.argsort(-likelihood)[:3]:
+        if likelihood[i] < .07:
+            break
+        branch = child(history, moves[i], stack=6)
+        board = branch.board
+        if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
+            continue
+        key = ' '.join(board.fen().split()[:4])
+        archive = bot.book.get(key, {})
+        if sum(archive.values()) >= 8:
+            response = max(archive, key=archive.get)
+            move = next((m for m in board.legal_moves if m.uci() == response), None)
+            if move and archive[response] >= .55 * sum(archive.values()) and not allows_mate(board, move):
+                plans.append(dict(trigger=moves[i].uci(), move=response))
+                continue
+        remaining = bot.estimated_remaining(board.ply())
+        choices, instinct = bot.bullet_net.policy(board, remaining)
+        familiar = board.ply() < 16 and key in bot.bullet_net.continuations
+        weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar)
+        best = int(weights.argmax())
+        # Leave ambiguous positions to the usual move request. A recapture
+        # can still be poisoned, even when it is the only obvious move.
+        if weights[best] < .50 or allows_mate(board, choices[best]):
+            continue
+        plans.append(dict(trigger=moves[i].uci(), move=choices[best].uci()))
+    return plans
