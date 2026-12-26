@@ -5,6 +5,8 @@ import random
 import chess
 import numpy as np
 
+from bullet_endings import supported
+from bullet_plans import forcing_mates, guard_queen, intentions, practical_choices
 from encoding import legal_indices, planes
 from practice_rules import allows_mate, quiet_return
 
@@ -354,22 +356,30 @@ def rook_traps_queen(board, move):
     return False
 
 
-def follow_through(board, moves, weights, scores, instinct, preparing):
+def best_escape(board, moves, weights, scores, instinct):
+    from bullet_net import tactical_balance
+    i = instinct.argmax()
+    if (instinct[i] < .9 or not weights[i] or scores[i] < scores.max() - .08
+            or scores.max() >= .15):
+        return False
+    attacked = board.attacks_mask(board.peek().to_square) & board.occupied_co[board.turn]
+    return (bool(attacked & (board.queens | board.rooks))
+            and tactical_balance(board, moves[i]) >= 0)
+
+
+def follow_through(board, moves, weights, scores, instinct, preparing, plans=None):
     """Keep sound opening plans and respect credible material warnings."""
     from bullet_net import tactical_balance
     if not np.isfinite(scores).all():
         return weights
     result = weights.copy()
     close = scores >= scores.max() - .04
-    # Black often follows a flank pawn step with the bishop. Require
-    # support from both the tactical policy and the position review.
-    if not board.turn and 2 <= board.ply() < 16 and len(board.move_stack) >= 2:
-        target = {'g7g6': 'f8g7', 'b7b6': 'c8b7'}.get(board.move_stack[-2].uci())
-        for i, move in enumerate(moves):
-            if (target == move.uci() and close[i] and instinct[i] >= .1
-                    and board.piece_type_at(move.from_square) == chess.BISHOP
-                    and not board.is_capture(move) and tactical_balance(board, move) >= 0):
-                result[i] *= 1.5
+    if plans is None:
+        plans = intentions(board)
+    for i, move in enumerate(moves):
+        if (move in plans and close[i] and instinct[i] >= .04 and result[i]
+                and tactical_balance(board, move) >= 0):
+            result[i] *= np.exp(.2)  # log-odds fitted by fit_bullet_plans.py
     enemy = board.occupied_co[not board.turn]
     ranks = (chess.BB_RANK_3 | chess.BB_RANK_4 if board.turn
              else chess.BB_RANK_5 | chess.BB_RANK_6)
@@ -388,6 +398,15 @@ def follow_through(board, moves, weights, scores, instinct, preparing):
     if suspect and any(close[i] and weights[i] and instinct[i] >= .1
                        and tactical_balance(board, move) >= 0 for i, move in enumerate(moves)):
         result[suspect] *= 0. if preparing else .15
+    # WDL differences near a lost position can be smaller than the review
+    # tolerance even when the last move forks heavy pieces. Restore the
+    # tactical vote only for a safe, supported response to that attack.
+    if board.move_stack and best_escape(board, moves, result, scores, instinct):
+        escape = instinct.argmax()
+        for i, move in enumerate(moves):
+            if (i != escape and result[i] and not board.gives_check(move)
+                    and not move.promotion and tactical_balance(board, move) <= -2):
+                result[i] *= 1. - instinct[escape]
     if not preparing and board.ply() >= 16:
         trapped = [i for i, move in enumerate(moves)
                    if result[i] and rook_traps_queen(board, move)]
@@ -444,12 +463,15 @@ def avoid_rook_loop(history, moves, weights):
 
 def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
     board = history.board
-    if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
+    if len(moves) == 1 or supported(board) or board.occupied_co[not board.turn].bit_count() == 1:
         return instinct
     # The tactical policy already finds all immediate mates. Do not dilute them.
     first = moves[instinct.argmax()]
     if board.gives_check(first) and child(history, first).board.is_checkmate():
         return instinct
+    mate = forcing_mates(board, moves, instinct, fast=seconds <= 1 or preparing)
+    if mate is not None:
+        return mate
     conversion = last_pawn(history, moves, instinct)
     if conversion is not None:
         return conversion
@@ -479,6 +501,13 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
         include_repertoire(board, moves, selected, bot.bullet_net.continuations[key])
     if not selected:
         return instinct
+    plans = intentions(board) if seconds > 3 else set()
+    # Allow one credible preparation to reach review, even on a short clock.
+    for i in np.argsort(-prior):
+        if moves[i] in plans and instinct[i] >= .04:
+            if i not in selected and not allows_mate(board, moves[i]):
+                selected.append(i)
+            break
     weights = prior[selected].copy()
     for j, i in enumerate(selected):
         if quiet_return(board, moves[i]):
@@ -500,8 +529,11 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
         if not preparing and board.ply() >= 16:
             weights = bullet_priorities(board, moves_to_check, weights, scores, seconds, pressure,
                                          raw[selected] if raw is not None else None)
-        weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing)
+        if not preparing:
+            weights = practical_choices(history, moves_to_check, weights, scores, instinct[selected])
+        weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing, plans)
         weights = review_alternatives(weights, scores, preparing)
+        weights = guard_queen(board, moves_to_check, weights, scores, instinct[selected])
         if not weights.any():
             return np.zeros_like(instinct)
     result = np.zeros_like(instinct)
@@ -553,7 +585,12 @@ def plan_replies(bot, history, rng=None):
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
         weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw, preparing=True)
         response = prepared_choice(choices, weights, rng)
-        if response is None or allows_mate(board, response):
+        if response is None or not board.is_legal(response) or allows_mate(board, response):
+            continue
+        # A preview cannot confirm compensation on the eventual clock.
+        # Leave speculative sacrifices to the actual turn.
+        from bullet_net import tactical_balance
+        if len(choices) > 1 and not board.gives_check(response) and tactical_balance(board, response) <= -3:
             continue
         plans.append(dict(trigger=moves[i].uci(), move=response.uci()))
     return plans

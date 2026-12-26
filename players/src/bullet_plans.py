@@ -1,0 +1,185 @@
+"""Reconstruct intentions from the current game, without shared player state."""
+import chess
+import numpy as np
+
+
+def intentions(board):
+    """Infer preparations still viable after intervening play, over three own turns."""
+    if board.is_check() or len(board.move_stack) < 2:
+        return set()
+    side = board.turn
+    recent = board.copy(stack=6)
+    plans = set()
+    while len(recent.move_stack) >= 2:
+        recent.pop()
+        move = recent.pop()
+        square = move.to_square
+        piece = recent.piece_at(move.from_square)
+        if not piece or board.piece_at(square) != piece:
+            continue
+        if piece.piece_type == chess.PAWN:
+            # A flank step opens a diagonal even if development is interrupted.
+            for src, dst in ((chess.F1, chess.G2), (chess.C1, chess.B2)):
+                if not side:
+                    src, dst = chess.square_mirror(src), chess.square_mirror(dst)
+                if (move.from_square == dst and board.piece_type_at(src) == chess.BISHOP
+                        and not board.piece_at(dst)):
+                    plans.add(chess.Move(src, dst))
+            continue
+        # A piece newly supporting a pawn lever must still cover its destination.
+        fresh = board.attacks_mask(square) & ~recent.attacks_mask(move.from_square)
+        for dest in chess.scan_forward(fresh & ~board.occupied & chess.BB_CENTER):
+            step = 8 if side else -8
+            if not (chess.BB_PAWN_ATTACKS[side][dest] & board.pawns & board.occupied_co[not side]):
+                continue
+            for src in (dest-step, dest-2*step):
+                if (board.piece_type_at(src) == chess.PAWN and board.color_at(src) == side
+                        and recent.piece_at(src) == board.piece_at(src)):
+                    plans.add(chess.Move(src, dest))
+        # Double on an open file while the first rook holds it.
+        if piece.piece_type == chess.ROOK:
+            file = chess.BB_FILES[square % 8]
+            if file & board.pawns or move.from_square % 8 == square % 8:
+                continue
+            for rook in chess.scan_forward(board.rooks & board.occupied_co[side] & ~file):
+                for dest in chess.scan_forward(board.attacks_mask(rook) & board.attacks_mask(square)
+                                                & file & ~board.occupied):
+                    plans.add(chess.Move(rook, dest))
+    return {m for m in plans if board.is_legal(m) and not board.is_attacked_by(not side, m.from_square)}
+
+
+def forcing_mates(board, moves, prior, *, fast=False):
+    """Prove checking mates in two. Never infer mate from a partial reply list."""
+    from bullet_net import mate_next
+    if board.halfmove_clock >= 97 or board.ply() < 4 and board.root().fen() == chess.STARTING_FEN:
+        return None
+    branch = board.copy(stack=False)
+    proven = []
+    for i, move in enumerate(moves):
+        if fast and not prior[i]:
+            continue
+        if not board.gives_check(move):
+            continue
+        branch.push(move)
+        replies = list(branch.legal_moves)
+        if 0 < len(replies) <= (1 if fast else 3) and mate_next(branch, replies):
+            proven.append(i)
+        branch.pop()
+    if not proven:
+        return None
+    result = prior * 0.
+    result[proven] = prior[proven] + 1e-10
+    return result / result.sum()
+
+
+def practical_choices(history, moves, weights, scores, instinct):
+    """Only redistribute close, supported alternatives. Preserve refutation mass."""
+    from bullet_net import tactical_balance
+
+    board = history.board
+    close = (weights > 0) & (scores >= scores.max() - .04)
+    if close.sum() < 2:
+        return weights
+    # Keep the existing odds for tactical outliers and exact conversions.
+    for i in np.flatnonzero(close):
+        if instinct[i] < .01 and tactical_balance(board, moves[i]) < 0:
+            close[i] = False
+    if close.sum() < 2:
+        return weights
+    active = np.flatnonzero(close)
+    choices = weights[active].copy()
+    # Temperature fitted on training replays. Preserve the original
+    # concentration in technical endings and clear single-reply positions.
+    leader = moves[weights.argmax()]
+    if (board.ply() >= 16 and board.occupied.bit_count() > 12 and not board.is_check()
+            and not board.is_capture(leader) and not board.gives_check(leader)):
+        choices **= .85
+    for j, i in enumerate(active):
+        move = moves[i]
+        if scores[i] > .65 and board.halfmove_clock >= 3:
+            board.push(move)
+            try:
+                if history.seen.get(board._transposition_key(), 0):
+                    choices[j] *= .25
+            finally:
+                board.pop()
+    result = weights.copy()
+    result[active] = choices * (weights[active].sum() / choices.sum())
+    return result
+
+
+def checking_fork(board, move):
+    """Test checks that also attack the relocated queen, including discoveries."""
+    from bullet_net import material_gain, tactical_balance
+    if board.piece_type_at(move.from_square) != chess.QUEEN:
+        return False
+    gain = material_gain(board, move)
+    branch = board.copy(stack=False)
+    branch.push(move)
+    for reply in branch.legal_moves:
+        if not branch.gives_check(reply):
+            continue
+        branch.push(reply)
+        attacked = branch.is_attacked_by(not branch.turn, move.to_square)
+        branch.pop()
+        if attacked and tactical_balance(branch, reply) >= gain + 3:
+            return True
+    return False
+
+
+def guard_queen(board, moves, weights, scores, instinct):
+    """Retain a credible alternative to a checking fork, even outside the close band."""
+    from bullet_net import tactical_balance
+    if not board.queens & board.occupied_co[board.turn] or np.count_nonzero(weights) < 2:
+        return weights
+    exposed = [i for i in np.flatnonzero(weights) if checking_fork(board, moves[i])]
+    if not exposed:
+        return weights
+    escape = [i for i in np.flatnonzero(weights) if i not in exposed
+              and scores[i] >= scores.max() - .15 and tactical_balance(board, moves[i]) >= 0]
+    if not escape:
+        return weights
+    # When the tactical policy already favors the safe line, require a
+    # concrete escape from the fork to keep the queen move. Otherwise
+    # reserve some mass for possible compensation beyond the horizon.
+    result = weights.copy()
+    if instinct[escape].sum() > .5:
+        for i in exposed:
+            if loses_queen(board, moves[i]):
+                result[i] = 0.
+    result[escape] += result[exposed].sum() * instinct[escape]
+    result[exposed] *= max(0., 1. - instinct[escape].sum())
+    return result / result.sum()
+
+
+def loses_queen(board, move):
+    """Require a winning capture of the queen after *every* legal evasion."""
+    from bullet_net import material_gain, tactical_balance
+    gain = material_gain(board, move)
+    line = board.copy(stack=False)
+    line.push(move)
+    target = chess.BB_SQUARES[move.to_square]
+
+    def lost_after(evasion):
+        if evasion.from_square == move.to_square:
+            return False
+        recovered = material_gain(line, evasion)
+        line.push(evasion)
+        try:
+            return any(tactical_balance(line, capture) >= gain + recovered + 3
+                       for capture in line.generate_legal_captures(to_mask=target))
+        finally:
+            line.pop()
+
+    for reply in line.legal_moves:
+        if not line.gives_check(reply):
+            continue
+        line.push(reply)
+        try:
+            if (line.queens & line.occupied_co[line.turn] & target
+                    and line.is_attacked_by(not line.turn, move.to_square)
+                    and all(lost_after(m) for m in line.legal_moves)):
+                return True
+        finally:
+            line.pop()
+    return False
