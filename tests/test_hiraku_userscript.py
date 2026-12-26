@@ -21,11 +21,13 @@ with sync_playwright() as p:
     if(url.endsWith('/premoves')){
       calls.push({type:'plan',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
       if(window.slow)await new Promise(r=>setTimeout(r,600));
-      return new Response(JSON.stringify({player:'caruana',fen:body.fen,lines:[
-        {trigger:'a1a8',move:'e2e8'},{trigger:'c7c5',move:'g1f3'},{trigger:'e7e5',move:'f1c4'}
+      if(window.offline)throw Error('offline');
+      return new Response(JSON.stringify({player:'caruana',plan_version:2,fen:body.fen,lines:window.empty?[]:[
+        {trigger:'a1a8',move:'e2e8',reason:'mate'},{trigger:'c7c5',move:'g1f3',reason:'book'},{trigger:'e7e5',move:'f1c4',reason:'book'}
       ]}),{status:200});
     }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
+    if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
     if(reject)return new Response('{}',{status:429});
     const uci=body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'caruana';
@@ -82,6 +84,7 @@ with sync_playwright() as p:
  set_fen(before)
  caption('If c7c5')
  assert preview.count()==1
+ assert 'Book' in dock.locator('.caption').inner_text()
  assert page.evaluate("calls.at(-1).type==='plan' && calls.at(-1).hasKey")
  wait_button('Next prepared line').click()
  caption('If e7e5')
@@ -125,6 +128,24 @@ with sync_playwright() as p:
  caption('Book + net')
  page.wait_for_timeout(750)
  assert preview.count()==0 and dock.locator('.move').inner_text()=='g1 → f3'
+ # A valid conditional line can beat a slower normal lookup, but never override it later.
+ page.evaluate("window.slowMove=true")
+ set_fen(before)
+ dock.locator('.move').filter(has_text='Preparing').wait_for()
+ set_fen(e5)
+ caption('Prepared · e7e5')
+ page.wait_for_timeout(1150)
+ assert dock.locator('.move').inner_text()=='f1 → c4'
+ # Empty forecasts and errors must never trigger a client-side replacement.
+ page.evaluate("window.slow=false;window.slowMove=false;window.empty=true")
+ set_fen(before)
+ caption('No clear premove')
+ assert preview.count()==0 and page.locator('svg.bot-overlay line').count()==0
+ page.evaluate("window.empty=false;window.offline=true")
+ set_fen(before.replace('0 1','0 4'))
+ caption('Preview unavailable')
+ assert preview.count()==0
+ page.evaluate("window.offline=false")
  wait_button('Settings').click()
  wait_button('Off').click()
  count=page.evaluate("calls.length")

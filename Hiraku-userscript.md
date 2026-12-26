@@ -1,29 +1,25 @@
-# Play Bots 5.7.0
+# Caruana Bullet 5.9.0
 
-Open `hiraku.user.js` in Tampermonkey and update your existing copy.
-Disable any duplicates. Open Chess.com **Play Bots**, choose **Bullet →
-Caruana** and turn **Smart premoves** on. If prompted, use your existing
-Move Key under **Settings → Connection**. Your saved Off setting is respected.
+Install one version. Disable any older copy before reloading the computer board.
 
-The userscript only draws suggestions on the computer practice page.
-You make each move manually.
+## Chrome or Edge
 
-- Preparation starts while you consider the current suggestion. The script
-  sends the projected position and recent moves to the Fly.io practice API.
-  Playing a different move discards that projection.
-- A dashed arrow marked **If c7c5** applies after the computer plays c7c5.
-  Tap **1/3 ›** to cycle through the available lines. Tap the dashed suggestion
-  to save just that line in red. Tap again to cancel.
-- A matching reply shows a solid **Prepared** arrow. If the computer replies
-  before preparation finishes or chooses an uncovered move, the script asks
-  for a fresh suggestion. Some positions have no clear premove.
-- Under **Saved move**, enter a pair like `c5d4 f3d4` or a single move like
-  `g1f3` for any reply that leaves it legal. Saves last one turn.
+1. Extract the Chrome ZIP. Keep the folder containing manifest.json.
+2. Open chrome://extensions or edge://extensions and enable Developer mode.
+3. Choose Load unpacked and select that folder.
+4. Open Caruana Bullet from the extensions menu, enter your existing Move Key and save it.
+5. Open [Play Bots](https://www.chess.com/play/computer) or reload the tab. In the board toolbar, choose Bullet and Caruana, then turn on Smart premoves. If the board cannot identify your color, choose White or Black in settings.
 
-## Standalone practice board
+## Tampermonkey
 
-The Fly.io Caruana board supports actual queued moves without a userscript.
-Select a piece during the bot's turn to see possible destinations. Queue
-one move by clicking or dragging. Escape, right-click or the Cancel button
-clears it. A premove plays only when legal, with automatic queen promotion.
-The clock stops when you submit your move for validation.
+Update your existing Hiraku script with hiraku.user.js, or paste Copy-Paste.txt into a new script and save. Use Settings → Connection on the board to enter your existing Move Key. Select Bullet → Caruana and enable Smart premoves. Previous settings are respected.
+
+## Conditional arrows
+
+- Dashed means the server prepared a reply for one specific computer move. The caption shows the trigger and reason. Use › to cycle available lines.
+- For example, after 1.e4 c5 2.Nf3 d6 3.d4, **If c5d4 · Recapture** with f3 → d4 means the knight can recapture if Black takes on d4.
+- Tap the dashed suggestion to pin that line in red. Tap again to cancel. A different opponent move cancels the pin.
+- A solid prepared arrow appears only after the matching move and legal board are confirmed. Make the move manually. If there is no clear premove, the client waits for the actual position. A connection error never produces a guessed reply.
+- Saved move is an optional manual note. You can enter a move pair such as c5d4 f3d4. It does not generate a suggestion.
+
+Both clients run only on Chess.com Play Bots. They send board position, available move history, selected profile and Move Key to https://maia-bot.fly.dev for practice suggestions. The extension stores its key separately from Tampermonkey. No key is included. Forget the key in the popup or disconnect in the toolbar and refresh open tabs to clear active copies.
