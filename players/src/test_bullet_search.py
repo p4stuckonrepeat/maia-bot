@@ -687,3 +687,38 @@ class Bullet24Tests(unittest.TestCase):
         b.push_san('Bb5+')
         self.assertTrue(b.is_check())
         self.assertFalse(intentions(b))
+
+
+class QuietPreferenceTests(unittest.TestCase):
+    def test_quiet_vote_leaves_captures_and_exclusions_alone(self):
+        from bullet_plans import quiet_preferences
+        board = line("e4", "e5", "Nf3", "Nc6").board
+        moves = [board.parse_san(m) for m in ("Bc4", "Bb5", "Nxe5", "d3")]
+        w = np.array([.5, .3, .2, 0.])
+        vote = np.array([.1, .3, .5, .1])
+        new = quiet_preferences(board, moves, w, np.full(4, .5), vote)
+        self.assertGreater(new[1], new[0])
+        np.testing.assert_array_equal(new[2:], w[2:])
+        self.assertAlmostEqual(new.sum(), 1)
+        self.assertEqual(len(board.move_stack), 4)
+
+    def test_position_model_cannot_promote_a_sacrifice_over_check(self):
+        from bullet_plans import quiet_preferences
+        board = chess.Board("r1b3k1/pp3ppp/3R4/8/P6r/6KP/1P2q1P1/R1B5 b - - 1 25")
+        moves = [board.parse_san(m) for m in ("Qe5+", "Qe7", "Bxh3", "Be6")]
+        weights = np.array([.4,.4,.1,.1])
+        vote = np.array([.1,.1,.7,.1])
+        new = quiet_preferences(board, moves, weights, np.full(4,.5), vote)
+        np.testing.assert_array_equal(weights,new)
+        self.assertFalse(board.move_stack)
+
+    def test_do_not_ignore_attack_on_knight(self):
+        from bullet_plans import quiet_preferences
+        board = chess.Board("r4rk1/p4pbp/2p3p1/5q2/2n2p2/7P/P3QPP1/2B2RK1 b - - 1 25")
+        moves = [board.parse_san(m) for m in ("Ne5", "Rfe8", "Nd6", "Nb6")]
+        weights = np.array([.6,.02,.2,.18])
+        vote = np.array([.1,.7,.1,.1])
+        new = quiet_preferences(board, moves, weights, np.array([.5,.5,.5,.3]), vote)
+        self.assertEqual(new[1], weights[1])
+        self.assertEqual(new[3], weights[3])
+        self.assertAlmostEqual(new.sum(), 1)

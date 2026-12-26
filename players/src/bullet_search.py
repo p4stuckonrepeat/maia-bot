@@ -6,7 +6,7 @@ import chess
 import numpy as np
 
 from bullet_endings import supported
-from bullet_plans import forcing_mates, guard_queen, intentions, practical_choices
+from bullet_plans import forcing_mates, guard_queen, intentions, practical_choices, quiet_preferences
 from encoding import legal_indices, planes
 from practice_rules import allows_mate, quiet_return
 
@@ -583,6 +583,10 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             weights = bullet_priorities(board, moves_to_check, weights, scores, seconds, pressure,
                                          raw[selected] if raw is not None else None)
         if not preparing:
+            # Keep checks and material warnings outside the position vote.
+            # Repetition, plans and all final tactical vetoes still act last.
+            if middle and seconds > 10:
+                weights = quiet_preferences(board, moves_to_check, weights, scores, strategic[selected])
             weights = practical_choices(history, moves_to_check, weights, scores, instinct[selected])
         weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing, plans)
         weights = review_alternatives(weights, scores, preparing)

@@ -7,6 +7,84 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 25
+
+The position model now has a stronger vote when choosing between quiet
+middlegame plans. In the previous offline experiment, a broad blend lifted
+25...Bxh3 over 25...Qe5+ in game 190160356308 and gave ...Rfe8 more
+weight despite Qxc4 in 190159534616. Both positions now have regression
+tests. The new blend only moves probability between reviewed, legal moves
+within .04 of the best expected score that pass bounded material review.
+Checks, captures, promotions, immediate quiet returns and excluded moves
+cannot receive that vote. Use the same .75 blend fraction tested previously,
+keeping the eligible group's total mass. Repetition and tactical checks
+still run afterward. Skip previews, checks against our king, openings,
+endings and clocks at or below 10 seconds. Tal Rapid, timing, authentication,
+the userscript and the rule-derived endgame tables are unchanged.
+
+### Fresh replay
+
+We froze the change before scoring the next 120 eligible December games
+from the v24 archive ordering, excluding both earlier manifests and the
+local Caruana archive. The [game list](analysis/bullet-v25-split.txt)
+covers 44 Hikaru, 45 WonderfulTime, 28 Jospem and 3 NihalSarin games.
+The older network training provenance remains uncertain. This tests
+transfer to elite 1+0 play. It cannot establish how playing the bot feels.
+
+| Replay | n | Top match v24 → v25 | Mean recorded probability | Brier | Clipped NLL |
+|---|---:|---:|---:|---:|---:|
+| All |596|59.90 → 60.23%|48.97 → 49.10%|.55784 → .55806|1.8842 → 1.8837|
+| Quiet middle |243|55.97 → 56.79%|41.66 → 41.97%|.60825 → .60819|1.8704 → 1.8691|
+| Forcing |197|74.62 → 74.62%|65.29 → 65.29%|.37854 → .37929|1.1702 → 1.1702|
+
+191 distributions changed. With 5,000 paired game bootstrap draws,
+the quiet middlegame mean recorded probability gained 0.31 percentage
+points (95% interval +0.11 to +0.51). Top-match change was less certain
+(−1.20 to +2.87 points). Mean confidence rose overall from 63.87%
+to 64.24%. Brier was essentially flat overall and slightly worse on
+forcing positions. Neither the tactical loss proxy nor the immediate
+reversal rate improved. Both favorites matched in 85 → 87 of 245 adjacent
+pairs. These are small improvements in choice, with no established gain
+in overall calibration. The same 13 checking mates and 32 defended
+conversions passed, with identical conversion lengths.
+
+In 190164421008, 22.f3 at 44.9 s covers e4 and g4 against
+the knight on g5. Its weight rose from
+57% to 63%. In 190164424140 the model missed the idea of transferring
+the knight via e4 to d6. Both moves lost probability, from 25% to 22%
+and from 18% to 14%. Long-term coordination remains a weakness.
+
+### Complete games and timing
+
+[Sixteen paired games](analysis/bullet-v25.pgn) scored +8 −7 =1 against
+5d2709f. That is 53.1%, with a wide 95% bootstrap interval of 34.4–71.9%
+over eight opening/seed pairs. Same 1+0 method as v24 with seeds 251 and
+419. The first pair was identical. No demonstrated strength advantage.
+
+* Game 3 at 48.13 s, after 19.f5 Bg8, the weight of g4 rose from
+  48.1% to 49.5%. White continued with Rg1, h4 and g5, then used
+  the king to stop Black's a-pawn before promoting the c-pawn.
+* Game 13 at 49.03 s, 18.Nec3 still had 9.4%. After ...Qf7 the knight
+  immediately returned to e4. White gave Black time to push ...f3 and
+  ...g5 and later took queenside pawns while the king was exposed.
+  Black mated on move 45. This revision does not solve all indecision.
+
+On the repeated 30-position local CPU probe median / p95 / max ms went
+from 228/281/312 to 224/316/328 at 30 s, 96/134/153 to 93/139/162
+at 5 s and 13/29/36 to 13/25/27 at 0.5 s. Longer clocks can incur
+extra material checks. Both produced 22 legal prepared lines.
+
+Use the same archive layout as v24 with V24 pointing to the baseline players directory.
+
+```sh
+SPLIT=analysis/bullet-v25-split.txt
+python audit_bullet_v24.py "$V24" "$ELITE" "$SPLIT" 12 full > /tmp/old.jsonl
+python audit_bullet_v24.py . "$ELITE" "$SPLIT" 12 full > /tmp/new.jsonl
+python report_bullet_v24.py /tmp/old.jsonl /tmp/new.jsonl
+python audit_bullet_quiet.py "$ELITE" /tmp/old.jsonl /tmp/new.jsonl
+python match_bullet_v24.py "$V24" 25 > /tmp/paired.pgn
+```
+
 ## Bullet selector revision 24
 
 Baseline [8139774](https://github.com/p4stuckonrepeat/maia-bot/commit/81397742ff8247bb0d5b771e83c5d967287d5818).
