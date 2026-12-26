@@ -1,4 +1,4 @@
-"""Replay held-out Caruana decisions against the revision 13 and 14 samplers.
+"""Replay held-out Caruana decisions against the revision 13 and 15 samplers.
 
 Run from the repo root with python players/audit_bullet_curve.py ARCHIVE_DIR.
 Uses the same monthly files as prepare_bullet.py. No external engine.
@@ -179,10 +179,10 @@ if __name__ == '__main__':
             for mode, group, metrics in rows:
                 groups[mode, group].append(metrics)
                 groups[mode, 'all'].append(metrics)
-    print('mode, opponent, count, mean loss (human/v13/v14), fraction losing >=5 points (human/v13/v14)')
+    print('mode, opponent, count, mean loss (human/v13/v15), fraction losing >=5 points (human/v13/v15)')
     for key, rows in sorted(groups.items()):
         print(*key, len(rows), np.round(np.mean(rows, axis=0), 4))
 
         if args.spread:
-            print('Game mean loss, 10th/50th/90th percentiles, columns human/v13/v14')
+            print('Game mean loss, 10th/50th/90th percentiles, columns human/v13/v15')
             print(np.round(np.percentile(np.array(rows)[:, :3], [10, 50, 90], axis=0), 3))

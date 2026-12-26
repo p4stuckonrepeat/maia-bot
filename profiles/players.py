@@ -121,13 +121,30 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": 14} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": 15} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v2" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
                     response_ms=elapsed, think_ms=elapsed, think_time_ms=0 if instant else round(info["think"]*1000),
                     resign=info.get("resign", False), book_count=info["known"],
                     uses_stockfish=False, search_calls=0)
+
+
+def premove_targets(board):
+    """List legal premoves after each possible reply, including recaptures."""
+    targets = {}
+    for trigger in list(board.legal_moves):
+        board.push(trigger)
+        try:
+            if board.is_game_over():
+                continue
+            for move in board.legal_moves:
+                if move.promotion not in (None, chess.QUEEN):
+                    continue
+                targets.setdefault(move.uci()[:4], []).append(trigger.uci())
+        finally:
+            board.pop()
+    return targets
 
 
 def install_board(service, current_players):
@@ -190,6 +207,8 @@ def install_board(service, current_players):
                              for piece in chess.PIECE_TYPES))
             result.update(move=move.uci(), offer=offer)
         outcome = board.outcome(claim_draw=True)
+        if not outcome and action == "pos" and data.get("premoveFor") == "caruana":
+            result["premoves"] = premove_targets(board)
         return dict(**result, fen=board.fen(), turn="w" if board.turn else "b",
                     legal=[m.uci() for m in board.legal_moves], san=san, check=board.is_check(),
                     over=outcome and dict(result=outcome.result(), why=outcome.termination.name.lower().replace("_"," ")))

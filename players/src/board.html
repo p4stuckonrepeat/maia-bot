@@ -20,7 +20,7 @@ select,button{font:inherit;padding:8px 10px;border-radius:4px;border:1px solid #
 <label for="col">You play</label><select id="col"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select>
 <label for="tc">Time control</label><select id="tc"></select>
 <label for="key">Move key</label><input id="key" type="password" autocomplete="off"><button class="go" id="new">Start game</button><button id="res" disabled>Resign</button><button id="accept" hidden>Accept draw</button><button id="pgn">Copy PGN</button>
-<div id="msg" role="status"></div><div id="moves"></div></aside></main><img id="drag" alt=""><div id="promo"><div></div></div>
+<button id="cancel" hidden></button><div id="msg" role="status"></div><div id="moves"></div></aside></main><img id="drag" alt=""><div id="promo"><div></div></div>
 <script>
 const $=i=>document.getElementById(i),TC={tal:[["10 min","600+0"],["15 min + 10 s","900+10"],["25 min + 10 s","1500+10"]],caruana:[["1 min","60+0"],["1 min + 1 s","60+1"],["2 min + 1 s","120+1"]]};
 let G=null,sel=null,pre=null,down=null,gen=0;
@@ -29,19 +29,30 @@ function pick(){const b=$('bot').value;$('tc').innerHTML=TC[b].map(x=>`<option v
 $('bot').onchange=pick;$('bot').value=new URLSearchParams(location.search).get('bot')=='caruana'?'caruana':'tal';pick();
 const sqn=(f,r)=>'abcdefgh'[f]+(r+1);
 function grid(fen){const g={};fen.split(' ')[0].split('/').forEach((row,i)=>{let f=0;for(const c of row)if(c>'0'&&c<'9')f+=+c;else g[sqn(f++,7-i)]=(c<'a'?'w':'b')+c.toUpperCase()});return g}
-function draw(){const me=G?G.me:'w',g=grid(G?G.s.fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),last=G&&G.moves.at(-1)||'';let o='';
+function cancelPremove(){
+ if(!pre)return;
+ pre=sel=down=null;$('drag').style.display='none';draw();
+}
+$('cancel').onclick=cancelPremove;
+addEventListener('keydown',e=>{if(e.key==='Escape')cancelPremove()});
+$('board').oncontextmenu=e=>{e.preventDefault();cancelPremove()};
+function draw(){
+ const triggers=pre&&G?.s.premoves?.[pre];
+ $('cancel').hidden=!pre||G.bot!=='caruana';
+ if(pre)$('cancel').textContent='Cancel '+pre.slice(0,2)+' → '+pre.slice(2)+(triggers?.length===1?' if '+triggers[0]:'');
+ const me=G?G.me:'w',g=grid(G?G.s.fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),last=G&&G.moves.at(-1)||'';let o='';
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const f=me=='w'?x:7-x,r=me=='w'?7-y:y,s=sqn(f,r),p=g[s];let c='sq'+((f+r)%2?'':' dk');if(last&&(last.slice(0,2)==s||last.slice(2,4)==s))c+=' last';if(sel==s)c+=' sel';if(pre&&(pre.slice(0,2)==s||pre.slice(2,4)==s))c+=' pre';
- if(sel&&G&&G.s.turn==G.me&&G.s.legal.some(m=>m.slice(0,4)==sel+s))c+=' to';if(G&&G.s.check&&p==G.s.turn+'K')c+=' chk';
+ if(sel&&G&&(G.s.turn==G.me?G.s.legal.some(m=>m.slice(0,4)==sel+s):G.s.premoves?.[sel+s]))c+=' to';if(G&&G.s.check&&p==G.s.turn+'K')c+=' chk';
  o+=`<div class="${c}" data-s="${s}">${x==0?`<i>${r+1}</i>`:''}${y==7?`<i style="top:auto;bottom:1px;left:auto;right:3px">${s[0]}</i>`:''}${p?`<img src="/players/piece/${p}" alt="${p}">`:''}</div>`}
  $('board').innerHTML=o;if(G){let t='';G.s.san.forEach((m,i)=>t+=(i%2?' ':`${i?'<br>':''}${i/2+1}. `)+m);$('moves').innerHTML=t;$('moves').scrollTop=1e6}}
 const fmt=t=>{t=Math.max(0,t);return t<20?t.toFixed(1):Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
-function clocks(){if(!G)return;const now=performance.now(),b=G.me=='w'?'b':'w';let c={...G.clk};if(!G.over&&G.moves.length)c[G.s.turn]-=(now-G.t0)/1000;
+function clocks(){if(!G)return;const now=performance.now(),b=G.me=='w'?'b':'w';let c={...G.clk};if(!G.over&&G.moves.length)c[G.s.turn]-=((G.submitted??now)-G.t0)/1000;
  for(const[e,k]of[['cb',G.me],['ct',b]]){$(e).textContent=fmt(c[k]);$(e).className='clk'+(!G.over&&G.s.turn==k?' on':'')+(c[k]<10?' low':'')}
  if(!G.over&&c[G.s.turn]<=0)end(G.s.turn==G.me?'You lost on time.':'You won on time.',G.s.turn=='w'?'0-1':'1-0')}
 setInterval(clocks,50);
 $('accept').onclick=()=>{if(G&&!G.over&&!G.busy&&G.s.turn===G.me)end('Draw by agreement.','1/2-1/2')};
 function end(m,r){$('accept').hidden=true;G.over=true;G.result=r;pre=sel=null;$('msg').textContent=m;$('res').disabled=true;draw()}
-function apply(s,mv){const now=performance.now(),c=G.s.turn,used=G.moves.length?(now-G.t0)/1000:0;G.last[c]=used;G.clk[c]+=G.inc-used;G.t0=now;G.moves.push(mv);G.s=s;if(sel&&grid(s.fen)[sel]?.[0]!=G.me)sel=null;
+function apply(s,mv){const now=performance.now(),c=G.s.turn,used=G.moves.length?((G.submitted??now)-G.t0)/1000:0;G.submitted=null;G.last[c]=used;G.clk[c]+=G.inc-used;G.t0=now;G.moves.push(mv);G.s=s;if(sel&&grid(s.fen)[sel]?.[0]!=G.me)sel=null;
  if(s.over){const w=s.over.result,mine=w=='1/2-1/2'?'Draw':(w=='1-0')==(G.me=='w')?'You won':'You lost';end(`${mine}: ${s.over.why}.`,w)}else draw()}
 async function botMove(){const g=gen,b=G.s.turn,t=performance.now();$('msg').textContent='';try{const r=await api('/api/bot',{bot:G.bot,moves:G.moves,clock:G.clk[b],base:G.base,opponentClock:G.clk[G.me],pace:G.pace,oppLast:G.last[G.me]});
  const wait=r.think*1000-(performance.now()-t);if(wait>0)await new Promise(k=>setTimeout(k,wait));if(g!=gen||G.over)return;
@@ -49,16 +60,42 @@ async function botMove(){const g=gen,b=G.s.turn,t=performance.now();$('msg').tex
  if(r.resign){end('Your opponent resigned.',G.me==='w'?'1-0':'0-1');return}
  apply(r,r.move);
  if(!G.over&&r.offer&&!G.offered){G.offered=true;$('accept').hidden=false;$('msg').textContent='Draw offered. Play a move to decline.'}
- if(!G.over&&pre){const p=pre;pre=null;const m=G.s.legal.find(x=>x.slice(0,4)==p&&(x.length==4||x[4]=='q'));m?mine(m):draw()}}catch(e){if(g==gen)$('msg').textContent='The bot stopped: '+e.message}}
-async function mine(m){$('accept').hidden=true;$('msg').textContent='';const g=gen,q=G;q.busy=true;try{const r=await api('/api/pos',{moves:[...G.moves,m]});q.busy=false;if(g!=gen||G.over)return;apply(r,m);if(!G.over)botMove()}catch(e){q.busy=false;$('msg').textContent=e.message}}
-function tryMove(a,b){if(a==b)return false;if(G.s.turn!=G.me||G.busy){pre=a+b;sel=null;draw();return true}const c=G.s.legal.filter(m=>m.slice(0,4)==a+b);if(!c.length)return false;sel=null;
+ if(!G.over&&pre){const p=pre;pre=null;const m=G.s.legal.find(x=>x.slice(0,4)==p&&(x.length==4||x[4]=='q'));if(m)mine(m);else{draw();if(G.bot==='caruana')$('msg').textContent='Premove canceled after '+r.san.at(-1)+'. Your move.'}}}catch(e){if(g==gen)$('msg').textContent='The bot stopped: '+e.message}}
+async function mine(m){
+ if(G.busy||G.over||G.s.turn!==G.me)return;
+ $('accept').hidden=true;$('msg').textContent='';
+ const g=gen,q=G;
+ if(q.bot==='caruana'){
+  q.submitted=performance.now();
+  clocks();if(q.over)return;
+ }
+ q.busy=true;
+ try{
+  const r=await api('/api/pos',{moves:[...q.moves,m],premoveFor:q.bot});
+  q.busy=false;
+  if(g!==gen||q!==G||q.over)return;
+  if(pre&&r.premoves&&!r.premoves[pre])pre=null;
+  apply(r,m);
+  if(!q.over)botMove();
+ }catch(e){
+  q.busy=false;q.submitted=null;
+  if(g===gen&&q===G&&!q.over){pre=null;draw();$('msg').textContent=e.message}
+ }
+}
+function tryMove(a,b){
+ if(a===b)return false;
+ if(G.s.turn!==G.me||G.busy){
+  if(G.s.premoves&&!G.s.premoves[a+b])return false;
+  pre=a+b;sel=null;draw();return true;
+ }
+ const c=G.s.legal.filter(m=>m.slice(0,4)==a+b);if(!c.length)return false;sel=null;
  if(c.length>1){const d=$('promo').firstChild;d.innerHTML=['Q','R','B','N'].map(p=>`<img src="/players/piece/${G.me}${p}" data-p="${p}" alt="${p}">`).join('');$('promo').style.display='grid';d.onclick=e=>{const p=e.target.dataset.p;if(p){$('promo').style.display='none';mine(a+b+p.toLowerCase())}}}else mine(c[0]);return true}
 const at=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.sq')?.dataset.s;
-$('board').onpointerdown=e=>{if(!G||G.over)return;e.preventDefault();const s=at(e),own=s&&grid(G.s.fen)[s]?.[0]==G.me;if(pre){pre=null;draw()}if(sel&&sel!=s&&!own&&tryMove(sel,s))return;sel=own?s:null;down=own?s:null;draw();if(own){const d=$('drag');d.src='/players/piece/'+grid(G.s.fen)[s];d.style.width=$('board').clientWidth/8+'px'}};
+$('board').onpointerdown=e=>{if(!G||G.over||e.button!==0)return;e.preventDefault();const s=at(e),own=s&&grid(G.s.fen)[s]?.[0]==G.me;if(pre){pre=null;draw()}if(sel&&sel!=s&&(!own||G.s.premoves?.[sel+s])&&tryMove(sel,s))return;sel=own?s:null;down=own?s:null;draw();if(own){const d=$('drag');d.src='/players/piece/'+grid(G.s.fen)[s];d.style.width=$('board').clientWidth/8+'px'}};
 addEventListener('pointermove',e=>{if(!down)return;const d=$('drag'),w=$('board').clientWidth/16;d.style.display='block';d.style.left=e.clientX-w+'px';d.style.top=e.clientY-w+'px'});
 addEventListener('pointerup',e=>{$('drag').style.display='none';if(!down)return;const a=down,b=at(e);down=null;if(b&&a!=b&&G&&!G.over){if(!tryMove(a,b))draw()}});
 $('new').onclick=async()=>{const g=++gen,bot=$('bot').value,[b,i]=$('tc').value.split('+').map(Number);let me=$('col').value;if(me=='r')me=Math.random()<.5?'w':'b';$('msg').textContent='Loading the bot…';$('new').disabled=true;
- try{await api('/api/load',{bot});const s=await api('/api/pos',{moves:[]});if(g!=gen)return;$('accept').hidden=true;pre=sel=null;G={bot,me,base:b,inc:i,clk:{w:b,b:b},last:{},moves:[],s,t0:performance.now()};$('nt').textContent=$('title').textContent;$('msg').textContent=me=='w'?'Your move.':'';$('res').disabled=false;draw();if(me=='b')botMove()}catch(e){$('msg').textContent=e.message}finally{$('new').disabled=false}};
+ try{await api('/api/load',{bot});const s=await api('/api/pos',{moves:[],premoveFor:me==='b'?bot:null});if(g!=gen)return;$('accept').hidden=true;pre=sel=down=null;G={bot,me,base:b,inc:i,clk:{w:b,b:b},last:{},moves:[],s,t0:performance.now()};$('nt').textContent=$('title').textContent;$('msg').textContent=me=='w'?'Your move.':'';$('res').disabled=false;draw();if(me=='b')botMove()}catch(e){$('msg').textContent=e.message}finally{$('new').disabled=false}};
 $('res').onclick=()=>{if(G&&!G.over){gen++;end('You resigned.',G.me=='w'?'0-1':'1-0')}};
 $('pgn').onclick=()=>{if(!G)return;const n=$('title').textContent+' bot';navigator.clipboard.writeText(`[White "${G.me=='w'?'You':n}"]\n[Black "${G.me=='b'?'You':n}"]\n[TimeControl "${G.base}+${G.inc}"]\n[Result "${G.result||'*'}"]\n\n${G.s.san.map((m,i)=>i%2?m:i/2+1+'. '+m).join(' ')} ${G.result||'*'}`);$('msg').textContent='PGN copied.'};
 draw();
