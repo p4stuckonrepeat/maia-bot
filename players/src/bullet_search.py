@@ -192,7 +192,28 @@ def prefer_context(weights, scores, raw, ending):
     return result
 
 
-def review(bot, history, moves, instinct, seconds, familiar, raw=None):
+def review_alternatives(weights, scores, preparing):
+    """Preserve near ties and distinguish a sole defense from a routine choice."""
+    if not np.isfinite(scores).all():
+        return weights
+    gap = scores.max() - scores
+    # Match the tolerance used for learned preferences. A second viable
+    # option means we can leave the ordinary sampler in charge.
+    close = gap <= .04
+    if preparing:
+        # Never turn a weakly supported resource into a confident preview
+        # simply by discarding the alternatives. Defer to the real turn.
+        if weights[close].sum() < .5:
+            return np.zeros_like(weights)
+        return np.where(close, weights, 0.)
+    if close.sum() != 1:
+        return weights
+    separation = np.partition(gap, 1)[1]
+    strength = np.clip((separation - .04) / .08, 0., 1.)
+    return weights * np.where(close, 1., 1. - .8 * strength)
+
+
+def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
     board = history.board
     if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
         return instinct
@@ -237,6 +258,9 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None):
         weights = adjust_exchanges(board, moves_to_check, weights, scores, strategic[selected])
         if raw is not None and not familiar:
             weights = prefer_context(weights, scores, raw[selected], ending)
+        weights = review_alternatives(weights, scores, preparing)
+        if not weights.any():
+            return np.zeros_like(instinct)
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
     return result
@@ -244,6 +268,8 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None):
 
 def prepared_choice(choices, weights, rng):
     """Offer one clear reply or sample a well-supported pair of alternatives."""
+    if not weights.any():
+        return None
     order = np.argsort(-weights)
     first = order[0]
     if len(order) == 1 or weights[first] >= .85:
@@ -282,7 +308,7 @@ def plan_replies(bot, history, rng=None):
         remaining = bot.estimated_remaining(board.ply())
         choices, instinct, raw = bot.bullet_net.policy(board, remaining, include_raw=True)
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
-        weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw)
+        weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw, preparing=True)
         response = prepared_choice(choices, weights, rng)
         if response is None or allows_mate(board, response):
             continue

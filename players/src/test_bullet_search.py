@@ -244,6 +244,18 @@ class SearchTests(unittest.TestCase):
         weights = sample_weights(np.array([.99, .001, .009]), scores, pressure=1.)
         np.testing.assert_array_equal(weights, [0., 1., 0.])
 
+    def test_alternatives_preserve_close_moves_and_protect_only_defense(self):
+        from bullet_search import review_alternatives
+        w = np.array([.6, .3, .1])
+        np.testing.assert_array_equal(review_alternatives(w, np.array([.6, .57, .48]), False), w)
+        scores = np.array([.48, .6, .46])
+        result = review_alternatives(w, scores, False)
+        self.assertGreater(result[1], result[0])
+        pending = review_alternatives(w, scores, True)
+        self.assertIsNone(prepared_choice(["a", "b", "c"], pending, random.Random(1)))
+        clear = review_alternatives(w, np.array([.6, .48, .46]), True)
+        np.testing.assert_array_equal(clear, [.6, 0., 0.])
+
     def test_prepared_choice_keeps_diversity_without_forcing_ambiguous_lines(self):
         choices = ["Nc3", "Nf3", "a3"]
         rng = random.Random(147)
