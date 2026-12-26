@@ -1,4 +1,4 @@
-"""Compare opening coverage with and without the v18 repertoire expansion.
+"""Compare opening coverage before and after the v19 follow-through changes.
 
 Run python players/audit_bullet_openings.py ARCHIVE_DIR. Preserve every distinct
 move order and compare openings by color and first move at a fixed budget.
@@ -56,7 +56,7 @@ def audit(bot, folder):
         remaining = bot.estimated_remaining(board.ply())
         moves, prior, raw = bot.bullet_net.policy(board, remaining, include_raw=True)
         args = bot, history, moves, prior, 45, True, raw
-        with patch.object(bullet_search, 'include_repertoire', return_value=None):
+        with patch.object(bullet_search, 'follow_through', side_effect=lambda b, m, w, *args: w):
             baseline = bullet_search.review(*args)
         current = bullet_search.review(*args)
         counts = np.array([recorded[m] for m in moves])
@@ -72,7 +72,7 @@ def audit(bot, folder):
     print(len({book_key(b) for b, _ in positions.values()}), 'positions,', len(positions), 'move orders')
     for label, totals in sorted(groups.items()):
         print(label)
-        for version, (n, missing, top, sampled, brier) in zip(('v17', 'v18'), totals):
+        for version, (n, missing, top, sampled, brier) in zip(('v18', 'v19'), totals):
             print(f'  {version} decisions {n:g}, excluded {missing:g}, top matches {top:g}, '
                   f'expected sampled match {sampled/n:.3%}, Brier score {brier/n:.5f}')
 

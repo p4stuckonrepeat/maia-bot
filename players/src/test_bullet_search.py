@@ -275,6 +275,37 @@ class SearchTests(unittest.TestCase):
         with patch("bullet_net.tactical_balance", return_value=0):
             self.assertLess(adjust_exchanges(board, moves, w, np.array([.6, .6]), w)[0], w[0])
 
+    def test_prevent_supported_pawn_chase(self):
+        from bullet_search import allows_pawn_chase, follow_through
+        b = chess.Board("rn3rk1/pq2bppp/4pn2/1PP1N3/2Q5/6P1/1P2PP1P/RNB2RK1 b - - 0 13")
+        moves = [b.parse_san(m) for m in ("a6", "Qd5")]
+        w = np.array([.5, .5])
+        self.assertTrue(allows_pawn_chase(b, moves[0]))
+        self.assertFalse(allows_pawn_chase(b, moves[1]))
+        self.assertLess(follow_through(b, moves, w, w, w, False)[0], .3)
+        self.assertFalse(b.move_stack)
+        self.assertTrue(allows_pawn_chase(b.mirror(), chess.Move.from_uci("a2a3")))
+
+    def test_queen_under_attack_after_c6(self):
+        from bullet_search import follow_through
+        b = chess.Board("rn3rk1/1q2bppp/p1P1pn2/1P2N3/2Q5/6P1/1P2PP1P/RNB2RK1 b - - 0 14")
+        moves = [b.parse_san(m) for m in ("axb5", "Qc7")]
+        w, prior = np.array([.3, .7]), np.array([.001, .7])
+        scores = np.array([.5, .51])
+        revised = follow_through(b, moves, w, scores, prior, False)
+        self.assertLess(revised[0], .1)
+        np.testing.assert_array_equal(follow_through(b, moves, w, scores, prior, True), [0., 1.])
+        np.testing.assert_array_equal(follow_through(b, moves, w, np.array([.6, .4]), prior, False), w)
+        self.assertFalse(b.move_stack)
+
+    def test_black_follows_g6_only_when_comparable(self):
+        from bullet_search import follow_through
+        b = line("e4", "g6", "Nc3").board
+        moves = [b.parse_san(m) for m in ("Bg7", "d6")]
+        w = np.array([.5, .5])
+        self.assertGreater(follow_through(b, moves, w, w, w, False)[0], .5)
+        np.testing.assert_array_equal(follow_through(b, moves, w, np.array([.3, .5]), w, True), w)
+
     def test_repertoire_adds_only_recurring_safe_lines(self):
         from bullet_search import include_repertoire
         b = line("f3", "e5").board
