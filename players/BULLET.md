@@ -7,6 +7,30 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 26
+
+The quiet middlegame vote now traces a piece through up to two intervening
+own turns. For example, after a knight moves from c3 to e4 and both sides
+make flank pawn moves, the selector can still connect e4 to a protected
+outpost on d6. It looks for a legal pawn defender and checks whether an
+enemy pawn could challenge the square. A quiet return to c3 gets less
+support unless the piece is under attack, adds an attack on an enemy
+piece, or adds protection to a threatened friendly piece. Forcing moves
+interrupt this short history. With no history the route factor is neutral.
+
+Within v25's material-checked quiet vote, the position policy weight is
+multiplied by 1.5 for a knight continuation or 0.5 for a delayed reversal.
+These are design choices. The vote ramps up from zero to 75% between
+10 and 15 seconds remaining. Each eligible move participates fully up
+to a .02 expected score gap, then linearly less until .04. The group
+retains its total probability. Other review stages still have their own
+thresholds, including the short-clock shortlist.
+
+The focused tests in `src/test_bullet_search.py` use constructed positions
+and controlled policy inputs. They verify the direction of these effects,
+color symmetry, tactical exceptions, preview isolation and probability
+conservation. They do not measure playing strength or perceived realism.
+
 ## Bullet selector revision 25
 
 The position model now has a stronger vote when choosing between quiet

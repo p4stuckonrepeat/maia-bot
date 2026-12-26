@@ -181,12 +181,69 @@ def loses_queen(board, move):
     return False
 
 
-def quiet_preferences(board, moves, weights, scores, strategic):
-    """Let the player model decide between sound, similarly valued quiet plans."""
+def quiet_origins(board):
+    """Trace each piece to its last quiet step, allowing two intervening turns."""
+    recent = board.copy(stack=6)
+    origins = {}
+    while len(recent.move_stack) >= 2:
+        reply = recent.pop()
+        if recent.is_capture(reply) or recent.gives_check(reply) or reply.promotion:
+            break
+        step = recent.pop()
+        if (recent.is_check() or recent.is_capture(step) or recent.gives_check(step)
+                or recent.is_castling(step) or step.promotion):
+            break
+        if recent.is_attacked_by(not board.turn, step.from_square):
+            break
+        if recent.piece_type_at(step.from_square) in (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN):
+            origins.setdefault(step.to_square, step.from_square)
+    return origins
+
+
+def knight_outpost(board, target):
+    """Look for a pawn-supported outpost that enemy pawns cannot chase."""
+    side = board.turn
+    rank = chess.square_rank(target)
+    if (rank if side else 7 - rank) not in (4, 5):
+        return False
+    support = board.attackers_mask(side, target) & board.pawns
+    if not any(board.pin_mask(side, pawn) & chess.BB_SQUARES[target]
+               for pawn in chess.scan_forward(support)):
+        return False
+    file = chess.BB_FILES[chess.square_file(target)]
+    adjacent = chess.shift_left(file) | chess.shift_right(file)
+    ahead = chess.BB_ALL << (8 * (rank + 1)) if side else (1 << (8 * rank)) - 1
+    return not (board.pawns & board.occupied_co[not side] & adjacent & ahead)
+
+
+def quiet_route(board, move, origins):
+    """Modify the quiet policy vote only when a recent maneuver explains it."""
+    src, dst = move.from_square, move.to_square
+    side = board.turn
+    if src not in origins or board.is_attacked_by(not side, src):
+        return 1.
+    if dst == origins[src]:
+        # A retreat may attack a new target or defend a threatened piece.
+        branch = board.copy(stack=False)
+        branch.push(move)
+        added = branch.attacks_mask(dst) & ~board.attacks_mask(src)
+        if added & branch.occupied_co[not side]:
+            return 1.
+        if any(branch.is_attacked_by(not side, sq)
+               for sq in chess.scan_forward(added & branch.occupied_co[side])):
+            return 1.
+        return .5
+    if board.piece_type_at(src) == chess.KNIGHT and knight_outpost(board, dst):
+        return 1.5
+    return 1.
+
+
+def quiet_preferences(board, moves, weights, scores, strategic, *, seconds=15.):
+    """Blend safe, quiet alternatives with recent maneuvers and position preferences."""
     from bullet_net import tactical_balance
     from practice_rules import quiet_return
 
-    if board.is_check():
+    if board.is_check() or seconds <= 10:
         return weights
     eligible = [i for i, move in enumerate(moves)
                 if weights[i] and scores[i] >= scores.max() - .04
@@ -197,9 +254,16 @@ def quiet_preferences(board, moves, weights, scores, strategic):
     safe = [i for i in eligible if tactical_balance(board, moves[i]) >= 0]
     if len(safe) < 2:
         return weights
-    vote = strategic[safe]
+    # Taper the vote at the edge of the close band. Only each move's
+    # participating share is redistributed, so the total stays constant.
+    share = np.clip((.04 - (scores.max() - scores[safe])) / .02, 0., 1.)
+    origins = quiet_origins(board)
+    route = np.array([quiet_route(board, moves[i], origins) for i in safe])
+    vote = strategic[safe] * share * route
     if not vote.sum():
         return weights
+    pool = weights[safe] * share
+    mix = .75 * min(1., (seconds - 10.) / 5.)
     result = weights.copy()
-    result[safe] += .75 * (weights[safe].sum() * vote / vote.sum() - weights[safe])
+    result[safe] += mix * (pool.sum() * vote / vote.sum() - pool)
     return result

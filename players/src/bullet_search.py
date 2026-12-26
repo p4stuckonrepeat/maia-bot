@@ -586,7 +586,8 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             # Keep checks and material warnings outside the position vote.
             # Repetition, plans and all final tactical vetoes still act last.
             if middle and seconds > 10:
-                weights = quiet_preferences(board, moves_to_check, weights, scores, strategic[selected])
+                weights = quiet_preferences(board, moves_to_check, weights, scores,
+                                            strategic[selected], seconds=seconds)
             weights = practical_choices(history, moves_to_check, weights, scores, instinct[selected])
         weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing, plans)
         weights = review_alternatives(weights, scores, preparing)
