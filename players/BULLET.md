@@ -7,6 +7,44 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 30
+
+Ordinary middlegame draws use the [Toby 2.1](https://github.com/Yosha87/Toby)
+Bullet temperature of 1.2. This changes relative odds while keeping excluded
+moves at zero. Prepared replies, check evasions and proven mating lines
+bypass this change. Toby is an offline reference only.
+
+At over three through ten seconds, eligible middlegame reviews can
+expand to five moves. A log-linear fit to Toby's network at eight seconds
+ranks additional options until the list covers 85% of predicted mass or
+the next option has less than 3.5% support. New candidates must pass
+material, mate and reversal checks before entering normal review.
+
+Use --fit with SciPy to reproduce the three coefficients on the original
+36 boards. Use --variants separately to generate 36 related boards by
+playing four seeded quiet moves. Against the temperature-only build
+4559aad, the wider review reduced mean excluded Toby probability from
+38.9% to 22.5% on the fitting boards and 52.4% to 41.6% on the variants.
+Mean total variation distance on variants fell from .538 to .463.
+The variants share starting positions with the fit. Neither sample
+establishes playing strength. More candidates can add inference time.
+
+To compare with revision 29, extract Toby Linux Light 2.1 without its
+Stockfish directory and run from the repository root.
+
+```sh
+baseline=$(mktemp -d)
+git show 1f726c4:players/src/bullet_search.py > "$baseline/bullet_search.py"
+git show 1f726c4:players/src/bullet_plans.py > "$baseline/bullet_plans.py"
+python players/audit_bullet_toby.py /path/to/Toby/toby "$baseline"
+```
+
+The audit uses 36 constructed middlegames at eight seconds for both sides
+with a 60-second base and 2700 Lichess Bullet ratings. It estimates Toby's
+sampling distribution from its reported moves using the documented draw
+temperature. This measures similarity to another model, not human error
+rates or strength.
+
 ## Bullet selector revision 29
 
 Revision 28 tried to preserve an attractive alternative after the shortlist

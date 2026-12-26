@@ -690,6 +690,34 @@ class Bullet24Tests(unittest.TestCase):
 
 
 class BulletAttentionTests(unittest.TestCase):
+    def test_toby_coverage_stops_early_and_skips_hanging_queen(self):
+        from bullet_search import widen_bullet_review
+        b = chess.Board("rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 2 12")
+        moves = [b.parse_san(m) for m in ("Nc3", "d3", "Qh5", "Nf3", "Bc4", "d4")]
+        def widen(policy):
+            selected = [0, 1]
+            vote = np.array(policy)
+            widen_bullet_review(b, moves, selected, vote, vote, vote)
+            return selected
+        self.assertEqual(widen([.6, .32, .04, .02, .01, .01]), [0, 1])
+        choices = widen([.22, .21, .19, .17, .11, .10])
+        self.assertNotIn(2, choices)
+        self.assertIn(3, choices)
+        self.assertLessEqual(len(choices), 5)
+        self.assertFalse(b.move_stack)
+
+    def test_bullet_temperature_only_changes_ordinary_draws(self):
+        h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
+        moves = [h.board.parse_san(m) for m in ("cxd5", "dxc5", "e4")]
+        weights = np.array([.8, .2, 0.])
+        args = Mock(), h, moves, weights, 8, False, weights
+        with patch("bullet_search._review_candidates", return_value=weights):
+            actual = review(*args)
+            np.testing.assert_array_equal(review(*args, preparing=True), weights)
+        self.assertAlmostEqual(actual[0] / actual[1], 4 ** (1 / 1.2))
+        self.assertEqual(actual[2], 0.)
+        self.assertAlmostEqual(actual.sum(), 1.)
+
     def test_premature_break_survives_shortlist_but_still_gets_reviewed(self):
         h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
         moves = [h.board.parse_san(m) for m in ("cxd5", "dxc5", "e4")]
