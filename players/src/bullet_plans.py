@@ -4,25 +4,27 @@ import numpy as np
 
 
 def intentions(board):
-    """Infer preparations still viable after intervening play, over three own turns."""
+    """Infer preparations still viable after intervening play, over six own turns."""
     if board.is_check() or len(board.move_stack) < 2:
         return set()
     side = board.turn
-    recent = board.copy(stack=6)
+    recent = board.copy(stack=12)
+    vacated = set()
     plans = set()
     while len(recent.move_stack) >= 2:
-        recent.pop()
+        vacated.add(recent.pop().from_square)
         move = recent.pop()
+        vacated.add(move.from_square)
         square = move.to_square
         piece = recent.piece_at(move.from_square)
-        if not piece or board.piece_at(square) != piece:
+        if square in vacated or not piece or board.piece_at(square) != piece:
             continue
         if piece.piece_type == chess.PAWN:
             # A flank step opens a diagonal even if development is interrupted.
             for src, dst in ((chess.F1, chess.G2), (chess.C1, chess.B2)):
                 if not side:
                     src, dst = chess.square_mirror(src), chess.square_mirror(dst)
-                if (move.from_square == dst and board.piece_type_at(src) == chess.BISHOP
+                if (move.from_square == dst and src not in vacated and board.piece_at(src) == chess.Piece(chess.BISHOP, side)
                         and not board.piece_at(dst)):
                     plans.add(chess.Move(src, dst))
             continue
@@ -88,12 +90,6 @@ def practical_choices(history, moves, weights, scores, instinct):
         return weights
     active = np.flatnonzero(close)
     choices = weights[active].copy()
-    # Temperature fitted on training replays. Preserve the original
-    # concentration in technical endings and clear single-reply positions.
-    leader = moves[weights.argmax()]
-    if (board.ply() >= 16 and board.occupied.bit_count() > 12 and not board.is_check()
-            and not board.is_capture(leader) and not board.gives_check(leader)):
-        choices **= .85
     for j, i in enumerate(active):
         move = moves[i]
         if scores[i] > .65 and board.halfmove_clock >= 3:

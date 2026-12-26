@@ -25,7 +25,7 @@ def probe():
             move, _ = player.choose(h, clock=seconds, base=60, practice=True)
             elapsed.append(1000*(time.process_time()-start))
             assert h.board.is_legal(move)
-        print(seconds, np.percentile(elapsed, [50, 95]))
+        print(seconds, np.percentile(elapsed, [50, 95, 100]))
     rng = random.Random(23)
     count = 0
     for h in positions[:12]:

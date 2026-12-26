@@ -1,5 +1,6 @@
 """Run from the repo with Python Playwright and its installed Chromium."""
 import os
+import chess
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 JS=Path(__file__).resolve().parents[1] / 'hiraku.user.js'
@@ -137,6 +138,26 @@ with sync_playwright() as p:
   assert 'strength_mode' not in request and request['instant_book']
   assert request['target_elo']=={'tal':2720,'hiraku':3200}[request['personality']]
  wait_button('Close').click()
+ # Reproduce a full observed trail, then a takeback, a branch and a reset.
+ board=chess.Board()
+ for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6'.split():
+  board.push_san(san)
+  set_fen(board.fen())
+  if board.turn:
+   page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=board.fen())
+  else:
+   dock.locator('.move').filter(has_text='Waiting').wait_for()
+ assert page.evaluate('calls.at(-1).body.history')==dict(root_fen=FEN,moves=[m.uci() for m in board.move_stack])
+ board.pop()
+ set_fen(board.fen())
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
+ board.push_san('O-O')
+ set_fen(board.fen())
+ page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=board.fen())
+ assert page.evaluate('calls.at(-1).body.history.moves')==['e8g8']
+ set_fen(FEN)
+ page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=FEN)
+ assert page.evaluate('!calls.at(-1).body.history')
  total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
  dock.wait_for(state='hidden')

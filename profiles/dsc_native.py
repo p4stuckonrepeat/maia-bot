@@ -29,7 +29,7 @@ from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
 from .players import PLAYERS, Players, preset
-from .practice_http import TARGETS, Request, move_key, position
+from .practice_http import BULLET_HISTORY_PLIES, TARGETS, Request, move_key, position
 
 REVISION = os.getenv("APP_REVISION", "local")
 SELECTOR = "chessds-dsc-v1"
@@ -481,6 +481,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
                     model="dsc-23m", uses_stockfish=False, search_calls=0,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
+                    bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
+                    bullet_revision=BULLET_REVISION if players else None,
                     practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
                     verified_profiles=sorted(verified),
@@ -702,20 +704,21 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             reply["clamped_from"] = req.target_elo
         return reply
 
-    from .players import install_board
+    from .players import BULLET_REVISION, install_board
     install_board(service, lambda: players)
 
     @service.post("/premoves")
     async def premoves(req: Request, response: Response, x_move_key: str | None = Header(None)):
         move_key(x_move_key)
-        board = position(req)
         if not players or not preset(req) or req.personality != "hiraku" or context(req) != "bullet":
             raise HTTPException(422, "Caruana Bullet preset required")
+        board = position(req, bullet_history=True)
         if req.side != ("b" if board.turn else "w"):
             raise HTTPException(422, "Expected the computer to move")
         response.headers["Cache-Control"] = "no-store"
         lines = await run_in_threadpool(players.plans, board)
-        return dict(player="caruana", fen=req.fen, lines=lines, revision=REVISION)
+        return dict(player="caruana", fen=req.fen, lines=lines, revision=REVISION,
+                    bullet_revision=BULLET_REVISION, history_plies=len(board.move_stack))
 
     @service.post("/move")
     async def delayed_move(req: Request, response: Response, request: HTTPRequest,
@@ -723,7 +726,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         started = time.monotonic()
         # Session pause belongs before inference and is cancellable without holding model locks.
         move_key(x_move_key)
-        board = position(req)
+        extended = players and preset(req) and req.personality == "hiraku" and context(req) == "bullet"
+        board = position(req, bullet_history=extended)
         if players and preset(req):
             control = context(req)
             if os.getenv("FLY_MACHINE_ID"):

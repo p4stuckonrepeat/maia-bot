@@ -51,3 +51,36 @@ class PlayerHistory(unittest.TestCase):
             self.assertFalse(cache.observe(('a',), wrong).move_stack)
         with patch('profiles.players.time.monotonic', return_value=601):
             self.assertFalse(cache.observe(('b',), chess.Board(board.fen())).move_stack)
+
+
+class BulletHistory(unittest.TestCase):
+    def test_long_history_request_scope_takeback_and_retries(self):
+        import os
+        from fastapi.testclient import TestClient
+        from .dsc_native import create_app
+        from .test_dsc_native import Probe, KEY, ENV, BODY
+
+        line = 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1g1 g8f6 d2d3 e8g8 b1c3 d7d6'.split()
+
+        def request(moves):
+            board = chess.Board()
+            for uci in moves:
+                board.push_uci(uci)
+            return BODY | dict(fen=board.fen(), side='w',
+                               history=dict(root_fen=chess.STARTING_FEN, moves=moves))
+
+        data = request(line)
+        with patch.dict(os.environ, ENV | {'PRACTICE_PLAYERS':'1'}), \
+                patch('profiles.dsc_native.Players') as players, TestClient(create_app(Probe())) as client:
+            players.return_value.reply.side_effect = lambda req,b,*a: dict(think_time_ms=0, plies=b.ply(),
+                                                                          moves=[m.uci() for m in b.move_stack])
+            players.return_value.plans.return_value = []
+            for moves in (line, line, line[:-2], line[:-2]+['c2c3','d7d6'], []):
+                reply = client.post('/move', headers=KEY, json=request(moves))
+                self.assertEqual(reply.json()['moves'], moves)
+            self.assertEqual(client.post('/premoves', headers=KEY, json=request(line[:-1])).json()['history_plies'], 11)
+            for change in (dict(personality='tal',target_elo=2720), dict(time_control='rapid'),
+                           dict(strength_mode='custom'), dict(fen=request(line[:-2])['fen']),
+                           dict(history=dict(root_fen=chess.STARTING_FEN,moves=['a2a3']*601))):
+                self.assertEqual(client.post('/move', headers=KEY, json=data | change).status_code,422)
+            self.assertEqual(client.post('/move', json=data).status_code,401)

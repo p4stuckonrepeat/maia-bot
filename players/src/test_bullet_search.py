@@ -656,3 +656,34 @@ class BulletTechniqueTests(unittest.TestCase):
         weights = guard_queen(b, moves, np.array([.95, .05]), np.array([.331, .155]),
                               np.array([.978, .001]))
         np.testing.assert_array_equal(weights, [0., 1.])
+
+
+class Bullet24Tests(unittest.TestCase):
+    def test_blockade_must_survive_knight_check(self):
+        from bullet_search import promotion_defense
+        # v23 game four. Rxc5 f8=Q+, Rf8 Nd7+ and Kc7 Ne6+ all cost a rook.
+        board = chess.Board('1kr5/1b3Ppp/p7/2Np4/1p6/3B4/2P1K1PP/3R4 b - - 0 28')
+        moves = [board.parse_san(m) for m in ('Rxc5','Rf8','Kc7','Ka7')]
+        weights = np.array([.6,.2,.1,.1])
+        np.testing.assert_allclose(promotion_defense(board,moves,weights,np.zeros(4)),[0,0,0,1])
+        # Do not surrender a better counterattack on a static warning alone.
+        result = promotion_defense(board,moves,weights,np.array([.9,.8,.7,.1]))
+        np.testing.assert_allclose(result,weights)
+        self.assertFalse(board.move_stack)
+
+    def test_capture_final_pawn_with_own_pawns(self):
+        from bullet_search import last_pawn
+        board = chess.Board('8/8/7p/5K2/2k3P1/4Q2P/8/8 w - - 9 68')
+        moves = [board.parse_san(m) for m in ('Qe6+','Qxh6')]
+        np.testing.assert_allclose(last_pawn(History(board),moves,np.array([.9,.1])),[0,1])
+
+    def test_long_interruption_and_threat(self):
+        from bullet_plans import intentions
+        b = line('e4','g6','Nc3','d6','d4','Nf6','Nf3','a6','Be3').board
+        plan = b.parse_san('Bg7')
+        self.assertIn(plan,intentions(b))
+        self.assertNotIn(plan,intentions(b.copy(stack=7)))
+        b.push_san('b6')
+        b.push_san('Bb5+')
+        self.assertTrue(b.is_check())
+        self.assertFalse(intentions(b))

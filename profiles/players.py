@@ -10,6 +10,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
+BULLET_REVISION = 24
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -121,7 +122,7 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": 23} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": BULLET_REVISION} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v3+v4" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),

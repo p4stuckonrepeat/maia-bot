@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.7.0
+// @version      5.8.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -555,7 +555,7 @@
       if(half!==now.half || (now.ep!=='-' && (next.ep===null || square(next.ep)!==now.ep)))continue;
       // python-chess compares FENs using only legal en passant targets.
       if(now.ep==='-' && next.ep!==null && genMoves(next).some(reply=>reply.ep))continue;
-      return [...last.trail,{fen:last.fen,move:uci(move)}].slice(-7);
+      return [...last.trail,{fen:last.fen,move:uci(move)}].slice(-600);
     }
     return [];
   }
@@ -601,7 +601,8 @@
   }
 
   function moveBody(snap,personality){
-    const trail=snap.state.trail;
+    const bullet=personality==='hiraku' && settings.mode==='bullet';
+    const trail=bullet?snap.state.trail:snap.state.trail.slice(-7);
     const history=trail.length ? {root_fen:trail[0].fen,moves:trail.map(t=>t.move)} : undefined;
     return {fen:snap.state.fen,history,personality,instant_book:true,time_control:settings.mode,
       target_elo:profiles[personality].target,
@@ -684,7 +685,7 @@
     const full=state.full+Number(state.side==='b');
     const ep=next.ep!==null && genMoves(next).some(m=>m.ep)?next.ep:null;
     const fen=[layout,next.side,castle,ep===null?'-':square(ep),half,full].join(' ');
-    const trail=[...state.trail,{fen:state.fen,move:uci(move)}].slice(-7);
+    const trail=[...state.trail,{fen:state.fen,move:uci(move)}].slice(-600);
     return {...next,id:state.id,layout,castle,half,full,ep,fen,trail};
   }
   function samePosition(expected,actual){
@@ -692,6 +693,13 @@
     if(expected.layout!==actual.layout||expected.side!==actual.side||
        expected.castle!==actual.castle||expected.half!==actual.half||expected.full!==actual.full)return false;
     return expected.ep===actual.ep||(!genMoves(expected).some(m=>m.ep)&&!genMoves(actual).some(m=>m.ep));
+  }
+  function matchesPlan(expected,actual){
+    if(!samePosition(expected,actual))return false;
+    // A skipped frame has no trail. When moves were observed they must
+    // agree with the forecast, even if a transposition has the same FEN.
+    const n=Math.min(expected.trail.length,actual.trail.length);
+    return !n || actual.trail.slice(-n).every((t,i)=>t.move===expected.trail.at(i-n).move);
   }
   function sameGame(a,b){
     return a.board===b.board && a.state.id===b.state.id && a.side===b.side;
@@ -814,7 +822,7 @@
     if(lastKey===key){paint(snap);return}
     if(!mine && snap.side!=='auto'){
       const reuse=prepared && !savedMove && bulletPlans() && settings.preview==='on' &&
-        sameGame(prepared.snap,snap) && samePosition(prepared.snap.state,state);
+        sameGame(prepared.snap,snap) && matchesPlan(prepared.snap.state,state);
       reset(reuse);lastKey=key;
       if(savedMove){
         const move=findPremove(state,savedMove,savedTrigger);
@@ -850,7 +858,7 @@
     // resulting position even when the intermediate board wasn't rendered.
     if(prepared && bulletPlans() && settings.preview==='on' && sameGame(prepared.snap,snap)){
       for(const [trigger,line] of prepared.lines){
-        if(!samePosition(line.after,state))continue;
+        if(!matchesPlan(line.after,state))continue;
         const legal=moves.find(m=>uci(m)===uci(line.move));
         if(!legal)break;
         reset();lastKey=key;arrowKind='engine';suggestion=legal;
