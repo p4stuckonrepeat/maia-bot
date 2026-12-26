@@ -7,6 +7,48 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 21
+
+From ply 16 with over ten seconds left, the final selector blends the
+reviewed probabilities with a second vote from the Caruana position and
+recent-move policies. Each distribution gets half the weight. The new
+vote cannot revive an excluded move. If its preferred continuation has
+both a lower position score and less recent-move support than the original
+favorite, the selector keeps the original distribution. In the archived
+French Defense game 40163405599, this restores 9.O-O-O as the favorite
+after 8.Bg5 cxd4 while keeping 9.Nxd4 playable.
+
+A Sicilian practice game exposed 26.Qxh7 Rh6, trapping the queen.
+On reviewed turns from ply 16, queen captures of pawns on the far three
+ranks now get a separate check for quiet rook attacks. A penalty requires
+a comparable safe alternative and a material loss on every reply examined,
+including counterchecks. The exchange calculation is bounded and can
+miss compensation. Prepared lines, the opening repertoire and Tal are
+unchanged.
+
+### Paired replay
+
+Run the v21 audit script with each selector using
+`python players/audit_bullet_sequences.py ARCHIVE_DIR --samples 6`.
+The URL seeds sampling without replacement. The first draw matches
+the earlier one-position audit. The replay reused identical network
+outputs, shortlists and review scores from v20 on 222 archived 1+0 games.
+
+| Measure | v20 | v21 |
+| --- | ---: | ---: |
+| Recorded move probability, 1,322 decisions | 50.34% | 50.75% |
+| Top matches | 790 | 793 |
+| Brier score, lower is better | 0.54225 | 0.54180 |
+| Mean probability of the favorite | 64.58% | 65.55% |
+| Recorded move probability, first 222 decisions | 49.58% | 50.09% |
+| Top matches, first 222 decisions | 131 | 129 |
+
+The sampler became slightly more concentrated. On draws four through
+six (659 positions) top matches stayed at 391 and Brier rose from
+0.54366 to 0.54619. These games informed revisions, including the
+decision to temper the blend. The small differences are exploratory.
+They measure choices at recorded positions and give no Elo estimate.
+
 ## Bullet selector revision 20
 
 Version 3 (`bullet/caruana/tactical.onnx`, identical to v19's network)

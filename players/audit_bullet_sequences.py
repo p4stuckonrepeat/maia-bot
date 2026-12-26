@@ -1,4 +1,4 @@
-"""Measure the complete Bullet selector on one recorded decision per game.
+"""Measure the complete Bullet selector on recorded decisions from each game.
 
 Run this file against each revision with the same monthly archive directory.
 Use --rush to sample only turns with more than one and at most ten seconds.
@@ -16,7 +16,7 @@ import numpy as np
 from src.bot import Bot, History, book_key, review_bullet
 
 
-def decisions(folder, bucket, rush):
+def decisions(folder, bucket, rush, samples=1):
     seen = set()
     for path in sorted(folder.glob('*.json')):
         for record in json.loads(path.read_text()):
@@ -40,8 +40,9 @@ def decisions(folder, bucket, rush):
                     if node.clock() is not None:
                         clock = node.clock()
                 board.push(node.move)
-            if choices:
-                ply, clock, move = random.Random(record['url']).choice(choices)
+            rng = random.Random(record['url'])
+            for _ in range(min(samples, len(choices))):
+                ply, clock, move = choices.pop(rng.randrange(len(choices)))
                 yield board.move_stack[:ply], clock, move
 
 
@@ -56,11 +57,11 @@ def measure(bot, history, clock, actual):
                      1 + weights @ weights - 2 * weights[i], follow[i], weights @ follow])
 
 
-def audit(folder, validation, rush):
+def audit(folder, validation, rush, samples=1):
     player = Bot('caruana', threads=1)
     rows = []
     try:
-        for moves, clock, actual in decisions(folder, int(validation), rush):
+        for moves, clock, actual in decisions(folder, int(validation), rush, samples):
             history = History()
             for move in moves:
                 history.push(move)
@@ -70,7 +71,7 @@ def audit(folder, validation, rush):
     if not rows:
         raise ValueError('No eligible decisions in archive')
     match, top, excluded, brier, actual, expected = np.mean(rows, axis=0)
-    print(f'{len(rows)} games, expected match {match:.3%}, top match {top:.3%}, '
+    print(f'{len(rows)} decisions, expected match {match:.3%}, top match {top:.3%}, '
           f'excluded {excluded:.3%}, Brier score {brier:.5f}')
     print(f'Moving the same piece again, recorded {actual:.3%}, expected {expected:.3%}')
 
@@ -80,5 +81,9 @@ if __name__ == '__main__':
     parser.add_argument('folder', type=Path)
     parser.add_argument('--validation', action='store_true')
     parser.add_argument('--rush', action='store_true')
+    parser.add_argument('--samples', type=int, default=1,
+                        help='maximum positions per game, sampled without replacement')
     options = parser.parse_args()
-    audit(options.folder, options.validation, options.rush)
+    if options.samples < 1:
+        parser.error('--samples must be positive')
+    audit(options.folder, options.validation, options.rush, options.samples)
