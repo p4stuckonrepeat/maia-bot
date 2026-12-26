@@ -20,6 +20,59 @@ def line(*moves):
 
 
 class SearchTests(unittest.TestCase):
+    def test_context_only_redistributes_close_alternatives(self):
+        from bullet_search import prefer_context
+        weights = np.array([.4, .4, .2, 0.])
+        scores = np.array([.5, .47, .39, .5])
+        raw = np.array([.02, .28, .4, .3])
+        revised = prefer_context(weights, scores, raw, 0.)
+        self.assertAlmostEqual(revised.sum(), 1.)
+        self.assertGreater(revised[1], revised[0])
+        np.testing.assert_array_equal(revised[2:], weights[2:])
+        np.testing.assert_array_equal(prefer_context(weights, scores, raw, 1.), weights)
+        np.testing.assert_array_equal(prefer_context(weights, np.array([.5, .4, .39, .5]), raw, 0.), weights)
+
+    def test_move_context_recognizes_attack_and_cover(self):
+        from bullet_net import describe
+        h = line("e4", "d5", "exd5", "Qxd5", "Nc3")
+        b = h.board
+        before = b.fen(), b.move_stack.copy()
+        moves, features = describe(b, .9)
+        queen = features[moves.index(b.parse_san("Qa5"))]
+        pawn = features[moves.index(b.parse_san("e6"))]
+        self.assertEqual(queen[162], 1)  # knight attacks queen on d5
+        self.assertEqual(pawn[162], 0)
+        self.assertEqual(pawn[172], 1)  # e6 covers d5
+        _, no_history = describe(b.copy(stack=False), .9)
+        self.assertEqual(no_history[:, 162].sum(), 0)
+        self.assertEqual(before, (b.fen(), b.move_stack))
+
+    def test_recapture_context_and_history_window(self):
+        from bullet_net import describe
+        board = line("e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Bxc6").board
+        moves, features = describe(board, .45)
+        for san in ("dxc6", "bxc6"):
+            self.assertEqual(features[moves.index(board.parse_san(san)), 160], 1)
+        self.assertEqual(features[moves.index(board.parse_san("a5")), 160], 0)
+        _, recent = describe(board.copy(stack=6), .45)
+        np.testing.assert_array_equal(features, recent)
+
+    def test_context_is_color_symmetric_and_handles_terminal_board(self):
+        from bullet_net import describe, FEATURES
+        white = chess.Board()
+        black = white.mirror()
+        for san in ("e4", "d5", "exd5", "Qxd5", "Nc3"):
+            move = white.parse_san(san)
+            white.push(move)
+            black.push(chess.Move(move.from_square ^ 56, move.to_square ^ 56))
+        ms, x = describe(white, .7)
+        other, y = describe(black, .7)
+        for i, move in enumerate(ms):
+            j = other.index(chess.Move(move.from_square ^ 56, move.to_square ^ 56))
+            np.testing.assert_array_equal(x[i, 159:], y[j, 159:])
+        _, empty = describe(line("f3", "e5", "g4", "Qh4#").board, .9)
+        self.assertEqual(empty.shape, (0, FEATURES))
+
     def test_recover_defense_absent_from_scratch_shortlist(self):
         h = line("e4", "e5", "Nf3", "Nc6", "Bb5", "a6")
         moves = [h.board.parse_san(m) for m in ("O-O", "Ba4")]
@@ -85,6 +138,16 @@ class SearchTests(unittest.TestCase):
         self.assertLess(result[0], w[0])
         self.assertEqual(result[2], 0.)
         self.assertAlmostEqual(result.sum(), 1.)
+
+    def test_rook_with_pawns_avoids_repeating_against_a_bare_king(self):
+        from bullet_net import finish_ending
+        board = chess.Board("8/8/6p1/5p2/1K6/3k4/2r5/8 w - - 11 73")
+        for san in ("Kb3", "Kd2", "Kb4"):
+            board.push_san(san)
+        moves = [board.parse_san(m) for m in ("Kd3", "f4")]
+        weights = finish_ending(board, moves, np.array([.95, .05]))
+        np.testing.assert_array_equal(weights, [0., 1.])
+        self.assertEqual(len(board.move_stack), 3)
 
     def test_rook_and_queen_finish_against_center_seeking_king(self):
         from bullet_net import finish_ending

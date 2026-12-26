@@ -190,11 +190,11 @@ class CalibrationTests(unittest.TestCase):
             bot.choose(History(), practice=True, base=60, control="rapid")
 
     def test_whole_board_exposure(self):
-        from bullet_net import exposure, describe
+        from bullet_net import FEATURES, exposure, describe
         board = chess.Board("4k3/8/8/8/8/2n5/7P/3Q2K1 w - - 0 25")
         self.assertEqual(exposure(board, chess.WHITE), (9, 1))
         moves, features = describe(board, .75)
-        self.assertEqual(features.shape, (len(moves), 159))
+        self.assertEqual(features.shape, (len(moves), FEATURES))
         self.assertEqual(board.fen(), "4k3/8/8/8/8/2n5/7P/3Q2K1 w - - 0 25")
         board.push_san("Qd2")
         self.assertEqual(exposure(board, chess.WHITE), (0, 0))

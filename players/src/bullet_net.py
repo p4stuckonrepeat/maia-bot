@@ -5,7 +5,7 @@ from pathlib import Path
 import chess
 import numpy as np
 
-FEATURES = 159
+FEATURES = 207
 VALUE = (0, 1, 3, 3, 5, 9, 12)
 ONE = [[int(i == j) for j in range(8)] for i in range(8)]
 
@@ -74,6 +74,75 @@ def pawn_shape(board, side):
     return doubled, isolated, passed
 
 
+def move_context(board, moves, attack_pairs):
+    """Relationships between each candidate and the last three turns per side."""
+    side = board.turn
+    own, enemy = board.occupied_co[side], board.occupied_co[not side]
+    own_king, king = board.king(side), board.king(not side)
+    zone = chess.BB_KING_ATTACKS[king]
+    guard = chess.BB_KING_ATTACKS[own_king]
+    recent = board.move_stack[-6:][::-1]
+    pressure = 0
+    support = 0
+    for i, move in enumerate(recent):
+        sq = move.to_square
+        if i % 2:
+            if own & (1 << sq):
+                support |= board.attacks_mask(sq)
+        elif enemy & (1 << sq):
+            pressure |= board.attacks_mask(sq)
+    last = recent[0].to_square if recent else None
+    prev = recent[1].to_square if len(recent) > 1 else None
+    last_attack = board.attacks_mask(last) if last is not None else 0
+    prev_attack = board.attacks_mask(prev) if prev is not None else 0
+    captured = False
+    if recent:
+        before = board.copy(stack=1)
+        before.pop()
+        captured = before.is_capture(recent[0])
+    # A defender can relieve pressure on a threatened piece without moving it.
+    exposed = last_attack & own & ~board.pawns
+    heavy = board.queens | board.rooks
+    minors = board.knights | board.bishops
+    pawns = board.pawns
+    rows = []
+    for move, (old, attacks) in zip(moves, attack_pairs, strict=True):
+        a, b = move.from_square, move.to_square
+        source, dest = 1 << a, 1 << b
+        new = attacks & ~old
+        other = own ^ source
+        file = chess.BB_FILES[b % 8]
+        row = [
+            captured, captured and b == last, a == prev and bool(source & last_attack),
+            bool(source & last_attack), bool(dest & last_attack),
+            bool(source & pressure), bool(dest & pressure),
+            bool(source & support), bool(dest & support), bool(dest & prev_attack),
+            last is not None and bool(attacks & (1 << last)),
+            prev is not None and bool(attacks & (1 << prev) & other),
+            bool(new & prev_attack & enemy), bool(new & exposed & other),
+            bool(old & exposed), bool(last_attack & zone), bool(last_attack & guard),
+            (new & zone).bit_count(), (new & guard).bit_count(),
+            (old & ~attacks & guard).bit_count(), (old & ~attacks & zone).bit_count(),
+            bool(new & heavy & enemy), bool(new & minors & enemy),
+            bool(new & heavy & other), bool(new & minors & other),
+            bool(old & ~attacks & enemy & ~pawns),
+            bool(attacks & pawns & other), bool(new & pawns & enemy),
+            bool(file & pawns & enemy), bool(file & heavy & other),
+            chess.square_distance(a, own_king) / 7, chess.square_distance(b, own_king) / 7,
+            abs(a % 8 - b % 8) / 7, abs(a // 8 - b // 8) / 7,
+            a % 8 == b % 8, a // 8 == b // 8,
+            (attacks & ~other).bit_count() / 8, (old & ~own).bit_count() / 8,
+            bool(dest & guard), bool(dest & zone),
+        ]
+        for half in (recent[::2], recent[1::2]):
+            row.extend([any(m.from_square == a for m in half),
+                        any(m.from_square == b for m in half),
+                        any(m.to_square == a for m in half),
+                        any(m.to_square == b for m in half)])
+        rows.append(row)
+    return np.asarray(rows, dtype=np.float32)
+
+
 def describe(board, remaining):
     side = board.turn
     flip = 0 if side else 56
@@ -90,7 +159,9 @@ def describe(board, remaining):
     shape = pawn_shape(board, side)
     context.extend([loose / 3, count, threat / 3, board.has_castling_rights(side)])
     moves = list(board.legal_moves)
-    rows = []
+    if not moves:
+        return moves, np.empty((0, FEATURES), dtype=np.float32)
+    rows, attack_pairs = [], []
     before = {m.from_square: None for m in moves}
     for sq in before:
         before[sq] = risk(board, side, sq)
@@ -114,6 +185,7 @@ def describe(board, remaining):
         board.push(m)
         try:
             attacks = board.attacks_mask(b)
+            attack_pairs.append((previous, attacks))
             targets = attacks & board.occupied_co[not side]
             danger = risk(board, side, b)
             row.extend(danger)
@@ -141,7 +213,8 @@ def describe(board, remaining):
             rows.append(row)
         finally:
             board.pop()
-    return moves, np.asarray(rows, dtype=np.float32)
+    relations = move_context(board, moves, attack_pairs)
+    return moves, np.concatenate((np.asarray(rows, dtype=np.float32), relations), axis=1)
 
 
 def edge_distance(sq):
@@ -199,6 +272,7 @@ def finish_ending(board, moves, probabilities):
         return probabilities
     safe = probabilities.copy()
     mates = np.zeros_like(safe)
+    repeated = np.zeros(len(moves), dtype=bool)
     bare = enemy.bit_count() == 1
     king = board.king(not side)
     distance = chess.square_distance(board.king(side), king)
@@ -211,8 +285,9 @@ def finish_ending(board, moves, probabilities):
                 safe[i] = 0.
             elif bare:
                 # Against a lone king, support the mating piece and confine the king.
-                heavy = board.occupied_co[side] & (board.rooks | board.queens)
-                if any(board.generate_legal_captures(to_mask=heavy)):
+                repeated[i] = board.is_repetition(2)
+                pieces = board.occupied_co[side] & ~board.pawns
+                if any(board.generate_legal_captures(to_mask=pieces)):
                     safe[i] = 0.
                 else:
                     approach = distance - chess.square_distance(board.king(side), king)
@@ -224,18 +299,27 @@ def finish_ending(board, moves, probabilities):
                             safe[i] = 1.
                             continue
                         cost = confinement(board, escapes) + 1.1 * len(escapes)
-                        if board.is_repetition(2):
-                            cost += 12.
                         safe[i] = safe[i] ** .2 * 2. ** (-1.25 * cost)
                         continue
                     # Cut off the most central escape before bringing the king up.
                     center = max((edge_distance(m.to_square)
                                   for m in escapes), default=0)
-                    safe[i] = safe[i] ** .28 * 2. ** (3 * approach - len(escapes) - center)
+                    # Progress with a safe passer instead of shuffling behind it.
+                    advance = 0
+                    if move.promotion == chess.QUEEN:
+                        advance = 6
+                    elif board.piece_type_at(move.to_square) == chess.PAWN:
+                        if not any(m.to_square == move.to_square for m in escapes):
+                            advance = 3
+                    safe[i] = safe[i] ** .28 * 2. ** (3 * approach + advance - len(escapes) - center)
         finally:
             board.pop()
     if mates.sum():
         return mates / mates.sum()
+    # Against a bare king, avoid returning to an earlier position whenever
+    # another safe move exists, even with other pieces still on the board.
+    if repeated.any() and safe[~repeated].any():
+        safe[repeated] = 0.
     total = safe.sum()
     return safe / total if total else probabilities
 
@@ -451,13 +535,14 @@ class BulletNet:
         if self.net.get_inputs()[0].shape[-1] != FEATURES:
             raise ValueError('Bullet feature layout does not match the model')
 
-    def policy(self, board, remaining):
+    def policy(self, board, remaining, *, include_raw=False):
         moves, x = describe(board, remaining)
         if not moves:
             raise ValueError('No legal moves')
         scores = self.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
         p = np.exp(scores - scores.max())
         p /= p.sum()
+        raw = p.copy() if include_raw else None
         if board.ply() < 16:
             counts = self.continuations.get(' '.join(board.fen().split()[:4]))
             if counts:
@@ -471,7 +556,7 @@ class BulletNet:
         p = finish_ending(board, moves, p)
         if board.occupied_co[not board.turn].bit_count() == 1 and (
                 board.occupied_co[board.turn] & (board.rooks | board.queens)):
-            return moves, p
+            return (moves, p, raw) if include_raw else (moves, p)
         p = tactical_choices(board, moves, p, remaining)
         if board.ply() >= 16 and remaining > .08:
             if __package__:
@@ -481,4 +566,4 @@ class BulletNet:
             # Follow through on weak pawn targets and support passed pawns.
             p = plan_weights(board, moves, p, p >= p.max() * .28,
                              1. + min(.55, remaining - .08))
-        return moves, p
+        return (moves, p, raw) if include_raw else (moves, p)

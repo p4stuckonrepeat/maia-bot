@@ -1,4 +1,6 @@
-"""Replay held-out Caruana decisions against the revision 13 and 15 samplers.
+"""Replay held-out Caruana decisions against the revision 13 and 16 samplers.
+
+Both use the current v3 proposals and shortlist. Only the review differs.
 
 Run from the repo root with python players/audit_bullet_curve.py ARCHIVE_DIR.
 Uses the same monthly files as prepare_bullet.py. No external engine.
@@ -82,7 +84,7 @@ def evaluate_v13(bot, history, moves, deep):
 
 def compare(history, move, seconds):
     board = history.board
-    moves, instinct = player.bullet_net.policy(board, seconds / 60)
+    moves, instinct, raw = player.bullet_net.policy(board, seconds / 60, include_raw=True)
     familiar = board.ply() < 16 and book_key(board) in player.bullet_net.continuations
     original = bullet_search.player_weights
     captured = []
@@ -104,7 +106,7 @@ def compare(history, move, seconds):
     evaluate = bullet_search.evaluate
     with patch.object(bullet_search, 'player_weights', paired), \
          patch.object(bullet_search, 'evaluate', wraps=evaluate) as evaluated:
-        result = bullet_search.review(player, history, moves, instinct, seconds, familiar)
+        result = bullet_search.review(player, history, moves, instinct, seconds, familiar, raw)
     if not captured:
         return None  # Only compare reviewed moves. Lone-king endings use a separate policy.
     shortlist = evaluated.call_args.args[2]
@@ -179,10 +181,10 @@ if __name__ == '__main__':
             for mode, group, metrics in rows:
                 groups[mode, group].append(metrics)
                 groups[mode, 'all'].append(metrics)
-    print('mode, opponent, count, mean loss (human/v13/v15), fraction losing >=5 points (human/v13/v15)')
+    print('mode, opponent, count, mean loss (human/v13/v16), fraction losing >=5 points (human/v13/v16)')
     for key, rows in sorted(groups.items()):
         print(*key, len(rows), np.round(np.mean(rows, axis=0), 4))
 
         if args.spread:
-            print('Game mean loss, 10th/50th/90th percentiles, columns human/v13/v15')
+            print('Game mean loss, 10th/50th/90th percentiles, columns human/v13/v16')
             print(np.round(np.percentile(np.array(rows)[:, :3], [10, 50, 90], axis=0), 3))

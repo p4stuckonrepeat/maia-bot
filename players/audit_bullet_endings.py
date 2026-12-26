@@ -54,5 +54,11 @@ if __name__ == '__main__':
             wins = [plies for plies in trials if plies is not None]
             print(piece, len(wins), 'mates in', len(trials), 'games, median plies',
                   median(wins) if wins else 'n/a')
+        # Two stages of one practice game that ended in repetition.
+        for fen in ("8/6p1/8/3b1pk1/1K6/7r/8/8 w - - 0 58",
+                    "8/8/6p1/5p2/1K6/3k4/3r4/8 b - - 18 76"):
+            start = chess.Board(fen).mirror()
+            wins = sum(conversion(player, start.copy(), i) is not None for i in range(40))
+            print(fen, wins, 'mates in 40 games')
     finally:
         player.close()

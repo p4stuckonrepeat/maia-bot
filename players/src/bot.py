@@ -126,10 +126,10 @@ class Bot:
                     remaining = s.estimated_remaining(h.board.ply())
                 else:
                     remaining = min(1., max(0., clock / base))
-                moves, probs = s.bullet_net.policy(h.board, remaining)
+                moves, probs, raw = s.bullet_net.policy(h.board, remaining, include_raw=True)
                 board = h.board
                 familiar = board.ply() < 16 and book_key(board) in s.bullet_net.continuations
-                weights = review_bullet(s, h, moves, probs, remaining * (base or 60), familiar)
+                weights = review_bullet(s, h, moves, probs, remaining * (base or 60), familiar, raw)
                 index = s.rng.choices(range(len(moves)), weights=weights)[0]
                 move, info = s._result(board, moves, weights, index, 0, clock, base, opp_last, pace, practice,
                                        familiar, float(probs[index]))

@@ -6,6 +6,36 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 16
+
+The v3 network adds 48 inputs to the previous 159. It sees up to three
+moves by each player, including the last capture, which pieces came under
+attack, ways to defend them, shared targets and changes in king cover.
+The model uses the same training split and hidden layers. The emphasis on
+human decisions and board geometry draws on [Maia-2](https://arxiv.org/abs/2409.20553)
+and [Chessformer](https://arxiv.org/abs/2605.19091). It uses neither model's
+weights.
+
+Outside familiar openings, the final review uses the raw network preference
+to redistribute probability among moves within 0.04 expected points of the
+best reviewed choice. Rejected moves stay out. This adjustment fades away
+in sparse endings. Prepared replies use the same preferences.
+
+On one position per test game from ply 16 onward (222 positions), the full
+selector's most likely move matched the recorded choice 129 times in v15
+and 133 times in v16. The mean probability of playing the recorded move
+rose from 48.53% to 49.04%. These are exploratory comparisons on a reused
+sample. They cannot establish a rating or how the opponent feels to play.
+
+In a practice game with a rook and two pawns against a lone king, the bot
+repeated a position. It now avoids repetition when a safe alternative exists,
+protects minor pieces and encourages safe pawn advances against a lone king.
+The last two starts in `audit_bullet_endings.py` replay stages of that game
+with colors reversed. Under identical seeds against a center-seeking defender,
+the v3 model before the ending fix mated 27/40 and 32/40 times. With the fix
+it mated 40/40 times from each start. The random three-piece tests gave 59/60
+rook mates and 60/60 queen mates.
+
 ## Bullet selector revision 15
 
 A prepared line formerly picked the most common book response or the
@@ -228,7 +258,7 @@ The remaining inputs are hand-designed chess features. They describe piece count
 source and destination squares, exchanges, attacks, defenders, king proximity,
 checks, mate, recent moves and the clock before the decision. Missing clocks
 use interpolated median training clock fractions at ten-ply intervals,
-pooling plies from 100 onward. Only the last four plies enter directly.
+pooling plies from 100 onward. Version 2 used four plies of history. Version 3 uses up to six.
 The network has no recurrent state or explicit long-term planner.
 
 The selector takes mate in one and screens for immediate mating replies.
@@ -249,7 +279,7 @@ squares. If all options are filtered out, retain the original distribution.
 
 The service loads both networks so it can also serve rapid. Both have the
 relative name `caruana/net.onnx` within their respective directories.
-The API returns `policy_family=bullet-mlp-v2` for the scratch network.
+The API returns `policy_family=bullet-mlp-v3` for the scratch network.
 Tal and non-Bullet presets retain their previous behavior. Custom ratings
 and session modes remain on their own backend.
 
@@ -287,20 +317,20 @@ feature shards outside the repository.
 
 Run `python evaluate_bullet.py /tmp/bullet-data/features bullet/caruana/net.onnx`
 with the training dependencies and ONNX Runtime. Add `--validation` for the
-validation split. This measures raw network outputs before tactical and endgame adjustments.
+validation split and `--contexts` to break out recaptures, defenses and clock pressure. This measures raw network outputs before tactical and endgame adjustments.
 
-| Test metric on 9,572 decisions | First network | Version 2 |
-| --- | ---: | ---: |
-| Top choice match | 37.60% | 40.24% |
-| Expected sampled match | 25.68% | 27.54% |
-| Mean log loss | 2.04653 | 1.94521 |
+| Test metric on 9,572 decisions | First network | Version 2 | Version 3 |
+| --- | ---: | ---: | ---: |
+| Top choice match | 37.60% | 40.24% | 41.35% |
+| Expected sampled match | 25.68% | 27.54% | 29.06% |
+| Mean log loss | 2.04653 | 1.94521 | 1.90091 |
 
 On 9,011 validation boards the first network assigned 2.52% of total
 probability to quiet moves leaving at least three points of material
 exposed. Version 2 assigned 0.72%. Caruana played such moves 0.64% of
 the time. Quiet excludes checks, evasions, captures and promotions.
 This measure can include deliberate sacrifices. On test boards, quiet
-immediate reversals remain less common than recorded, 1.65% versus 2.13%.
+immediate reversals remain less common than recorded, 1.65% in v2 and 1.58% in v3 versus 2.13%.
 
 On a smaller sample of one position per test game from ply 16 onward,
 the previous live selector matched 61.3% by top choice and version 2

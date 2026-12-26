@@ -2,7 +2,8 @@
 from pathlib import Path
 import argparse
 import numpy as np
-from src.bullet_net import BulletNet
+import onnxruntime as ort
+from src.bullet_net import FEATURES
 from train_bullet import split
 
 
@@ -21,8 +22,16 @@ def indicators(x):
                 quiet_reversal=quiet & reversal)
 
 
-def evaluate(folder, model, bucket=0):
-    net = BulletNet(model)
+def evaluate(folder, model, bucket=0, contexts=False):
+    # Raw ONNX evaluation also accepts the 159-column v2 prefix for a
+    # paired comparison on identical positions without swapping live models.
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    net = ort.InferenceSession(str(model), options, providers=['CPUExecutionProvider'])
+    width = net.get_inputs()[0].shape[-1]
+    if width not in (159, FEATURES):
+        raise ValueError('Expected the v2 or v3 Bullet model')
+    groups = {}
     totals = {}
     count = hits = 0
     loss = sampled = random = 0.
@@ -33,7 +42,9 @@ def evaluate(folder, model, bucket=0):
             if not test.any():
                 continue
             x = data['x'][np.repeat(test, n)].astype(np.float32)
-        logits = net.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
+        if x.shape[1] < width or (contexts and x.shape[1] != FEATURES):
+            raise ValueError('Rebuild stale feature shards with prepare_bullet.py')
+        logits = net.run(None, {'features': x[:, :width]})[0][:, 0].astype(np.float64)
         flags = indicators(x)
         offset = 0
         for size, actual in zip(n[test], y[test]):
@@ -45,11 +56,24 @@ def evaluate(folder, model, bucket=0):
             sampled += p[actual]
             loss -= np.log(p[actual])
             random += 1 / size
+            if contexts:
+                rows = x[offset:offset+size]
+                for label, active in (
+                    ('Under 9 seconds', rows[0, 0] < .15),
+                    ('Recapture available', rows[:, 160].any()),
+                    ('Last mover attacks a movable piece', rows[:, 162].any()),
+                    ('New defense available', rows[:, 172].any()),
+                ):
+                    if active:
+                        groups.setdefault(label, []).append((p.argmax() == actual, p[actual]))
             for name, flag in flags.items():
                 pair = totals.setdefault(name, [0, 0.])
                 pair[0] += int(flag[offset + actual])
                 pair[1] += p @ flag[offset:offset+size]
             offset += size
+    for label, values in groups.items():
+        top, expected = np.mean(values, axis=0)
+        print(f'{label} ({len(values)}), top match {top:.3%}, expected sampled match {expected:.3%}')
     for name, (real, predicted) in totals.items():
         print(f'{name} recorded {real/count:.3%}, expected {predicted/count:.3%}')
     print(f'{count} choices, top match {hits/count:.3%}, expected sampled match {sampled/count:.3%}, '
@@ -61,5 +85,6 @@ if __name__ == '__main__':
     parser.add_argument('folder', type=Path)
     parser.add_argument('model', type=Path)
     parser.add_argument('--validation', action='store_true')
+    parser.add_argument('--contexts', action='store_true', help='Report overlapping decision groups')
     args = parser.parse_args()
-    evaluate(args.folder, args.model, int(args.validation))
+    evaluate(args.folder, args.model, int(args.validation), args.contexts)
