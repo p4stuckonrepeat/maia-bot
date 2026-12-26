@@ -72,12 +72,17 @@ def check():
             assert 0 < game["think"] <= base / 30
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         if control == "bullet":
+            with request("/players/api/pos", {"moves": ["e2e4"], "premoveFor": "caruana"},
+                         key=os.environ["MOVE_KEY"]) as r:
+                targets = json.load(r)["premoves"]
+                assert targets["e4d5"] == ["d7d5"] and "g1g3" not in targets
             opening = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
             with request("/premoves", body | {"fen": opening, "side": "w"}, key=os.environ["MOVE_KEY"]) as r:
                 plan = json.load(r)
                 assert plan["revision"] == health["revision"] and plan["fen"] == opening
                 assert plan["player"] == "caruana" and 1 <= len(plan["lines"]) <= 3
-                assert {"trigger": "c7c5", "move": "b1c3"} in plan["lines"]
+                assert any(line["trigger"] == "c7c5" and line["move"] in {"b1c3", "g1f3"}
+                           for line in plan["lines"])
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
                         body | {"fen": FEN[:-1]+"7", "history": HISTORY}):
@@ -90,7 +95,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 14
+                assert reply["bullet_revision"] == 15
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0

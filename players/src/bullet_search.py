@@ -1,5 +1,6 @@
 """Small, batched lookahead using the two bundled Caruana networks."""
 from copy import copy
+import random
 
 import numpy as np
 
@@ -148,25 +149,33 @@ def endgame_weight(board):
 
 
 def adjust_exchanges(board, moves, weights, scores, strategic):
-    """Distinguish following through on a trade from initiating a dubious one."""
+    """Reward the natural take-back and avoid starting an optional exchange by habit."""
     if board.is_check():
         return weights
-    recapture = None
-    if board.move_stack:
+    last = board.peek() if board.move_stack else None
+    took = False
+    if last:
         before = board.copy(stack=1)
-        last = before.pop()
-        if before.is_capture(last):
-            recapture = last.to_square
+        before.pop()
+        took = before.is_capture(last)
     best = scores.max()
     adjusted = weights.copy()
+    quiet = any(w and score >= best - .04 and not board.is_capture(move)
+                for w, score, move in zip(weights, scores, moves))
     for i, move in enumerate(moves):
-        if (not weights[i] or not board.is_capture(move) or move.promotion
-                or scores[i] > best - .01 or board.gives_check(move)):
+        if not weights[i] or not board.is_capture(move) or move.promotion or board.gives_check(move):
             continue
-        if move.to_square == recapture:
-            adjusted[i] *= 1.15
+        if took and move.to_square == last.to_square:
+            if quiet and scores[i] >= best - .05:
+                adjusted[i] *= 1.65
         elif scores[i] < best - .03 and strategic[i] < .45:
             adjusted[i] *= .58
+        elif quiet and strategic[i] < .55 and weights[i] < .65:
+            # Leave clear material wins alone even when a quiet move looks
+            # just as good to the value network.
+            from bullet_net import tactical_balance
+            if tactical_balance(board, move) <= 0:
+                adjusted[i] *= .65
     return adjusted / adjusted.sum()
 
 
@@ -218,8 +227,23 @@ def review(bot, history, moves, instinct, seconds, familiar):
     return result
 
 
-def plan_replies(bot, history):
+def prepared_choice(choices, weights, rng):
+    """Offer one clear reply or sample a well-supported pair of alternatives."""
+    order = np.argsort(-weights)
+    first = order[0]
+    if len(order) == 1 or weights[first] >= .85:
+        return choices[first]
+    second = order[1]
+    if weights[first] < .50 and weights[first] + weights[second] < .78:
+        return None
+    if weights[second] < .15:
+        return choices[first]
+    return rng.choices([choices[first], choices[second]], weights=weights[order[:2]])[0]
+
+
+def plan_replies(bot, history, rng=None):
     """Prepare conditional arrows without consuming the game's random draws."""
+    rng = rng or random.Random()
     moves, likelihood, _ = bot.policy(history)
     # Estimate opening replies from games where Caruana faced them, not
     # just from what he himself tends to play on the other side.
@@ -238,21 +262,14 @@ def plan_replies(bot, history):
         if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
             continue
         key = ' '.join(board.fen().split()[:4])
-        archive = bot.book.get(key, {})
-        if sum(archive.values()) >= 8:
-            response = max(archive, key=archive.get)
-            move = next((m for m in board.legal_moves if m.uci() == response), None)
-            if move and archive[response] >= .55 * sum(archive.values()) and not allows_mate(board, move):
-                plans.append(dict(trigger=moves[i].uci(), move=response))
-                continue
+        # A book majority alone used to force the same continuation every
+        # time. Use the same legal Bullet policy as an ordinary turn.
         remaining = bot.estimated_remaining(board.ply())
         choices, instinct = bot.bullet_net.policy(board, remaining)
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
         weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar)
-        best = int(weights.argmax())
-        # Leave ambiguous positions to the usual move request. A recapture
-        # can still be poisoned, even when it is the only obvious move.
-        if weights[best] < .50 or allows_mate(board, choices[best]):
+        response = prepared_choice(choices, weights, rng)
+        if response is None or allows_mate(board, response):
             continue
-        plans.append(dict(trigger=moves[i].uci(), move=choices[best].uci()))
+        plans.append(dict(trigger=moves[i].uci(), move=response.uci()))
     return plans

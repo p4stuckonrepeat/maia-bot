@@ -6,6 +6,28 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 15
+
+A prepared line formerly picked the most common book response or the
+highest network weight on every visit. Preparing a move could therefore
+erase variation present in ordinary play. The planner now reviews the
+same legal candidate set as the regular Bullet selector, using a shallow
+review. It can sample either of two well-supported responses. A clear
+favorite remains the answer, and diffuse positions can wait for the real
+turn. Predictions use a separate random stream. The ordinary selector
+gives more weight to taking back a piece when tactically sound and checks
+for a material gain before reducing the weight of an optional trade.
+
+In a local replay of 87 positions from 30 games, v14 covered the actual
+opponent move 37 times. With a fixed simulation seed v15 covered it 39
+times. In both runs 25 of the prepared lines also matched Caruana's
+recorded reply. All 133 v15 lines were legal and allowed no mate in one.
+This small replay does not establish a strength or game rating change.
+
+The [Maia paper](https://arxiv.org/abs/2006.01855) motivates looking at
+individual decisions in context. The tests below measure chess behavior
+on a computer practice board. No platform detection scores are used.
+
 ## Bullet selector revision 14
 
 In deeper reviews the bot considers up to two additional forcing replies
@@ -13,7 +35,7 @@ in the existing second inference batch. An alternative check, promotion
 or capture can refute an otherwise appealing move. The fast path stays
 in place at 15 seconds or less. The selector discounts unlikely moves
 that also trail on value, and distinguishes initiating an exchange from
-taking back a piece. The paired curve audit compares v13 and v14 on
+taking back a piece. The revision 14 paired curve audit compared v13 and v14 on
 reviewed decisions with identical shortlists.
 
 Against a lone king, the rook and queen routines now compare escape

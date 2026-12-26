@@ -26,7 +26,7 @@ with sync_playwright() as p:
     }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(reject)return new Response('{}',{status:429});
-    const uci=body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
+    const uci=body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'caruana';
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
@@ -82,11 +82,34 @@ with sync_playwright() as p:
  caption('If c7c5')
  assert preview.count()==1
  assert page.evaluate("calls.at(-1).type==='plan' && calls.at(-1).hasKey")
- count=page.evaluate("calls.length")
+ wait_button('Next prepared line').click()
+ caption('If e7e5')
+ assert dock.locator('.move').inner_text()=='f1 → c4'
+ wait_button('Next prepared line').click()
+ caption('If c7c5')
+ count=page.evaluate("calls.filter(c=>c.type==='move').length")
  set_fen(e5)
  caption('Prepared · e7e5')
  assert dock.locator('.move').inner_text()=='f1 → c4'
- assert page.evaluate('calls.length')==count
+ assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
+ # Prepare during our own turn. An opponent response may be rendered in
+ # the same frame as the human move, with no intermediate board event.
+ set_fen(FEN)
+ caption('Book + net')
+ page.wait_for_function("calls.at(-1).type==='plan' && calls.at(-1).body.fen.includes(' b KQkq - 0 1')")
+ assert page.evaluate('calls.at(-1).body.history.moves')==['e2e4']
+ count=page.evaluate("calls.filter(c=>c.type==='move').length")
+ set_fen(e5)
+ caption('Prepared · e7e5')
+ assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
+ set_fen(FEN)
+ caption('Book + net')
+ count=page.evaluate("calls.filter(c=>c.type==='plan').length")
+ set_fen(before.replace(' - 0 1',' e3 0 1'))
+ caption('If c7c5')
+ assert page.evaluate("calls.filter(c=>c.type==='plan').length")==count
+ set_fen(e5.replace('0 2','0 8'))
+ caption('Book + net')
  set_fen(before)
  caption('If c7c5')
  dock.locator('.move').click()

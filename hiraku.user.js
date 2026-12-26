@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.6.0
+// @version      5.7.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -183,6 +183,8 @@
       .summary strong,summary,.forget{color:#0061cc}
     }
     @media(max-width:355px){.row{padding-inline:8px;font-size:12px}.row button{font-size:12px}.caption{font-size:10px}}
+    .next-line{border-radius:11px;background:#8882;padding:10px 6px;font-size:12px;white-space:nowrap}
+    .dock:has(.next-line:not([hidden])){width:min(390px,calc(100vw - 8px))}
     .dock{gap:7px;border-radius:14px;box-shadow:0 6px 24px #0002}
     .caption{letter-spacing:.015em}
     .output{font-variant-numeric:tabular-nums}
@@ -213,6 +215,10 @@
     const b=add(parent,'button','icon');
     b.setAttribute('aria-label',title);icon(b,path);return b;
   }
+  const nextLine=add(dock,'button','next-line');
+  nextLine.hidden=true;
+  nextLine.setAttribute('aria-label','Next prepared line');
+  nextLine.title='Show another prepared reply';
   const gear=iconButton(dock,'Settings','M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0');
   const dialog=add(root,'dialog'),sheet=add(dialog,'div','sheet');
   dialog.setAttribute('aria-label','Practice settings');
@@ -221,7 +227,7 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  add(sheet,'small','note','Tap a dashed suggestion to save it in red. “If” shows the opponent move it depends on. Tap again to cancel.');
+  add(sheet,'small','note','Use › to cycle lines. Tap a dashed suggestion to save it in red. “If” shows the opponent move it depends on. Tap again to cancel.');
   for(const [k,title] of Object.entries({mode:'Time control',preview:'Smart premoves',side:'Your color',position:'Toolbar'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
@@ -667,43 +673,85 @@
     return previous.board===snap.board && previous.state.id===snap.state.id &&
       previous.side===snap.side && !previous.mine && snap.mine &&
       genMoves(previous.state).some(m=>(!savedTrigger || uci(m)===savedTrigger) &&
-        placement(applyMove(previous.state,m).b)===snap.state.layout);
+        samePosition(project(previous.state,m),snap.state));
+  }
+  // Project only one fully legal move. Handles promotions, castling, the
+  // halfmove counter and both common FEN conventions for en passant.
+  function project(state, move){
+    const next=applyMove(state,move);
+    const layout=placement(next.b), castle=next.castle||'-';
+    const half=move.cap||state.b[move.from].p==='p'?0:state.half+1;
+    const full=state.full+Number(state.side==='b');
+    const ep=next.ep!==null && genMoves(next).some(m=>m.ep)?next.ep:null;
+    const fen=[layout,next.side,castle,ep===null?'-':square(ep),half,full].join(' ');
+    const trail=[...state.trail,{fen:state.fen,move:uci(move)}].slice(-7);
+    return {...next,id:state.id,layout,castle,half,full,ep,fen,trail};
+  }
+  function samePosition(expected,actual){
+    if(expected.fen===actual.fen)return true;
+    if(expected.layout!==actual.layout||expected.side!==actual.side||
+       expected.castle!==actual.castle||expected.half!==actual.half||expected.full!==actual.full)return false;
+    return expected.ep===actual.ep||(!genMoves(expected).some(m=>m.ep)&&!genMoves(actual).some(m=>m.ep));
+  }
+  function sameGame(a,b){
+    return a.board===b.board && a.state.id===b.state.id && a.side===b.side;
   }
   let prepared=null;
-  async function prepare(snap){
-    const job=pending=new AbortController();
-    const current=()=>pending===job && !job.signal.aborted && allowed() &&
-      snap.key===lastKey && snapshot()?.key===snap.key && findBoard()===snap.board;
-    show('busy','Preparing…','Caruana Bullet');
-    try{
-      const data=await json(SERVER+'/premoves',{
-        method:'POST',cache:'no-store',
-        headers:{'Content-Type':'application/json','X-Move-Key':credential},
-        body:JSON.stringify(moveBody(snap,'hiraku'))
-      },2500,job.signal);
-      if(!current())return;
+  function startPlan(snap){
+    const job=new AbortController();
+    const plan=prepared={snap,job,lines:new Map(),index:0};
+    plan.done=json(SERVER+'/premoves',{
+      method:'POST',cache:'no-store',
+      headers:{'Content-Type':'application/json','X-Move-Key':credential},
+      body:JSON.stringify(moveBody(snap,'hiraku'))
+    },3000,job.signal).then(data=>{
+      if(prepared!==plan||job.signal.aborted||!allowed())return;
       if(data.player!=='caruana'||data.fen!==snap.state.fen||!Array.isArray(data.lines))throw Error();
-      const lines=new Map();
-      for(const {trigger,move} of data.lines.slice(0,3)){
-        if(typeof trigger!=='string'||!trigger||typeof move!=='string')continue;
-        const legal=findPremove(snap.state,move,trigger);
-        if(legal)lines.set(trigger,legal);
+      const replies=genMoves(snap.state);
+      for(const row of data.lines.slice(0,3)){
+        const trigger=replies.find(m=>uci(m)===row?.trigger);
+        if(!trigger)continue;
+        const after=project(snap.state,trigger);
+        const move=genMoves(after).find(m=>uci(m)===row.move);
+        if(move)plan.lines.set(row.trigger,{move,after});
       }
-      if(!lines.size){show('idle','Waiting','No clear premove');return}
-      prepared={snap,lines};
-      const [trigger,move]=lines.entries().next().value;
-      previewTrigger=trigger;
-      displayArrow(snap,move,'preview');
-      output.title=[...lines].map(([t,m])=>'If '+t+' → '+uci(m)).join(' · ');
-      connection.textContent='Caruana · '+lines.size+' prepared';
-    }catch(err){
-      if(current())show('idle','Waiting',err.message==='401'?'Check key':'Preview unavailable');
-    }finally{
-      if(pending===job)pending=null;
-    }
+    }).catch(err=>{plan.error=err.message==='401'?'Check key':'Preview unavailable'});
+    return plan;
   }
-  function reset(){
-    prepared=null;
+  function lookAhead(snap,move){
+    if(!bulletPlans()||settings.preview!=='on'||!credential||!snap.mine||snap.side==='auto')return;
+    const state=project(snap.state,move);
+    if(genMoves(state).length)startPlan({...snap,state,mine:false});
+  }
+  function showLine(snap){
+    const {lines,index}=prepared;
+    const [trigger,line]=[...lines][index];
+    previewTrigger=trigger;
+    displayArrow(snap,line.move,'preview');
+    nextLine.hidden=lines.size<2;
+    nextLine.textContent=(index+1)+'/'+lines.size+' ›';
+    output.title=[...lines].map(([t,l])=>'If '+t+' → '+uci(l.move)).join(' · ');
+    connection.textContent='Caruana · '+lines.size+' prepared';
+  }
+  nextLine.onclick=()=>{
+    const snap=snapshot();
+    if(!prepared?.lines.size||!snap||snap.mine||snap.key!==lastKey||
+       !sameGame(prepared.snap,snap)||arrowKind!=='preview')return;
+    prepared.index=(prepared.index+1)%prepared.lines.size;
+    showLine(snap);
+  };
+  async function prepare(snap){
+    const plan=prepared||startPlan(snap);
+    if(!plan.lines.size)show('busy','Preparing…','Caruana Bullet');
+    await plan.done;
+    if(prepared!==plan||plan.job.signal.aborted||!allowed()||lastKey!==snap.key||
+       snapshot()?.key!==snap.key||findBoard()!==snap.board)return;
+    if(!plan.lines.size){show('idle','Waiting',plan.error||'No clear premove');return}
+    showLine(snap);
+  }
+  function reset(keepPlan=false){
+    if(!keepPlan){prepared?.job.abort();prepared=null}
+    nextLine.hidden=true;
     arrowKind='';previewTrigger='';
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
@@ -742,7 +790,7 @@
   async function tick(){
     if(!allowed()){
       if(savedAt)clearPremove();
-      if(lastKey||pending)reset();
+      if(lastKey||pending||prepared)reset();
       host.hidden=true;
       return;
     }
@@ -765,7 +813,9 @@
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
     if(!mine && snap.side!=='auto'){
-      reset();lastKey=key;
+      const reuse=prepared && !savedMove && bulletPlans() && settings.preview==='on' &&
+        sameGame(prepared.snap,snap) && samePosition(prepared.snap.state,state);
+      reset(reuse);lastKey=key;
       if(savedMove){
         const move=findPremove(state,savedMove,savedTrigger);
         if(move){displayArrow(snap,move,'saved');return;}
@@ -796,17 +846,18 @@
       }
       clearPremove();
     }
-    // A matching observed transition consumes exactly one prepared branch.
-    const last=state.trail.at(-1);
-    if(prepared && bulletPlans() && settings.preview==='on' && last &&
-       last.fen===prepared.snap.state.fen && isReply(prepared.snap,snap)){
-      const answer=prepared.lines.get(last.move);
-      const legal=answer && moves.find(m=>uci(m)===uci(answer));
-      if(legal){
+    // Some boards render both half-moves in one frame. Confirm the full
+    // resulting position even when the intermediate board wasn't rendered.
+    if(prepared && bulletPlans() && settings.preview==='on' && sameGame(prepared.snap,snap)){
+      for(const [trigger,line] of prepared.lines){
+        if(!samePosition(line.after,state))continue;
+        const legal=moves.find(m=>uci(m)===uci(line.move));
+        if(!legal)break;
         reset();lastKey=key;arrowKind='engine';suggestion=legal;
-        output.title='Caruana prepared this reply to '+last.move;
-        show('ready',formatMove(uci(legal)),'Prepared · '+last.move);
-        paint(snap);countGame(state.id);return;
+        output.title='Caruana prepared this reply to '+trigger;
+        show('ready',formatMove(uci(legal)),'Prepared · '+trigger);
+        paint(snap);countGame(state.id);
+        lookAhead(snap,legal);return;
       }
     }
     // A speculative arrow expires when the opponent completes their move.
@@ -840,6 +891,7 @@
       output.title=p.name+' · '+source+' · '+d.uci+' · '+ms+' ms total';
       show('ready',formatMove(d.uci),source+' · '+ms+' ms');
       paint(snap);countGame(state.id);
+      lookAhead(snap,move);
     }catch(err){
       if(!current())return;
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',

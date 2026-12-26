@@ -1,4 +1,5 @@
 import os
+import random
 import unittest
 from unittest.mock import Mock, patch
 
@@ -7,7 +8,7 @@ import numpy as np
 
 from bot import Bot, History
 from bullet_search import (adjust_exchanges, child, decision_pressure, endgame_weight,
-                           evaluate, plan_replies, player_weights, review, sample_weights)
+                           evaluate, plan_replies, player_weights, prepared_choice, review, sample_weights)
 from encoding import legal_indices
 
 
@@ -179,6 +180,25 @@ class SearchTests(unittest.TestCase):
         scores = np.array([.14, .52, .23])
         weights = sample_weights(np.array([.99, .001, .009]), scores, pressure=1.)
         np.testing.assert_array_equal(weights, [0., 1., 0.])
+
+    def test_prepared_choice_keeps_diversity_without_forcing_ambiguous_lines(self):
+        choices = ["Nc3", "Nf3", "a3"]
+        rng = random.Random(147)
+        supported = np.array([.74, .23, .03])
+        replies = {prepared_choice(choices, supported, rng) for _ in range(50)}
+        self.assertEqual(replies, {"Nc3", "Nf3"})
+        self.assertIsNone(prepared_choice(choices, np.array([.4, .3, .3]), rng))
+        self.assertEqual(prepared_choice(choices, np.array([.9, .1, 0.]), rng), "Nc3")
+
+    def test_quiet_alternative_does_not_discourage_a_free_piece(self):
+        board = line("e4", "e5", "Nf3", "Bc5").board
+        moves = [board.parse_san(m) for m in ("Nxe5", "Nc3")]
+        w = np.array([.45, .55])
+        self.assertTrue(board.is_capture(moves[0]))
+        with patch("bullet_net.tactical_balance", return_value=3):
+            np.testing.assert_array_equal(adjust_exchanges(board, moves, w, np.array([.6, .6]), w), w)
+        with patch("bullet_net.tactical_balance", return_value=0):
+            self.assertLess(adjust_exchanges(board, moves, w, np.array([.6, .6]), w)[0], w[0])
 
     def test_conditional_sicilian_recapture(self):
         h = line("e4", "c5", "Nf3", "d6", "d4")
