@@ -690,6 +690,38 @@ class Bullet24Tests(unittest.TestCase):
 
 
 class BulletAttentionTests(unittest.TestCase):
+    def test_toby_overlap_clock_budget_and_scramble(self):
+        h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
+        bot = Bot("caruana", threads=1, seed=3)
+        self.addCleanup(bot.close)
+        bot.toby = Mock()
+        request = bot.toby.submit.return_value
+        request.result.side_effect = lambda moves: np.full(len(moves), 1 / len(moves))
+        request.used = True
+        events = []
+        policy = bot.policy
+
+        def local(history):
+            self.assertTrue(bot.toby.submit.called)
+            self.assertFalse(request.result.called)
+            events.append("policy")
+            return policy(history)
+
+        with patch.object(bot, "policy", side_effect=local):
+            move, info = bot.choose(h, practice=True, clock=8, base=60, opponent_clock=12)
+        self.assertEqual(events, ["policy"])
+        self.assertTrue(h.board.is_legal(move))
+        self.assertTrue(info["toby_used"])
+        self.assertAlmostEqual(bot.toby.submit.call_args.kwargs["timeout"], .28)
+        self.assertEqual(bot.toby.submit.call_args.args[3], 12)
+        request.result.assert_called_once()
+        self.assertLess(info["think"], 8 / 24)
+        bot.toby.reset_mock()
+        _, info = bot.choose(h, practice=True, clock=5, base=60)
+        bot.toby.submit.assert_not_called()
+        self.assertFalse(info["toby_used"])
+
+
     def test_toby_coverage_stops_early_and_skips_hanging_queen(self):
         from bullet_search import widen_bullet_review
         b = chess.Board("rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 2 12")

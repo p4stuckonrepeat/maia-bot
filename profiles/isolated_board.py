@@ -272,6 +272,7 @@ class PracticeGames:
                     if self.timed:
                         selected, info = self.picker(
                             *args, base=CLOCK_MS / 1000, clock=black / 1000,
+                            opponent_clock=max(0., white / 1000),
                             opp_last=max(0., now - game.turn_started), pace=game.pace)
                     else:
                         selected = self.picker(*args)

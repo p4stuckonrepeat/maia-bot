@@ -7,6 +7,40 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 32
+
+The image build sets ONNX Runtime's MatMulNBits accuracy_level to 4
+on Toby's 155 quantized projections. This enables dynamic 8-bit
+activations on supported CPUs. The pinned weights, block scales and
+policy heads are unchanged. Lower precision can change move probabilities.
+
+The worker starts alongside the local policies on eligible turns from
+six seconds remaining. It gets 3.5% of the clock up to 400 ms, including
+the overlapping work. Local review continues if Toby misses the deadline.
+Each result belongs to one turn. Check evasions, low clocks and speculative
+replies continue without Toby. The isolated board passes both actual
+clocks. The Bullet board compresses long pacing targets, accounting for
+time already spent computing the move.
+
+### Local latency checks
+
+With 18 constructed middlegames and both colors at 30 versus 35 seconds,
+the warm worker median changed from 878 to 185 ms. The top move agreed
+on 36/36 positions. Mean total variation distance was .0105. Run from
+the repository root with separate original and optimized worker directories
+containing worker.mjs, dependencies, encoder and models.
+
+```sh
+PYTHONPATH=. python players/audit_toby_runtime.py ORIGINAL_DIR OPTIMIZED_DIR
+```
+
+With the same 18 FENs as supplied, seed 32, a 60-second base and 45 versus
+32 seconds remaining, median local Players.pick time changed from 1075 to
+454 ms. Including the board pacing target (maximum of target and measured
+computation), median changed from 1141 to 490 ms and p95 from 1848 to
+559 ms. Both versions used Toby on all 18 turns. These checks exclude
+cold startup and network delay. They do not measure playing strength.
+
 ## Bullet selector revision 31
 
 The Fly practice service runs the official [Toby 2.1 JavaScript port](https://github.com/Yosha87/Toby/tree/868cdbba26e4568732ac3a828548c8e902a2048a/js)
