@@ -1,4 +1,4 @@
-"""Compare opening coverage before and after the v19 follow-through changes.
+"""Compare opening coverage with and without the v19 follow-through rules on the current model.
 
 Run python players/audit_bullet_openings.py ARCHIVE_DIR. Preserve every distinct
 move order and compare openings by color and first move at a fixed budget.
@@ -72,7 +72,7 @@ def audit(bot, folder):
     print(len({book_key(b) for b, _ in positions.values()}), 'positions,', len(positions), 'move orders')
     for label, totals in sorted(groups.items()):
         print(label)
-        for version, (n, missing, top, sampled, brier) in zip(('v18', 'v19'), totals):
+        for version, (n, missing, top, sampled, brier) in zip(('without follow-through', 'current'), totals):
             print(f'  {version} decisions {n:g}, excluded {missing:g}, top matches {top:g}, '
                   f'expected sampled match {sampled/n:.3%}, Brier score {brier/n:.5f}')
 

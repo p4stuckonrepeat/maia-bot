@@ -23,14 +23,14 @@ def indicators(x):
 
 
 def evaluate(folder, model, bucket=0, contexts=False):
-    # Raw ONNX evaluation also accepts the 159-column v2 prefix for a
+    # Raw ONNX evaluation also accepts the v2 and v3 prefixes for a
     # paired comparison on identical positions without swapping live models.
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     net = ort.InferenceSession(str(model), options, providers=['CPUExecutionProvider'])
     width = net.get_inputs()[0].shape[-1]
-    if width not in (159, FEATURES):
-        raise ValueError('Expected the v2 or v3 Bullet model')
+    if width not in (159, 207, FEATURES):
+        raise ValueError('Expected a v2, v3 or v4 Bullet model')
     groups = {}
     totals = {}
     count = hits = 0
@@ -63,6 +63,8 @@ def evaluate(folder, model, bucket=0, contexts=False):
                     ('Recapture available', rows[:, 160].any()),
                     ('Last mover attacks a movable piece', rows[:, 162].any()),
                     ('New defense available', rows[:, 172].any()),
+                    ('Movable piece newly attacked', rows[:, 239].any()),
+                    ('Can replace lost support', rows[:, 248].any()),
                 ):
                     if active:
                         groups.setdefault(label, []).append((p.argmax() == actual, p[actual]))

@@ -1,10 +1,71 @@
 # Caruana Bullet
 
-The standard Bullet practice preset starts with probabilities over all legal moves
-from `bullet/caruana/net.onnx`. A shared neural network scores each move
-using two hidden layers of 96 and 48 units with ReLU activations. The
-training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
-Caruana network. The existing pace model controls timing.
+The Bullet practice preset uses two small networks trained from scratch
+to predict Caruana's moves. Both score legal moves with two hidden layers
+of 96 and 48 units and ReLU activations. Neither uses teacher scores or
+pretrained weights. During play the selector also uses a soft opening prior
+and the existing Leela-derived Caruana network. No external engine runs.
+The existing pace model controls timing.
+
+## Bullet selector revision 20
+
+Version 3 (`bullet/caruana/tactical.onnx`, identical to v19's network)
+still proposes moves for tactical screening. Version 4
+(`bullet/caruana/net.onnx`) guides the choice between close alternatives
+outside familiar openings. Using version 4 for both jobs reduced coverage
+in a replay of prepared lines. Keeping the two roles separate preserves
+the existing material checks while letting recent play inform the choice.
+
+Version 4 adds 80 inputs to the previous 207. The first 32 identify the
+pieces involved in both halves of the last turn, including captures,
+checks, castling and promotion. The other 48 link each legal move to
+changes in control since the previous turn, lost defenders, pawn cover,
+lines opened for other pieces and available movement. For example, a knight
+can move out of a rook's way without itself attacking the queen. If there
+is no history the two snapshots coincide and the change flags stay off.
+Square control is geometric and can include pinned pieces.
+
+For a 1+0 clock above one second and at most ten seconds the two-move
+shortlist can keep one extra move by the piece just played. It needs
+support from the Bullet model and blended policy, cannot be an unforced
+return, and must pass the immediate mate and material checks. It is still
+subject to the usual review. Speculative replies keep the v19 policy and
+bounded shortlist because the opponent's next move is unknown. The last
+second uses the existing fast path. Tal and the extension are unchanged.
+
+In rook or queen versus one pawn, the bot takes a free last pawn if the
+capture preserves mating material and avoids stalemate. Against a pawn
+more than two steps from promotion it also avoids returning to positions
+already seen when a safe alternative remains. This is a local check and
+cannot prove a win. In a practice replay starting from
+`8/PK6/8/3k1p1p/1R5P/8/r7/8 w - - 4 81`, the prior line repeated.
+The revised line approached with the king and ended in Rxh3, Kf1, Rh1#.
+
+Run `python players/audit_bullet_sequences.py ARCHIVE_DIR` with the same
+archives on each version. The script samples one non-forced decision per
+eligible game from ply 16 onward, using the clock before the decision.
+Add `--rush` to sample the short-clock window or `--validation` to use
+the validation split. The same-piece measure tracks moves starting at the
+previous destination. The Brier score sums squared probability errors over
+legal moves and is lower for better predictions. Agreement with a recorded
+move alone does not measure playing strength or perceived realism.
+
+### Paired replay results
+
+| Sample and measure | v19 | v20 |
+| --- | ---: | ---: |
+| 68 short-clock decisions, recorded move excluded | 27 | 24 |
+| Same piece again, short clock (recorded 51.47%) | 42.70% | 44.32% |
+| Short-clock top matches | 30 | 30 |
+| Short-clock Brier score | 0.86699 | 0.81822 |
+| 222 decisions across clocks, top matches | 131 | 131 |
+| Across clocks, expected sampled match | 49.54% | 49.58% |
+| Across clocks, Brier score | 0.56176 | 0.56190 |
+
+These are separate samples with overlapping games. The archive has been
+used across iterations, including for the choice to keep the v19 proposal
+model. Results are exploratory. Performance across clocks was nearly flat.
+The strongest change was the distribution of replies under pressure.
 
 ## Bullet selector revision 19
 
@@ -320,7 +381,7 @@ The remaining inputs are hand-designed chess features. They describe piece count
 source and destination squares, exchanges, attacks, defenders, king proximity,
 checks, mate, recent moves and the clock before the decision. Missing clocks
 use interpolated median training clock fractions at ten-ply intervals,
-pooling plies from 100 onward. Version 2 used four plies of history. Version 3 uses up to six.
+pooling plies from 100 onward. Version 2 used four plies of history. Versions 3 and 4 use up to six.
 The network has no recurrent state or explicit long-term planner.
 
 The selector takes mate in one and screens for immediate mating replies.
@@ -339,9 +400,8 @@ immediate stalemate when alternatives exist. Against a bare king, avoid
 offering a heavy piece, favor bringing the king closer and restrict escape
 squares. If all options are filtered out, retain the original distribution.
 
-The service loads both networks so it can also serve rapid. Both have the
-relative name `caruana/net.onnx` within their respective directories.
-The API returns `policy_family=bullet-mlp-v3` for the scratch network.
+The service also loads `bots/caruana/net.onnx` for position review and rapid.
+The Bullet API returns `policy_family=bullet-mlp-v3+v4`.
 Tal and non-Bullet presets retain their previous behavior. Custom ratings
 and session modes remain on their own backend.
 
@@ -371,7 +431,9 @@ python prepare_bullet.py /tmp/bullet-data/games /tmp/bullet-data/features
 python train_bullet.py /tmp/bullet-data/features bullet/caruana/net.onnx
 ```
 
-The service only needs the exported model and ONNX Runtime. Refresh the
+This trains version 4. Keep the existing `tactical.onnx` alongside it.
+To reproduce version 3 use the v19 training scripts and 207-column inputs.
+The service only needs the exported models and ONNX Runtime. Refresh the
 model entry in SHA256SUMS after retraining. Keep game archives and cached
 feature shards outside the repository.
 
@@ -381,18 +443,23 @@ Run `python evaluate_bullet.py /tmp/bullet-data/features bullet/caruana/net.onnx
 with the training dependencies and ONNX Runtime. Add `--validation` for the
 validation split and `--contexts` to break out recaptures, defenses and clock pressure. This measures raw network outputs before tactical and endgame adjustments.
 
-| Test metric on 9,572 decisions | First network | Version 2 | Version 3 |
-| --- | ---: | ---: | ---: |
-| Top choice match | 37.60% | 40.24% | 41.35% |
-| Expected sampled match | 25.68% | 27.54% | 29.06% |
-| Mean log loss | 2.04653 | 1.94521 | 1.90091 |
+| Test metric on 9,572 decisions | First network | Version 2 | Version 3 | Version 4 |
+| --- | ---: | ---: | ---: | ---: |
+| Top choice match | 37.60% | 40.24% | 41.35% | 42.16% |
+| Expected sampled match | 25.68% | 27.54% | 29.06% | 29.95% |
+| Mean log loss | 2.04653 | 1.94521 | 1.90091 | 1.87835 |
+
+Over 3,506 positions with a newly attacked movable piece, the raw
+network's top match rose from 46.43% to 47.75%. With a recapture
+available it fell from 70.11% to 69.55% over 1,054 decisions. These
+groups overlap. The full selector also uses a separate tactical review.
 
 On 9,011 validation boards the first network assigned 2.52% of total
 probability to quiet moves leaving at least three points of material
 exposed. Version 2 assigned 0.72%. Caruana played such moves 0.64% of
 the time. Quiet excludes checks, evasions, captures and promotions.
 This measure can include deliberate sacrifices. On test boards, quiet
-immediate reversals remain less common than recorded, 1.65% in v2 and 1.58% in v3 versus 2.13%.
+immediate reversals remain less common than recorded, 1.65% in v2, 1.58% in v3 and 1.60% in v4 versus 2.13%.
 
 On a smaller sample of one position per test game from ply 16 onward,
 the previous live selector matched 61.3% by top choice and version 2

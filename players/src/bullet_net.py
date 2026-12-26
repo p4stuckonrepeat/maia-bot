@@ -5,7 +5,8 @@ from pathlib import Path
 import chess
 import numpy as np
 
-FEATURES = 207
+TACTICAL_FEATURES = 207
+FEATURES = TACTICAL_FEATURES + 80
 VALUE = (0, 1, 3, 3, 5, 9, 12)
 ONE = [[int(i == j) for j in range(8)] for i in range(8)]
 
@@ -143,6 +144,99 @@ def move_context(board, moves, attack_pairs):
     return np.asarray(rows, dtype=np.float32)
 
 
+def turn_context(board, moves, attack_pairs):
+    """What changed since we planned our previous move, from our perspective?"""
+    side = board.turn
+    own, enemy = board.occupied_co[side], board.occupied_co[not side]
+    king = board.king(not side)
+    before = board.copy(stack=2)
+    recent = []
+    for _ in range(2):
+        if not before.move_stack:
+            recent.append([0] * 16)
+            continue
+        check = before.is_check()
+        move = before.pop()
+        piece = before.piece_type_at(move.from_square)
+        victim = before.piece_type_at(move.to_square) or int(before.is_en_passant(move))
+        recent.append(ONE[piece][1:7] + ONE[victim][:6] + [
+            check, before.is_check(), before.is_castling(move), bool(move.promotion)])
+    context = recent[0] + recent[1]
+
+    # Compare both sides' control before our last turn and now. A discovered
+    # attack can come from a different piece than the one the opponent moved.
+    def control(position, color):
+        result = 0
+        for sq in chess.scan_forward(position.occupied_co[color]):
+            result |= position.attacks_mask(sq)
+        return result
+
+    danger, support = control(board, not side), control(board, side)
+    old_danger, old_support = control(before, not side), control(before, side)
+    threats = danger & ~old_danger
+    opened = support & ~old_support
+    lost = old_support & ~support
+    freed = old_danger & ~danger
+    zone = chess.BB_KING_ATTACKS[king]
+    theirs = board.pawns & enemy
+    ours = board.pawns & own
+    pawn_danger = 0
+    for sq in chess.scan_forward(theirs):
+        pawn_danger |= board.attacks_mask(sq)
+    last = board.move_stack[-1] if board.move_stack else None
+    prev = board.move_stack[-2] if len(board.move_stack) >= 2 else None
+    rows = []
+    for move, (attacks, after) in zip(moves, attack_pairs, strict=True):
+        a, b = move.from_square, move.to_square
+        source, dest = 1 << a, 1 << b
+        file = chess.BB_FILES[b % 8]
+        rank = chess.BB_RANKS[b // 8]
+        ahead = chess.BB_ALL << (8 * (b // 8 + 1)) if side else (1 << (8 * (b // 8))) - 1
+        passed = not (theirs & ahead & (file | chess.shift_left(file) | chess.shift_right(file)))
+        # Rays from the proposed square after the source has been vacated.
+        occupied = board.occupied ^ source
+        straight = chess.BB_FILE_ATTACKS[b][occupied & chess.BB_FILE_MASKS[b]]
+        straight |= chess.BB_RANK_ATTACKS[b][occupied & chess.BB_RANK_MASKS[b]]
+        diagonal = chess.BB_DIAG_ATTACKS[b][occupied & chess.BB_DIAG_MASKS[b]]
+        others = own ^ source
+        fresh = after & ~attacks
+        captures = after & enemy
+        protected = after & others
+        rows.append(context + [
+            # Which pieces or squares were newly exposed, freed or defended?
+            bool(source & threats), bool(dest & threats), bool(source & freed), bool(dest & freed),
+            bool(source & opened), bool(dest & opened), bool(source & lost), bool(dest & lost),
+            bool(fresh & threats & others), bool(fresh & lost & others),
+            bool(fresh & opened & enemy), bool(dest & opened & enemy),
+            bool(dest & before.occupied), bool(source & before.occupied_co[side]),
+            bool(attacks & threats & others), bool(fresh & zone & support),
+            # Coordination, pawn shelter and pressure by type of target.
+            bool(source & pawn_danger), bool(dest & pawn_danger),
+            bool(captures & ~pawn_danger & ~board.pawns), bool(captures & ~danger),
+            bool(captures & board.queens), bool(captures & board.rooks),
+            bool(captures & board.knights), bool(captures & board.bishops),
+            bool(protected & board.queens), bool(protected & board.rooks),
+            bool(protected & board.knights), bool(protected & board.bishops),
+            bool(protected & danger & ~board.pawns), bool(captures & support & ~board.pawns),
+            bool(board.attackers_mask(side, b) & others & board.pawns),
+            bool(dest & (chess.BB_D4 | chess.BB_E4 | chess.BB_D5 | chess.BB_E5)),
+            bool(file & ours & others), bool(rank & others & board.rooks),
+            bool(passed and source & ours), bool(file & ahead & theirs),
+            bool(diagonal & board.kings & enemy), bool(straight & board.kings & enemy),
+            # Opening a line, following a file, or improving mobility.
+            bool(last and chess.between(a, b) & (1 << last.from_square)),
+            bool(prev and chess.between(a, b) & (1 << prev.from_square)),
+            bool(prev and a == prev.to_square and b % 8 == prev.from_square % 8),
+            bool(last and b % 8 == last.to_square % 8),
+            (attacks & ~own & ~danger).bit_count() / 8,
+            (after & ~others & ~danger).bit_count() / 8,
+            (after & ~others & ~pawn_danger).bit_count() / 8,
+            (fresh & ~others & ~danger).bit_count() / 8,
+            (straight & ~others).bit_count() / 8, (diagonal & ~others).bit_count() / 8,
+        ])
+    return np.asarray(rows, dtype=np.float32)
+
+
 def describe(board, remaining):
     side = board.turn
     flip = 0 if side else 56
@@ -214,7 +308,8 @@ def describe(board, remaining):
         finally:
             board.pop()
     relations = move_context(board, moves, attack_pairs)
-    return moves, np.concatenate((np.asarray(rows, dtype=np.float32), relations), axis=1)
+    changes = turn_context(board, moves, attack_pairs)
+    return moves, np.concatenate((np.asarray(rows, dtype=np.float32), relations, changes), axis=1)
 
 
 def edge_distance(sq):
@@ -531,18 +626,33 @@ class BulletNet:
         options = ort.SessionOptions()
         options.intra_op_num_threads = 1
         options.inter_op_num_threads = 1
-        self.net = ort.InferenceSession(str(path), options, providers=['CPUExecutionProvider'])
-        if self.net.get_inputs()[0].shape[-1] != FEATURES:
-            raise ValueError('Bullet feature layout does not match the model')
 
-    def policy(self, board, remaining, *, include_raw=False):
+        def load(model, width):
+            session = ort.InferenceSession(str(model), options, providers=['CPUExecutionProvider'])
+            if session.get_inputs()[0].shape[-1] != width:
+                raise ValueError(f'Bullet feature layout does not match {model}')
+            return session
+
+        self.net = load(path, FEATURES)
+        self.tactical = load(Path(path).with_name('tactical.onnx'), TACTICAL_FEATURES)
+
+    @staticmethod
+    def probabilities(session, features):
+        scores = session.run(None, {'features': features})[0][:, 0].astype(np.float64)
+        p = np.exp(scores - scores.max())
+        return p / p.sum()
+
+    def policy(self, board, remaining, *, include_raw=False, preparing=False):
         moves, x = describe(board, remaining)
         if not moves:
             raise ValueError('No legal moves')
-        scores = self.net.run(None, {'features': x})[0][:, 0].astype(np.float64)
-        p = np.exp(scores - scores.max())
-        p /= p.sum()
-        raw = p.copy() if include_raw else None
+        # Preserve the v3 shortlist and its material screening. The v4 model
+        # only allocates probability among close moves after the review.
+        p = self.probabilities(self.tactical, x[:, :TACTICAL_FEATURES])
+        raw = None
+        if include_raw:
+            # Preview branches retain the previous policy and skip the second inference.
+            raw = p.copy() if preparing else self.probabilities(self.net, x)
         if board.ply() < 16:
             counts = self.continuations.get(' '.join(board.fen().split()[:4]))
             if counts:

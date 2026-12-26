@@ -32,6 +32,95 @@ class SearchTests(unittest.TestCase):
         np.testing.assert_array_equal(prefer_context(weights, scores, raw, 1.), weights)
         np.testing.assert_array_equal(prefer_context(weights, np.array([.5, .4, .39, .5]), raw, 0.), weights)
 
+    def test_context_policy_does_not_replace_tactical_proposals(self):
+        from bullet_net import BulletNet, FEATURES, TACTICAL_FEATURES
+        net = BulletNet.__new__(BulletNet)
+        net.continuations = {}
+        board = chess.Board()
+        logits = np.arange(board.legal_moves.count(), dtype=float)[:, None]
+        net.tactical, net.net = Mock(), Mock()
+        net.tactical.run.return_value = [logits]
+        net.net.run.return_value = [-logits]
+        _, prior = net.policy(board, .8)
+        _, _, preview = net.policy(board, .8, include_raw=True, preparing=True)
+        np.testing.assert_array_equal(prior, preview)
+        net.net.run.assert_not_called()
+        _, proposals, style = net.policy(board, .8, include_raw=True)
+        self.assertEqual(net.tactical.run.call_args.args[1]['features'].shape[1], TACTICAL_FEATURES)
+        self.assertEqual(net.net.run.call_args.args[1]['features'].shape[1], FEATURES)
+        np.testing.assert_array_equal(prior, proposals)
+        self.assertEqual(style.argmax(), 0)
+        self.assertEqual(proposals.argmax(), len(logits) - 1)
+        self.assertAlmostEqual(style.sum(), 1.)
+
+    def test_discovered_attack_depends_on_actual_history(self):
+        from bullet_net import describe
+        board = chess.Board("3r2k1/8/3n4/8/8/3Q4/P7/6K1 w - - 0 25")
+        board.push_san("a3")
+        board.push_san("Nf5")
+        before = board.fen(), board.move_stack.copy()
+        moves, x = describe(board, .5)
+        queen = x[moves.index(board.parse_san("Qc3"))]
+        self.assertEqual(queen[162], 0)  # knight does not attack d3
+        self.assertEqual(queen[239], 1)  # rook now attacks d3
+        self.assertEqual(queen[208], 1)  # opponent moved a knight
+        self.assertEqual(queen[223], 1)  # own previous move was a pawn
+        _, no_history = describe(board.copy(stack=False), .5)
+        self.assertFalse(no_history[:, 207:247].any())
+        self.assertEqual(before, (board.fen(), board.move_stack))
+
+    def test_turn_context_distinguishes_capture_and_check(self):
+        from bullet_net import describe
+        board = line("e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Bxf7+").board
+        _, features = describe(board, .75)
+        self.assertTrue(features[:, 209].all())  # bishop
+        self.assertTrue(features[:, 214].all())  # captured pawn
+        self.assertTrue(features[:, 219].all())  # gave check
+        ep = line("e4", "a6", "e5", "d5", "exd6").board
+        _, features = describe(ep, .8)
+        self.assertTrue(features[:, 214].all())
+
+    def test_fast_review_preserves_a_safe_follow_up(self):
+        from bullet_search import include_follow_up
+        b = line("e4", "e5", "Nf3", "Nc6", "Bb5", "a6").board
+        moves = [b.parse_san(s) for s in ("O-O", "d3", "Ba4")]
+        prior = np.array([.56, .28, .16])
+        selected = [0, 1]
+        include_follow_up(b, moves, selected, prior, prior)
+        self.assertEqual(selected, [0, 1, 2])
+        for board, instinct in [(b.copy(stack=False), prior), (b, np.array([.6, .39, .01]))]:
+            selected = [0, 1]
+            include_follow_up(board, moves, selected, prior, instinct)
+            self.assertEqual(selected, [0, 1])
+
+    def test_short_clock_keeps_knight_plan_without_changing_normal_review(self):
+        # Recorded continuation 59.Ne4 Be3 60.Nc5 with 4.5 seconds left.
+        h = History(chess.Board("8/4k3/2KN1p2/5P2/1p6/1P6/3b4/8 w - - 11 59"))
+        for san in ("Ne4", "Be3"):
+            h.push(h.board.parse_san(san))
+        moves = [h.board.parse_san(san) for san in ("Kb5", "Kd5", "Nc5", "Kb7")]
+        instinct = np.array([.39, .2, .2, .21])
+        bot = Mock()
+        bot.policy.return_value = moves, np.array([.4, .31, .22, .07]), 0
+        with patch("bullet_search.evaluate", side_effect=lambda bot, h, ms, deep: np.full(len(ms), .5)):
+            fast = review(bot, h, moves, instinct, 4.5, False)
+            preview = review(bot, h, moves, instinct, 4.5, False, preparing=True)
+            normal = review(bot, h, moves, instinct, 30, False)
+        self.assertEqual(preview[2], 0.)
+        self.assertGreater(fast[2], 0.)
+        self.assertEqual(fast[3], 0.)
+        self.assertAlmostEqual(fast.sum(), 1.)
+        self.assertGreater(normal[3], 0.)
+
+    def test_follow_up_rejects_an_unforced_return(self):
+        from bullet_search import include_follow_up
+        b = line("e4", "e5", "Nf3", "Nc6").board
+        moves = [b.parse_san(s) for s in ("Bc4", "Bb5", "Ng1")]
+        prior = np.array([.56, .28, .16])
+        selected = [0, 1]
+        include_follow_up(b, moves, selected, prior, prior)
+        self.assertEqual(selected, [0, 1])
+
     def test_move_context_recognizes_attack_and_cover(self):
         from bullet_net import describe
         h = line("e4", "d5", "exd5", "Qxd5", "Nc3")
@@ -138,6 +227,33 @@ class SearchTests(unittest.TestCase):
         self.assertLess(result[0], w[0])
         self.assertEqual(result[2], 0.)
         self.assertAlmostEqual(result.sum(), 1.)
+
+    def test_last_pawn_capture_requires_a_safe_win(self):
+        from bullet_search import last_pawn
+        for fen, san, wins in (
+            ("8/8/8/6Rp/8/7k/5K2/8 w - - 0 90", "Rxh5", True),
+            ("8/8/8/6Rp/7k/8/5K2/8 w - - 0 90", "Rxh5+", False),
+            ("k7/2K5/1p6/8/8/8/8/1Q6 w - - 0 90", "Qxb6", False),
+        ):
+            h = History(chess.Board(fen))
+            moves = [h.board.parse_san(san)]
+            result = last_pawn(h, moves, np.zeros(1))
+            if wins:
+                np.testing.assert_array_equal(result, [1.])
+            else:
+                self.assertIsNone(result)
+            self.assertFalse(h.board.move_stack)
+
+    def test_rook_avoids_checking_loop_when_it_can_approach(self):
+        from bullet_search import avoid_rook_loop
+        h = History(chess.Board("8/8/8/7p/8/6Rk/5K2/8 b - - 5 93"))
+        for san in ("Kh4", "Rg2", "Kh3", "Rg5", "Kh4", "Rg1", "Kh3"):
+            h.push(h.board.parse_san(san))
+        moves = [h.board.parse_san(san) for san in ("Rg3+", "Kf3")]
+        before = h.board.fen(), h.seen.copy()
+        result = avoid_rook_loop(h, moves, np.array([.7, .3]))
+        np.testing.assert_array_equal(result, [0., 1.])
+        self.assertEqual(before, (h.board.fen(), h.seen))
 
     def test_rook_with_pawns_avoids_repeating_against_a_bare_king(self):
         from bullet_net import finish_ending
