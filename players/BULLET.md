@@ -6,6 +6,27 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 18
+
+Kenneth Regan's [report to the Association of Chess Professionals](https://www.cse.buffalo.edu/~regan/chess/fidelity/ACPcover-and-report.pdf)
+treats known opening moves separately from independent decisions. That
+distinction motivated a separate audit of repertoire coverage. The changes
+below are based on the player's own training games.
+
+In familiar openings with more than ten seconds left, the shortlist can
+include up to three extra moves played at least five times in training.
+They pass the same immediate mate check and subsequent selection rules.
+This restores occasional lines such as 1.Nc3. The cutoffs are local choices.
+
+Run `python players/audit_bullet_openings.py ARCHIVE_DIR` on the same
+archives as training. The audit uses the first history for each position
+and a fixed 45-second review budget. On 633 held-out decisions across
+195 positions, the number of recorded moves assigned zero probability
+fell from 37 to 22. Top matches stayed at 356. Expected sampled agreement
+fell from 45.32% to 45.05% while the multiclass Brier score improved from
+0.55825 to 0.55598 (lower is better). These exploratory results measure
+repertoire coverage and calibration, without establishing playing strength.
+
 ## Bullet selector revision 17
 
 Regan and Haworth's [Intrinsic Chess Ratings](https://www.cse.buffalo.edu/~regan/papers/pdf/ReHa11c.pdf)
