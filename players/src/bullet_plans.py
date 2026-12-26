@@ -272,47 +272,63 @@ def quiet_goal(board, move, plans):
     return False
 
 
-def first_impression(board, moves, weights, scores, strategic, raw, plans, pressure):
-    """Let a plausible first idea compete with a stronger opportunity."""
-    from bullet_net import tactical_balance
+def plausible_idea(board, move, plans):
+    """Check that the fast policy has a reason to consider a move."""
     from practice_rules import quiet_return
+    return (not move.promotion and not quiet_return(board, move)
+            and (board.is_capture(move) or board.gives_check(move) or quiet_goal(board, move, plans)))
+
+
+def omitted_idea(board, moves, selected, raw, plans):
+    """Give the best omitted Bullet suggestion one slot in tactical review."""
+    from bullet_net import tactical_balance
+    from practice_rules import allows_mate
+    for i in np.argsort(-raw):
+        if raw[i] < .04:
+            break
+        move = moves[i]
+        if (i not in selected and plausible_idea(board, move, plans)
+                and not allows_mate(board, move) and tactical_balance(board, move) >= -1):
+            return i
+    return None
+
+
+def first_impression(board, moves, weights, scores, strategic, raw, plans, pressure):
+    """Mix a quick decision with the reviewed one, keeping tactical exclusions."""
+    from bullet_net import tactical_balance
 
     best = int(scores.argmax())
-    if (board.is_check() or scores[best] < .48 or best != weights.argmax()
-            or np.count_nonzero(weights) < 2 or not np.isfinite(scores).all()):
+    if (board.is_check() or scores[best] < .42 or np.count_nonzero(weights) < 2
+            or not np.isfinite(scores).all() or moves[best].promotion
+            or tactical_balance(board, moves[best]) >= 2):
         return weights
-    # Look for one attractive plan that gives up some advantage. Leave
-    # close ties, likely losses and moves rejected by review alone.
+
+    # The fast model can notice a plan independently of the position
+    # model. Its original probability limits how much it can contribute.
     gap = scores[best] - scores
-    viable = ((weights > 0) & (scores >= .38) & (gap > .04) & (gap < .18)
-              & (strategic >= .035) & (raw >= .03))
-    if not viable.any() or moves[best].promotion or tactical_balance(board, moves[best]) >= 2:
-        return weights
-    initial = np.sqrt(strategic * raw)
-    for i in np.argsort(-initial):
-        if not viable[i]:
-            continue
+    viable = (weights > 0) & (scores > .34) & (gap < .20) & (raw >= .03)
+    quick = np.zeros_like(weights)
+    for i in np.flatnonzero(viable):
         move = moves[i]
-        if (move.promotion or quiet_return(board, move)
-                or not (board.is_capture(move) or board.gives_check(move) or quiet_goal(board, move, plans))
-                or tactical_balance(board, move) < 0):
+        if not plausible_idea(board, move, plans):
             continue
-        # Compare the same two moves before and after calculation. Never
-        # make the overlooked opportunity less likely than the alternative.
-        pair = weights[best] + weights[i]
-        target = min(.5, initial[i] / (initial[i] + initial[best]))
-        excess = pair * target - weights[i]
-        if excess <= 0:
+        balance = tactical_balance(board, move)
+        if balance < -1 or (balance == -1 and strategic[i] < .035):
             continue
-        # Under pressure there is less time to reconsider. Taper both at
-        # the near-tie boundary and as the potential loss becomes large.
-        scope = min(1., (gap[i] - .04) / .04, (.18 - gap[i]) / .06)
-        shift = min(weights[i] * 2, excess * (.25 + .5 * pressure) * scope)
-        result = weights.copy()
-        result[best] -= shift
-        result[i] += shift
-        return result
-    return weights
+        # Fade out suggestions near the safety boundary. A pawn gambit
+        # requires independent support and gets less weight.
+        trust = min(1., (scores[i] - .34) / .06, (.20 - gap[i]) / .05)
+        quick[i] = raw[i] * trust * (.5 if balance < 0 else 1.)
+
+    # Near ties already reflect the positional policy. Ease the quick
+    # vote in as a plausible idea falls further behind on review.
+    scope = np.clip((gap[quick > 0].max(initial=0.) - .04) / .04, 0., 1.)
+    if not scope:
+        return weights
+    # Only the supported part of the unfiltered policy participates.
+    # Preserve the reviewed mass, which need not have been normalized.
+    mix = (.4 + .45 * pressure) * scope
+    return weights * (1. - mix * quick.sum()) + mix * weights.sum() * quick
 
 
 def plan_vote(board, moves, safe, strategic, raw, plans, route, share):
