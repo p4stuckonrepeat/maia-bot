@@ -7,6 +7,203 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 24
+
+Baseline [8139774](https://github.com/p4stuckonrepeat/maia-bot/commit/81397742ff8247bb0d5b771e83c5d967287d5818).
+**Mixed overall.** Quiet middlegame predictions improved on fresh games.
+The match was encouraging but inconclusive. The usual problems with excessive
+confidence and missed long-range counterplay remain. No human playtest,
+GM rating, or realism claim. No network retraining, clock model change,
+Stockfish, accuracy targets, or scheduled mistakes.
+
+### Evidence and decisions
+
+Read the [decision review](analysis/bullet-v24-review.md) alongside the
+[v23 games](analysis/bullet-v23.pgn), [16 clocked games](analysis/bullet-v24.pgn)
+and [two local practice sessions](analysis/bullet-v24-practice.pgn). The
+review includes positions, recent moves, clocks, candidates, model votes,
+bounded tactics, sampled moves and possible continuations.
+
+* **Quiet choices.** In October the recorded move was excluded 23 times
+  in 296 decisions. In 19 of those it never reached value review. The
+  position policy alone scored .5175 Brier, the initial blend .5332,
+  the exchange-adjusted distribution .5378 and the final one .5453
+  (intermediate metrics substitute final on bypasses). On 124 quiet
+  middlegame decisions, Brier rose from .5892 after exchange review to
+  .5994 after context weighting. The later blend and quiet temperature
+  together left it at .5975 before the remaining guards. We dropped the
+  overlapping context boost and temperature in ordinary middlegames,
+  keeping the bounded preference blend, repetition and tactical filters.
+  When the top position vote is below 60%, one omitted position choice
+  with at least 1.5% support can reach ordinary batched review outside
+  check. The initial prototype also widened short-clock choices. It
+  displaced Rgg6 at 6.6 s in November game 190201097931, so we kept the
+  existing budget through 10 s and in previews.
+* **History.** Hiraku 5.8.0 sends up to 600 contiguous observed plies
+  for Caruana Bullet only. The server replays legal moves, rejects
+  post-terminal play and compares the complete normalized FEN including
+  counters. Missing frames restart the trail. The board-only fallback
+  and seven-ply clients still work. Other presets retain the seven-ply
+  cap. The practice board already has its own game. No new session state
+  or cross-game cache. The encoder still uses eight snapshots. Repetition
+  uses the supplied history. Plans and forecasts can look back six own
+  turns for an interrupted fianchetto, a newly supported central lever
+  or doubling rooks. Vacated supports expire. Check, legality, attacks,
+  tactical balance and value separation can veto a plan. The preview
+  checks observed moves against the forecast as well as position and game.
+* **Imminent promotion.** In v23 game four, 28...Rxc5 had 60% final
+  probability even with a material warning of −5. The value head gave
+  every option nearly zero and the tactical policy backed the capture.
+  ...Rf8 also fails to Nd7+. Near an enemy pawn on the seventh, compare
+  the bounded capture and promotion review with up to three additional
+  noncapturing checks per candidate. An incomplete check list cannot
+  certify the alternative. Drop a loss of at least a minor piece only
+  with a comparable reviewed alternative losing at most a pawn.
+  ...Ka7 and ...Bc6 survive here. No saving line is established.
+  The earlier 21...Qc3+ still avoids the discovered check after ...Qxd4.
+  This guard operates during value review, with no general solution to
+  long races, quiet king interception or fortress defense.
+* **Conversion.** Allow safe capture of the opponent's last pawn when
+  our own pawns or pieces remain. Check for stalemate and recaptures.
+  V23 game one now gets 100% Qxh6 at move 68 instead of 47%. The
+  existing KQK, KRK and KPK rule tables are unchanged.
+
+### Separation, calibration and uncertainty
+
+Public Chess.com monthly archives, standard clocked 60+0, both ratings
+at least 2800, at least 32 plies. [Frozen game IDs and sides](analysis/bullet-v24-split.txt)
+cover Hikaru, Jospem, NihalSarin and WonderfulTime. We excluded all
+2,234 distinct IDs in the local historical Caruana archive and deduplicated
+across players. No ID overlap across splits or with that archive. The
+Leela-derived network's training provenance and complete prior evaluation
+history are unknown. Openings and players recur. This is elite transfer
+evidence, with no fresh Caruana-specific sample or weaker-opponent cohort.
+
+October 2026 was development (60 games, 296 turns). November was selection
+(60 games, 299 turns). The resulting build was frozen before December
+(100 games, 499 turns). No December tuning. Per game, sample an opening,
+three adjacent turns and the penultimate turn of the named player.
+Skip sole moves and expired clocks. Use the preceding own clock or 60 s.
+Forcing means in check or the **recorded** move captures or gives check.
+Opening is the first 16 plies, ending is then at most 12 pieces. This
+differs from v23's prediction-dependent labels. Multiclass Brier and
+natural-log NLL use all legal moves, with the recorded probability floored
+at 1e-6 for NLL. Unclipped NLL is infinite for both. Expected sampled
+agreement means mean mass on the recorded move.
+
+| December | n | Brier v23 → v24 | NLL | Top % | Sampled % |
+|---|---:|---:|---:|---:|---:|
+| All |499|.5581 → .5558|1.942 → 1.855|57.5 → 58.5|50.09 → 50.02|
+| Quiet middle |210|.6697 → .6573|2.279 → 2.012|49.0 → 51.0|39.6 → 39.9|
+| Quiet all |337|.6708 → .6652|2.420 → 2.286|49.3 → 50.4|40.6 → 40.8|
+| Forcing |162|.3237 → .3284|.948 → .960|74.7 → 75.3|69.9 → 69.3|
+| Opening |100|.6057 → .6060|2.001 → 2.001|51 → 51|46.3 → 46.3|
+| Middle |329|.5166 → .5110|1.682 → 1.518|60.8 → 62.3|52.2 → 52.1|
+| Ending |70|.6850 → .6946|3.080 → 3.234|51.4 → 51.4|45.5 → 45.5|
+| White |225|.5375 → .5325|1.941 → 1.842|59.6 → 61.3|50.9 → 50.9|
+| Black |274|.5750 → .5750|1.943 → 1.866|56.2 → 56.9|49.4 → 49.3|
+| ≤10 s |51|.6795 → .6775|3.286 → 3.284|51 → 51|45.9 → 46.1|
+| >10–30 s |92|.4654 → .4698|1.639 → 1.521|66.3 → 66.3|57.3 → 57.1|
+| >30 s |356|.5647 → .5606|1.828 → 1.738|56.2 → 58.4|48.8 → 48.8|
+
+Paired bootstrap, 5,000 resamples of games, 95% intervals for v24 minus v23.
+Overall Brier [−.00685, +.00263], NLL [−.225, +.027], top match
+[0, +2.01] percentage points, sampled [−.26, +.12] points.
+Quiet middle across 87 games had Brier [−.0199, −.0052] and NLL
+[−.574, −.044]. Forcing Brier worsened [+.00013, +.01011].
+These are exploratory subgroups, with no multiple-comparison adjustment.
+The position policy alone scored .5325 Brier, 1.185 NLL, 60.5% top and
+46.3% sampled. It predicts recorded moves better on several measures,
+but bypasses the tactical and conversion checks. The unreviewed blend
+scored .5477, 1.217, 57.7% and 46.4%.
+
+| Favorite range | v23 n · mean confidence / hit % | v24 n · mean confidence / hit % |
+|---|---:|---:|
+| <40% |85 · 34.3 / 30.6|91 · 33.8 / 34.1|
+| 40–<60% |146 · 49.6 / 39.7|139 · 49.5 / 42.4|
+| 60–<80% |92 · 68.1 / 62.0|93 · 67.9 / 60.2|
+| ≥80% |176 · 93.8 / 83.0|176 · 93.8 / 83.0|
+
+Exclusions fell from 39 to 35, with five recovered quiet middlegame
+choices. The new exclusion was 63...Rb4 in 189142137794 where ...Kxf5
+safely takes the last enemy pawn. Recorded nonfavorites as a proxy for
+credible alternatives averaged 16.44% mass (212) → 16.19% (207).
+Across 205 adjacent pairs, both favorites matched 35.6% → 37.6%,
+while the mean product of recorded probabilities fell 25.44% → 25.20%.
+These are teacher-forced proxies. Strategic continuity remains uncertain.
+
+### Ablations and practical tests
+
+November Brier/NLL went from .55855/2.006 to .55642/1.946. With the new
+selector and seven plies only, three distributions changed and NLL was
+1.978. Removing plans changed 14 distributions, NLL 1.977. Most of the
+difference came from one recovered ...d5 in game 186630314880.
+Removing the passer guard changed one distribution, NLL 1.947.
+Removing the conversion extension changed none. The new endgame logic
+needs targeted tests. Brier rounded to .5564 without plans or with seven
+plies. The evidence for broad planning gains is weak.
+
+* The 16-game budget used four fixed openings, seeds 241 and 397, both
+  colors, 60 s after the forced line and no increment. Each move costs
+  the greater of process CPU or modeled think time. V24 scored +8 −5 =3,
+  59.4% with 95% paired bootstrap [40.6%, 78.1%] over eight seed/opening
+  pairs. Shared openings, correlated play and machine speed limit inference.
+  Game 1 coordinated Ra3 and promotion. Game 6 got behind the passer
+  with ...Ra6. Game 11 wasted time after Rd7 and game 16 gave up the
+  exchange. Game 8 took until move 84 to promote despite multiple passers.
+* Two additional assistant-played practice games charged one second per
+  White move. In the first, after my early queen loss Black simplified
+  with ...Qxf6 and caught the c- and a-pawns before 44...Ra4#. In the
+  second I left material hanging and Black finished 21...Qg3+ 22.Kh1
+  Qg1#. These are functional playthroughs against weak opposition.
+* Both builds solved the same 13 historical checking mates in two at
+  30 s and 2 s. Both had one favorite with a bounded loss of three or
+  more on the December sample. Both mated 60/60 in KQK and 60/60 in KRK
+  (median 11 and 13 plies), plus 80/80 in two other bare-king starts.
+  Against a scripted promotion-seeking defender in four starts × eight
+  seeds at a fixed 5 s, both mated 32/32. Mean own moves fell 10.47 →
+  9.97. Only the two queen starts improved. The v23 game one position
+  fell from median 8.5 to 7.5. This defender is not optimal.
+* Profiling the local probe put 13.2 of 19.4 s in ONNX calls including
+  previews, 1.58 s cumulative in mate checks and 1.21 s in material
+  checks. The extra slot uses the existing value batch. No global
+  inference cache. In the final reverse-order 30-position probe, median /
+  p95 / max process ms at 30 s were 250/333/438 → 248/334/357, at 5 s
+  111/166/174 → 115/157/193, at 0.5 s 15/55/76 → 17/28/31.
+  A previous pass had 30 s p95 349 → 406 ms. Expect run-to-run variance
+  and some extra work in ambiguous positions. Both produced 22 legal
+  previews. Deployment smoke measures server and runner timings separately.
+
+### Reproduce
+
+From players/, set V23 to the players/ directory of a detached baseline
+worktree. Set ELITE to a folder containing Chess.com public API game
+arrays saved as lowercase username plus month, for example hikaru12.json
+from /pub/player/hikaru/games/2026/12. Save the games array from each
+response. Use the frozen manifest because monthly archives can grow.
+CARUANA is the historical folder produced by fetch_bullet.py.
+
+```sh
+sha256sum --quiet -c SHA256SUMS
+SPLIT=analysis/bullet-v24-split.txt
+python audit_bullet_v24.py "$V23" "$ELITE" "$SPLIT" 12 full > /tmp/old.jsonl
+python audit_bullet_v24.py . "$ELITE" "$SPLIT" 12 full > /tmp/new.jsonl
+python report_bullet_v24.py /tmp/old.jsonl /tmp/new.jsonl
+python audit_bullet_v24.py trace "$V23" analysis/bullet-v23.pgn full > /tmp/trace.jsonl
+python match_bullet_v24.py "$V23" > /tmp/paired.pgn
+python audit_bullet_defended.py "$V23"
+python audit_bullet_defended.py .
+python audit_bullet_forcing.py "$CARUANA" .
+python audit_bullet_endings.py
+python audit_bullet_finishes.py
+python audit_bullet_latency.py
+PYTHONPATH=src python -m unittest test_bullet_search test_calibration test_audit_bullet_openings
+```
+
+For ablations use month 11 with short, no-plan, no-passer or no-conversion.
+The trace command replays all decisions with at least two legal moves.
+The older PGN only has starting budgets, so those clocks are estimates.
+
 ## Bullet selector revision 23
 
 Baseline [8658928](https://github.com/p4stuckonrepeat/maia-bot/commit/86589286521e3fab422af0ad1edf37d7dc1f8194).

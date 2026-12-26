@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from statistics import median
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -34,6 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
+                    and health.get("bullet_revision") == 24 and health.get("bullet_history_max_plies") == 600
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
@@ -95,7 +97,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 23
+                assert reply["bullet_revision"] == 24
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
@@ -145,6 +147,8 @@ def check():
     with request("/move", bullet | {"fen": third, "history": trail}, key=os.environ["MOVE_KEY"]) as r:
         reply = json.load(r)
         assert reply["history_plies"] == 4 and reply["think_time_ms"] == 0
+
+    check_bullet_contract(bullet, start, health["revision"])
 
     # Caruana should take a direct mate even when it falls outside the shortlist.
     finish = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2"
@@ -212,6 +216,51 @@ def check():
     print("verified unchanged 3200 single-candidate cutoff")
 
 
+def check_bullet_contract(bullet, start, revision):
+    """Send userscript-format full histories and validate lines by independent replay."""
+    def post(path, body):
+        with request(path, body, key=os.environ["MOVE_KEY"]) as r:
+            return json.load(r)
+
+    moves = "e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3 a7a6 c1g5 e7e6 f2f4 f8e7 d1f3 d8c7 e1c1 b8d7 g2g4 b7b5".split()
+    positions = []
+    for end in range(9, 21):
+        trail = moves[:end]
+        pos = post("/players/api/pos", {"moves": trail})
+        payload = bullet | dict(fen=pos["fen"], side=pos["turn"],
+                                history=dict(root_fen=start, moves=trail))
+        positions.append((payload, pos["legal"]))
+    for clock in (None, 500):
+        elapsed, service = [], []
+        for payload, legal in positions:
+            body = payload if clock is None else payload | dict(clock_ms=clock, initial_clock_ms=60000)
+            begin = time.monotonic()
+            reply = post("/move", body)
+            elapsed.append(round(1000*(time.monotonic()-begin)))
+            service.append(reply["response_ms"])
+            assert reply["revision"] == revision and reply["bullet_revision"] == 24
+            assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
+            assert reply["player"] == "caruana" and reply["backend_selector"] == "player-onnx-v1"
+            assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
+        # Nearest rank p95 is the sample maximum for twelve observations.
+        print("verified Bullet v24", clock, "ms remaining, 12 legal, server median/p95/max",
+              median(service), max(service), max(service), "runner round trip",
+              median(elapsed), max(elapsed), max(elapsed))
+    count = 0
+    for payload, legal in positions[:4]:
+        side = "w" if payload["side"] == "b" else "b"
+        plan = post("/premoves", payload | dict(side=side))
+        trail = payload["history"]["moves"]
+        assert plan["revision"] == revision and plan["bullet_revision"] == 24
+        assert plan["fen"] == payload["fen"] and plan["history_plies"] == len(trail)
+        for line in plan["lines"]:
+            assert line["trigger"] in legal
+            after = post("/players/api/pos", {"moves": trail + [line["trigger"]]})
+            assert line["move"] in after["legal"]
+            count += 1
+    print("verified prepared replies on full histories", count)
+
+
 def check_isolated_practice():
     """Authenticated synthetic solo game; no external board or private data."""
     instance = None
@@ -267,7 +316,7 @@ def check_isolated_practice():
     # board. Exercise multiple committed turns, not any arbitrary FEN.
     preferred = ("e2e4", "g1f3", "f1c4", "d2d3", "e1g1", "b1c3", "c1e3",
                  "a2a3", "h2h3", "d1d2", "a1e1", "f1e1", "b2b3", "c2c3")
-    for turn in range(13):
+    for turn in range(160):
         if state["result"] is not None:
             break
         legal = state["legal_moves"]
@@ -283,6 +332,11 @@ def check_isolated_practice():
                 next_state = call("/practice/api/move", body)
                 break
             except HTTPError as exc:
+                if exc.code == 409:
+                    final = call("/practice/api/state", {"session_id": sid})
+                    assert final["result"] and final["white_ms"] == 0
+                    print("verified complete 1+0 practice game", len(final["moves"]), final["termination"])
+                    return
                 if exc.code != 429 or attempt == 2:
                     raise
                 time.sleep(.4)
@@ -298,8 +352,8 @@ def check_isolated_practice():
         state = next_state
         if not state["result"]:
             assert state["turn"] == "white" and len(state["moves"]) == previous + 2
-    assert len(state["moves"]) >= 2
-    print("verified isolated standard-start 1+0 practice game:", len(state["moves"]), "committed plies")
+    assert len(state["moves"]) >= 2 and state["result"] and not state["legal_moves"]
+    print("verified complete 1+0 practice game", len(state["moves"]), state["result"], state["termination"])
 
 
 if __name__=="__main__":

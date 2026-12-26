@@ -425,7 +425,9 @@ def heavy_against_pawn(board):
 def last_pawn(history, moves, instinct):
     """Convert rook or queen versus one pawn without giving away the win."""
     board = history.board
-    if not heavy_against_pawn(board):
+    enemy = board.occupied_co[not board.turn]
+    if (enemy.bit_count() != 2 or not enemy & board.pawns
+            or not (board.rooks | board.queens) & ~enemy):
         return None
     conversions = []
     for i, move in enumerate(moves):
@@ -461,6 +463,45 @@ def avoid_rook_loop(history, moves, weights):
     return safe / safe.sum() if safe.any() else weights
 
 
+def promotion_defense(board, moves, weights, scores):
+    """Check imminent promotions and tempo checks against apparent blockades."""
+    from bullet_net import material_gain, tactical_balance
+    rank = chess.BB_RANK_2 if board.turn else chess.BB_RANK_7
+    if not rank & board.pawns & board.occupied_co[not board.turn] or np.count_nonzero(weights) < 2:
+        return weights
+    exposed, safe = [], []
+    for i in np.flatnonzero(weights):
+        move = moves[i]
+        balance = tactical_balance(board, move)  # includes all promotion types and captures
+        gain = material_gain(board, move)
+        board.push(move)
+        try:
+            # A rook in front of the pawn may be forked with check. A
+            # material-only reply list misses noncapturing checks like Nd7+.
+            checks = (m for m in board.legal_moves if not m.promotion
+                      and not board.is_capture(m) and board.gives_check(m))
+            complete = True
+            for n, reply in enumerate(checks):
+                if n == 3:
+                    complete = False
+                    break
+                balance = min(balance, gain - tactical_balance(board, reply))
+                if balance <= -3:
+                    break
+            if balance <= -3:
+                exposed.append(i)
+            elif complete and balance >= -1:
+                safe.append(i)
+        finally:
+            board.pop()
+    result = weights.copy()
+    for i in exposed:
+        # Keep counterplay when the only alternative is clearly worse.
+        if any(scores[j] >= scores[i] - .04 for j in safe):
+            result[i] = 0.
+    return result * (weights.sum() / result.sum())
+
+
 def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
     board = history.board
     if len(moves) == 1 or supported(board) or board.occupied_co[not board.turn].bit_count() == 1:
@@ -494,6 +535,15 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             selected.append(i)
         if len(selected) == limit:
             break
+    # An ambiguous middlegame often splits the two policies. Spend one
+    # extra value slot on the best omitted position-policy move. Keep all
+    # tactical checks and the fast and preview budgets unchanged.
+    middle = board.ply() >= 16 and board.occupied.bit_count() > 12
+    if (middle and not preparing and seconds > 10 and not board.is_check()
+            and len(selected) == limit and strategic.max() < .60):
+        extra = next((i for i in np.argsort(-strategic) if i not in selected), None)
+        if extra is not None and strategic[extra] >= .015 and not allows_mate(board, moves[extra]):
+            selected.append(extra)
     if seconds <= 10 and not preparing:
         include_follow_up(board, moves, selected, prior, instinct)
     if familiar and seconds > 10:
@@ -523,7 +573,10 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
         weights = player_weights(weights, scores, pressure, confidence, strategic[selected], ending)
         weights = adjust_exchanges(board, moves_to_check, weights, scores, strategic[selected])
         if raw is not None and not familiar:
-            weights = prefer_context(weights, scores, raw[selected], ending)
+            # In middlegames the shortlist and blend already use both
+            # policies. Avoid sharpening close choices then softening again.
+            if not middle or preparing:
+                weights = prefer_context(weights, scores, raw[selected], ending)
             if not preparing and board.ply() >= 16 and seconds > 10:
                 weights = blend_preferences(weights, scores, strategic[selected], raw[selected])
         if not preparing and board.ply() >= 16:
@@ -536,6 +589,7 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
         weights = guard_queen(board, moves_to_check, weights, scores, instinct[selected])
         if not weights.any():
             return np.zeros_like(instinct)
+        weights = promotion_defense(board, moves_to_check, weights, scores)
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
     return avoid_rook_loop(history, moves, result)
@@ -573,7 +627,7 @@ def plan_replies(bot, history, rng=None):
     for i in np.argsort(-likelihood)[:3]:
         if likelihood[i] < .07:
             break
-        branch = child(history, moves[i], stack=6)
+        branch = child(history, moves[i], stack=12)
         board = branch.board
         if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
             continue

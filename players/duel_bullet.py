@@ -1,4 +1,4 @@
-"""Offline 1+0 paired games with independent revisions. Pass the v22 players/ path."""
+"""Offline 1+0 paired games with independent revisions. Pass the baseline players/ path."""
 import json
 from pathlib import Path
 import subprocess
@@ -28,8 +28,13 @@ def serve():
         print(json.dumps([move.uci(), elapsed, info['think']]), flush=True)
 
 
-def play(workers, seed, fen, new_white, seconds):
+def play(workers, seed, fen, new_white, seconds, *, game=None):
     board = chess.Board(fen)
+    node = game
+    if game is not None:
+        for move in game.mainline_moves():
+            board.push(move)
+            node = node.variation(0)
     clocks = [seconds, seconds]
     costs = [[], []]
     san = []
@@ -49,6 +54,9 @@ def play(workers, seed, fen, new_white, seconds):
             return ['flag', 1-idx, clocks, costs, san]
         san.append(board.san(move))
         board.push(move)
+        if node is not None:
+            node = node.add_variation(move)
+            node.set_clock(clocks[idx])
         last[idx] = board.ply()-chess.Board(fen).ply()
     outcome = board.outcome(claim_draw=True)
     score = .5 if outcome.winner is None else int(outcome.winner == new_white)

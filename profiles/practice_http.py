@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .history import HISTORY_PLIES, replay_position
 
+BULLET_HISTORY_PLIES = 600
 TARGETS = {"tal": 2720, "hiraku": 3200}
 
 
@@ -17,7 +18,7 @@ class HistoryRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     root_fen: str = Field(max_length=128)
     moves: list[Annotated[str, Field(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")]] = Field(
-        max_length=HISTORY_PLIES
+        max_length=BULLET_HISTORY_PLIES
     )
 
 
@@ -51,7 +52,7 @@ def move_key(supplied):
         raise HTTPException(401, "Invalid X-Move-Key")
 
 
-def position(req):
+def position(req, *, bullet_history=False):
     try:
         board = chess.Board(req.fen)
     except ValueError as exc:
@@ -59,6 +60,8 @@ def position(req):
     if not board.is_valid() or board.is_game_over():
         raise HTTPException(422, "Invalid or finished position")
     if req.history is not None:
+        if len(req.history.moves) > HISTORY_PLIES and not bullet_history:
+            raise HTTPException(422, "At most seven prior plies are supported")
         # A supplied history must identify both endpoints, including rights and counters.
         if len(req.fen.split()) != 6 or len(req.history.root_fen.split()) != 6:
             raise HTTPException(422, "History requires complete FENs")
