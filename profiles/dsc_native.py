@@ -718,7 +718,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             raise HTTPException(422, "Expected the computer to move")
         response.headers["Cache-Control"] = "no-store"
         lines = await run_in_threadpool(players.plans, board)
-        return dict(player="caruana", fen=req.fen, lines=lines, revision=REVISION,
+        return dict(player="caruana", fen=req.fen, lines=lines, plan_version=2, revision=REVISION,
                     bullet_revision=BULLET_REVISION, history_plies=len(board.move_stack))
 
     @service.post("/move")

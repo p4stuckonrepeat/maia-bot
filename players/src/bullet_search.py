@@ -1,6 +1,5 @@
 """Small, batched lookahead using the two bundled Caruana networks."""
 from copy import copy
-import random
 
 import chess
 import numpy as np
@@ -666,25 +665,48 @@ def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *,
     return avoid_rook_loop(history, moves, result)
 
 
-def prepared_choice(choices, weights, rng):
-    """Offer one clear reply or sample a well-supported pair of alternatives."""
-    if not weights.any():
+def prepared_choice(choices, weights):
+    """Do not sample a runner-up before the actual turn."""
+    if not len(choices) or not np.isfinite(weights).all():
         return None
-    order = np.argsort(-weights)
-    first = order[0]
-    if len(order) == 1 or weights[first] >= .85:
-        return choices[first]
-    second = order[1]
-    if weights[first] < .50 and weights[first] + weights[second] < .78:
-        return None
-    if weights[second] < .15:
-        return choices[first]
-    return rng.choices([choices[first], choices[second]], weights=weights[order[:2]])[0]
+    first = int(weights.argmax())
+    return choices[first] if weights[first] >= .62 else None
 
 
-def plan_replies(bot, history, rng=None):
-    """Prepare conditional arrows without consuming the game's random draws."""
-    rng = rng or random.Random()
+def preparation_reason(before, after, trigger, move, probability, reviewed, instinct, familiar):
+    """Require a concrete reason and independent support for speculative replies."""
+    from bullet_net import tactical_balance
+
+    if not after.is_legal(move) or allows_mate(after, move):
+        return None
+    if after.legal_moves.count() == 1:
+        return "forced"
+    if after.gives_check(move):
+        result = after.copy(stack=False)
+        result.push(move)
+        if result.is_checkmate():
+            return "mate"
+    # A narrow review can normalize a weak move to 100%. Require support
+    # from the tactical policy before narrowing, even on a checking move.
+    if instinct < .45 or tactical_balance(after, move) < 0:
+        return None
+    if before.is_capture(trigger) and after.is_capture(move) and move.to_square == trigger.to_square:
+        return "recapture"
+    if probability < .12 or reviewed < .75 or instinct < .60:
+        return None
+    if after.is_check():
+        return "evasion"
+    if familiar:
+        return "book"
+    if (after.is_attacked_by(not after.turn, move.from_square)
+            and not before.is_attacked_by(not after.turn, move.from_square)
+            and not quiet_return(after, move) and reviewed >= .85):
+        return "defense"
+    return None
+
+
+def plan_replies(bot, history):
+    """Precompute only clear, trigger-specific replies without touching game RNG."""
     moves, likelihood, _ = bot.policy(history)
     # Estimate opening replies from games where Caruana faced them, not
     # just from what he himself tends to play on the other side.
@@ -709,13 +731,12 @@ def plan_replies(bot, history, rng=None):
         choices, instinct, raw = bot.bullet_net.policy(board, remaining, include_raw=True, preparing=True)
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
         weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw, preparing=True)
-        response = prepared_choice(choices, weights, rng)
-        if response is None or not board.is_legal(response) or allows_mate(board, response):
+        response = prepared_choice(choices, weights)
+        if response is None:
             continue
-        # A preview cannot confirm compensation on the eventual clock.
-        # Leave speculative sacrifices to the actual turn.
-        from bullet_net import tactical_balance
-        if len(choices) > 1 and not board.gives_check(response) and tactical_balance(board, response) <= -3:
-            continue
-        plans.append(dict(trigger=moves[i].uci(), move=response.uci()))
+        j = choices.index(response)
+        reason = preparation_reason(history.board, board, moves[i], response, likelihood[i],
+                                    weights[j], instinct[j], familiar)
+        if reason:
+            plans.append(dict(trigger=moves[i].uci(), move=response.uci(), reason=reason))
     return plans
