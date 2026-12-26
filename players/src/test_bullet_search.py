@@ -771,6 +771,48 @@ class QuietPreferenceTests(unittest.TestCase):
         self.assertLess(choice(0., 10.001), .501)
         self.assertGreater(choice(0., 15), choice(0., 12))
 
+    def test_preventing_knight_entry_is_a_real_alternative(self):
+        from bullet_plans import quiet_preferences
+        board = chess.Board("r1bq1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1N2/PP3PPP/R1BQKB1R w KQ - 0 10")
+        moves = [board.parse_san(m) for m in ("Be2", "h3", "a4")]
+        weights = np.array([.78, .20, .02])
+        scores = np.array([.40, .40, .30])
+        strategic = np.array([.70, .16, .01])
+        raw = np.array([.03, .10, .45])
+        old = quiet_preferences(board, moves, weights, scores, strategic)
+        result = quiet_preferences(board, moves, weights, scores, strategic, raw=raw)
+        self.assertGreater(result[1], old[1])  # h3 covers g4 against ...Ng4
+        self.assertLess(result[0], old[0])
+        self.assertEqual(result.argmax(), 0)
+        self.assertEqual(result[2], weights[2])
+        self.assertAlmostEqual(result.sum(), 1.)
+        self.assertFalse(board.move_stack)
+
+    def test_context_distinguishes_open_file_from_unexplained_pawn_move(self):
+        from bullet_plans import quiet_preferences
+        board = chess.Board("r2q1rk1/pp2bppp/2n1pn2/3p4/3P4/2N1PN2/PP1QBPPP/R4RK1 w - - 0 14")
+        moves = [board.parse_san(m) for m in ("Rac1", "Rfc1", "g3")]
+        scores = np.full(3, .50)
+        weights = np.array([.6, .3, .1])
+        strategic = np.array([.26, .14, .11])
+        old = quiet_preferences(board, moves, weights, scores, strategic)
+        result = quiet_preferences(board, moves, weights, scores, strategic,
+                                   raw=np.array([.16, .26, .002]))
+        self.assertGreater(result[1], old[1])
+        self.assertLess(result[2], old[2])
+        self.assertAlmostEqual(result.sum(), 1.)
+        np.testing.assert_array_equal(weights, [.6, .3, .1])
+
+    def test_context_cannot_restore_an_excluded_move_or_reward_an_idle_step(self):
+        from bullet_plans import quiet_preferences
+        board = chess.Board("r2q1rk1/pp2bppp/2n1pn2/3p4/3P4/2N1PN2/PP1QBPPP/R4RK1 w - - 0 14")
+        moves = [board.parse_san(m) for m in ("Rac1", "Rfc1", "g3")]
+        weights = np.array([.8, 0., .2])
+        scores = np.full(3, .5)
+        result = quiet_preferences(board, moves, weights, scores, weights,
+                                   raw=np.array([.05, .5, .45]))
+        np.testing.assert_allclose(result, weights)
+
     def test_quiet_vote_leaves_captures_and_exclusions_alone(self):
         from bullet_plans import quiet_preferences
         board = line("e4", "e5", "Nf3", "Nc6").board
@@ -799,7 +841,8 @@ class QuietPreferenceTests(unittest.TestCase):
         moves = [board.parse_san(m) for m in ("Ne5", "Rfe8", "Nd6", "Nb6")]
         weights = np.array([.6,.02,.2,.18])
         vote = np.array([.1,.7,.1,.1])
-        new = quiet_preferences(board, moves, weights, np.array([.5,.5,.5,.3]), vote)
-        self.assertEqual(new[1], weights[1])
-        self.assertEqual(new[3], weights[3])
-        self.assertAlmostEqual(new.sum(), 1)
+        for raw in (None, vote):
+            new = quiet_preferences(board, moves, weights, np.array([.5,.5,.5,.3]), vote, raw=raw)
+            self.assertEqual(new[1], weights[1])
+            self.assertEqual(new[3], weights[3])
+            self.assertAlmostEqual(new.sum(), 1)

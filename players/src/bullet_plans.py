@@ -238,7 +238,69 @@ def quiet_route(board, move, origins):
     return 1.
 
 
-def quiet_preferences(board, moves, weights, scores, strategic, *, seconds=15.):
+def quiet_goal(board, move, plans):
+    """Look for a concrete reason to give a second choice more weight."""
+    side = board.turn
+    src, dst = move.from_square, move.to_square
+    piece = board.piece_type_at(src)
+    if move in plans or board.is_castling(move):
+        return True
+    home = 0 if side else 7
+    if piece in (chess.KNIGHT, chess.BISHOP) and src // 8 == home and dst // 8 != home:
+        return True
+    if piece == chess.KNIGHT and knight_outpost(board, dst):
+        return True
+    if piece == chess.ROOK and src % 8 != dst % 8 and not board.pawns & chess.BB_FILES[dst % 8]:
+        return True
+
+    after = board.copy(stack=False)
+    after.push(move)
+    if board.is_attacked_by(not side, src) and not after.is_attacked_by(not side, dst):
+        return True
+    added = after.attacks_mask(dst) & after.pin_mask(side, dst) & ~board.attacks_mask(src)
+    enemy = after.occupied_co[not side]
+    targets = enemy if piece == chess.PAWN else enemy & ~board.pawns
+    if added & targets:
+        return True
+    # Cover a threatened piece or stop an enemy minor from entering.
+    for sq in chess.scan_forward(added & after.occupied_co[side]):
+        if after.is_attacked_by(not side, sq):
+            return True
+    if piece == chess.PAWN:
+        minors = enemy & (board.bishops | board.knights)
+        return any(after.generate_legal_moves(from_mask=minors, to_mask=added & ~after.occupied))
+    return False
+
+
+def plan_vote(board, moves, safe, strategic, raw, plans, route, share):
+    """Use recent play to distinguish credible alternatives from weak suggestions."""
+    vote = strategic[safe].copy()
+    if raw is None:
+        return vote
+    # Compare predictions on the same set. A lot of the raw model's mass
+    # can be on captures that were never eligible for this vote.
+    context = raw[safe]
+    context_mass = context @ share
+    if context_mass <= 0:
+        return vote
+    leader = int(np.argmax(vote * share))
+    joint = np.sqrt(vote * context * ((vote @ share) / context_mass))
+    for j, i in enumerate(safe):
+        if j == leader or route[j] < 1:
+            continue
+        if joint[j] > vote[j] and .02 <= vote[j] < vote[leader] and raw[i] >= .04:
+            # The context model can back a plan without making it the
+            # automatic favorite or reviving a suggestion with tiny odds.
+            if quiet_goal(board, moves[i], plans):
+                vote[j] = min(joint[j], 2 * vote[j], vote[leader])
+        elif joint[j] < vote[j] and vote[j] < .12 and raw[i] < .04:
+            if not quiet_goal(board, moves[i], plans):
+                vote[j] = joint[j]
+    return vote
+
+
+def quiet_preferences(board, moves, weights, scores, strategic, *, seconds=15.,
+                      raw=None, plans=frozenset()):
     """Blend safe, quiet alternatives with recent maneuvers and position preferences."""
     from bullet_net import tactical_balance
     from practice_rules import quiet_return
@@ -259,7 +321,7 @@ def quiet_preferences(board, moves, weights, scores, strategic, *, seconds=15.):
     share = np.clip((.04 - (scores.max() - scores[safe])) / .02, 0., 1.)
     origins = quiet_origins(board)
     route = np.array([quiet_route(board, moves[i], origins) for i in safe])
-    vote = strategic[safe] * share * route
+    vote = plan_vote(board, moves, safe, strategic, raw, plans, route, share) * share * route
     if not vote.sum():
         return weights
     pool = weights[safe] * share
