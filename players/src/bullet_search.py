@@ -571,10 +571,11 @@ def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *,
     candidates, player, _ = bot.policy(history)
     by_move = dict(zip(candidates, player))
     strategic = np.array([by_move[m] for m in moves])
-    if toby is not None and middle and not preparing and raw is not None:
+    prediction = toby.result(moves) if toby is not None and middle and not preparing else None
+    if prediction is not None and raw is not None:
         # Use the network's full legal distribution before shortlisting.
         # Retain Caruana context and apply temperature only at the final draw.
-        predicted = np.asarray(toby)
+        predicted = np.asarray(prediction)
         strategic = .65 * predicted + .35 * strategic
         raw = .65 * predicted + .35 * raw
     if familiar:

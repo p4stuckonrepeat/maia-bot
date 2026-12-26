@@ -1,8 +1,14 @@
 FROM node:22-bookworm-slim AS toby
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
 WORKDIR /toby
-COPY players/toby/ ./
+COPY players/toby/install.sh players/toby/worker.mjs ./
 RUN sh install.sh
+
+FROM python:3.12-slim-trixie AS toby_cpu
+RUN pip install --no-cache-dir onnx==1.19.1 numpy==2.2.6 protobuf==6.33.0 ml_dtypes==0.5.3
+COPY players/toby/optimize.py /optimize.py
+COPY --from=toby /toby /toby
+RUN python /optimize.py /toby/toby2_b.body.b8lot.onnx /toby/toby2_b.body.b8lot.onnx
 
 FROM python:3.12-slim-trixie AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates
@@ -44,7 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
 COPY --from=build /usr/local /usr/local
 COPY --from=build /models /models
 COPY --from=toby /usr/local/bin/node /usr/local/bin/node
-COPY --from=toby /toby /toby
+COPY --from=toby_cpu /toby /toby
 COPY profiles/toby.py profiles/test_toby.py /app/profiles/
 WORKDIR /app
 COPY calibration/human-stats.json calibration/

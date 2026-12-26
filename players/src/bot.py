@@ -127,21 +127,25 @@ class Bot:
                     remaining = s.estimated_remaining(h.board.ply())
                 else:
                     remaining = min(1., max(0., clock / base))
-                moves, probs, raw = s.bullet_net.policy(h.board, remaining, include_raw=True)
                 board = h.board
                 familiar = board.ply() < 16 and book_key(board) in s.bullet_net.continuations
                 seconds = remaining * (base or 60)
                 toby = None
-                if (s.toby is not None and seconds >= 10 and board.ply() >= 16
+                if (s.toby is not None and seconds >= 6 and board.ply() >= 16
                         and board.occupied.bit_count() > 12 and not board.is_check()
-                        and np.count_nonzero(probs) > 1):
-                    toby = s.toby.predict(board, moves, base or 60, seconds, opponent_clock,
-                                          timeout=min(1.6, seconds * .06))
+                        and board.legal_moves.count() > 1):
+                    # Run the worker concurrently with both local policies and
+                    # the forced-line checks. The budget includes that overlap.
+                    toby = s.toby.submit(board, base or 60, seconds, opponent_clock,
+                                         timeout=min(.4, seconds * .035))
+                moves, probs, raw = s.bullet_net.policy(board, remaining, include_raw=True)
+                if np.count_nonzero(probs) <= 1:
+                    toby = None
                 weights = review_bullet(s, h, moves, probs, seconds, familiar, raw, toby=toby)
                 index = s.rng.choices(range(len(moves)), weights=weights)[0]
                 move, info = s._result(board, moves, weights, index, 0, clock, base, opp_last, pace, practice,
                                        familiar, float(probs[index]))
-                info["toby_used"] = toby is not None
+                info["toby_used"] = toby is not None and toby.used
                 return move, info
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
@@ -276,4 +280,9 @@ class Bot:
             if practice:
                 info['think'] = practice_delay(info['think'], base, clock, uncertainty,
                                                len(ms) == 1, rec)
+                # The board subtracts elapsed computation from this target.
+                # Preserve quick replies and compress long Bullet pauses.
+                budget = min(.7, clock / 24)
+                if budget > 0:
+                    info['think'] /= 1 + info['think'] / budget
         return m, info

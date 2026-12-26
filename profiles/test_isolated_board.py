@@ -146,8 +146,8 @@ class IsolatedBoard(unittest.TestCase):
                 self.clock.advance(1.)
                 state = games.move(HumanMoveRequest(session_id=sid, revision=revision, move=move))
                 self.assertEqual(state["black_ms"], 60000 - 500 * (revision + 1))
-        self.assertEqual(calls, [dict(base=60, clock=60, opp_last=1, pace=None),
-                                 dict(base=60, clock=59.5, opp_last=1, pace=.25)])
+        self.assertEqual(calls, [dict(base=60, clock=60, opponent_clock=59, opp_last=1, pace=None),
+                                 dict(base=60, clock=59.5, opponent_clock=58, opp_last=1, pace=.25)])
         games.reset(RevisionRequest(session_id=sid, revision=2))
         self.assertIsNone(games.games[sid].pace)
 
