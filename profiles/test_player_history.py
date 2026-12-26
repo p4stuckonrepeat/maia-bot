@@ -96,3 +96,46 @@ class BulletHistory(unittest.TestCase):
                            dict(history=dict(root_fen=chess.STARTING_FEN,moves=['a2a3']*601))):
                 self.assertEqual(client.post('/move', headers=KEY, json=data | change).status_code,422)
             self.assertEqual(client.post('/move', json=data).status_code,401)
+
+
+class BulletContention(unittest.TestCase):
+    def test_duplicates_join_but_different_positions_are_bounded(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from fastapi import HTTPException
+        from .players import BulletRequests
+        queue = BulletRequests()
+        started = [Event() for _ in range(3)]
+        release = Event()
+
+        def run(i):
+            started[i].set()
+            release.wait(3)
+            return i
+
+        with ThreadPoolExecutor(4) as pool:
+            jobs = [pool.submit(queue.run, i, lambda i=i: run(i)) for i in range(3)]
+            try:
+                self.assertTrue(all(e.wait(1) for e in started))
+                self.assertTrue(queue.busy.is_set())
+                with self.assertRaises(HTTPException) as error:
+                    queue.run(4, lambda: 4)
+                self.assertEqual(error.exception.status_code, 429)
+                duplicate = pool.submit(queue.run, 1, lambda: 99)
+                from concurrent.futures import TimeoutError
+                with self.assertRaises(TimeoutError):
+                    duplicate.result(.1)
+            finally:
+                release.set()
+            self.assertEqual([j.result() for j in jobs], [0, 1, 2])
+            self.assertEqual(duplicate.result(), 1)
+        self.assertFalse(queue.busy.is_set())
+        self.assertEqual(queue.run(1, lambda: 99), 99)
+
+    def test_error_releases_capacity(self):
+        from .players import BulletRequests
+        queue = BulletRequests()
+        with self.assertRaises(ValueError):
+            queue.run(1, lambda: int("invalid"))
+        self.assertFalse(queue.busy.is_set())
+        self.assertEqual(queue.run(1, lambda: 42), 42)

@@ -705,7 +705,7 @@ def preparation_reason(before, after, trigger, move, probability, reviewed, inst
     return None
 
 
-def plan_replies(bot, history):
+def plan_replies(bot, history, *, should_yield=None):
     """Precompute only clear, trigger-specific replies without touching game RNG."""
     moves, likelihood, _ = bot.policy(history)
     # Estimate opening replies from games where Caruana faced them, not
@@ -718,7 +718,7 @@ def plan_replies(bot, history):
         likelihood = (np.array(counts) + 24 * likelihood) / (sum(counts) + 24)
     plans = []
     for i in np.argsort(-likelihood)[:3]:
-        if likelihood[i] < .07:
+        if (should_yield and should_yield()) or likelihood[i] < .07:
             break
         branch = child(history, moves[i], stack=12)
         board = branch.board
@@ -730,6 +730,8 @@ def plan_replies(bot, history):
         remaining = bot.estimated_remaining(board.ply())
         choices, instinct, raw = bot.bullet_net.policy(board, remaining, include_raw=True, preparing=True)
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
+        if should_yield and should_yield():
+            break
         weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw, preparing=True)
         response = prepared_choice(choices, weights)
         if response is None:

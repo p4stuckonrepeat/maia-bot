@@ -1,4 +1,5 @@
 """Adapter for the uploaded Tal and Caruana practice networks."""
+from concurrent.futures import Future, TimeoutError as FutureTimeout
 import os
 import threading
 import time
@@ -11,7 +12,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 33
+BULLET_REVISION = 34
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -63,6 +64,46 @@ class RecentTurns:
         return board
 
 
+def player_busy():
+    return HTTPException(429, "Player busy", headers={"Retry-After": "1"})
+
+
+class BulletRequests:
+    """Bound concurrent work to one selection and two waiting positions."""
+
+    def __init__(self):
+        self.guard = threading.Lock()
+        self.pending = {}
+        self.busy = threading.Event()
+
+    def run(self, key, select):
+        with self.guard:
+            result = self.pending.get(key)
+            owner = result is None
+            if owner:
+                if len(self.pending) >= 3:
+                    raise player_busy()
+                self.pending[key] = result = Future()
+                self.busy.set()
+        if not owner:
+            try:
+                return result.result(timeout=2.)
+            except FutureTimeout:
+                raise player_busy() from None
+        try:
+            value = select()
+            result.set_result(value)
+            return value
+        except Exception as exc:
+            result.set_exception(exc)
+            raise
+        finally:
+            with self.guard:
+                del self.pending[key]
+                if not self.pending:
+                    self.busy.clear()
+
+
 class Players:
     """One warmed, serialized network per player."""
 
@@ -70,6 +111,7 @@ class Players:
         from src.bot import Bot
         self.turns = RecentTurns()
         self.planning = threading.Lock()
+        self.bullet = BulletRequests()
         self.toby = None
         if directory := os.getenv("TOBY_DIR"):
             from .toby import Toby
@@ -86,15 +128,27 @@ class Players:
             self.locks[profile] = threading.Lock()
             self.pick(profile, chess.Board())
 
-    def pick(self, profile: str, board: chess.Board, **options) -> tuple[chess.Move, dict]:
+    def pick(self, profile: str, board: chess.Board, *, request_key=None, **options):
+        bullet = profile == "hiraku" and (options.get("control") == "bullet"
+                    if options.get("control") else 0 < (options.get("base") or 0) <= 120)
+        if not bullet:
+            return self._pick(profile, board, .1, options)
+        clock = options.get("clock")
+        wait = .95 if clock is None else min(.95, max(.05, clock * .10))
+        # Isolated games get unique slots. Only identical stateless lookups
+        # can join another request, and only until its calculation finishes.
+        return self.bullet.run(request_key if request_key is not None else object(),
+                               lambda: self._pick(profile, board, wait, options))
+
+    def _pick(self, profile, board, wait, options):
         """Replay the supplied legal history before using the player's original selector."""
         from src.bot import History
         history = History(board.root())
         for move in board.move_stack:
             history.push(move)
         lock = self.locks[profile]
-        if not lock.acquire(timeout=.1):
-            raise HTTPException(429, "Player busy", headers={"Retry-After": "1"})
+        if not lock.acquire(timeout=wait):
+            raise player_busy()
         try:
             bot = self.bots[profile]
             move, info = bot.choose(history, **options)
@@ -109,14 +163,14 @@ class Players:
         from bullet_search import plan_replies
         # ONNX inference is thread safe. Limit speculation separately so
         # an arriving move request never waits for the prediction lock.
-        if not self.planning.acquire(blocking=False):
+        if self.bullet.busy.is_set() or not self.planning.acquire(blocking=False):
             return []
         try:
             board = opening_history(board)
             history = History(board.root())
             for move in board.move_stack:
                 history.push(move)
-            return plan_replies(self.bots["hiraku"], history)
+            return plan_replies(self.bots["hiraku"], history, should_yield=self.bullet.busy.is_set)
         finally:
             self.planning.release()
 
@@ -128,7 +182,10 @@ class Players:
         clock = base if req.clock_ms is None else req.clock_ms / 1000
         estimate_pressure = (req.clock_ms is None and control == "bullet"
                              and PLAYERS[req.personality] == "caruana")
-        move, info = self.pick(req.personality, board, practice=True, clock=clock,
+        key = None
+        if control == "bullet" and req.personality == "hiraku":
+            key = (board.root().fen(), tuple(board.move_stack), board.fen(), base, clock, estimate_pressure)
+        move, info = self.pick(req.personality, board, request_key=key, practice=True, clock=clock,
                                base=base, estimate_pressure=estimate_pressure, control=control)
         elapsed = round((time.monotonic() - start) * 1000)
         instant = control == "bullet" or (req.instant_book and info["known"])
