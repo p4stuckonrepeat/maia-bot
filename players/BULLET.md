@@ -19,12 +19,15 @@ They pass the same immediate mate check and subsequent selection rules.
 This restores occasional lines such as 1.Nc3. The cutoffs are local choices.
 
 Run `python players/audit_bullet_openings.py ARCHIVE_DIR` on the same
-archives as training. The audit uses the first history for each position
-and a fixed 45-second review budget. On 633 held-out decisions across
+archives as training. The audit now preserves all 227 move orders across 195 positions
+and uses a fixed 45-second review budget. Inspired by the use of grouped
+game insights in [Kaladin](https://github.com/lichess-org/kaladin), it reports
+results by color and first move. It uses no classifier or detection scores.
+Small subgroups should be interpreted cautiously. On 633 held-out decisions across
 195 positions, the number of recorded moves assigned zero probability
 fell from 37 to 22. Top matches stayed at 356. Expected sampled agreement
-fell from 45.32% to 45.05% while the multiclass Brier score improved from
-0.55825 to 0.55598 (lower is better). These exploratory results measure
+fell from 45.29% to 45.02% while the multiclass Brier score improved from
+0.55861 to 0.55633 (lower is better). These exploratory results measure
 repertoire coverage and calibration, without establishing playing strength.
 
 ## Bullet selector revision 17
