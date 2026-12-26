@@ -35,7 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("bullet_revision") == 32 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("bullet_revision") == 33 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
@@ -97,7 +97,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 32
+                assert reply["bullet_revision"] == 33
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
@@ -241,14 +241,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 32
+            assert reply["revision"] == revision and reply["bullet_revision"] == 33
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "caruana" and reply["backend_selector"] == "player-onnx-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert bool(toby_times) == (clock is None)
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v32", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v33", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
     count = 0
@@ -256,14 +256,26 @@ def check_bullet_contract(bullet, start, revision):
         side = "w" if payload["side"] == "b" else "b"
         plan = post("/premoves", payload | dict(side=side))
         trail = payload["history"]["moves"]
-        assert plan["revision"] == revision and plan["bullet_revision"] == 32
+        assert plan["revision"] == revision and plan["bullet_revision"] == 33
         assert plan["fen"] == payload["fen"] and plan["history_plies"] == len(trail)
+        assert plan["plan_version"] == 2
         for line in plan["lines"]:
+            assert line["reason"] in {"mate", "book", "defense", "recapture", "evasion", "forced"}
             assert line["trigger"] in legal
             after = post("/players/api/pos", {"moves": trail + [line["trigger"]]})
             assert line["move"] in after["legal"]
             count += 1
     print("verified prepared replies on full histories", count)
+    for trail, expected in [(["e2e4", "c7c5", "g1f3", "d7d6", "d2d4"], True),
+                            (["d2d4", "d7d5", "c2c4"], False)]:
+        pos = post("/players/api/pos", {"moves": trail})
+        plan = post("/premoves", bullet | dict(fen=pos["fen"], side="w",
+                    history=dict(root_fen=start, moves=trail)))
+        if expected:
+            assert dict(trigger="c5d4", move="f3d4", reason="recapture") in plan["lines"]
+        else:
+            assert not plan["lines"]
+    print("verified conditional recapture and abstention")
 
 
 def check_isolated_practice():

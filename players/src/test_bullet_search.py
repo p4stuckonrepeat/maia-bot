@@ -455,18 +455,17 @@ class SearchTests(unittest.TestCase):
         result = review_alternatives(w, scores, False)
         self.assertGreater(result[1], result[0])
         pending = review_alternatives(w, scores, True)
-        self.assertIsNone(prepared_choice(["a", "b", "c"], pending, random.Random(1)))
+        self.assertIsNone(prepared_choice(["a", "b", "c"], pending))
         clear = review_alternatives(w, np.array([.6, .48, .46]), True)
         np.testing.assert_array_equal(clear, [.6, 0., 0.])
 
-    def test_prepared_choice_keeps_diversity_without_forcing_ambiguous_lines(self):
+    def test_prepared_choice_requires_a_clear_leader(self):
         choices = ["Nc3", "Nf3", "a3"]
-        rng = random.Random(147)
         supported = np.array([.74, .23, .03])
-        replies = {prepared_choice(choices, supported, rng) for _ in range(50)}
-        self.assertEqual(replies, {"Nc3", "Nf3"})
-        self.assertIsNone(prepared_choice(choices, np.array([.4, .3, .3]), rng))
-        self.assertEqual(prepared_choice(choices, np.array([.9, .1, 0.]), rng), "Nc3")
+        self.assertEqual(prepared_choice(choices, supported), "Nc3")
+        self.assertIsNone(prepared_choice(choices, np.array([.51, .49, 0.])))
+        self.assertIsNone(prepared_choice(choices, np.array([.4, .3, .3])))
+        self.assertEqual(prepared_choice(choices, np.array([.9, .1, 0.])), "Nc3")
 
     def test_quiet_alternative_does_not_discourage_a_free_piece(self):
         board = line("e4", "e5", "Nf3", "Bc5").board
@@ -525,13 +524,33 @@ class SearchTests(unittest.TestCase):
         include_repertoire(b, moves, selected, {m.uci(): i for i, m in enumerate(moves)})
         self.assertEqual(selected, [0, 19, 18, 17])
 
+    def test_premoves_abstain_without_a_concrete_reason(self):
+        bot = Bot("caruana", threads=1, seed=3)
+        self.addCleanup(bot.close)
+        self.assertEqual(plan_replies(bot, line("d4", "d5", "c4")), [])
+        self.assertEqual(plan_replies(bot, line("e4", "c5")), [])
+        plans = plan_replies(bot, line("e4"))
+        self.assertTrue(any(p["trigger"] == "c7c5" and p["reason"] == "book" for p in plans))
+        self.assertEqual(plans, plan_replies(bot, line("e4")))
+
+    def test_premove_rejects_losing_checks_and_false_confidence(self):
+        from bullet_search import preparation_reason
+        before = line("e4", "e5", "Nf3", "Nc6", "Bc4").board
+        trigger = before.parse_san("Nf6")
+        after = before.copy()
+        after.push(trigger)
+        self.assertIsNone(preparation_reason(before, after, trigger, after.parse_san("Bxf7+"),
+                                             .9, .95, .95, True))
+        self.assertIsNone(preparation_reason(before, after, trigger, after.parse_san("d3"),
+                                             .9, 1., .10, True))
+
     def test_conditional_sicilian_recapture(self):
         h = line("e4", "c5", "Nf3", "d6", "d4")
         bot = Bot("caruana", threads=1, seed=3)
         self.addCleanup(bot.close)
         before = h.board.fen(), bot.rng.getstate()
         lines = plan_replies(bot, h)
-        self.assertIn(dict(trigger="c5d4", move="f3d4"), lines)
+        self.assertIn(dict(trigger="c5d4", move="f3d4", reason="recapture"), lines)
         self.assertLessEqual(len(lines), 3)
         for plan in lines:
             board = h.board.copy()

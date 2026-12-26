@@ -1,6 +1,5 @@
 """Measure process CPU, excluding initialization, on a fixed Sicilian line."""
 from copy import deepcopy
-import random
 import time
 
 import numpy as np
@@ -26,10 +25,9 @@ def probe():
             elapsed.append(1000*(time.process_time()-start))
             assert h.board.is_legal(move)
         print(seconds, np.percentile(elapsed, [50, 95, 100]))
-    rng = random.Random(23)
     count = 0
     for h in positions[:12]:
-        for pair in plan_replies(player, h, rng):
+        for pair in plan_replies(player, h):
             board = h.board.copy()
             board.push_uci(pair['trigger'])
             board.push_uci(pair['move'])
