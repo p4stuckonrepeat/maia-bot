@@ -224,6 +224,28 @@ def include_repertoire(board, moves, selected, counts):
             selected.append(i)
 
 
+def include_follow_up(board, moves, selected, prior, instinct):
+    """Keep one playable continuation when the fast shortlist would omit it."""
+    if len(board.move_stack) < 2 or len(selected) != 2:
+        return
+    previous = board.move_stack[-2]
+    # The last piece may have been captured. A move back under attack can
+    # still be a legitimate retreat, unlike an unforced change of mind.
+    if board.color_at(previous.to_square) != board.turn:
+        return
+    from bullet_net import tactical_balance
+    for i in np.argsort(-prior):
+        if prior[i] < .1 * prior[selected[0]]:
+            break
+        move = moves[i]
+        if i in selected or move.from_square != previous.to_square or instinct[i] < .04:
+            continue
+        if (not quiet_return(board, move) and not allows_mate(board, move)
+                and tactical_balance(board, move) >= 0):
+            selected.append(i)
+            return
+
+
 def allows_pawn_chase(board, move):
     """Can a supported pawn reach the sixth or seventh rank with tempo?"""
     side = board.turn
@@ -281,6 +303,51 @@ def follow_through(board, moves, weights, scores, instinct, preparing):
     return result / result.sum()
 
 
+def heavy_against_pawn(board):
+    side = board.turn
+    return (board.occupied.bit_count() == 4 and bool(board.pawns & board.occupied_co[not side])
+            and bool((board.rooks | board.queens) & board.occupied_co[side]))
+
+
+def last_pawn(history, moves, instinct):
+    """Convert rook or queen versus one pawn without giving away the win."""
+    board = history.board
+    if not heavy_against_pawn(board):
+        return None
+    conversions = []
+    for i, move in enumerate(moves):
+        if not board.is_capture(move):
+            continue
+        after = child(history, move).board
+        if not after.is_stalemate() and not any(after.generate_legal_captures()):
+            conversions.append(i)
+    if not conversions:
+        return None
+    result = np.zeros_like(instinct)
+    result[conversions] = instinct[conversions] + 1e-8
+    return result / result.sum()
+
+
+def avoid_rook_loop(history, moves, weights):
+    """Avoid shuffling against a distant pawn when a safe alternative exists."""
+    board = history.board
+    if not heavy_against_pawn(board):
+        return weights
+    # Repetition may be the best defense against imminent promotion.
+    advanced = (chess.BB_RANK_2 | chess.BB_RANK_3 if board.turn
+                else chess.BB_RANK_6 | chess.BB_RANK_7)
+    if board.pawns & advanced:
+        return weights
+    safe = np.zeros_like(weights)
+    for i in np.flatnonzero(weights):
+        branch = child(history, moves[i])
+        b = branch.board
+        if (branch.seen[b._transposition_key()] == 1 and not b.is_stalemate()
+                and not any(b.generate_legal_captures())):
+            safe[i] = weights[i]
+    return safe / safe.sum() if safe.any() else weights
+
+
 def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
     board = history.board
     if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
@@ -289,8 +356,11 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
     first = moves[instinct.argmax()]
     if board.gives_check(first) and child(history, first).board.is_checkmate():
         return instinct
+    conversion = last_pawn(history, moves, instinct)
+    if conversion is not None:
+        return conversion
     if seconds <= 1:
-        return instinct
+        return avoid_rook_loop(history, moves, instinct)
 
     # Both policies score all legal moves. Give resources missed by the small
     # network a path back in, even if its shortlist assigned them zero mass.
@@ -308,6 +378,8 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             selected.append(i)
         if len(selected) == limit:
             break
+    if seconds <= 10 and not preparing:
+        include_follow_up(board, moves, selected, prior, instinct)
     if familiar and seconds > 10:
         key = ' '.join(board.fen().split()[:4])
         include_repertoire(board, moves, selected, bot.bullet_net.continuations[key])
@@ -335,7 +407,7 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             return np.zeros_like(instinct)
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
-    return result
+    return avoid_rook_loop(history, moves, result)
 
 
 def prepared_choice(choices, weights, rng):
@@ -375,10 +447,10 @@ def plan_replies(bot, history, rng=None):
         if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
             continue
         key = ' '.join(board.fen().split()[:4])
-        # A book majority alone used to force the same continuation every
-        # time. Use the same legal Bullet policy as an ordinary turn.
+        # Speculation uses an estimated clock. Keep the bounded v19 review
+        # and save the richer context and follow-up for a confirmed turn.
         remaining = bot.estimated_remaining(board.ply())
-        choices, instinct, raw = bot.bullet_net.policy(board, remaining, include_raw=True)
+        choices, instinct, raw = bot.bullet_net.policy(board, remaining, include_raw=True, preparing=True)
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
         weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw, preparing=True)
         response = prepared_choice(choices, weights, rng)
