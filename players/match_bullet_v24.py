@@ -16,18 +16,20 @@ OPENINGS = ('e4 e5 Nf3 Nc6 Bc4 Bc5',
 
 def batch(index):
     root = Path(__file__).resolve().parent
+    revision = int(sys.argv[2]) if len(sys.argv) > 2 else 24
+    seeds = {24: (241, 397), 25: (251, 419)}[revision]
     workers = [subprocess.Popen([sys.executable, '-B', str(root / 'duel_bullet.py'),
                                 'worker', str(path), 'caruana'],
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
                for path in [Path(sys.argv[1]).resolve(),root]]
     try:
         games = []
-        for seed in (241, 397):
+        for seed in seeds:
             for white in (True,False):
                 number = index*4+len(games)+1
                 game = chess.pgn.Game()
-                names = ['Caruana Bullet v23','Caruana Bullet v24']
-                game.headers.update(Event='Bullet v24 offline paired practice', Site='Local',
+                names = [f'Caruana Bullet v{v}' for v in (revision-1, revision)]
+                game.headers.update(Event=f'Bullet v{revision} offline paired practice', Site='Local',
                                     Round=str(number), White=names[white], Black=names[not white],
                                     Seed=str(seed), TimeControl='60')
                 board = chess.Board()

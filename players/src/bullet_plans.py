@@ -179,3 +179,27 @@ def loses_queen(board, move):
         finally:
             line.pop()
     return False
+
+
+def quiet_preferences(board, moves, weights, scores, strategic):
+    """Let the player model decide between sound, similarly valued quiet plans."""
+    from bullet_net import tactical_balance
+    from practice_rules import quiet_return
+
+    if board.is_check():
+        return weights
+    eligible = [i for i, move in enumerate(moves)
+                if weights[i] and scores[i] >= scores.max() - .04
+                and not (move.promotion or board.is_capture(move) or board.gives_check(move)
+                         or quiet_return(board, move))]
+    if len(eligible) < 2:
+        return weights
+    safe = [i for i in eligible if tactical_balance(board, moves[i]) >= 0]
+    if len(safe) < 2:
+        return weights
+    vote = strategic[safe]
+    if not vote.sum():
+        return weights
+    result = weights.copy()
+    result[safe] += .75 * (weights[safe].sum() * vote / vote.sum() - weights[safe])
+    return result
