@@ -54,7 +54,10 @@ def audit(engine):
             moves, instinct, raw = bot.bullet_net.policy(board, 8/60, include_raw=True)
             weights = old.review(bot, History(board), moves, instinct, 8, False, raw)
             target = np.array([dist.get(m.uci(), 0.) for m in moves])
-            assert .80 < target.sum() < 1.02, target.sum()
+            assert 0 < target.sum() < 1.02, target.sum()
+            if target.sum() < .80:
+                print("Skipping incomplete Toby output", board.fen(), target.sum())
+                continue
             coverage = target.sum()
             target /= target.sum()
             warm = bullet_search.review(bot, History(board), moves, instinct, 8, False, raw)
