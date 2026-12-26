@@ -135,18 +135,18 @@ def guard_queen(board, moves, weights, scores, instinct):
     exposed = [i for i in np.flatnonzero(weights) if checking_fork(board, moves[i])]
     if not exposed:
         return weights
-    escape = [i for i in np.flatnonzero(weights) if i not in exposed
-              and scores[i] >= scores.max() - .15 and tactical_balance(board, moves[i]) >= 0]
-    if not escape:
+    safe = [i for i in np.flatnonzero(weights)
+            if i not in exposed and tactical_balance(board, moves[i]) >= 0]
+    if not safe:
         return weights
-    # When the tactical policy already favors the safe line, require a
-    # concrete escape from the fork to keep the queen move. Otherwise
-    # reserve some mass for possible compensation beyond the horizon.
     result = weights.copy()
-    if instinct[escape].sum() > .5:
-        for i in exposed:
-            if loses_queen(board, moves[i]):
-                result[i] = 0.
+    # A discovered check can be absent from BOTH policies. When every
+    # evasion drops the queen, retain the alternatives already admitted
+    # by ordinary review. Protect a winning sacrifice with value support.
+    for i in exposed:
+        if loses_queen(board, moves[i]) and (scores[i] <= .5 or instinct[safe].sum() > .5):
+            result[i] = 0.
+    escape = [i for i in safe if scores[i] >= scores.max() - .15]
     result[escape] += result[exposed].sum() * instinct[escape]
     result[exposed] *= max(0., 1. - instinct[escape].sum())
     return result / result.sum()

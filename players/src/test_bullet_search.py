@@ -648,3 +648,11 @@ class BulletTechniqueTests(unittest.TestCase):
         self.assertEqual(moves, [board.parse_san('Kg8')])
         np.testing.assert_array_equal(weights, [1.])
         np.testing.assert_array_equal(raw, weights)
+
+    def test_check_does_not_remove_discovery_next_turn(self):
+        from bullet_plans import guard_queen
+        b = chess.Board('2kr1b1r/1b3Ppp/p3R3/3p4/1p1N4/2qB3Q/2P1K1PP/3R4 b - - 4 22')
+        moves = [b.parse_san(m) for m in ['Qxd4', 'Kb8']]
+        weights = guard_queen(b, moves, np.array([.95, .05]), np.array([.331, .155]),
+                              np.array([.978, .001]))
+        np.testing.assert_array_equal(weights, [0., 1.])
