@@ -1,4 +1,5 @@
 """Adapter for the uploaded Tal and Caruana practice networks."""
+import os
 import threading
 import time
 from collections import OrderedDict
@@ -10,7 +11,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 30
+BULLET_REVISION = 31
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -63,11 +64,18 @@ class Players:
         from src.bot import Bot
         self.turns = RecentTurns()
         self.planning = threading.Lock()
+        self.toby = None
+        if directory := os.getenv("TOBY_DIR"):
+            from .toby import Toby
+            self.toby = Toby(directory)
+            resources.callback(self.toby.close)
         self.bots = {}
         self.locks = {}
         for profile, name in PLAYERS.items():
             bot = Bot(name, threads=1)
             resources.callback(bot.close)
+            if name == "caruana":
+                bot.toby = self.toby
             self.bots[profile] = bot
             self.locks[profile] = threading.Lock()
             self.pick(profile, chess.Board())
@@ -122,7 +130,7 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": BULLET_REVISION} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": BULLET_REVISION, "toby_used": info.get("toby_used", False)} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v3+v4" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),

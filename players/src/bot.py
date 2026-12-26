@@ -66,6 +66,7 @@ class Bot:
         s.time = TimeModel(json.loads(timing.read_text())) if timing.exists() else None
         from bullet_net import BulletNet
         s.bullet_net = BulletNet(Path(ROOT) / 'bullet' / name / 'net.onnx') if name == 'caruana' else None
+        s.toby = None
         s.player = name
         s.opening_draws = {}
         s.rng = random.Random(seed); s.lock = threading.Lock()
@@ -129,10 +130,18 @@ class Bot:
                 moves, probs, raw = s.bullet_net.policy(h.board, remaining, include_raw=True)
                 board = h.board
                 familiar = board.ply() < 16 and book_key(board) in s.bullet_net.continuations
-                weights = review_bullet(s, h, moves, probs, remaining * (base or 60), familiar, raw)
+                seconds = remaining * (base or 60)
+                toby = None
+                if (s.toby is not None and seconds >= 10 and board.ply() >= 16
+                        and board.occupied.bit_count() > 12 and not board.is_check()
+                        and np.count_nonzero(probs) > 1):
+                    toby = s.toby.predict(board, moves, base or 60, seconds, opponent_clock,
+                                          timeout=min(1.6, seconds * .06))
+                weights = review_bullet(s, h, moves, probs, seconds, familiar, raw, toby=toby)
                 index = s.rng.choices(range(len(moves)), weights=weights)[0]
                 move, info = s._result(board, moves, weights, index, 0, clock, base, opp_last, pace, practice,
                                        familiar, float(probs[index]))
+                info["toby_used"] = toby is not None
                 return move, info
             b = h.board; ms, p, known = s.policy(h); c = s.cfg
             ent = float(-(p*np.log(p+1e-12)).sum()); order = np.argsort(-p)
