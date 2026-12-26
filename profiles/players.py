@@ -21,6 +21,22 @@ def preset(req: Request) -> bool:
             and req.account_rating is None and req.session_id is None)
 
 
+def opening_history(board: chess.Board) -> chess.Board:
+    """Recover a missing opening only when legal replay reproduces the FEN."""
+    if board.move_stack:
+        return board
+    if board.ply() == 1:
+        start = chess.Board()
+        for move in list(start.legal_moves):
+            start.push(move)
+            if start.fen() == board.fen():
+                return start
+            start.pop()
+    elif board.ply() == 2:
+        return connect_turns(chess.Board(), board)
+    return board
+
+
 class RecentTurns:
     """Bounded, process-local observations for the board-only practice client."""
 
@@ -36,18 +52,8 @@ class RecentTurns:
         while self.entries and now - next(iter(self.entries.values()))[0] > self.MAX_AGE:
             self.entries.popitem(last=False)
         prior = self.entries.pop(key, None)
-        if board.ply() == 1:
-            # Black can recover White's opening move on the very first call.
-            start = chess.Board()
-            for move in list(start.legal_moves):
-                start.push(move)
-                if start.fen() == board.fen():
-                    board = start
-                    break
-                start.pop()
-        elif board.ply() == 2:
-            # The first full move is recoverable even after a cold start.
-            board = connect_turns(chess.Board(), board)
+        if board.ply() in (1, 2):
+            board = opening_history(board)
         elif prior and board.ply() > 2:
             last = prior[1]
             board = last if last.fen() == board.fen() else connect_turns(last, board)
@@ -106,6 +112,7 @@ class Players:
         if not self.planning.acquire(blocking=False):
             return []
         try:
+            board = opening_history(board)
             history = History(board.root())
             for move in board.move_stack:
                 history.push(move)
