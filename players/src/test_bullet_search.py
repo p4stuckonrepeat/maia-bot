@@ -690,6 +690,18 @@ class Bullet24Tests(unittest.TestCase):
 
 
 class BulletAttentionTests(unittest.TestCase):
+    def test_bullet_temperature_only_changes_ordinary_draws(self):
+        h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
+        moves = [h.board.parse_san(m) for m in ("cxd5", "dxc5", "e4")]
+        weights = np.array([.8, .2, 0.])
+        args = Mock(), h, moves, weights, 8, False, weights
+        with patch("bullet_search._review_candidates", return_value=weights):
+            actual = review(*args)
+            np.testing.assert_array_equal(review(*args, preparing=True), weights)
+        self.assertAlmostEqual(actual[0] / actual[1], 4 ** (1 / 1.2))
+        self.assertEqual(actual[2], 0.)
+        self.assertAlmostEqual(actual.sum(), 1.)
+
     def test_premature_break_survives_shortlist_but_still_gets_reviewed(self):
         h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
         moves = [h.board.parse_san(m) for m in ("cxd5", "dxc5", "e4")]

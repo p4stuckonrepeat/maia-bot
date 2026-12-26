@@ -527,6 +527,12 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
     ordinary = _review_candidates(bot, history, moves, instinct, seconds, familiar, raw,
                                   preparing=preparing, middle=middle)
     if mate is None:
+        # Toby 2.1 Bullet draw temperature. Keep the tactical exclusions
+        # and leave prepared replies, evasions and conversions alone.
+        if (middle and not preparing and not board.is_check() and raw is not None
+                and np.count_nonzero(ordinary) > 1):
+            softened = ordinary ** (1 / 1.2)
+            return softened / softened.sum()
         return ordinary
     return attention * mate + (1. - attention) * ordinary
 
