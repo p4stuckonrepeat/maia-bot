@@ -7,6 +7,42 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 27
+
+The position policy helps build the shortlist and contributes to several
+later decisions. In v26 it supplied the final quiet vote by itself apart
+from route adjustments. This could reinforce its favorite even when the
+recent-move model preferred another playable plan.
+
+The v27 quiet vote compares both models across the same material-checked
+alternatives, including the existing taper for score differences. A
+secondary move can gain weight from their geometric mean when it serves
+a recognizable purpose such as developing, defending a piece, covering
+a knight entry or occupying an open file. It needs at least 2% position
+and 4% context support. Its vote before normalization can at most double
+and cannot overtake the original leader's vote at this step. When neither
+a plan nor much model support is present (below 12% position and 4%
+context), the geometric mean can reduce the secondary vote. These cutoffs
+are engineering choices. The rule cannot identify every subtle plan.
+Reducing a weak choice can sometimes raise the favorite's probability.
+
+This applies to reviewed quiet middlegame choices above ten seconds.
+Checks, captures, promotions, excluded moves and previews do not
+participate. The model weights and API format are unchanged.
+
+### Constructed position checks
+
+With the bundled networks, no history and 30 seconds remaining,
+the final distribution changed in these two examples.
+
+* `r1bq1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1N2/PP3PPP/R1BQKB1R w KQ - 0 10`
+  Be2 fell from 71.5% to 63.6%. Covering g4 with h3 rose from 17.8% to 26.0%.
+* `r2q1rk1/pp2bppp/2n1pn2/3p4/3P4/2N1PN2/PP1QBPPP/R4RK1 w - - 0 14`
+  Rfc1 rose from 16.0% to 24.7% and g3 fell from 12.2% to 5.3%.
+
+These are decision examples used during development. They do not measure
+whole-game accuracy, playing strength or perceived realism.
+
 ## Bullet selector revision 26
 
 The quiet middlegame vote now traces a piece through up to two intervening

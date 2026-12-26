@@ -587,7 +587,8 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             # Repetition, plans and all final tactical vetoes still act last.
             if middle and seconds > 10:
                 weights = quiet_preferences(board, moves_to_check, weights, scores,
-                                            strategic[selected], seconds=seconds)
+                                            strategic[selected], seconds=seconds, plans=plans,
+                                            raw=raw[selected] if raw is not None else None)
             weights = practical_choices(history, moves_to_check, weights, scores, instinct[selected])
         weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing, plans)
         weights = review_alternatives(weights, scores, preparing)

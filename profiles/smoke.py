@@ -35,7 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("bullet_revision") == 26 and health.get("bullet_history_max_plies") == 600
+                    and health.get("bullet_revision") == 27 and health.get("bullet_history_max_plies") == 600
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
@@ -97,7 +97,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 26
+                assert reply["bullet_revision"] == 27
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
@@ -238,12 +238,12 @@ def check_bullet_contract(bullet, start, revision):
             reply = post("/move", body)
             elapsed.append(round(1000*(time.monotonic()-begin)))
             service.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 26
+            assert reply["revision"] == revision and reply["bullet_revision"] == 27
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "caruana" and reply["backend_selector"] == "player-onnx-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v26", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v27", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
     count = 0
@@ -251,7 +251,7 @@ def check_bullet_contract(bullet, start, revision):
         side = "w" if payload["side"] == "b" else "b"
         plan = post("/premoves", payload | dict(side=side))
         trail = payload["history"]["moves"]
-        assert plan["revision"] == revision and plan["bullet_revision"] == 26
+        assert plan["revision"] == revision and plan["bullet_revision"] == 27
         assert plan["fen"] == payload["fen"] and plan["history_plies"] == len(trail)
         for line in plan["lines"]:
             assert line["trigger"] in legal
