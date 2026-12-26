@@ -272,6 +272,49 @@ def quiet_goal(board, move, plans):
     return False
 
 
+def first_impression(board, moves, weights, scores, strategic, raw, plans, pressure):
+    """Let a plausible first idea compete with a stronger opportunity."""
+    from bullet_net import tactical_balance
+    from practice_rules import quiet_return
+
+    best = int(scores.argmax())
+    if (board.is_check() or scores[best] < .48 or best != weights.argmax()
+            or np.count_nonzero(weights) < 2 or not np.isfinite(scores).all()):
+        return weights
+    # Look for one attractive plan that gives up some advantage. Leave
+    # close ties, likely losses and moves rejected by review alone.
+    gap = scores[best] - scores
+    viable = ((weights > 0) & (scores >= .38) & (gap > .04) & (gap < .18)
+              & (strategic >= .035) & (raw >= .03))
+    if not viable.any() or moves[best].promotion or tactical_balance(board, moves[best]) >= 2:
+        return weights
+    initial = np.sqrt(strategic * raw)
+    for i in np.argsort(-initial):
+        if not viable[i]:
+            continue
+        move = moves[i]
+        if (move.promotion or quiet_return(board, move)
+                or not (board.is_capture(move) or board.gives_check(move) or quiet_goal(board, move, plans))
+                or tactical_balance(board, move) < 0):
+            continue
+        # Compare the same two moves before and after calculation. Never
+        # make the overlooked opportunity less likely than the alternative.
+        pair = weights[best] + weights[i]
+        target = min(.5, initial[i] / (initial[i] + initial[best]))
+        excess = pair * target - weights[i]
+        if excess <= 0:
+            continue
+        # Under pressure there is less time to reconsider. Taper both at
+        # the near-tie boundary and as the potential loss becomes large.
+        scope = min(1., (gap[i] - .04) / .04, (.18 - gap[i]) / .06)
+        shift = min(weights[i] * 2, excess * (.25 + .5 * pressure) * scope)
+        result = weights.copy()
+        result[best] -= shift
+        result[i] += shift
+        return result
+    return weights
+
+
 def plan_vote(board, moves, safe, strategic, raw, plans, route, share):
     """Use recent play to distinguish credible alternatives from weak suggestions."""
     vote = strategic[safe].copy()

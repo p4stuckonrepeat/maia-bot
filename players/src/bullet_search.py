@@ -6,7 +6,8 @@ import chess
 import numpy as np
 
 from bullet_endings import supported
-from bullet_plans import forcing_mates, guard_queen, intentions, practical_choices, quiet_preferences
+from bullet_plans import (first_impression, forcing_mates, guard_queen, intentions,
+                          practical_choices, quiet_preferences)
 from encoding import legal_indices, planes
 from practice_rules import allows_mate, quiet_return
 
@@ -510,9 +511,28 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
     first = moves[instinct.argmax()]
     if board.gives_check(first) and child(history, first).board.is_checkmate():
         return instinct
+    middle = board.ply() >= 16 and board.occupied.bit_count() > 12
     mate = forcing_mates(board, moves, instinct, fast=seconds <= 1 or preparing)
     if mate is not None:
-        return mate
+        if preparing or not middle or raw is None or board.is_check() or seconds >= 15:
+            return mate
+        # The first two ideas in either policy get full attention. For
+        # less obvious checks, each extra candidate makes it less likely
+        # that the player calculates this line before committing.
+        rank = min(np.count_nonzero(policy > policy[mate > 0].max())
+                   for policy in (instinct, raw))
+        if rank < 2:
+            return mate
+        attention = (1. - .22 * (1. - max(0., seconds) / 15.)) ** (rank - 1)
+    ordinary = _review_candidates(bot, history, moves, instinct, seconds, familiar, raw,
+                                  preparing=preparing, middle=middle)
+    if mate is None:
+        return ordinary
+    return attention * mate + (1. - attention) * ordinary
+
+
+def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *, preparing, middle):
+    board = history.board
     conversion = last_pawn(history, moves, instinct)
     if conversion is not None:
         return conversion
@@ -538,7 +558,6 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
     # An ambiguous middlegame often splits the two policies. Spend one
     # extra value slot on the best omitted position-policy move. Keep all
     # tactical checks and the fast and preview budgets unchanged.
-    middle = board.ply() >= 16 and board.occupied.bit_count() > 12
     if (middle and not preparing and seconds > 10 and not board.is_check()
             and len(selected) == limit and strategic.max() < .60):
         extra = next((i for i in np.argsort(-strategic) if i not in selected), None)
@@ -590,8 +609,13 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
                                             strategic[selected], seconds=seconds, plans=plans,
                                             raw=raw[selected] if raw is not None else None)
             weights = practical_choices(history, moves_to_check, weights, scores, instinct[selected])
+            weights = review_alternatives(weights, scores, False)
+            if middle and raw is not None:
+                weights = first_impression(board, moves_to_check, weights, scores, strategic[selected],
+                                           raw[selected], plans, pressure)
         weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing, plans)
-        weights = review_alternatives(weights, scores, preparing)
+        if preparing:
+            weights = review_alternatives(weights, scores, True)
         weights = guard_queen(board, moves_to_check, weights, scores, instinct[selected])
         if not weights.any():
             return np.zeros_like(instinct)
