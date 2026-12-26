@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Caruana Bullet</title>
+<style>
+*{box-sizing:border-box}
+body{width:326px;margin:0;padding:19px;background:#12181c;color:#f5f7fb;font:14px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px}
+i{font:36px/48px Georgia,serif;text-align:center;background:#87e4d2;color:#112422;width:48px;border-radius:14px}
+h1{font-size:19px;margin:0;letter-spacing:-.6px}
+small{font-size:12px;color:#a6b7c1}
+p{margin:14px 0;color:#d4dfe3}
+aside{padding:10px 12px;border:1px dashed #7e9a9e;border-radius:12px;font-size:13px;color:#a6b7c1}
+strong{color:#87e4d2;display:block;font-variant-numeric:tabular-nums;font-size:15px}
+label{font-weight:600;display:block;margin:16px 0 6px}
+div.entry{display:flex;gap:6px}
+input,button,a{font:inherit;border:0;border-radius:10px;padding:10px 12px}
+input{background:#202a30;color:white;min-width:0;flex:1}
+button{color:#87e4d2;background:#21383b;font-weight:600;cursor:pointer}
+a{display:block;text-align:center;font-weight:700;background:#87e4d2;color:#102624;text-decoration:none;margin-top:12px}
+footer{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+#forget{background:none;font-size:12px;padding:2px}
+</style>
+<header><i aria-hidden="true">♞</i><div><h1>Caruana Bullet</h1><small>Play Bots · Computer practice only</small></div></header>
+<p>When a reply is clear, the server sends a dashed arrow. Play it yourself only after the indicated move.</p>
+<aside><strong>If c5d4 → f3d4</strong>Example · Knight recapture</aside>
+<form id="keyform"><label for="key">Move key</label>
+<div class="entry"><input id="key" type="password" placeholder="Existing Move Key" required autocomplete="off" spellcheck="false"><button>Save</button></div></form>
+<footer><small id="status" role="status"></small><button id="forget" hidden>Forget</button></footer>
+<a href="https://www.chess.com/play/computer" target="_blank" rel="noopener">Open Play Bots ↗</a>
+<p><small>Refresh open practice tabs after changing your key. Choose Bullet → Caruana and enable Smart premoves in the board toolbar.</small></p>
+<script src="popup.js"></script>
+</html>

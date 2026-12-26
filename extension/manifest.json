@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Caruana Bullet • Play Bots",
+  "description": "Server-prepared conditional practice arrows for Chess.com Play Bots. Moves are played manually.",
+  "version": "5.9.0",
+  "permissions": ["storage"],
+  "action": {"default_popup": "popup.html", "default_title": "Caruana Bullet"},
+  "content_scripts": [{
+    "matches": ["https://www.chess.com/play/computer*", "https://chess.com/play/computer*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
