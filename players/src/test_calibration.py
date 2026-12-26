@@ -212,10 +212,11 @@ class CalibrationTests(unittest.TestCase):
         board = chess.Board("7k/8/6Q1/7K/8/3P2P1/7P/8 w - - 9 61")
         moves = [board.parse_san(m) for m in ("h4", "Qe8+", "Qh6+")]
         p = np.array([.5, .2, .3])
-        # Qh6 allows one fewer escape than Qe8.
+        # Qe8+ forces mate within three further moves. Qh6+ gives only
+        # one escape but cannot force mate in that time.
         result = finish_ending(board, moves, p)
         self.assertEqual(result[0], 0.)
-        self.assertGreater(result[2], result[1])
+        self.assertGreater(result[1], result[2])
         self.assertAlmostEqual(result.sum(), 1.)
         self.assertFalse(board.move_stack)
         np.testing.assert_array_equal(finish_ending(board, moves[:1], p[:1]), p[:1])

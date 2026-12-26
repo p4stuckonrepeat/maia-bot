@@ -5,6 +5,11 @@ from pathlib import Path
 import chess
 import numpy as np
 
+if __package__:
+    from . import bullet_endings
+else:
+    import bullet_endings
+
 TACTICAL_FEATURES = 207
 FEATURES = TACTICAL_FEATURES + 80
 VALUE = (0, 1, 3, 3, 5, 9, 12)
@@ -368,6 +373,7 @@ def finish_ending(board, moves, probabilities):
     safe = probabilities.copy()
     mates = np.zeros_like(safe)
     setups = np.zeros_like(safe)
+    projected = np.zeros(len(moves), dtype=int)
     repeated = np.zeros(len(moves), dtype=bool)
     bare = enemy.bit_count() == 1
     king = board.king(not side)
@@ -393,6 +399,13 @@ def finish_ending(board, moves, probabilities):
                         setups[i] = max(safe[i], .001)
                         continue
                     if heavy == 1 and not (board.bishops | board.knights):
+                        if board.pawns:
+                            # Estimate king and heavy-piece coordination without the
+                            # spare pawns. All legality and mate tests use the real board.
+                            reduced = board.copy(stack=False)
+                            for sq in chess.scan_forward(reduced.pawns):
+                                reduced.remove_piece_at(sq)
+                            projected[i] = bullet_endings.distance(reduced, side)
                         cost = confinement(board, escapes) + 1.1 * len(escapes)
                         safe[i] = safe[i] ** .2 * 2. ** (-1.25 * cost)
                         continue
@@ -423,6 +436,9 @@ def finish_ending(board, moves, probabilities):
     # another safe move exists, even with other pieces still on the board.
     if repeated.any() and safe[~repeated].any():
         safe[repeated] = 0.
+    usable = (safe > 0) & (projected > 0)
+    if usable.any():
+        safe[~usable | (projected > projected[usable].min())] = 0.
     total = safe.sum()
     return safe / total if total else probabilities
 
@@ -651,6 +667,11 @@ class BulletNet:
         return p / p.sum()
 
     def policy(self, board, remaining, *, include_raw=False, preparing=False):
+        # No model or search work on a forced evasion, including previews.
+        if board.is_check():
+            evasions = list(board.legal_moves)
+            if len(evasions) == 1:
+                return (evasions, np.ones(1), np.ones(1)) if include_raw else (evasions, np.ones(1))
         moves, x = describe(board, remaining)
         if not moves:
             raise ValueError('No legal moves')
@@ -671,6 +692,9 @@ class BulletNet:
                 if n:
                     mix = min(.85, n / (n + 10))
                     p = (1 - mix) * p + mix * prior / n
+        if bullet_endings.supported(board):
+            p = bullet_endings.technique(board, moves, p)
+            return (moves, p, raw) if include_raw else (moves, p)
         p = finish_ending(board, moves, p)
         if board.occupied_co[not board.turn].bit_count() == 1 and (
                 board.occupied_co[board.turn] & (board.rooks | board.queens)):

@@ -7,6 +7,194 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 23
+
+Baseline [8658928](https://github.com/p4stuckonrepeat/maia-bot/commit/86589286521e3fab422af0ad1edf37d7dc1f8194).
+The two Bullet networks, position network, pace model, Tal preset, authorization
+and client contract are unchanged. This revision changes Caruana Bullet only.
+It makes no rating or human-indistinguishability claim.
+
+### What changed
+
+* The old review could recover a move rejected by the tactical network and
+  then normalize it against other poor choices. In one Najdorf practice
+  loss after ...Be5, Qg5 had 99% tactical support but only 13% final mass.
+  Qh6 allowed ...Bxg3. The expected scores of all five choices were below
+  0.08. The new review protects a credible escape from an attack on a
+  heavy piece in that situation. At 30 seconds the replay gives Qg5 94%.
+* The bounded material search didn't generate noncapturing checks outside
+  evasions. A second game exposed ...Qxd4 Re4+ followed by Rxd4.
+  The rook opens the h3-c8 diagonal while attacking the queen. Initially
+  discounting ...Qxd4 left it playable and it recurred. The new check
+  examines every evasion before dropping this move, requires a viable
+  alternative backed by the tactical network and leaves uncertain cases
+  to a softer correction. This is still bounded material analysis.
+* Check for forcing mates in two before the ordinary shortlist. Verify all
+  defenses for a checking first move with at most three replies. At one
+  second or less and in previews, check only supported moves with a single
+  defense. Skip model inference entirely for a sole legal check evasion.
+  Speculative arrows decline quiet heavy material losses. Each actual
+  practice turn is recomputed from the legal position. No server-side queue
+  of moves is executed on trust.
+* Reconstruct up to three own turns of preparation, including interrupted
+  fianchettos on either wing, newly supported central pawn levers and rook
+  doubling. Recheck occupancy, legality, attacks and tactical support.
+  Keep one such candidate available for review. Reduce repeated winning
+  positions among close choices. Existing pawn targets and passer support
+  still come from the board. No per-user plan is stored on the shared Bot.
+  The seven-ply interface bounds how far this can look back.
+* On training games the plan detector found 6,688 opportunities. Caruana
+  chose a detected continuation 1,432 times versus 1,361 expected by the
+  position policy. A grid fit gave a log-odds correction of 0.2 (6.25 nats
+  lower total loss versus zero). The previous immediate Black bishop
+  multiplier was 1.5. No second bonus stacks on that move. Opening counts
+  already tracked the major first replies well. After 1.e4 the training
+  archive has 149 ...e6, 68 ...g6 and 41 ...c5 out of 373. Keep these
+  position-keyed counts across move orders.
+* A power of 0.85 minimized Brier score among tested temperatures on
+  1,100 training-bucket decisions. Broad softening and the first tactical
+  changes reduced mean favorite confidence from 66.40% to 65.13% on
+  995 validation decisions, but Brier worsened from 0.53392 to 0.53745.
+  Limit softening to close quiet middlegame choices, protecting tactical
+  exclusions. There is no scheduled error, rating target or added noise.
+* A 165 kB local retrograde file covers both colors in standard KQK, KRK
+  and KPK without castling rights. It encodes wins and draws, with distance
+  to mate or winning promotion for defender-to-move entries. The solver
+  works from chess rules. Its values ignore move counters and repetition
+  claims. With spare pawns against a bare king the stripped position is
+  only a guide after actual-board safety checks. Other pawn races, minor
+  pieces and defended rook or queen endings still use the existing bounded
+  policies. In the first development game, from
+  `6Q1/8/7K/8/8/4k2P/8/8 w - - 0 65`, White took 14 more moves.
+  Four replay seeds after the change needed 7, 5, 5 and 7.
+
+### Measurements
+
+Source was the Chess.com public API for fabianocaruana, 2,234 standard
+60+0 games. The training scan saw 78,578 player turns with clocks including
+forced turns, 9,294 same-square captures and 7,443 other captures. Splitting
+by game ID follows the original training convention. Bucket 2 supplied
+temperature and tactical examples. Buckets 2–9 supplied the plan fit.
+Bucket 1 was used for development. Bucket 0 is separate for this release,
+but older revisions used it in development. Openings can recur across
+splits. There is no untouched prospective strength test.
+
+| Offline test | v22 | v23 |
+| --- | ---: | ---: |
+| KQK, wins out of 60 and median plies to mate | 60, 13 | 60, 11 |
+| KRK, wins out of 60 and median plies to mate | 59, 21 | 60, 13 |
+| KQK, 32 mixed-color alternate defenses, median plies | 13 | 9 |
+| KRK, 32 mixed-color alternate defenses, median plies | 18 | 11 |
+| Rook with extra material, two starts, wins in 80 | 80 | 80 |
+| Two rooks, 12 trials, mean own moves | 7.25 | 7.25 |
+| Queen and rook, 12 trials, mean own moves | 7.58 | 7.58 |
+| Queen and spare pawn, 12 trials, mates by move 25 | 11 | 12 |
+| Same start, mean own moves, failures scored as 26 | 12.58 | 6.33 |
+| Checking mates in two, top hit at 30 s and 2 s | 10/13 each | 13/13 each |
+| Conditional lines legal after the predicted trigger | 22/22 | 22/22 |
+
+The extra 32 starts per piece used seed 222, mirrored odd starts and
+a defender taking captures then alternating by pair between distance
+from the king and random escapes. All 64 converted for both revisions.
+The other ending trials use the existing center-seeking defender.
+These are small, correlated technique checks. On 13 selected mates even
+13/13 has a Wilson 95% lower bound around 77%. The mate test selects
+actual wins ending in checkmate with a checking solution, at most three
+responses and at least six pieces. It measures a specific pattern, not
+general tactical strength. Preview legality does not establish optimality
+or predict how often an opponent follows the trigger.
+
+A 30-position Sicilian probe measured median process CPU of 282 → 306 ms
+at 30 seconds, 120 → 127 ms at 5 seconds and 14 → 14 ms at 0.5 seconds.
+The respective 95th percentiles were 376 → 415, 151 → 158 and 22 → 24 ms.
+These runs shared a two-CPU quota with other tests. The extra verification
+has a cost. With no competing tests the medians were 215 → 244, 89 → 101
+and 9.9 → 10.3 ms. The added CPU buys explicit checking-line coverage,
+including the three missed finishes. These timings exclude Fly and network
+latency.
+
+### Archive replay and game review
+
+| Category | Decisions | Top match v22 → v23 | Brier v22 → v23 | Clipped NLL v22 → v23 |
+| --- | ---: | ---: | ---: | ---: |
+| All | 1,085 | 58.62% → 58.71% | .57094 → .56959 | 2.664 → 2.674 |
+| Opening | 223 | 61.43% → 61.43% | .52421 → .52387 | 1.602 → 1.601 |
+| Quiet | 415 | 52.05% → 52.05% | .65416 → .65527 | 3.108 → 3.115 |
+| Forcing | 316 | 71.20% → 71.52% | .43172 → .42539 | 1.827 → 1.813 |
+| Ending | 131 | 44.27% → 44.27% | .72264 → .72383 | 5.081 → 5.178 |
+| At most 10 s | 100 | 44% → 44% | .77000 → .76610 | 5.332 → 5.450 |
+| Above 10 s | 985 | 60.10% → 60.20% | .55073 → .54964 | 2.393 → 2.392 |
+
+222 games, 2,000 paired game bootstrap draws. The 95% interval for the
+overall Brier difference is [-.00358, .00066] and for clipped log loss
+[-.00522, .03594]. The final queen correction was checked by rerunning
+all 106 games (522 decisions) where a sampled turn could reach the
+changed fork logic and retaining identical-path results elsewhere.
+The ordinary NLL is infinite for both builds because they exclude some
+played moves. The table floors the recorded probability at 1e-9. The one
+additional exclusion (95 → 96) was 85...Qa4 at 0.2 s in 188413344872.
+Bullet now prefers 85...Ke4 for a faster KQK conversion. The quiet NLL
+increase is small but consistent (95% interval +.00135 to +.01240).
+We kept the quiet adjustment because it reduced the gap between mean
+favorite probability and hit rate from 5.18 to 3.54 points. It does cost
+exact sampled agreement there (40.18% → 39.42%). Overall expected
+agreement was 49.38% → 49.37%. Confidence remains excessive, especially
+above 90% (279 v23 decisions, mean confidence 97.7%, observed 84.2%).
+
+Both builds had 4 material-loss flags and 8 quiet returns. Of 22
+opportunities to repeat, both favored a repeat 11 times. They also
+favored the inferred plan 24 times in 100 opportunities (23 recorded).
+Mean probability on these plans went from 21.61% to 21.94%.
+There is no clear broad improvement in strategic continuity here.
+
+[Six paired games](analysis/bullet-v23.pgn) scored two wins, two draws
+and two losses against v22. Only three starting positions were used, one
+per seed, with reversed colors. In game two Black forced a repetition
+with ...Ng3+ and ...Nf1+. In game four the new verification found
+21...Qc3+ and 22...Kb8, avoiding the discovered check twice, but failed
+to contain the f7 pawn and lost. Game five reached a stalemate after
+the defender held a lone pawn. The development build also lost four,
+drew one and won one on time against the unchanged internal Tal player
+using the same short clocks, outside Tal's usual rapid setting. There
+is no evidence for a rating increase from these games.
+
+### Reproduction
+
+Use Python 3.12, python-chess 1.11.2 (package chess) and ONNX Runtime
+1.22.1. From players/ run the following, with V22 set to the absolute
+path of the players/ directory in a separate baseline checkout. Monthly
+archives must be lists of standard 1+0 games from fetch_bullet.py.
+The public data changes over time. Do not mix monthly file formats.
+
+```sh
+python build_bullet_endings.py
+sha256sum -c SHA256SUMS
+python fit_bullet_plans.py "$ARCHIVE"
+python audit_bullet_forcing.py "$ARCHIVE" "$V22"
+python audit_bullet_forcing.py "$ARCHIVE" .
+python audit_bullet_endings.py
+python audit_bullet_finishes.py
+python audit_bullet_latency.py
+python duel_bullet.py "$V22" caruana
+cp audit_bullet_v23.py audit_bullet_latency.py "$V22/"
+python "$V22/audit_bullet_v23.py" "$ARCHIVE" 0 > /tmp/v22.jsonl
+python audit_bullet_v23.py "$ARCHIVE" 0 > /tmp/v23.jsonl
+python compare_bullet.py /tmp/v22.jsonl /tmp/v23.jsonl
+PYTHONPATH=src python -m unittest test_bullet_search test_calibration test_audit_bullet_openings
+```
+
+The duel starts from a board snapshot. Charge the greater of modeled
+thinking time and process CPU to avoid benchmarking scheduler delays
+from parallel experiments. No network delay is modeled. Clock drift can
+change continuations. Replays use full game history and the previous
+recorded player clock. Sample one opening turn, up to three consecutive
+later decisions and the penultimate player turn, deduplicating overlaps and
+excluding forced moves. The forcing category uses check status or a v22
+favorite that captures or checks. Endings have at most 12 pieces after
+the opening. The loss proxy is a bounded material swing of at least three
+on the favorite, which can include legitimate sacrifices. Same-piece
+continuation and quiet returns are descriptive proxies for intent.
+
 ## Bullet selector revision 21
 
 From ply 16 with over ten seconds left, the final selector blends the

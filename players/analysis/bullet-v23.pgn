@@ -1,0 +1,85 @@
+[Event "Bullet v23 offline paired practice"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "1"]
+[White "Caruana Bullet v23"]
+[Black "Caruana Bullet v22"]
+[Result "1-0"]
+[TimeControl "60"]
+[Termination "CHECKMATE"]
+[Seed "23"]
+
+1. d4 d5 2. Nf3 c6 3. Bf4 Nf6 4. Nbd2 Bf5 5. e3 Nbd7 6. h3 e6 7. c3 Be7 8. a4 O-O 9. a5 h6 10. a6 b6 11. Be2 b5 12. Nb3 Rc8 13. O-O Bh7 14. Ne5 Nxe5 15. Bxe5 Nd7 16. Bh2 Qb6 17. Nd2 c5 18. Nf3 c4 19. b3 Nf6 20. b4 Ne4 21. Ra3 f6 22. Qa1 Kh8 23. Ra2 Rg8 24. Nd2 Nxd2 25. Rxd2 Bd6 26. f4 Be4 27. Bf3 f5 28. Bxe4 dxe4 29. Kh1 Qc6 30. Rg1 g5 31. Qd1 gxf4 32. d5 exd5 33. Rxd5 Bf8 34. Bxf4 Rg6 35. Rxf5 Kg8 36. Qd4 Bg7 37. Qxa7 Qxa6 38. Qf7+ Kh7 39. Be5 Qe6 40. Qxe6 Rxe6 41. Bxg7 Kxg7 42. Rxb5 Rf6 43. Re5 Rf2 44. Rxe4 Rc2 45. Rg4+ Kf6 46. Rf1+ Ke5 47. Rff4 Rxc3 48. Re4+ Kd5 49. Rd4+ Kc6 50. Rxc4+ Rxc4 51. Rxc4+ Kb7 52. Rxc8 Kxc8 53. g4 Kc7 54. Kh2 Kd6 55. Kg3 Kd5 56. b5 Kc5 57. e4 Kxb5 58. Kf4 Kc5 59. Kf5 Kc4 60. e5 Kc3 61. e6 Kb4 62. e7 Kc5 63. e8=Q Kd4 64. Qd7+ Kc3 65. Qc6+ Kd3 66. Qe4+ Kc3 67. Qe3+ Kc4 68. Qe6+ Kd3 69. Qd5+ Ke2 70. Qg2+ Kd3 71. Qf3+ Kd2 72. Kg6 Ke1 73. Kxh6 Kd2 74. Qb3 Ke2 75. Kg5 Ke1 76. Qc2 Kf1 77. Kf4 Kg1 78. Kf3 Kh1 79. Qg2# 1-0
+
+[Event "Bullet v23 offline paired practice"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "2"]
+[White "Caruana Bullet v22"]
+[Black "Caruana Bullet v23"]
+[Result "1/2-1/2"]
+[TimeControl "60"]
+[Termination "THREEFOLD_REPETITION"]
+[Seed "23"]
+
+1. d4 d5 2. Nf3 c6 3. Bf4 Nf6 4. Nbd2 Bf5 5. e3 Nbd7 6. h3 e6 7. c3 Be7 8. a4 O-O 9. a5 h6 10. a6 b6 11. Be2 b5 12. Nb3 Rc8 13. O-O Bh7 14. Ne5 Nxe5 15. Bxe5 Nd7 16. Bh2 Qb6 17. Nd2 c5 18. Nf3 c4 19. b3 Nf6 20. b4 Ne4 21. Ra3 f6 22. Qc1 Rc6 23. Nd2 Bd6 24. Bxd6 Nxd6 25. Bf3 Bd3 26. Rd1 Qd8 27. Nf1 f5 28. Nh2 Qh4 29. Rd2 h5 30. Bd1 f4 31. Nf3 Qf6 32. exf4 Qxf4 33. Ne5 Ne4 34. Nxc6 Nxd2 35. Bxh5 Qxf2+ 36. Kh1 Nf1 37. Ne7+ Kh7 38. Qg5 Ng3+ 39. Kh2 Nf1+ 40. Kh1 Ng3+ 41. Kh2 Nf1+ 1/2-1/2
+
+[Event "Bullet v23 offline paired practice"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "3"]
+[White "Caruana Bullet v23"]
+[Black "Caruana Bullet v22"]
+[Result "1-0"]
+[FEN "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6"]
+[SetUp "1"]
+[TimeControl "55"]
+[Termination "CHECKMATE"]
+[Seed "91"]
+
+6. Bg5 Nbd7 7. Qd2 e6 8. O-O-O b5 9. f4 b4 10. Na4 Qa5 11. b3 Nxe4 12. Qe3 Bb7 13. Bd3 Ndc5 14. Rhe1 d5 15. Qh3 Nxg5 16. fxg5 O-O-O 17. g6 Nxa4 18. bxa4 Qxa4 19. gxf7 Qxa2 20. Rxe6 Qa1+ 21. Kd2 Qxd4 22. Re4+ Kc7 23. Rxd4 g6 24. Qg3+ Bd6 25. Qf3 a5 26. Re1 Rhf8 27. Qf6 Rd7 28. Rf1 Rdxf7 29. Qxf7+ Rxf7 30. Rxf7+ Kb6 31. Rf6 Kc5 32. Rh4 a4 33. Rxb4 Kxb4 34. Rxd6 a3 35. Rb6+ Ka5 36. Rxb7 a2 37. Ra7+ Kb6 38. Rxa2 Kc5 39. Ra7 Kd6 40. Rxh7 Kc5 41. Bxg6 Kd4 42. h4 Kc4 43. h5 Kc5 44. g4 Kd4 45. h6 Kc5 46. Rc7+ Kd6 47. h7 Kxc7 48. h8=Q Kd6 49. Qd4 Ke6 50. Qb6+ Ke7 51. Qc7+ Ke6 52. Bf5+ Kf6 53. Qd6+ Kf7 54. Bg6+ Kg7 55. Bf5 Kf7 56. g5 Kg7 57. Qe7+ Kg8 58. g6 d4 59. Qh7+ Kf8 60. Qf7# 1-0
+
+[Event "Bullet v23 offline paired practice"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "4"]
+[White "Caruana Bullet v22"]
+[Black "Caruana Bullet v23"]
+[Result "1-0"]
+[FEN "rnbqkb1r/1p2pppp/p2p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 6"]
+[SetUp "1"]
+[TimeControl "55"]
+[Termination "CHECKMATE"]
+[Seed "91"]
+
+6. Bg5 Nbd7 7. Qd2 e6 8. O-O-O b5 9. f4 b4 10. Na4 Qa5 11. b3 Nxe4 12. Qe3 Bb7 13. Bd3 Ndc5 14. Rhe1 d5 15. Qh3 Nxg5 16. fxg5 O-O-O 17. g6 Nxa4 18. bxa4 Qxa4 19. gxf7 Qxa2 20. Rxe6 Qa1+ 21. Kd2 Qc3+ 22. Ke2 Kb8 23. Qh4 Qc7 24. Re8 Bc5 25. Qxd8+ Qxd8 26. Rxd8+ Rxd8 27. Ne6 Rc8 28. Nxc5 Rxc5 29. f8=Q+ Rc8 30. Qxc8+ Bxc8 31. Rb1 a5 32. Ke3 Kb7 33. c3 Kc6 34. cxb4 axb4 35. Rxb4 Kc5 36. Rb8 Bd7 37. Rb7 Bc6 38. Rc7 g6 39. Rxh7 g5 40. Rg7 d4+ 41. Kd2 Bxg2 42. Rxg5+ Bd5 43. h4 Kd6 44. h5 Be6 45. h6 Bd5 46. h7 Kc5 47. h8=Q Kb4 48. Rxd5 Kb3 49. Rxd4 Kb2 50. Rb4+ Ka3 51. Qb2# 1-0
+
+[Event "Bullet v23 offline paired practice"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "5"]
+[White "Caruana Bullet v23"]
+[Black "Caruana Bullet v22"]
+[Result "1/2-1/2"]
+[FEN "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7"]
+[SetUp "1"]
+[TimeControl "6"]
+[Termination "STALEMATE"]
+[Seed "65"]
+
+7. O-O Nc6 8. cxd5 exd5 9. dxc5 Bxc5 10. h3 Re8 11. a3 a6 12. b4 Ba7 13. Bb2 d4 14. exd4 Nxd4 15. Na4 Ne6 16. Re1 Bd7 17. Ne5 Bb5 18. Bxb5 axb5 19. Nc3 Qb6 20. Qe2 Nd4 21. Qd3 Nc6 22. Nxc6 Qxf2+ 23. Kh2 Rxe1 24. Rxe1 Qxe1 25. Nxa7 Qe5+ 26. Qg3 Qxg3+ 27. Kxg3 Rxa7 28. Nxb5 Ra8 29. Bxf6 gxf6 30. Kf4 Kg7 31. Kf5 h5 32. Nd6 Rxa3 33. Nxb7 Rg3 34. Nd6 Rxg2 35. b5 Rg5+ 36. Kf4 Rd5 37. Nf5+ Kh7 38. b6 Rb5 39. Nd6 Rxb6 40. Ne4 Re6 41. Ng3 Re5 42. Nf5 Rxf5+ 43. Kxf5 Kg7 44. h4 Kf8 45. Kxf6 Ke8 46. Kg5 Ke7 47. Kxh5 Kf6 48. Kg4 Kg6 49. h5+ Kh6 50. Kh4 f5 51. Kg3 Kxh5 52. Kf2 Kg4 53. Kg2 f4 54. Kf2 f3 55. Kf1 Kg3 56. Kg1 f2+ 57. Kf1 Kf3 1/2-1/2
+
+[Event "Bullet v23 offline paired practice"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "6"]
+[White "Caruana Bullet v22"]
+[Black "Caruana Bullet v23"]
+[Result "1-0"]
+[FEN "rnbq1rk1/pp3ppp/4pn2/2pp4/1bPP4/2NBPN2/PP3PPP/R1BQK2R w KQ - 0 7"]
+[SetUp "1"]
+[TimeControl "6"]
+[Termination "CHECKMATE"]
+[Seed "65"]
+
+7. O-O Nc6 8. cxd5 exd5 9. dxc5 Bxc5 10. h3 Re8 11. a3 a6 12. b4 Bd6 13. Bb2 Ne5 14. Nxe5 Bxe5 15. f4 Bd6 16. Qf3 Bf8 17. Rad1 Qb6 18. Rfe1 Be6 19. Na4 Qd8 20. Bd4 a5 21. Nb6 axb4 22. Nxa8 bxa3 23. Nb6 Bb4 24. Rf1 a2 25. f5 Bc8 26. Nxc8 Qxc8 27. Rc1 Qd8 28. Rc2 Qa5 29. Ra1 Qa3 30. Bb5 Qb3 31. Rb2 Qxb2 32. Bxb2 Ra8 33. Bxf6 gxf6 34. Qxd5 Bc3 35. Rxa2 Rf8 36. Qxb7 Kg7 37. Ra8 Be5 38. Rxf8 Kxf8 39. Bc4 Kg7 40. Qxf7+ Kh6 41. g4 Bh2+ 42. Kxh2 Kg5 43. Qh5# 1-0

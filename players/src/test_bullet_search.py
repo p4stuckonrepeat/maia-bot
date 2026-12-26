@@ -566,3 +566,93 @@ class SearchTests(unittest.TestCase):
             move, info = bot.choose(line("f3", "e5", "g4"), practice=True, base=60, clock=2)
             self.assertEqual(move.uci(), "d8h4")
             self.assertEqual(info["think"], 0)
+
+
+class BulletTechniqueTests(unittest.TestCase):
+    def test_interrupted_development_and_pawn_break(self):
+        from bullet_plans import intentions
+        h = line('e4', 'g6', 'Nc3', 'd6', 'd4')
+        b = h.board
+        before = b.fen(), b.move_stack.copy()
+        self.assertIn(b.parse_san('Bg7'), intentions(b))
+        self.assertFalse(intentions(chess.Board(b.fen())))
+        self.assertEqual(before, (b.fen(), b.move_stack))
+        b = line('Nc3', 'd5').board
+        self.assertIn(b.parse_san('e4'), intentions(b))
+        b.push_san('g3')
+        b.push_san('d4')
+        self.assertNotIn(chess.Move.from_uci('e2e4'), intentions(b))
+
+    def test_proven_mate_beats_material_and_restores_board(self):
+        from bullet_plans import forcing_mates
+        for fen, san in [
+            ('5rk1/ppqn1p2/2pbr2Q/5N1n/8/2P3P1/PPB2PKP/R4R2 w - - 1 20', 'Ne7+'),
+            ('5r2/2Q3p1/P6k/7p/4B2P/4P1P1/7K/5q2 b - - 4 48', 'Rf2+')]:
+            b = chess.Board(fen)
+            moves = list(b.legal_moves)
+            weights = forcing_mates(b, moves, np.ones(len(moves)))
+            self.assertEqual(weights[moves.index(b.parse_san(san))], 1.)
+            self.assertEqual(b.fen(), fen)
+        self.assertIsNone(forcing_mates(chess.Board(), [], np.array([])))
+
+    def test_retrograde_consistency_for_both_sides(self):
+        from bullet_endings import distance, technique
+        rng = random.Random(935)
+        for piece in (chess.PAWN, chess.ROOK, chess.QUEEN):
+            for _ in range(250):
+                b = chess.Board(None)
+                for sq, kind, color in zip(rng.sample(range(64), 3),
+                                           (6, 6, piece), (True, False, True)):
+                    b.set_piece_at(sq, chess.Piece(kind, color))
+                b.turn = rng.choice([True, False])
+                if not b.is_valid() or b.is_game_over():
+                    continue
+                for board, side in [(b, True), (b.mirror(), False)]:
+                    moves = list(board.legal_moves)
+                    w = technique(board, moves, np.ones(len(moves)))
+                    wins = []
+                    for move in moves:
+                        board.push(move)
+                        wins.append(bool(distance(board, side)))
+                        board.pop()
+                    outcome = any(wins) if board.turn == side else all(wins)
+                    self.assertEqual(outcome, bool(distance(board, side)), board.fen())
+                    self.assertAlmostEqual(w.sum(), 1.)
+                    self.assertTrue(all(wins[i] == outcome for i in np.flatnonzero(w)))
+
+    def test_pawn_stalemate_requires_rook_promotion(self):
+        from bullet_endings import technique
+        b = chess.Board('8/k1P5/2K5/8/8/8/8/8 w - - 0 1')
+        moves = [b.parse_san(m) for m in ['c8=Q', 'c8=R']]
+        b.push(moves[0])
+        self.assertTrue(b.is_stalemate())
+        b.pop()
+        np.testing.assert_array_equal(technique(b, moves, np.array([.99, .01])), [0., 1.])
+
+    def test_discovered_check_picks_up_queen(self):
+        from bullet_plans import checking_fork, guard_queen
+        b = chess.Board('2kr1b1r/1b3Ppp/p3R3/3p4/1p1N4/3B3Q/2PK2PP/q2R4 b - - 2 21')
+        moves = [b.parse_san(m) for m in ['Qxd4', 'Qc3+']]
+        self.assertTrue(checking_fork(b, moves[0]))  # Re4+ uncovers the diagonal from h3
+        self.assertFalse(checking_fork(b, moves[1]))
+        weights = guard_queen(b, moves, np.array([.92, .08]), np.array([.392, .249]),
+                              np.array([.457, .543]))
+        self.assertEqual(weights[1], 1.)
+        self.assertFalse(b.move_stack)
+
+    def test_forced_evasion_without_inference(self):
+        from bullet_net import BulletNet
+        board = chess.Board('7k/8/6K1/8/8/8/8/7R b - - 0 1')
+        with patch('bullet_net.describe', side_effect=AssertionError('unneeded inference')):
+            moves, weights, raw = BulletNet.policy(None, board, .01, include_raw=True)
+        self.assertEqual(moves, [board.parse_san('Kg8')])
+        np.testing.assert_array_equal(weights, [1.])
+        np.testing.assert_array_equal(raw, weights)
+
+    def test_check_does_not_remove_discovery_next_turn(self):
+        from bullet_plans import guard_queen
+        b = chess.Board('2kr1b1r/1b3Ppp/p3R3/3p4/1p1N4/2qB3Q/2P1K1PP/3R4 b - - 4 22')
+        moves = [b.parse_san(m) for m in ['Qxd4', 'Kb8']]
+        weights = guard_queen(b, moves, np.array([.95, .05]), np.array([.331, .155]),
+                              np.array([.978, .001]))
+        np.testing.assert_array_equal(weights, [0., 1.])
