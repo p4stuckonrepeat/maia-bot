@@ -10,7 +10,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 25
+BULLET_REVISION = 26
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 

@@ -690,6 +690,87 @@ class Bullet24Tests(unittest.TestCase):
 
 
 class QuietPreferenceTests(unittest.TestCase):
+    def test_knight_route_after_an_interruption_for_both_colors(self):
+        from bullet_plans import quiet_preferences
+        start = chess.Board("6k1/p6p/8/4P3/8/2N5/7P/6K1 w - - 0 20")
+        for b in (start.copy(), start.mirror()):
+            flip = not b.turn
+            def move(uci):
+                m = chess.Move.from_uci(uci)
+                if flip:
+                    m = chess.Move(chess.square_mirror(m.from_square), chess.square_mirror(m.to_square))
+                self.assertTrue(b.is_legal(m))
+                return m
+
+            for uci in ("c3e4", "a7a6", "h2h3", "h7h6"):
+                b.push(move(uci))
+            moves = [move(uci) for uci in ("e4d6", "h3h4", "e4c3")]
+            w = np.full(3, 1/3)
+            before = b.fen(), b.move_stack.copy()
+            result = quiet_preferences(b, moves, w, np.full(3, .5), w)
+            self.assertGreater(result[0], result[1])
+            self.assertLess(result[2], result[1])
+            self.assertAlmostEqual(result.sum(), 1.)
+            self.assertEqual(before, (b.fen(), b.move_stack))
+            np.testing.assert_allclose(quiet_preferences(b.copy(stack=False), moves, w,
+                                                         np.full(3, .5), w), w)
+
+    def test_knight_route_reconsiders_opponent_response(self):
+        from bullet_plans import quiet_origins, quiet_route
+        b = chess.Board("6k1/p1p4p/8/4P3/8/2N5/7P/6K1 w - - 0 20")
+        for san in ("Ne4", "a6", "h3", "h6"):
+            b.push_san(san)
+        # The c-pawn can challenge d6.
+        self.assertEqual(quiet_route(b, b.parse_san("Nd6"), quiet_origins(b)), 1.)
+        b.pop()
+        b.push_san("c5")
+        self.assertGreater(quiet_route(b, b.parse_san("Nd6"), quiet_origins(b)), 1.)
+
+    def test_pinned_pawn_cannot_support_an_outpost(self):
+        from bullet_plans import knight_outpost
+        board = chess.Board("4r1k1/8/8/4P3/8/8/8/4K3 w - - 0 20")
+        self.assertFalse(knight_outpost(board, chess.D6))
+        board.remove_piece_at(chess.E8)
+        self.assertTrue(knight_outpost(board, chess.D6))
+
+    def test_review_uses_recent_route_only_for_confirmed_middlegame_turn(self):
+        h = History(chess.Board("r4rk1/pp4pp/8/4P3/8/2N5/PP4PP/R4RK1 w - - 0 20"))
+        for san in ("Ne4", "a6", "h3", "h6"):
+            h.push(h.board.parse_san(san))
+        moves = [h.board.parse_san(m) for m in ("Nd6", "h4", "Nc3")]
+        bot = Mock()
+        prior = np.full(3, 1/3)
+        bot.policy.return_value = moves, prior, 0
+        with patch("bullet_search.evaluate", return_value=np.full(3, .5)):
+            weights = review(bot, h, moves, prior, 30, False, prior)
+            preview = review(bot, h, moves, prior, 30, False, prior, preparing=True)
+        self.assertGreater(weights[0], weights[1])
+        self.assertLess(weights[2], weights[1])
+        np.testing.assert_allclose(preview, prior)
+
+    def test_return_when_chased_or_attacking_a_new_target(self):
+        from bullet_plans import quiet_origins, quiet_route
+        for reply in ("f5", "b5"):
+            b = chess.Board("6k1/pp3p1p/8/4P3/8/2N5/7P/6K1 w - - 0 20")
+            for san in ("Ne4", "a6", "h3", reply):
+                b.push_san(san)
+            self.assertEqual(quiet_route(b, b.parse_san("Nc3"), quiet_origins(b)), 1.)
+
+    def test_quiet_vote_fades_near_clock_and_score_boundaries(self):
+        from bullet_plans import quiet_preferences
+        b = chess.Board()
+        moves = [b.parse_san(m) for m in ("e4", "d4")]
+        weights = np.array([.5, .5])
+        def choice(gap, seconds):
+            return quiet_preferences(b, moves, weights, np.array([.5, .5-gap]),
+                                     np.array([.2, .8]), seconds=seconds)[1]
+        self.assertAlmostEqual(choice(.04, 30), .5)
+        self.assertLess(choice(.03999, 30), .502)
+        self.assertGreater(choice(.02, 30), choice(.03, 30))
+        self.assertEqual(choice(0., 10), .5)
+        self.assertLess(choice(0., 10.001), .501)
+        self.assertGreater(choice(0., 15), choice(0., 12))
+
     def test_quiet_vote_leaves_captures_and_exclusions_alone(self):
         from bullet_plans import quiet_preferences
         board = line("e4", "e5", "Nf3", "Nc6").board
