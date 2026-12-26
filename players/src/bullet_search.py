@@ -193,6 +193,36 @@ def prefer_context(weights, scores, raw, ending):
     return result
 
 
+def blend_preferences(weights, scores, strategic, raw):
+    """Rebalance reviewed choices using the player's position and recent moves."""
+    if np.count_nonzero(weights) < 2 or not np.isfinite(scores).all():
+        return weights
+    # The reviewed shortlist already contains both policies. Temper its
+    # exchange and confidence bonuses before blending in the original votes.
+    gap = scores.max() - scores
+    blend = weights ** .35 * (strategic + .0001) ** .65
+    blend *= (raw + .025) ** .08 * np.exp(-3. * gap)
+    blend /= blend.sum()
+    # A different plan needs corroboration. When recent play favors the
+    # current choice, avoid switching to a lower-rated continuation on
+    # the strength of the position policy alone.
+    old, new = weights.argmax(), blend.argmax()
+    if old != new and scores[new] < scores[old] and raw[new] < raw[old]:
+        return weights
+    # Limit changes for speculative moves. Transfer any excess from weak
+    # candidates to the rest without increasing their share after normalization.
+    blend = np.clip(blend, .5 * weights, 1.8 * weights)
+    blend /= blend.sum()
+    weak = gap > .08
+    blend[weak] = np.minimum(blend[weak], weights[weak])
+    remaining = blend[~weak].sum()
+    if remaining == 0:
+        return weights
+    blend[~weak] *= (1. - blend[weak].sum()) / remaining
+    # Keep half the original distribution so split votes retain variety.
+    return .5 * (weights + blend)
+
+
 def review_alternatives(weights, scores, preparing):
     """Preserve near ties and distinguish a sole defense from a routine choice."""
     if not np.isfinite(scores).all():
@@ -266,6 +296,36 @@ def allows_pawn_chase(board, move):
         board.pop()
 
 
+def rook_traps_queen(board, move):
+    """Test quiet rook attacks after a queen grabs a pawn deep in enemy territory."""
+    from bullet_net import tactical_balance
+    target = move.to_square
+    if (board.piece_type_at(move.from_square) != chess.QUEEN
+            or board.piece_type_at(target) != chess.PAWN
+            or chess.square_rank(target if board.turn else chess.square_mirror(target)) < 5
+            or board.gives_check(move)):
+        return False
+    after = board.copy(stack=False)
+    after.push(move)
+    rooks = after.rooks & after.occupied_co[after.turn]
+    lines = chess.BB_FILES[chess.square_file(target)] | chess.BB_RANKS[chess.square_rank(target)]
+    for attack in after.generate_legal_moves(from_mask=rooks, to_mask=lines & ~after.occupied):
+        after.push(attack)
+        try:
+            if not after.attacks_mask(attack.to_square) & chess.BB_SQUARES[target]:
+                continue
+            # A countercheck or capture elsewhere can also rescue the position.
+            # Only flag a trap if even the best reply loses at least a piece
+            # after accounting for the pawn already won.
+            replies = list(after.legal_moves)
+            replies.sort(key=lambda m: m.from_square != target)
+            if replies and all(tactical_balance(after, m) <= -4 for m in replies):
+                return True
+        finally:
+            after.pop()
+    return False
+
+
 def follow_through(board, moves, weights, scores, instinct, preparing):
     """Keep sound opening plans and respect credible material warnings."""
     from bullet_net import tactical_balance
@@ -300,6 +360,12 @@ def follow_through(board, moves, weights, scores, instinct, preparing):
     if suspect and any(close[i] and weights[i] and instinct[i] >= .1
                        and tactical_balance(board, move) >= 0 for i, move in enumerate(moves)):
         result[suspect] *= 0. if preparing else .15
+    if not preparing and board.ply() >= 16:
+        trapped = [i for i, move in enumerate(moves)
+                   if result[i] and rook_traps_queen(board, move)]
+        if trapped and any(i not in trapped and result[i] and close[i]
+                           and tactical_balance(board, m) >= 0 for i, m in enumerate(moves)):
+            result[trapped] *= .05
     return result / result.sum()
 
 
@@ -401,6 +467,8 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
         weights = adjust_exchanges(board, moves_to_check, weights, scores, strategic[selected])
         if raw is not None and not familiar:
             weights = prefer_context(weights, scores, raw[selected], ending)
+            if not preparing and board.ply() >= 16 and seconds > 10:
+                weights = blend_preferences(weights, scores, strategic[selected], raw[selected])
         weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing)
         weights = review_alternatives(weights, scores, preparing)
         if not weights.any():

@@ -7,8 +7,9 @@ import chess
 import numpy as np
 
 from bot import Bot, History
-from bullet_search import (adjust_exchanges, child, decision_pressure, endgame_weight,
-                           evaluate, plan_replies, player_weights, prepared_choice, review, sample_weights)
+from bullet_search import (adjust_exchanges, blend_preferences, child, decision_pressure,
+                           endgame_weight, evaluate, plan_replies, player_weights,
+                           prepared_choice, review, sample_weights)
 from encoding import legal_indices
 
 
@@ -20,6 +21,63 @@ def line(*moves):
 
 
 class SearchTests(unittest.TestCase):
+    def test_castling_instead_of_automatic_recapture(self):
+        # Caruana played 9.O-O-O after 8...cxd4 with 55.8 seconds left.
+        h = line("e4", "e6", "Nc3", "d5", "Nf3", "dxe4", "Nxe4", "Nd7",
+                 "d4", "Ngf6", "Bd3", "c5", "Qe2", "Be7", "Bg5", "cxd4")
+        moves = [h.board.parse_san(m) for m in ("Nxd4", "O-O-O", "Nxf6+", "O-O", "Bxf6")]
+        instinct = np.array([.9701, .0265, .001, .0024, 0.])
+        raw = np.array([.7215, .1425, .0575, .0159, .005])
+        bot = Mock()
+        bot.policy.return_value = moves, np.array([.2647, .5911, .0623, .0436, .0095]), 0
+        scores = dict(zip(moves, [.4545, .4942, .4662, .4962, .4832]))
+
+        def evaluate_moves(bot, history, candidates, deep):
+            return np.array([scores[m] for m in candidates])
+
+        with patch("bullet_search.evaluate", evaluate_moves):
+            with patch("bullet_search.blend_preferences", wraps=blend_preferences) as blend:
+                review(bot, h, moves, instinct, 10, False, raw)
+                review(bot, h, moves, instinct, 55.8, False, raw, preparing=True)
+                blend.assert_not_called()
+                weights = review(bot, h, moves, instinct, 55.8, False, raw)
+                blend.assert_called_once()
+        self.assertGreater(weights[1], weights[0])
+        self.assertGreater(weights[0], 0.)
+        self.assertAlmostEqual(weights.sum(), 1.)
+
+    def test_pawn_grab_allows_quiet_rook_trap(self):
+        from bullet_search import follow_through, rook_traps_queen
+        board = chess.Board("5k2/5p1p/pq4r1/1p3p2/3pbP1Q/7P/PPP2RP1/4R1K1 w - - 3 26")
+        moves = [board.parse_san(m) for m in ("Qxh7", "Kh2")]
+        weights = np.array([.65, .35])
+        scores = np.array([.48, .46])
+        fen = board.fen()
+        self.assertTrue(rook_traps_queen(board, moves[0]))  # ...Rh6
+        revised = follow_through(board, moves, weights, scores, weights, False)
+        self.assertLess(revised[0], .1)
+        self.assertEqual(board.fen(), fen)
+        # Without the bishop covering g6 the queen can escape.
+        board.remove_piece_at(chess.E4)
+        self.assertFalse(rook_traps_queen(board, moves[0]))
+        np.testing.assert_array_equal(follow_through(board, moves, weights, scores, weights, False), weights)
+
+    def test_blend_keeps_exclusions_and_limits_weak_alternatives(self):
+        weights = np.array([.48, .42, .1, 0.])
+        scores = np.array([.54, .52, .43, .22])
+        policy = np.array([.20, .15, .30, .35])
+        result = blend_preferences(weights, scores, policy, policy)
+        self.assertAlmostEqual(result.sum(), 1.)
+        self.assertEqual(result[3], 0.)
+        self.assertLessEqual(result[2], weights[2])
+        self.assertTrue(np.all(result[:3] > 0.))
+
+    def test_position_policy_alone_cannot_switch_to_worse_plan(self):
+        weights = np.array([.52, .48])
+        scores = np.array([.54, .52])
+        result = blend_preferences(weights, scores, np.array([.25, .75]), np.array([.7, .3]))
+        np.testing.assert_array_equal(result, weights)
+
     def test_context_only_redistributes_close_alternatives(self):
         from bullet_search import prefer_context
         weights = np.array([.4, .4, .2, 0.])
