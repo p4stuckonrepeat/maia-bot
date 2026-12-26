@@ -4,10 +4,22 @@ from unittest.mock import patch
 
 import chess
 
-from .players import RecentTurns
+from .players import RecentTurns, opening_history
 
 
 class PlayerHistory(unittest.TestCase):
+    def test_premove_opening_requires_exact_replay(self):
+        b = chess.Board()
+        b.push_san("e4")
+        snapshot = chess.Board(b.fen())
+        self.assertEqual(opening_history(snapshot).move_stack, b.move_stack)
+        self.assertFalse(snapshot.move_stack)
+        self.assertIs(opening_history(b), b)
+        snapshot.halfmove_clock = 1
+        self.assertFalse(opening_history(snapshot).move_stack)
+        b.push_san("c5")
+        self.assertEqual(opening_history(chess.Board(b.fen())).move_stack, b.move_stack)
+
     def test_follow_actual_moves_for_both_sides(self):
         cache = RecentTurns()
         for line in ('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d4 exd4 Nxd4 Nxd4',
