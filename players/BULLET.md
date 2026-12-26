@@ -6,6 +6,22 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 17
+
+Regan and Haworth's [Intrinsic Chess Ratings](https://www.cse.buffalo.edu/~regan/papers/pdf/ReHa11c.pdf)
+distinguishes a standout choice from a set of nearly equivalent alternatives.
+We apply this idea to the practice player's existing expected point estimates.
+The cutoffs below are local design choices. No external evaluation or rating
+estimation runs during play.
+
+When multiple reviewed moves fall within 0.04 points of the strongest,
+ordinary play retains the v16 probabilities. When one move stands out,
+the gap to the second move determines how much to discount alternatives.
+A prepared line with a scored review only uses moves in that close group.
+If those moves together had less than half the probability, the planner
+waits for the actual turn so a shallow review cannot manufacture confidence.
+Forced moves and early book lines can still skip the scored review.
+
 ## Bullet selector revision 16
 
 The v3 network adds 48 inputs to the previous 159. It sees up to three

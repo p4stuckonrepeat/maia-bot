@@ -121,7 +121,7 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": 16} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": 17} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v3" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
