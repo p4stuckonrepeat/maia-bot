@@ -2,6 +2,7 @@
 from copy import copy
 import random
 
+import chess
 import numpy as np
 
 from encoding import legal_indices, planes
@@ -223,6 +224,63 @@ def include_repertoire(board, moves, selected, counts):
             selected.append(i)
 
 
+def allows_pawn_chase(board, move):
+    """Can a supported pawn reach the sixth or seventh rank with tempo?"""
+    side = board.turn
+    board.push(move)
+    try:
+        pawns = board.pawns & board.occupied_co[not side]
+        queens = board.queens & board.occupied_co[side]
+        advanced = (chess.BB_RANK_3 | chess.BB_RANK_4 if side
+                    else chess.BB_RANK_5 | chess.BB_RANK_6)
+        for src in chess.scan_forward(pawns & advanced):
+            dest = src + (-8 if side else 8)
+            attacks = chess.BB_PAWN_ATTACKS[not side][dest]
+            if (attacks & queens and chess.BB_PAWN_ATTACKS[side][dest] & pawns
+                    and board.is_legal(chess.Move(src, dest))):
+                return True
+        return False
+    finally:
+        board.pop()
+
+
+def follow_through(board, moves, weights, scores, instinct, preparing):
+    """Keep sound opening plans and respect credible material warnings."""
+    from bullet_net import tactical_balance
+    if not np.isfinite(scores).all():
+        return weights
+    result = weights.copy()
+    close = scores >= scores.max() - .04
+    # Black often follows a flank pawn step with the bishop. Require
+    # support from both the tactical policy and the position review.
+    if not board.turn and 2 <= board.ply() < 16 and len(board.move_stack) >= 2:
+        target = {'g7g6': 'f8g7', 'b7b6': 'c8b7'}.get(board.move_stack[-2].uci())
+        for i, move in enumerate(moves):
+            if (target == move.uci() and close[i] and instinct[i] >= .1
+                    and board.piece_type_at(move.from_square) == chess.BISHOP
+                    and not board.is_capture(move) and tactical_balance(board, move) >= 0):
+                result[i] *= 1.5
+    enemy = board.occupied_co[not board.turn]
+    ranks = (chess.BB_RANK_3 | chess.BB_RANK_4 if board.turn
+             else chess.BB_RANK_5 | chess.BB_RANK_6)
+    if (board.queens & ~enemy and (board.pawns & enemy & ranks).bit_count() >= 2
+            and not board.is_check()):
+        chase = np.array([allows_pawn_chase(board, m) for m in moves])
+        if chase.any() and np.any(~chase & close & (instinct >= .05) & (weights > 0)):
+            for i in np.flatnonzero(chase):
+                if not board.is_capture(moves[i]) and not board.gives_check(moves[i]):
+                    result[i] *= .25
+    # The second network can restore moves discarded by the tactical policy.
+    # Only discount a material loss with a credible, comparable escape.
+    suspect = [i for i, move in enumerate(moves)
+               if weights[i] and instinct[i] < .01 and not board.gives_check(move)
+               and not move.promotion and tactical_balance(board, move) <= -3]
+    if suspect and any(close[i] and weights[i] and instinct[i] >= .1
+                       and tactical_balance(board, move) >= 0 for i, move in enumerate(moves)):
+        result[suspect] *= 0. if preparing else .15
+    return result / result.sum()
+
+
 def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
     board = history.board
     if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
@@ -271,6 +329,7 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
         weights = adjust_exchanges(board, moves_to_check, weights, scores, strategic[selected])
         if raw is not None and not familiar:
             weights = prefer_context(weights, scores, raw[selected], ending)
+        weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing)
         weights = review_alternatives(weights, scores, preparing)
         if not weights.any():
             return np.zeros_like(instinct)

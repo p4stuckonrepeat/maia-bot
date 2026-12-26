@@ -6,6 +6,28 @@ using two hidden layers of 96 and 48 units with ReLU activations. The
 training objective is to predict Caruana’s actual move. Training uses no teacher scores or pretrained weights. Play uses a soft opening prior and no external engine. The selector combines the Bullet model with the bundled Leela-derived
 Caruana network. The existing pace model controls timing.
 
+## Bullet selector revision 19
+
+After Black plays ...g6 or ...b6, the reviewed selector favors developing
+the bishop to that square when both networks support the plan and the
+exchange check finds no material loss. Among 57 held-out opening decisions
+after a flank step with that bishop move legal, Caruana followed through
+53 times. At 50 seconds with a 90% model clock fraction the expected
+frequency went from 88.61% to 89.69%. This small sample informed the
+change and is exploratory.
+
+In a Catalan practice game the selector restored 14...axb5 after 14.c6
+attacked the queen on b7. The tactical policy found a three-point loss.
+When a comparable safe move exists the selector now discounts such
+unsupported losses and excludes them from scored previews. Checks and
+promotions retain their existing treatment. The selector also discourages
+quiet moves allowing a supported enemy pawn to reach the sixth or seventh
+rank attacking the queen when a comparable alternative prevents it.
+
+The opening audit now compares v18 and v19. The older measurements below
+are historical. These heuristics may still miss delayed compensation,
+and the pawn check only considers the immediate reply.
+
 ## Bullet selector revision 18
 
 Kenneth Regan's [report to the Association of Chess Professionals](https://www.cse.buffalo.edu/~regan/chess/fidelity/ACPcover-and-report.pdf)
