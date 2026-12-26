@@ -275,6 +275,22 @@ class SearchTests(unittest.TestCase):
         with patch("bullet_net.tactical_balance", return_value=0):
             self.assertLess(adjust_exchanges(board, moves, w, np.array([.6, .6]), w)[0], w[0])
 
+    def test_repertoire_adds_only_recurring_safe_lines(self):
+        from bullet_search import include_repertoire
+        b = line("f3", "e5").board
+        moves = [b.parse_san(m) for m in ("e4", "g4", "d4", "Nc3")]
+        selected = [0]
+        include_repertoire(b, moves, selected, dict(e2e4=90, g2g4=30, d2d4=5, b1c3=4))
+        self.assertEqual(selected, [0, 2])
+
+    def test_repertoire_limits_extra_moves_by_frequency(self):
+        from bullet_search import include_repertoire
+        b = chess.Board()
+        moves = list(b.legal_moves)
+        selected = [0]
+        include_repertoire(b, moves, selected, {m.uci(): i for i, m in enumerate(moves)})
+        self.assertEqual(selected, [0, 19, 18, 17])
+
     def test_conditional_sicilian_recapture(self):
         h = line("e4", "c5", "Nf3", "d6", "d4")
         bot = Bot("caruana", threads=1, seed=3)

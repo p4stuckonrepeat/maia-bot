@@ -213,6 +213,16 @@ def review_alternatives(weights, scores, preparing):
     return weights * np.where(close, 1., 1. - .8 * strength)
 
 
+def include_repertoire(board, moves, selected, counts):
+    """Give recurring opening lines a chance to pass the normal review."""
+    extra = [i for i, move in enumerate(moves)
+             if i not in selected and counts.get(move.uci(), 0) >= 5]
+    extra.sort(key=lambda i: -counts[moves[i].uci()])
+    for i in extra[:3]:
+        if not allows_mate(board, moves[i]):
+            selected.append(i)
+
+
 def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
     board = history.board
     if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
@@ -240,6 +250,9 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             selected.append(i)
         if len(selected) == limit:
             break
+    if familiar and seconds > 10:
+        key = ' '.join(board.fen().split()[:4])
+        include_repertoire(board, moves, selected, bot.bullet_net.continuations[key])
     if not selected:
         return instinct
     weights = prior[selected].copy()
