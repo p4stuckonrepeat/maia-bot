@@ -22,10 +22,13 @@ material, mate and reversal checks before entering normal review.
 
 Use --fit with SciPy to reproduce the three coefficients on the original
 36 boards. Use --variants separately to generate 36 related boards by
-playing four seeded quiet moves. Against the temperature-only build
-4559aad, the wider review reduced mean excluded Toby probability from
-38.9% to 22.5% on the fitting boards and 52.4% to 41.6% on the variants.
-Mean total variation distance on variants fell from .538 to .463.
+playing four seeded quiet moves. The audit skips boards where Toby
+reports less than 80% of its probability, including five variants where
+its twelve listed moves were insufficient. The remaining 31 variants
+averaged 96.2% coverage. Against v29, the mean excluded Toby probability
+fell from 38.9% to 22.5% on the fitting boards and 47.4% to 34.8% on
+those variants. Mean total variation distance on variants fell from
+.495 to .400. These estimates condition on reported moves.
 The variants share starting positions with the fit. Neither sample
 establishes playing strength. More candidates can add inference time.
 
