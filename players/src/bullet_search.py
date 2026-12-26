@@ -6,7 +6,7 @@ import chess
 import numpy as np
 
 from bullet_endings import supported
-from bullet_plans import (first_impression, forcing_mates, guard_queen, intentions,
+from bullet_plans import (first_impression, forcing_mates, guard_queen, intentions, omitted_idea,
                           practical_choices, quiet_preferences)
 from encoding import legal_indices, planes
 from practice_rules import allows_mate, quiet_return
@@ -583,6 +583,11 @@ def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *,
             weights[j] *= .35
     if (seconds > 3 and len(selected) > 1 and not (familiar and board.ply() < 6)
             and weights[0] < .97 * weights.sum()):
+        if middle and not preparing and raw is not None and not board.is_check():
+            extra = omitted_idea(board, moves, selected, raw, plans)
+            if extra is not None:
+                selected.append(extra)
+                weights = np.append(weights, prior[extra])
         moves_to_check = [moves[i] for i in selected]
         scores = evaluate(bot, history, moves_to_check, deep=seconds > 15 and not familiar)
         pressure = decision_pressure(board, strategic, instinct, seconds)

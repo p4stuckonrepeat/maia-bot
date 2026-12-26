@@ -690,6 +690,38 @@ class Bullet24Tests(unittest.TestCase):
 
 
 class BulletAttentionTests(unittest.TestCase):
+    def test_premature_break_survives_shortlist_but_still_gets_reviewed(self):
+        h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
+        moves = [h.board.parse_san(m) for m in ("cxd5", "dxc5", "e4")]
+        instinct = np.array([.6, .4, 0.])
+        raw = np.array([.45, .35, .20])
+        bot = Mock()
+        bot.policy.return_value = moves, np.array([.58, .419, .001]), 0
+
+        def pick(score, preparing=False):
+            values = dict(zip(moves, [.55, .54, score]))
+            def evaluate_moves(bot, history, candidates, deep):
+                return np.array([values[m] for m in candidates])
+            with patch("bullet_search.evaluate", side_effect=evaluate_moves):
+                return review(bot, h, moves, instinct, 8, False, raw, preparing=preparing)
+
+        weights = pick(.41)
+        self.assertGreater(weights[2], .05)
+        self.assertLess(weights[2], weights[0])
+        self.assertAlmostEqual(weights.sum(), 1.)
+        self.assertEqual(pick(.25)[2], 0.)
+        self.assertEqual(pick(.41, preparing=True)[2], 0.)
+        self.assertFalse(h.board.move_stack)
+
+    def test_omitted_idea_skips_hanging_queen(self):
+        from bullet_plans import omitted_idea
+        b = chess.Board("rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 2 12")
+        moves = [b.parse_san(m) for m in ("Nc3", "Qh5", "d4")]
+        raw = np.array([.15, .55, .30])
+        self.assertEqual(omitted_idea(b, moves, [0], raw, set(moves)), 2)
+        self.assertIsNone(omitted_idea(b, moves, [0, 2], raw, set(moves)))
+        self.assertFalse(b.move_stack)
+
     def test_tempting_pawn_push_can_miss_a_stronger_continuation(self):
         from bullet_plans import first_impression
         b = chess.Board("r2q1rk1/pp1bbppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQR1K1 b - - 0 12")

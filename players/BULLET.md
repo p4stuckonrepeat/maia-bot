@@ -7,6 +7,55 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 29
+
+Revision 28 tried to preserve an attractive alternative after the shortlist
+had already excluded many such moves. Even when a move survived, its small
+reviewed weight limited how often it could be played.
+
+In a confirmed middlegame turn with over three seconds left, Bullet can
+now review one additional idea from the fast move model. It must have at
+least 4% support, give check, capture or pursue a recognizable goal, and
+pass the mate and material checks. This adds at most one candidate to an
+existing batch. Previews and check evasions keep their existing budgets.
+
+When a plausible idea trails on review, the selector mixes in some of
+the original move probabilities. The effect increases under pressure and
+tapers for near ties and large losses. It gives no extra weight to moves
+already rejected, obvious reversals or moves that drop more than a pawn
+according to the local material check. The final tactical safeguards
+still apply. No turn is designated as a mistake.
+
+### Constructed positions
+
+These are mean probabilities across 18 middlegame setups with each side
+to move at 8 and 30 seconds. Both versions use the same reference values
+from the expanded shortlist. The gap is measured from the highest estimated
+score there, on the bundled network's 0 to 1 scale.
+
+| Minimum score gap | v28 | v29 |
+| --- | ---: | ---: |
+| 0.04 | 10.4% | 15.4% |
+| 0.08 | 1.7% | 5.8% |
+| 0.12 | 0.0% | 1.7% |
+
+For example, in the second setup with White to move and eight seconds
+left, the premature central break e4 went from zero probability to 7.6%.
+Neither version assigned probability to a move flagged as losing two
+or more material points in this sample. The positions are development
+probes with no history. These figures do not measure actual game accuracy,
+Elo, or the frequency of annotated mistakes. Playing more speculative
+ideas can cost strength.
+
+Run from the repository root with the player dependencies installed.
+
+```sh
+baseline=$(mktemp -d)
+git show 89bb58f:players/src/bullet_search.py > "$baseline/bullet_search.py"
+git show 89bb58f:players/src/bullet_plans.py > "$baseline/bullet_plans.py"
+python players/audit_bullet_choices.py "$baseline"
+```
+
 ## Bullet selector revision 28
 
 A move can look attractive before calculation even if review later finds
