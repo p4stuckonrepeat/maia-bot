@@ -690,6 +690,22 @@ class Bullet24Tests(unittest.TestCase):
 
 
 class BulletAttentionTests(unittest.TestCase):
+    def test_toby_coverage_stops_early_and_skips_hanging_queen(self):
+        from bullet_search import widen_bullet_review
+        b = chess.Board("rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 2 12")
+        moves = [b.parse_san(m) for m in ("Nc3", "d3", "Qh5", "Nf3", "Bc4", "d4")]
+        def widen(policy):
+            selected = [0, 1]
+            vote = np.array(policy)
+            widen_bullet_review(b, moves, selected, vote, vote, vote)
+            return selected
+        self.assertEqual(widen([.6, .32, .04, .02, .01, .01]), [0, 1])
+        choices = widen([.22, .21, .19, .17, .11, .10])
+        self.assertNotIn(2, choices)
+        self.assertIn(3, choices)
+        self.assertLessEqual(len(choices), 5)
+        self.assertFalse(b.move_stack)
+
     def test_bullet_temperature_only_changes_ordinary_draws(self):
         h = History(chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10"))
         moves = [h.board.parse_san(m) for m in ("cxd5", "dxc5", "e4")]

@@ -537,6 +537,27 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
     return attention * mate + (1. - attention) * ordinary
 
 
+def widen_bullet_review(board, moves, selected, strategic, raw, instinct):
+    """Cover likely short-clock choices without spending a full search on every move."""
+    from bullet_net import tactical_balance
+
+    # Rounded log-policy coefficients fitted to Toby 2.1 network predictions.
+    vote = (strategic + .0001) ** .92 * (raw + .0001) ** .01 * (instinct + .01) ** .03
+    vote /= vote.sum()
+    covered = vote[selected].sum()
+    for i in np.argsort(-vote):
+        if len(selected) >= 5 or covered >= .85 or vote[i] < .035:
+            break
+        if i in selected:
+            continue
+        move = moves[i]
+        if (move.promotion or quiet_return(board, move) or allows_mate(board, move)
+                or tactical_balance(board, move) < 0):
+            continue
+        selected.append(i)
+        covered += vote[i]
+
+
 def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *, preparing, middle):
     board = history.board
     conversion = last_pawn(history, moves, instinct)
@@ -593,7 +614,9 @@ def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *,
             extra = omitted_idea(board, moves, selected, raw, plans)
             if extra is not None:
                 selected.append(extra)
-                weights = np.append(weights, prior[extra])
+            if seconds <= 10:
+                widen_bullet_review(board, moves, selected, strategic, raw, instinct)
+            weights = np.concatenate((weights, prior[selected[len(weights):]]))
         moves_to_check = [moves[i] for i in selected]
         scores = evaluate(bot, history, moves_to_check, deep=seconds > 15 and not familiar)
         pressure = decision_pressure(board, strategic, instinct, seconds)

@@ -1,4 +1,5 @@
 """Offline comparison against Toby 2.1 network-only Bullet on fixed boards."""
+import random
 import subprocess
 import sys
 
@@ -37,10 +38,18 @@ def audit(engine):
     bot = Bot("caruana", 1)
     old = baseline(Path(sys.argv[2]))
     rows = []
+    samples = []
     for fen in POSITIONS:
         for color in chess.COLORS:
             board = chess.Board(fen)
             board.turn = color
+            if "--variants" in sys.argv:
+                rng = random.Random(board.fen())
+                for _ in range(4):
+                    quiet = [m for m in board.legal_moves
+                             if not board.is_capture(m) and not board.gives_check(m)]
+                    board.push(rng.choice(quiet))
+                board = chess.Board(board.fen())
             dist = predictions(engine, board)
             moves, instinct, raw = bot.bullet_net.policy(board, 8/60, include_raw=True)
             weights = old.review(bot, History(board), moves, instinct, 8, False, raw)
@@ -49,12 +58,32 @@ def audit(engine):
             coverage = target.sum()
             target /= target.sum()
             warm = bullet_search.review(bot, History(board), moves, instinct, 8, False, raw)
+            if "--fit" in sys.argv:
+                ms, strategic, _ = bot.policy(History(board))
+                assert moves == ms
+                features = np.column_stack((np.log(strategic + .0001), np.log(raw + .0001),
+                                            np.log(instinct + .01)))
+                samples.append((features, target))
             target = target ** (1 / 1.2)
             target /= target.sum()
-            rows.append([coverage, weights.max(), warm.max(), target.max(), target[weights == 0].sum(),
+            rows.append([coverage, weights.max(), warm.max(), target.max(),
+                         target[weights == 0].sum(), target[warm == 0].sum(),
                          .5 * np.abs(weights - target).sum(), .5 * np.abs(warm - target).sum()])
-    print(len(rows), "positions. Mean reported mass, Caruana peak, warmed peak, Toby draw peak, excluded Toby mass, TV before and after")
+    print(len(rows), "positions. Mean reported mass, Caruana peak, warmed peak, Toby draw peak, excluded Toby mass before and after, TV before and after")
     print(np.mean(rows, axis=0))
+    if samples:
+        from scipy.optimize import minimize
+
+        def loss(w):
+            total = 0.
+            for x, y in samples:
+                logits = x @ w
+                total += np.log(np.exp(logits).sum()) - y @ logits
+            return total / len(samples) + .02 * (w @ w)
+
+        result = minimize(loss, [.5, .5, .1], bounds=[(0, 2)] * 3)
+        assert result.success, result.message
+        print("Position, context and tactical coefficients", result.x)
 
 
 if __name__ == "__main__":

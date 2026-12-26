@@ -14,6 +14,21 @@ Bullet temperature of 1.2. This changes relative odds while keeping excluded
 moves at zero. Prepared replies, check evasions and proven mating lines
 bypass this change. Toby is an offline reference only.
 
+At over three through ten seconds, eligible middlegame reviews can
+expand to five moves. A log-linear fit to Toby's network at eight seconds
+ranks additional options until the list covers 85% of predicted mass or
+the next option has less than 3.5% support. New candidates must pass
+material, mate and reversal checks before entering normal review.
+
+Use --fit with SciPy to reproduce the three coefficients on the original
+36 boards. Use --variants separately to generate 36 related boards by
+playing four seeded quiet moves. Against the temperature-only build
+4559aad, the wider review reduced mean excluded Toby probability from
+38.9% to 22.5% on the fitting boards and 52.4% to 41.6% on the variants.
+Mean total variation distance on variants fell from .538 to .463.
+The variants share starting positions with the fit. Neither sample
+establishes playing strength. More candidates can add inference time.
+
 To compare with revision 29, extract Toby Linux Light 2.1 without its
 Stockfish directory and run from the repository root.
 
