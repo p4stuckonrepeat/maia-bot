@@ -1,9 +1,9 @@
 """Compare opening coverage with and without the v18 repertoire expansion.
 
-Run python players/audit_bullet_openings.py ARCHIVE_DIR. Group by position
-and use the first history observed for each, with a fixed review budget.
+Run python players/audit_bullet_openings.py ARCHIVE_DIR. Preserve every distinct
+move order and compare openings by color and first move at a fixed budget.
 """
-from collections import Counter
+from collections import Counter, defaultdict
 from hashlib import sha256
 import io
 import json
@@ -37,15 +37,18 @@ def collect(folder, repertoire):
                 key = book_key(board)
                 side = 'White' if board.turn else 'Black'
                 if key in repertoire and game.headers[side].lower() == 'fabianocaruana':
-                    positions.setdefault(key, (board.copy(), Counter()))[1][move] += 1
+                    # Both networks can distinguish transpositions by history.
+                    order = tuple(board.move_stack)
+                    if order not in positions:
+                        positions[order] = board.copy(), Counter()
+                    positions[order][1][move] += 1
                 board.push(move)
     return positions
 
 
 def audit(bot, folder):
     positions = collect(folder, bot.bullet_net.continuations)
-    totals = np.zeros((2, 4))
-    n = 0
+    groups = defaultdict(lambda: np.zeros((2, 5)))
     for board, recorded in positions.values():
         history = History()
         for move in board.move_stack:
@@ -57,16 +60,21 @@ def audit(bot, folder):
             baseline = bullet_search.review(*args)
         current = bullet_search.review(*args)
         counts = np.array([recorded[m] for m in moves])
-        n += counts.sum()
-        for row, p in zip(totals, (baseline, current)):
-            row += [counts[p == 0].sum(), counts[p.argmax()], counts @ p,
-                    counts.sum() * (1 + p @ p) - 2 * counts @ p]
-    if not n:
+        side = 'White' if board.turn else 'Black'
+        first = chess.Board().san(board.move_stack[0]) if board.move_stack else 'start'
+        for index, p in enumerate((baseline, current)):
+            metrics = [counts.sum(), counts[p == 0].sum(), counts[p.argmax()], counts @ p,
+                       counts.sum() * (1 + p @ p) - 2 * counts @ p]
+            for label in ('All', side, f'{side} / {first}'):
+                groups[label][index] += metrics
+    if not groups:
         raise ValueError('No familiar held-out opening decisions')
-    print(len(positions), 'positions,', n, 'decisions')
-    for label, (missing, top, sampled, brier) in zip(('v17', 'v18'), totals):
-        print(f'{label} excluded {missing:g}, top matches {top:g}, '
-              f'expected sampled match {sampled/n:.3%}, Brier score {brier/n:.5f}')
+    print(len({book_key(b) for b, _ in positions.values()}), 'positions,', len(positions), 'move orders')
+    for label, totals in sorted(groups.items()):
+        print(label)
+        for version, (n, missing, top, sampled, brier) in zip(('v17', 'v18'), totals):
+            print(f'  {version} decisions {n:g}, excluded {missing:g}, top matches {top:g}, '
+                  f'expected sampled match {sampled/n:.3%}, Brier score {brier/n:.5f}')
 
 
 if __name__ == '__main__':
