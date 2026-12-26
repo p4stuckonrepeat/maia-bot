@@ -503,7 +503,7 @@ def promotion_defense(board, moves, weights, scores):
     return result * (weights.sum() / result.sum())
 
 
-def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False):
+def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, preparing=False, toby=None):
     board = history.board
     if len(moves) == 1 or supported(board) or board.occupied_co[not board.turn].bit_count() == 1:
         return instinct
@@ -525,7 +525,7 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             return mate
         attention = (1. - .22 * (1. - max(0., seconds) / 15.)) ** (rank - 1)
     ordinary = _review_candidates(bot, history, moves, instinct, seconds, familiar, raw,
-                                  preparing=preparing, middle=middle)
+                                  preparing=preparing, middle=middle, toby=toby)
     if mate is None:
         # Toby 2.1 Bullet draw temperature. Keep the tactical exclusions
         # and leave prepared replies, evasions and conversions alone.
@@ -558,7 +558,7 @@ def widen_bullet_review(board, moves, selected, strategic, raw, instinct):
         covered += vote[i]
 
 
-def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *, preparing, middle):
+def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *, preparing, middle, toby=None):
     board = history.board
     conversion = last_pawn(history, moves, instinct)
     if conversion is not None:
@@ -571,6 +571,12 @@ def _review_candidates(bot, history, moves, instinct, seconds, familiar, raw, *,
     candidates, player, _ = bot.policy(history)
     by_move = dict(zip(candidates, player))
     strategic = np.array([by_move[m] for m in moves])
+    if toby is not None and middle and not preparing and raw is not None:
+        # Use the network's full legal distribution before shortlisting.
+        # Retain Caruana context and apply temperature only at the final draw.
+        predicted = np.asarray(toby)
+        strategic = .65 * predicted + .35 * strategic
+        raw = .65 * predicted + .35 * raw
     if familiar:
         prior = .55 * instinct + .45 * strategic
     else:

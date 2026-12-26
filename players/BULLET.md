@@ -7,6 +7,28 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 31
+
+The Fly practice service runs the official [Toby 2.1 JavaScript port](https://github.com/Yosha87/Toby/tree/868cdbba26e4568732ac3a828548c8e902a2048a/js)
+and its 8-bit ONNX body and policy heads locally in a separate Node process.
+The installer pins the source, dependencies and model checksums. Toby is
+AGPL-3.0 and its modified Leela BT4 network B is GPL-3.0-or-later.
+See [Toby's notices](https://github.com/Yosha87/Toby) for attribution.
+No board is sent to a third party. The value inputs are masked and there
+is no Stockfish executable. This uses Toby's neural policy only.
+
+Starting at ply 16 with over 12 pieces and at least 10 seconds remaining,
+ordinary practice turns outside check can use Toby's legal distribution.
+The two inputs to Caruana's shortlist and review each mix 65% Toby with
+35% of the original policy. This is a design choice, not a measured
+optimum. Tactical review and the final temperature still apply. The model
+assumes two 2700 Lichess Bullet players, zero increment and equal clocks
+when the opponent clock is unknown. A missing own clock uses the existing
+practice estimate. The worker waits at most 6% of the remaining clock,
+capped at 1.6 seconds. Slow or invalid responses revert to v30. Previews
+never use Toby. The service reports worker availability in health and
+whether a prediction was obtained in the Bullet reply.
+
 ## Bullet selector revision 30
 
 Ordinary middlegame draws use the [Toby 2.1](https://github.com/Yosha87/Toby)

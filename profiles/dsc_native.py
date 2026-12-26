@@ -483,6 +483,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
                     bullet_revision=BULLET_REVISION if players else None,
+                    bullet_toby_ready=bool(players and players.toby and players.toby.process.poll() is None),
                     practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
                     verified_profiles=sorted(verified),

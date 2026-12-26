@@ -1,3 +1,9 @@
+FROM node:22-bookworm-slim AS toby
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
+WORKDIR /toby
+COPY players/toby/ ./
+RUN sh install.sh
+
 FROM python:3.12-slim-trixie AS build
 RUN apt-get update && apt-get install -y --no-install-recommends git curl ca-certificates
 WORKDIR /app
@@ -37,6 +43,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local /usr/local
 COPY --from=build /models /models
+COPY --from=toby /usr/local/bin/node /usr/local/bin/node
+COPY --from=toby /toby /toby
+COPY profiles/toby.py profiles/test_toby.py /app/profiles/
 WORKDIR /app
 COPY calibration/human-stats.json calibration/
 COPY calibration/pilot/settings.json calibration/pilot/
@@ -58,6 +67,8 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
 ENV PYTHONPATH=/players PRACTICE_PLAYERS=1
 RUN test ! -e /usr/games/stockfish && cd /players/src && python -m unittest test_bullet_search
 RUN REAL_DSC=1 python -m unittest profiles.test_isolated_board
+ENV TOBY_DIR=/toby
+RUN python -m unittest profiles.test_toby && python -c "from profiles.toby import Toby; Toby('/toby').close()"
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
 EXPOSE 8080

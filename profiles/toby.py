@@ -1,0 +1,69 @@
+"""One local, serialized Toby 2.1 inference worker for practice Bullet."""
+import json
+import math
+import os
+import select
+import subprocess
+
+import chess
+
+
+class Toby:
+    def __init__(self, directory):
+        self.process = subprocess.Popen(
+            ["node", "worker.mjs"], cwd=directory, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            env={"PATH": os.environ["PATH"], "OMP_NUM_THREADS": "1"})
+        self.pending = False
+        self.completed = 0
+        try:
+            if self.read(35) != b"ready\n":
+                raise RuntimeError("Toby failed to start")
+            board = chess.Board()
+            if not self.predict(board, list(board.legal_moves), 60, 60, 60, timeout=15):
+                raise RuntimeError("Toby warmup failed")
+            self.completed = 0
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        self.process.kill()
+        self.process.wait()
+        self.process.stdin.close()
+        self.process.stdout.close()
+
+    def read(self, timeout):
+        stream = self.process.stdout
+        if not select.select([stream], [], [], timeout)[0]:
+            return None
+        return stream.readline()
+
+    def predict(self, board, moves, base, clock, opponent, timeout=1.5):
+        # Called under the Caruana player lock. Never queue work behind
+        # a timed-out turn or use a late result on a different board.
+        try:
+            if self.pending:
+                if self.read(0) is None:
+                    return None
+                self.pending = False
+            if self.process.poll() is not None:
+                return None
+            request = dict(fen=board.root().fen(), moves=[m.uci() for m in board.move_stack],
+                           base=base, clock=clock, opponent=opponent)
+            self.process.stdin.write(json.dumps(request).encode() + b"\n")
+            self.process.stdin.flush()
+            self.pending = True
+            response = self.read(timeout)
+            if response is None:
+                return None
+            self.pending = False
+            dist = json.loads(response)
+            if not isinstance(dist, dict) or set(dist) != {m.uci() for m in moves}:
+                return None
+            values = [float(dist[m.uci()]) for m in moves]
+            if not all(math.isfinite(x) and x >= 0 for x in values) or abs(sum(values)-1) > 1e-5:
+                return None
+            self.completed += 1
+            return values
+        except (OSError, ValueError, TypeError, OverflowError):
+            return None
