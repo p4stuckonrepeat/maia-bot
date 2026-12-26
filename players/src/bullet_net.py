@@ -367,6 +367,7 @@ def finish_ending(board, moves, probabilities):
         return probabilities
     safe = probabilities.copy()
     mates = np.zeros_like(safe)
+    setups = np.zeros_like(safe)
     repeated = np.zeros(len(moves), dtype=bool)
     bare = enemy.bit_count() == 1
     king = board.king(not side)
@@ -387,14 +388,19 @@ def finish_ending(board, moves, probabilities):
                 else:
                     approach = distance - chess.square_distance(board.king(side), king)
                     escapes = list(board.legal_moves)
-                    if board.occupied.bit_count() == 3:
-                        if (len(escapes) <= 2 and edge_distance(king) == 0
-                                and chess.square_distance(board.king(side), king) <= 3
-                                and mate_next(board, escapes)):
-                            safe[i] = 1.
-                            continue
+                    heavy = (board.rooks | board.queens).bit_count()
+                    if len(escapes) <= 3 and mate_next(board, escapes):
+                        setups[i] = max(safe[i], .001)
+                        continue
+                    if heavy == 1 and not (board.bishops | board.knights):
                         cost = confinement(board, escapes) + 1.1 * len(escapes)
                         safe[i] = safe[i] ** .2 * 2. ** (-1.25 * cost)
+                        continue
+                    if heavy >= 2:
+                        # Ladder checks are useful when they drive the king out.
+                        worst = max(edge_distance(m.to_square) for m in escapes)
+                        cost = 4 * worst + len(escapes) - 2 * int(board.is_check())
+                        safe[i] = safe[i] ** .25 * 2. ** (-cost)
                         continue
                     # Cut off the most central escape before bringing the king up.
                     center = max((edge_distance(m.to_square)
@@ -411,6 +417,8 @@ def finish_ending(board, moves, probabilities):
             board.pop()
     if mates.sum():
         return mates / mates.sum()
+    if setups.any():
+        return setups / setups.sum()
     # Against a bare king, avoid returning to an earlier position whenever
     # another safe move exists, even with other pieces still on the board.
     if repeated.any() and safe[~repeated].any():

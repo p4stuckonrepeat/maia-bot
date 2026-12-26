@@ -193,6 +193,34 @@ def prefer_context(weights, scores, raw, ending):
     return result
 
 
+def bullet_priorities(board, moves, weights, scores, seconds, pressure, raw):
+    """Keep uncertainty among playable moves and simplify clear wins."""
+    close = (weights > 0) & (scores >= scores.max() - .04)
+    if close.sum() < 2:
+        return weights
+    result = weights.copy()
+    # The short clock already narrows the shortlist. Ease concentration
+    # gradually when there is no clear reply, leaving weaker moves alone.
+    urgency = np.clip((12. - seconds) / 7., 0., 1.)
+    choices = weights[close].copy()
+    if raw is not None and urgency:
+        # Use the learned response to the last turn as a fast second opinion.
+        quick = raw[close] + .025
+        mix = .30 * urgency * pressure
+        choices = choices ** (1. - mix) * quick ** mix
+    win = np.clip((scores.max() - .80) / .15, 0., 1.)
+    if win:
+        from bullet_net import tactical_balance
+        for j, i in enumerate(np.flatnonzero(close)):
+            move = moves[i]
+            if (board.piece_type_at(move.to_square) in
+                    (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
+                    and tactical_balance(board, move) >= 0):
+                choices[j] *= 1. + win * (.35 + .35 * urgency)
+    result[close] = choices * (weights[close].sum() / choices.sum())
+    return result
+
+
 def blend_preferences(weights, scores, strategic, raw):
     """Rebalance reviewed choices using the player's position and recent moves."""
     if np.count_nonzero(weights) < 2 or not np.isfinite(scores).all():
@@ -469,6 +497,9 @@ def review(bot, history, moves, instinct, seconds, familiar, raw=None, *, prepar
             weights = prefer_context(weights, scores, raw[selected], ending)
             if not preparing and board.ply() >= 16 and seconds > 10:
                 weights = blend_preferences(weights, scores, strategic[selected], raw[selected])
+        if not preparing and board.ply() >= 16:
+            weights = bullet_priorities(board, moves_to_check, weights, scores, seconds, pressure,
+                                         raw[selected] if raw is not None else None)
         weights = follow_through(board, moves_to_check, weights, scores, instinct[selected], preparing)
         weights = review_alternatives(weights, scores, preparing)
         if not weights.any():
