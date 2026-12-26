@@ -7,6 +7,44 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet selector revision 28
+
+A move can look attractive before calculation even if review later finds
+a stronger opportunity. In reviewed middlegames, when the favorite also
+has the highest expected score, the selector can retain more of one
+alternative's initial support. It compares the position and recent-move
+policies with the reviewed odds. Time pressure and disagreement increase
+the influence of the first impression.
+
+The alternative must already have positive weight, be a capture, check
+or recognizable plan, and pass the material check. The estimated score
+gap must be between .04 and .18, with an alternative score of at least
+.38 and a best score of at least .48. These scores are estimates from
+the bundled network. The adjustment cannot more than triple the move's
+weight or put it ahead of the leader at this step. Tactical warnings
+and promotion defense still apply afterward.
+
+Below 15 seconds, a proven checking mate in two competes with the ordinary
+selection if both models rank its first move outside their top two.
+Each additional candidate ahead of that check reduces its chance of
+recognition as the clock runs down. The proof still covers every legal
+reply. Immediate mates, check evasions, exact endings and speculative
+previews retain their previous behavior. These coefficients are design
+choices. They do not enforce an error rate per game.
+
+### Constructed positions with the bundled networks
+
+* `r2q1rk1/pp1bbppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQR1K1 b - - 0 12`
+  With eight seconds left, ...c4 attacks the bishop on d3 while giving
+  up some of the opportunity the model sees in ...Qc7. Its probability
+  rose from 12% to 23%.
+* `5r1k/pp4pp/7N/8/2Q5/8/PPP2PPP/R5K1 w - - 0 25`
+  v27 always played Qg8+ Rxg8 Nf7#. v28 assigns Qg8+ 100%, 79% and
+  61% at 30, 8 and 2 seconds respectively. The other choice is Nf7+.
+
+These are probabilities for individual test positions. Missing a win
+can cost points. Overall strength and game review labels are unmeasured.
+
 ## Bullet selector revision 27
 
 The position policy helps build the shortlist and contributes to several

@@ -689,6 +689,61 @@ class Bullet24Tests(unittest.TestCase):
         self.assertFalse(intentions(b))
 
 
+class BulletAttentionTests(unittest.TestCase):
+    def test_tempting_pawn_push_can_miss_a_stronger_continuation(self):
+        from bullet_plans import first_impression
+        b = chess.Board("r2q1rk1/pp1bbppp/2n1pn2/2pp4/3P4/2PBPN2/PP1N1PPP/R1BQR1K1 b - - 0 12")
+        moves = [b.parse_san(m) for m in ("Qc7", "c4", "a6")]
+        weights = np.array([.85, .15, 0.])
+        scores = np.array([.52, .42, .41])
+        strategic = np.array([.53, .10, .20])
+        context = np.array([.11, .19, .40])
+
+        def pick(pressure):
+            return first_impression(b, moves, weights, scores, strategic, context, set(), pressure)
+
+        calm, rushed = pick(0.), pick(1.)
+        self.assertGreater(calm[1], weights[1])
+        self.assertGreater(rushed[1], calm[1])
+        self.assertEqual(rushed[2], 0.)
+        self.assertAlmostEqual(rushed.sum(), 1.)
+        self.assertFalse(b.move_stack)
+        np.testing.assert_array_equal(weights, [.85, .15, 0.])
+        scores[1] = .34
+        np.testing.assert_array_equal(pick(1.), weights)
+
+    def test_pressure_cannot_promote_a_hanging_queen(self):
+        from bullet_plans import first_impression
+        b = chess.Board("rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 2 12")
+        moves = [b.parse_san(m) for m in ("Nc3", "Qh5")]
+        w = np.array([.9, .1])
+        vote = np.array([.4, .6])
+        actual = first_impression(b, moves, w, np.array([.6, .5]), vote, vote, {moves[1]}, 1.)
+        np.testing.assert_array_equal(actual, w)
+
+    def test_hidden_mating_sacrifice_depends_on_clock_and_recognition(self):
+        # Qg8+ Rxg8 Nf7#. A natural alternative is the immediate Nf7+.
+        h = History(chess.Board("5r1k/pp4pp/7N/8/2Q5/8/PPP2PPP/R5K1 w - - 0 25"))
+        moves = [h.board.parse_san(m) for m in ("Nf7+", "Ng4", "Qg8+")]
+        prior = np.array([.65, .30, .05])
+        bot = Mock()
+        bot.policy.return_value = moves, prior, 0
+        with patch("bullet_search.evaluate", return_value=np.array([.6, .55])):
+            long = review(bot, h, moves, prior, 30, False, prior)
+            short = review(bot, h, moves, prior, 8, False, prior)
+            rush = review(bot, h, moves, prior, 2, False, prior)
+            noticed = review(bot, h, moves, prior, 2, False, prior[::-1])
+            preview = review(bot, h, moves, prior, 8, False, prior, preparing=True)
+        for exact in (long, noticed, preview):
+            np.testing.assert_array_equal(exact, [0., 0., 1.])
+        self.assertGreater(short[0], 0.)
+        self.assertGreater(short[2], rush[2])
+        self.assertGreater(rush[2], 0.)
+        self.assertAlmostEqual(short.sum(), 1.)
+        self.assertAlmostEqual(rush.sum(), 1.)
+        self.assertFalse(h.board.move_stack)
+
+
 class QuietPreferenceTests(unittest.TestCase):
     def test_knight_route_after_an_interruption_for_both_colors(self):
         from bullet_plans import quiet_preferences
