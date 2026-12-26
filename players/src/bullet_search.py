@@ -179,7 +179,20 @@ def adjust_exchanges(board, moves, weights, scores, strategic):
     return adjusted / adjusted.sum()
 
 
-def review(bot, history, moves, instinct, seconds, familiar):
+def prefer_context(weights, scores, raw, ending):
+    """Redistribute only the mass of close alternatives after tactical review."""
+    close = (weights > 0) & (scores >= scores.max() - .04)
+    if close.sum() < 2 or ending >= 1:
+        return weights
+    # Use the learned response before opening counts and hand-crafted tactics.
+    # A floor bounds the odds change even for an unfamiliar move.
+    style = weights[close] * (.025 + raw[close]) ** (.25 * (1. - ending))
+    result = weights.copy()
+    result[close] = style * (weights[close].sum() / style.sum())
+    return result
+
+
+def review(bot, history, moves, instinct, seconds, familiar, raw=None):
     board = history.board
     if len(moves) == 1 or board.occupied_co[not board.turn].bit_count() == 1:
         return instinct
@@ -222,6 +235,8 @@ def review(bot, history, moves, instinct, seconds, familiar):
         ending = endgame_weight(board)
         weights = player_weights(weights, scores, pressure, confidence, strategic[selected], ending)
         weights = adjust_exchanges(board, moves_to_check, weights, scores, strategic[selected])
+        if raw is not None and not familiar:
+            weights = prefer_context(weights, scores, raw[selected], ending)
     result = np.zeros_like(instinct)
     result[selected] = weights / weights.sum()
     return result
@@ -265,9 +280,9 @@ def plan_replies(bot, history, rng=None):
         # A book majority alone used to force the same continuation every
         # time. Use the same legal Bullet policy as an ordinary turn.
         remaining = bot.estimated_remaining(board.ply())
-        choices, instinct = bot.bullet_net.policy(board, remaining)
+        choices, instinct, raw = bot.bullet_net.policy(board, remaining, include_raw=True)
         familiar = board.ply() < 16 and key in bot.bullet_net.continuations
-        weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar)
+        weights = review(bot, branch, choices, instinct, np.clip(remaining * 60, 4., 15.), familiar, raw)
         response = prepared_choice(choices, weights, rng)
         if response is None or allows_mate(board, response):
             continue
