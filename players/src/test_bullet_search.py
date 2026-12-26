@@ -313,6 +313,35 @@ class SearchTests(unittest.TestCase):
         np.testing.assert_array_equal(result, [0., 1.])
         self.assertEqual(before, (h.board.fen(), h.seen))
 
+    def test_ladder_mate_over_waiting(self):
+        from bullet_net import finish_ending
+        board = chess.Board("4k3/8/8/8/8/8/R6R/4K3 w - - 0 1")
+        moves = [board.parse_san(m) for m in ("Ra7", "Kd1")]
+        weights = finish_ending(board, moves, np.array([.01, .99]))
+        np.testing.assert_array_equal(weights, [1., 0.])
+        self.assertFalse(board.move_stack)
+
+    def test_fast_choices_leave_inferior_moves_and_exclusions_alone(self):
+        from bullet_search import bullet_priorities
+        board = chess.Board()
+        moves = [board.parse_san(m) for m in ("e4", "d4", "c4", "a4")]
+        weights = np.array([.6, .3, .1, 0.])
+        scores = np.array([.5, .49, .41, .5])
+        raw = np.array([.1, .4, .2, .3])
+        fast = bullet_priorities(board, moves, weights, scores, 5, 1., raw)
+        self.assertGreater(fast[1], weights[1])
+        np.testing.assert_array_equal(fast[2:], weights[2:])
+        self.assertAlmostEqual(fast.sum(), 1.)
+        np.testing.assert_allclose(bullet_priorities(board, moves, weights, scores, 35, 1., raw), weights)
+
+    def test_safe_exchange_preferred_only_in_clear_win(self):
+        from bullet_search import bullet_priorities
+        board = chess.Board("4k3/8/8/8/8/r7/8/R3K2Q w - - 0 30")
+        moves = [board.parse_san(m) for m in ("Rxa3", "Rd1")]
+        w = np.array([.5, .5])
+        self.assertGreater(bullet_priorities(board, moves, w, w + .45, 8, .5, None)[0], .5)
+        np.testing.assert_allclose(bullet_priorities(board, moves, w, w, 8, .5, None), w)
+
     def test_rook_with_pawns_avoids_repeating_against_a_bare_king(self):
         from bullet_net import finish_ending
         board = chess.Board("8/8/6p1/5p2/1K6/3k4/2r5/8 w - - 11 73")
