@@ -544,6 +544,18 @@ class SearchTests(unittest.TestCase):
         self.assertIsNone(preparation_reason(before, after, trigger, after.parse_san("d3"),
                                              .9, 1., .10, True))
 
+    def test_contested_middlegame_recapture_waits_for_live_review(self):
+        from bullet_search import preparation_reason
+        before = line("e4", "c5", "Nf3", "d6", "d4").board
+        before.fullmove_number = 15
+        trigger = before.parse_san("cxd4")
+        after = before.copy()
+        after.push(trigger)
+        self.assertTrue(after.is_legal(chess.Move.from_uci("d1d4")))
+        with patch("bullet_net.tactical_balance", return_value=1):
+            self.assertIsNone(preparation_reason(before, after, trigger, after.parse_san("Nxd4"),
+                                                  .95, .95, .95, False))
+
     def test_conditional_sicilian_recapture(self):
         h = line("e4", "c5", "Nf3", "d6", "d4")
         bot = Bot("caruana", threads=1, seed=3)
@@ -649,8 +661,13 @@ class BulletTechniqueTests(unittest.TestCase):
             h = History(board)
             with patch.object(bot.bullet_net, "policy", side_effect=AssertionError):
                 plans = plan_replies(bot, h)
-            for trigger, piece in [(queen, "q"), (rook, "r")]:
-                self.assertIn(dict(trigger=trigger, move=pawn+piece, reason="promotion"), plans)
+            # Don't simultaneously forecast two different promotions.
+            self.assertEqual(plans, [dict(trigger=queen, move=pawn+"q", reason="promotion")])
+            # The actual turn still gets the correct underpromotion.
+            from bullet_search import ending_reply
+            after = board.copy()
+            after.push_uci(rook)
+            self.assertEqual(ending_reply(after)[0].uci(), pawn+"r")
             self.assertEqual(h.board.fen(), board.fen())
             self.assertEqual(bot.rng.getstate(), state)
             self.assertEqual(plan_replies(bot, h, should_yield=lambda: True), [])
@@ -665,14 +682,15 @@ class BulletTechniqueTests(unittest.TestCase):
         extend_replies(h, lines, 3, lambda: True)
         self.assertFalse(any("next" in line for line in lines))
         extend_replies(h, lines, 2)
-        self.assertTrue(all("next" in line for line in lines))
-        self.assertFalse(any("next" in item for line in lines for item in line["next"]))
-        lines = plan_replies(bot, h)
-        extend_replies(h, lines, 3)
-        by_trigger = {line["trigger"]: line for line in lines}
-        self.assertEqual(by_trigger["a6a7"]["next"], [dict(trigger="a7a6", move="c8a8", reason="mate")])
-        queen = by_trigger["a6a5"]["next"][0]
-        self.assertIn(dict(trigger="b4a5", move="h3a3", reason="mate"), queen["next"])
+        self.assertFalse(any("next" in line for line in lines))
+        forced = History(chess.Board("k7/2P5/2K5/8/8/8/8/8 b - - 0 52"))
+        lines = plan_replies(bot, forced)
+        extend_replies(forced, lines, 3)
+        self.assertEqual(lines, [dict(trigger="a8a7", move="c7c8r", reason="promotion",
+                                     next=[dict(trigger="a7a6", move="c8a8", reason="mate")])])
+        # Instant rook maneuvers used to change with each king destination.
+        quiet = History(chess.Board("k7/8/8/8/4K3/8/8/7R b - - 0 52"))
+        self.assertEqual(plan_replies(bot, quiet), [])
         self.assertEqual(original, (h.board.fen(), h.seen, bot.rng.getstate()))
 
     def test_chain_unique_recapture(self):

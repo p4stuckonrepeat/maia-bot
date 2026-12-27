@@ -145,6 +145,7 @@ class BulletContention(unittest.TestCase):
         self.assertFalse(queue.busy.is_set())
         self.assertEqual(queue.run(1, lambda: 42), 42)
 
+    @patch.dict("os.environ", {"TOBY_DIR": ""})
     def test_reserve_when_primary_is_busy(self):
         from contextlib import ExitStack
         from pathlib import Path
@@ -214,8 +215,26 @@ class BulletContention(unittest.TestCase):
         from .players import Players
         with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
             players = Players(stack)
-            board = chess.Board("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
+            board = chess.Board("k7/2P5/2K5/8/8/8/8/8 b - - 0 52")
             chain = players.plans(board, 3)
             chain[0]["next"].clear()
             self.assertTrue(players.plans(board, 3)[0]["next"])
             self.assertFalse(any("next" in line for line in players.plans(board)))
+
+    @patch.dict("os.environ", {"TOBY_DIR": "fixture"})
+    def test_overlapping_bullet_keeps_toby_and_full_review(self):
+        from contextlib import ExitStack
+        from pathlib import Path
+        import sys
+        from .players import Players
+
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), \
+                patch("profiles.toby.Toby") as worker, ExitStack() as stack:
+            worker.return_value.predict.side_effect = lambda board, moves, *args, **kwargs: [1/len(moves)] * len(moves)
+            players = Players(stack)
+            board = chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10")
+            with players.locks["hiraku"]:
+                move, info = players.pick("hiraku", board, practice=True, base=60, clock=40, control="bullet")
+            self.assertTrue(board.is_legal(move))
+            self.assertTrue(info["toby_used"])
+            self.assertFalse(info["compact_review"])
