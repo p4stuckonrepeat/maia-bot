@@ -13,10 +13,10 @@ import chess
 from fastapi import HTTPException, Response
 
 from .history import connect_turns
-from . import prepared, toby_style
+from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 42
+BULLET_REVISION = 43
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -155,7 +155,7 @@ class Players:
         return choose()
 
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                      control=None, increment=0, speculative=False):
+                      control=None, increment=0, speculative=False, extension=False):
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
@@ -182,12 +182,14 @@ class Players:
             # Tal's historical archive has no reliable per-move clock labels.
             style_clock = clock if profile == "hiraku" else None
             weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
+            if extension:
+                weights = extension_play.adjust(PLAYERS[profile], board, moves, weights, style_clock)
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, **unused):
+                control=None, increment=0, extension=False, **unused):
         moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
-            opponent_clock=opponent_clock, control=control, increment=increment)
+            opponent_clock=opponent_clock, control=control, increment=increment, extension=extension)
         move = random.choices(moves, weights=weights)[0]
         think = random.uniform(.6, 2.) if count else 0.
         if profile == 'hiraku' and control in (None, 'bullet'):
@@ -230,7 +232,7 @@ class Players:
             return None
         try:
             moves, weights, _ = self._distribution('hiraku', projected, clock=clock, base=base,
-                opponent_clock=opponent_clock, increment=increment, speculative=True)
+                opponent_clock=opponent_clock, increment=increment, speculative=True, extension=not opponent)
         except HTTPException:
             return None
         idx = max(range(len(weights)), key=weights.__getitem__)
@@ -244,7 +246,7 @@ class Players:
         other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
         key = (board.root().fen(), tuple(board.move_stack), board.fen(), base, clock, other, control)
         move, info = self.pick(req.personality, board, request_key=key, clock=clock, base=base,
-                               opponent_clock=other, control=control)
+                               opponent_clock=other, control=control, extension=True)
         elapsed = round((time.monotonic() - start) * 1000)
         name = PLAYERS[req.personality]
         data = self.profiles[name]
@@ -254,6 +256,7 @@ class Players:
                     player=name, backend_model="toby-2.1", backend_selector="alter-ego-v1",
                     year=data["year"], rating=data["rating"], bullet_revision=BULLET_REVISION,
                     toby_used=info["toby_used"], adapter=info["adapter"], policy_family="alter-ego-prime",
+                    gameplay=extension_play.VERSION if info["toby_used"] else None,
                     src="forced" if info.get("forced") else "toby" if info["toby_used"] else "gaby",
                     forced=info.get("forced", False), model="toby-2.1",
                     selector="alter-ego-v1", style_version=req.style_version,
