@@ -157,3 +157,47 @@ class BulletContention(unittest.TestCase):
             _, info = players.pick("hiraku", board, **options)
             self.assertFalse(info["compact_review"])
             self.assertFalse(players.bullet.busy.is_set())
+
+    def test_primary_release_wakes_waiter_and_plans_cache_only_complete_work(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from contextlib import ExitStack
+        from pathlib import Path
+        from threading import Event
+        import sys
+        from .players import Players
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
+            players = Players(stack)
+            board = chess.Board()
+            waiting = Event()
+            original = players.available.wait
+
+            def wait(timeout):
+                waiting.set()
+                return original(timeout)
+
+            with ThreadPoolExecutor(1) as pool, players.reserve_lock, patch.object(players.available, "wait", wait):
+                with players.locks["hiraku"]:
+                    future = pool.submit(players.pick, "hiraku", board, practice=True, base=60, clock=40)
+                    self.assertTrue(waiting.wait(1))
+                with players.available:
+                    players.available.notify_all()
+                move, info = future.result(timeout=1)
+                self.assertFalse(info["compact_review"])
+                self.assertTrue(board.is_legal(move))
+
+            with patch("bullet_search.plan_replies") as plan:
+                def interrupted(bot, history, should_yield):
+                    players.bullet.busy.set()
+                    self.assertTrue(should_yield())
+                    players.bullet.busy.clear()
+                    return []
+                plan.side_effect = interrupted
+                self.assertEqual(players.plans(board), [])
+                plan.side_effect = None
+                plan.return_value = [{"move": "e7e5"}]
+                players.plans(board)[0]["move"] = "changed"
+                self.assertEqual(players.plans(board), [{"move": "e7e5"}])
+                self.assertEqual(plan.call_count, 2)
+                board.push_san("e4")
+                players.plans(board)
+                self.assertEqual(plan.call_count, 3)

@@ -14,7 +14,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 35
+BULLET_REVISION = 36
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -113,6 +113,8 @@ class Players:
         from src.bot import Bot
         self.turns = RecentTurns()
         self.planning = threading.Lock()
+        self.plan_cache = OrderedDict()
+        self.available = threading.Condition()
         self.bullet = BulletRequests()
         self.toby = None
         if directory := os.getenv("TOBY_DIR"):
@@ -159,26 +161,33 @@ class Players:
             history.push(move)
         lock = self.locks[profile]
         bot = self.bots[profile]
+        deadline = time.monotonic() + wait
         first_wait = min(.12, wait / 3) if allow_reserve else wait
         if not lock.acquire(timeout=first_wait):
             if not allow_reserve:
                 raise player_busy()
-            lock = self.reserve_lock
-            if lock.acquire(timeout=wait - first_wait):
-                bot = self.reserve
-                options = dict(options, compact_review=True)
-            else:
-                # The primary could have finished during the reserve wait.
-                lock = self.locks[profile]
-                if not lock.acquire(blocking=False):
-                    raise player_busy()
+            # Recheck both slots under the same condition as the release
+            # notification. A slow reserve must never strand an idle primary.
+            with self.available:
+                while not lock.acquire(blocking=False):
+                    if self.reserve_lock.acquire(blocking=False):
+                        lock = self.reserve_lock
+                        bot = self.reserve
+                        options = dict(options, compact_review=True)
+                        break
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        raise player_busy()
+                    self.available.wait(remaining)
         try:
             move, info = bot.choose(history, **options)
             if not board.is_legal(move):
                 raise HTTPException(503, "Invalid player response")
             return move, info
         finally:
-            lock.release()
+            with self.available:
+                lock.release()
+                self.available.notify_all()
 
     def plans(self, board):
         from src.bot import History
@@ -188,11 +197,29 @@ class Players:
         if self.bullet.busy.is_set() or not self.planning.acquire(blocking=False):
             return []
         try:
+            key = (board.root().fen(), tuple(board.move_stack), board.fen())
+            if key in self.plan_cache:
+                self.plan_cache.move_to_end(key)
+                return [dict(line) for line in self.plan_cache[key]]
             board = opening_history(board)
             history = History(board.root())
             for move in board.move_stack:
                 history.push(move)
-            return plan_replies(self.bots["hiraku"], history, should_yield=self.bullet.busy.is_set)
+            interrupted = False
+
+            def should_yield():
+                nonlocal interrupted
+                interrupted |= self.bullet.busy.is_set()
+                return interrupted
+
+            if should_yield():
+                return []
+            lines = plan_replies(self.bots["hiraku"], history, should_yield=should_yield)
+            if not interrupted:
+                self.plan_cache[key] = tuple(dict(line) for line in lines)
+                if len(self.plan_cache) > 128:
+                    self.plan_cache.popitem(last=False)
+            return lines
         finally:
             self.planning.release()
 
