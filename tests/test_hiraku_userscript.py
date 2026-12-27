@@ -28,6 +28,7 @@ with sync_playwright() as p:
     }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
+    if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
     const uci=body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'caruana';
@@ -159,6 +160,26 @@ with sync_playwright() as p:
   assert 'strength_mode' not in request and request['instant_book']
   assert request['target_elo']=={'tal':2720,'hiraku':3200}[request['personality']]
  wait_button('Close').click()
+ # Caruana retries one transient 429 without duplicating requests on polling ticks.
+ page.evaluate("window.rejectOnce=true")
+ count=page.evaluate("calls.filter(c=>c.type==='move').length")
+ set_fen(e5)
+ caption('Player busy')
+ page.wait_for_timeout(350)
+ assert page.evaluate("calls.filter(c=>c.type==='move').length")==count+1
+ caption('Book + net')
+ assert page.evaluate("calls.filter(c=>c.type==='move').length")==count+2
+ # A changed board cancels the scheduled retry.
+ page.evaluate("window.rejectOnce=true")
+ set_fen(FEN)
+ caption('Player busy')
+ set_fen(before)
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
+ count=page.evaluate("calls.length")
+ page.wait_for_timeout(1150)
+ assert page.evaluate("calls.length")==count
+ set_fen(FEN)
+ caption('Book + net')
  # Reproduce a full observed trail, then a takeback, a branch and a reset.
  board=chess.Board()
  for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6'.split():
@@ -187,5 +208,5 @@ with sync_playwright() as p:
  page.add_script_tag(path=str(JS))
  assert page.locator('#hk-panel').count()==0 and page.evaluate('calls.length')==0
  assert not failures,failures
- print('Tal and Caruana only: API, private key, both profiles, conditional premoves, retained saved move, no busy retry, live-route guard PASS')
+ print('Tal and Caruana only: API, private key, both profiles, conditional premoves, retained saved move, bounded Bullet retry, live-route guard PASS')
  b.close()
