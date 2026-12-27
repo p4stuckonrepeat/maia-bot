@@ -54,6 +54,7 @@ COPY calibration/human-stats.json calibration/
 COPY calibration/pilot/settings.json calibration/pilot/
 COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py bot/memory.py bot/style_memory.py bot/
 COPY profiles/toby_style.py profiles/toby_style.json profiles/prepared.py profiles/test_toby_style.py profiles/
+COPY profiles/extension_play.py profiles/test_extension_play.py profiles/
 COPY profiles/players.py profiles/alter_egos.json profiles/test_alter_egos.py profiles/
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
@@ -69,7 +70,7 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
 ENV PRACTICE_PLAYERS=1 TOBY_DIR=/toby
-RUN test ! -e /usr/games/stockfish && REAL_DSC=1 python -m unittest profiles.test_isolated_board profiles.test_alter_egos profiles.test_toby_style
+RUN test ! -e /usr/games/stockfish && REAL_DSC=1 python -m unittest profiles.test_isolated_board profiles.test_alter_egos profiles.test_toby_style profiles.test_extension_play
 RUN python -m unittest profiles.test_toby && python -c "from profiles.toby import Toby; Toby('/toby').close()"
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
