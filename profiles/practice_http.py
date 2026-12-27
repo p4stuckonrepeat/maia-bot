@@ -44,6 +44,10 @@ class Request(BaseModel):
     time_control: Literal["bullet", "rapid"] | None = None
 
 
+class PremoveRequest(Request):
+    plan_depth: Literal[1, 2, 3] = 1
+
+
 def move_key(supplied):
     configured = os.getenv("MOVE_KEY", "")
     if not configured:

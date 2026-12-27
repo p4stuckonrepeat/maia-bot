@@ -7,6 +7,25 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet revision 38 — consecutive prepared replies
+
+Practice client 5.11.0 requests up to two replies, or three with at most
+seven pieces or a recognized clock at ten seconds or less. The optional
+`plan_depth` on `/premoves` defaults to one. Each `next` branch is relative
+to the board after both the trigger and the suggested move. The client
+replays legal moves before accepting a branch and checks the actual board
+at each step. The practice user still plays each move manually.
+
+After the usual first preview, the server checks at most 24 more opponent
+moves breadth first. It uses forced replies, screened direct recaptures and
+the existing ending rules. It yields to live move requests. Extra levels
+use no additional model inference. The plan cache separates depth and history.
+
+The seeded 360-position audit below found at least one branch of two or
+more replies in 119 positions and three in 112. All 1,495 replies across
+the trees replayed legally. This measures available branches, not how
+often an opponent actually follows them.
+
 ## Bullet revision 37 — conditional endgame replies
 
 The practice planner checks up to three likely computer moves. After each

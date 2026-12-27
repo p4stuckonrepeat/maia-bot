@@ -29,7 +29,7 @@ from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
 from .players import PLAYERS, Players, preset
-from .practice_http import BULLET_HISTORY_PLIES, TARGETS, Request, move_key, position
+from .practice_http import BULLET_HISTORY_PLIES, TARGETS, PremoveRequest, Request, move_key, position
 
 REVISION = os.getenv("APP_REVISION", "local")
 SELECTOR = "chessds-dsc-v1"
@@ -709,7 +709,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     install_board(service, lambda: players)
 
     @service.post("/premoves")
-    async def premoves(req: Request, response: Response, x_move_key: str | None = Header(None)):
+    async def premoves(req: PremoveRequest, response: Response, x_move_key: str | None = Header(None)):
         move_key(x_move_key)
         if not players or not preset(req) or req.personality != "hiraku" or context(req) != "bullet":
             raise HTTPException(422, "Caruana Bullet preset required")
@@ -717,7 +717,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         if req.side != ("b" if board.turn else "w"):
             raise HTTPException(422, "Expected the computer to move")
         response.headers["Cache-Control"] = "no-store"
-        lines = await run_in_threadpool(players.plans, board)
+        lines = await run_in_threadpool(players.plans, board, req.plan_depth)
         return dict(player="caruana", fen=req.fen, lines=lines, plan_version=2, revision=REVISION,
                     bullet_revision=BULLET_REVISION, history_plies=len(board.move_stack))
 
