@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import chess
-from fastapi import HTTPException, Request
+from fastapi import BackgroundTasks, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -76,6 +76,7 @@ class Game:
     white_ms: float = CLOCK_MS
     black_ms: float = CLOCK_MS
     pace: float | None = None
+    plan: object | None = None
     result: str | None = None
     termination: str | None = None
     moves: list[str] = field(default_factory=list)
@@ -216,7 +217,7 @@ class PracticeGames:
             game.board = chess.Board()
             game.moves.clear()
             game.white_ms = game.black_ms = CLOCK_MS
-            game.pace = None
+            game.pace = game.plan = None
             game.result = game.termination = None
             game.turn_started = now
             game.last_reset = now
@@ -224,6 +225,27 @@ class PracticeGames:
             return self._snapshot(game, now)
         finally:
             game.lock.release()
+
+    def prepare(self, session_id, revision, prepare):
+        # Never hold the game lock during speculative work. A reset or move
+        # invalidates this exact revision, even if a position later repeats.
+        try:
+            game = self._lookup(session_id)
+        except HTTPException:
+            return
+        try:
+            if game.revision != revision or game.result:
+                return
+            board, clock, other = game.board.copy(), game.black_ms/1000, game.white_ms/1000
+        finally:
+            game.lock.release()
+        plan = prepare(board, clock, other)
+        if plan and game.lock.acquire(blocking=False):
+            try:
+                if game.revision == revision and not game.result:
+                    game.plan = plan
+            finally:
+                game.lock.release()
 
     def move(self, req):
         game = self._lookup(req.session_id)
@@ -269,7 +291,10 @@ class PracticeGames:
                 bot_started = self.now()
                 try:
                     args = next_board.copy(), random.Random(seed)
-                    if self.timed:
+                    anticipated = game.plan.match(next_board) if game.plan else None
+                    if anticipated:
+                        selected, info = anticipated, dict(think=.1, pace=game.pace)
+                    elif self.timed:
                         selected, info = self.picker(
                             *args, base=CLOCK_MS / 1000, clock=black / 1000,
                             opponent_clock=max(0., white / 1000),
@@ -307,6 +332,7 @@ class PracticeGames:
 
             # Atomic publication of this complete legal turn (or terminal
             # move/flag). No caller-controlled board is ever stored.
+            game.plan = None
             game.pace = info.get("pace")
             game.board = next_board
             game.moves.extend(notation)
@@ -366,7 +392,7 @@ async def _payload(request, model):
         raise HTTPException(422, "Invalid practice request.") from None
 
 
-def mount_practice_board(service, picker, *, timed=False):
+def mount_practice_board(service, picker, *, timed=False, prepare=None):
     """Mount only the isolated playable board on an existing FastAPI app."""
     games = PracticeGames(picker, timed=timed)
     service.state.isolated_practice = games
@@ -412,8 +438,11 @@ def mount_practice_board(service, picker, *, timed=False):
         return JSONResponse(await run_in_threadpool(games.reset, req), headers=NO_CACHE)
 
     @service.post("/practice/api/move")
-    async def practice_move(request: Request):
+    async def practice_move(request: Request, background: BackgroundTasks):
         req = await _payload(request, HumanMoveRequest)
-        return JSONResponse(await run_in_threadpool(games.move, req), headers=NO_CACHE)
+        state = await run_in_threadpool(games.move, req)
+        if prepare and not state["result"]:
+            background.add_task(games.prepare, req.session_id, state["revision"], prepare)
+        return JSONResponse(state, headers=NO_CACHE)
 
     return games

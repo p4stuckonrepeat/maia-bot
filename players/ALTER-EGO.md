@@ -15,7 +15,56 @@ Use the [Gaby manifest](https://gaby.tribychess.org/gaby_manifest.json) and the 
 
 Include games through the selected year. Use the first 40 plies with an age half-life of three years. Exclude positions appearing only once. At 20 or more observations discard moves below 5% of weighted support. Sample proportionally from the surviving moves. Keys include turn, castling rights and legal en passant. Full history keeps a player out of book after their first uncovered turn. For partial histories only the observed portion can be checked.
 
-Outside the repertoire the service samples the official [Toby 2.1 JS port](https://github.com/Yosha87/Toby/tree/868cdbba26e4568732ac3a828548c8e902a2048a/js) with masked value inputs and equal opponent rating. It uses Bullet online at temperature 1.2 and Rapid OTB at 1.0. The Fly build retains the optimized CPU kernels. No Stockfish, legacy player reranking, synthetic errors or automatic reply chains are used. Player-specific information outside the repertoire consists of the rating. The separate explicit custom-difficulty API is unchanged. The earlier presets remain available in Git history.
+## Personalized policy after the opening
+
+The [official Toby 2.1 JS port](https://github.com/Yosha87/Toby/tree/868cdbba26e4568732ac3a828548c8e902a2048a/js) still supplies every off-book distribution. Its network is frozen. It receives masked value inputs, equal opponent rating, Bullet online at temperature 1.2 or Rapid OTB at 1.0. The Fly build retains the optimized CPU kernels. The explicit custom-difficulty API is separate and unchanged.
+
+Starting on ply 20 (White's move 11), each player has a trained residual network on the legal move distribution. The network has a linear path and a five-unit tanh layer. Inputs include Toby confidence, relative move probability, piece type, direction, exchanges, king proximity, new attacks and defenses, piece continuity, material phase and Bullet clock pressure. Tal lacks move clocks, so the Tal adapter omits clock pressure. Centering features under the frozen policy makes the adjustment relative to the available choices. Each log-weight changes by at most 0.85. Illegal moves and zero-probability moves cannot gain mass. There is one draw from the adjusted distribution. No secondary selector, Stockfish or separate blunder generator runs.
+
+The year in each preset refers to its book and rating. Tal's adapter uses his broader Gaby Part B career archive across time controls. Hikaru's uses public January–June 2025 Chess.com 60+0 games. Neither profile models a single historical year exactly. Performance at the input Elo has not been established.
+
+### Reproducing the adapters
+
+Use the full Gaby SCID export described above, retaining games after the book cutoff. Save public monthly JSON from https://api.chess.com/pub/player/hikaru/games/2025/MM with the two-digit month. Use June first and then January through May for the same seeded sample order. Install the service's Toby worker, NumPy, python-chess and SciPy. From the repository root run
+
+```sh
+set -- 06.json 01.json 02.json 03.json 04.json 05.json
+python -m players.collect_styles /path/to/toby turns.jsonl export.pgn "$@"
+python -m players.style_prior priors.json export.pgn "$@"
+OPENBLAS_NUM_THREADS=1 python -m players.fit_styles turns.jsonl priors.json --output profiles/toby_style.json
+python -m players.audit_styles turns.jsonl priors.json
+python -m players.confirm_tal /path/to/toby export.pgn turns.jsonl priors.json confirm.jsonl
+python -m players.audit_styles confirm.jsonl priors.json
+```
+
+The game ID is a digest of the complete move sequence. Duplicate games share a partition. The collection samples up to six turns per game with a seeded shuffle, deduplicates position keys, skips single legal moves and interleaves players. The fit excludes Gaby records outside Part B using the list in priors.json. Codes 0–5 train, 6–7 select regularization and prior strength by log loss, and 8–9 are held back. The final fit uses 0–7. The preference prior estimates how the player and their opponents differ in the same games with equal numbers of moves per side. It can reflect differences in skill or position as well as style. The training scripts export only the fitted heads for serving. Existing opening books and Toby pretraining may have seen historical games, so the split tests the adapters alone.
+
+### Revision 41 evaluation
+
+The original replay drew 4,800 positions. Filtering out non-Part-B Tal games left 1,908 Tal and 1,919 Hikaru turns to fit the heads. The matched preference data contained 64,068 Tal and 25,119 Hikaru moves plus the corresponding opponent turns, from 2,567 and 890 training games respectively. Both validation sets favored a regularization coefficient of 50 and full prior strength.
+
+Hikaru's 488 test decisions from 197 games gave the following results. Lower log loss and Brier scores are better. Expected sampled agreement is the mean probability placed on the actual move.
+
+| Metric | Toby baseline | Hikaru head |
+|---|---:|---:|
+| Log loss | 0.98844 | 0.95685 |
+| Brier | 0.45656 | 0.44892 |
+| Most likely move matches | 66.39% | 66.39% |
+| Expected sampled agreement | 50.97% | 54.84% |
+
+The paired 95% game-bootstrap interval for the log-loss change was −0.0494 to −0.0147. The Brier interval included zero. Some improvement can come from probability calibration alone. This is a prediction benchmark, with no Elo or human indistinguishability claim.
+
+Tal's initial head improved validation but worsened test log loss from 1.04682 to 1.05756 on 466 decisions. We reduced the Tal head's two output paths to 35% scale and froze that choice before replaying additional games. The original Tal test is therefore development data.
+
+The frozen Tal adjustment was then checked on 545 different decisions from 274 games absent from both earlier samples and the preference prior. Expected sampled agreement rose from 51.84% to 52.28%, top-choice agreement slipped from 62.02% to 61.65%, log loss went from 1.05128 to 1.04872 and Brier from 0.47785 to 0.47656. The log-loss interval included zero. Excluding five turns still in the opening repertoire left 540 decisions with sampled agreement rising from 51.96% to 52.40%. Evidence for Tal is mixed. On an unloaded local CPU the median adapter computation was under one millisecond per position, excluding Toby inference.
+
+## Bullet preparation
+
+The server considers one predicted opponent move per turn. It can be a forced move, a capture of the last piece moved, an advanced pawn in a short-clock race or a unique king approach to a promotion square. Except for a single legal answer, the prepared reply must have at least 88% policy support (75% with five seconds or less). It must also be a recapture, mate, forced answer or eligible pawn push. Immediate counterpromotions, exposed material and mate in one cancel preparation. These are conservative one-ply checks and cannot establish deeper tactical safety. Busy workers skip optional work. A miss returns to the ordinary live model.
+
+On the 488 Hikaru test turns, the anticipated move matched the preceding move 66 times. Of those, 17 met the policy and safety requirements, and 16 of those replies matched Hikaru. This offline check reuses the recorded post-trigger policy. It excludes speculative scheduling and network latency. Live games can have fewer hits.
+
+The server-owned /practice board ties speculation to the current session revision and stores no client-submitted plan. It allows up to three queued human moves, legal-checked one at a time. The /players board uses one human premove per turn. The Play Bots extension shows manual arrows only. Conditional previews require server confirmation and the exact projected position. Saved lines take priority.
 
 ## Data attribution and terms
 

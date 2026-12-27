@@ -39,10 +39,11 @@ def check():
         page.route('https://practice.test/**', lambda route: route.fulfill(
             content_type='text/html', body=html) if route.request.resource_type == 'document'
             else route.abort())
-        page.goto('https://practice.test/players?bot=caruana')
+        page.goto('https://practice.test/players?bot=hikaru')
         page.evaluate('''states=>{
           window.fetch=async (url, opts)=>{
             const data=JSON.parse(opts.body);
+            if(url.endsWith('/prepare'))return Response.json({plan:null});
             if(url.endsWith('/load'))return Response.json({});
             if(url.endsWith('/bot'))return await new Promise(resolve=>{
               window.reply=()=>resolve(Response.json({...states[2],think:0,move:'e7e5'}))

@@ -43,6 +43,8 @@ button:focus-visible,input:focus-visible{outline:2px solid #e7d8a8;outline-offse
 .square.light.last{background:var(--light-last)}
 .square.dark.last{background:var(--dark-last)}
 .square.selected{box-shadow:inset 0 0 0 4px #a88747;background:#baad82}
+.square.queued{background:#659690}
+.square.queued::before{content:attr(data-step);position:absolute;top:3%;right:4%;z-index:3;font-size:12px;padding:3px 5px;background:#102e2a;color:#fff;border-radius:4px}
 .square.check{box-shadow:inset 0 0 0 4px #ab4c42}
 .square.target::after{content:"";width:23%;height:23%;border-radius:50%;background:#202b2260;position:absolute;z-index:2;pointer-events:none}
 .square.target.occupied::after{width:88%;height:88%;background:none;border:4px solid #26342662;border-radius:50%}
@@ -126,8 +128,10 @@ button:focus-visible,input:focus-visible{outline:2px solid #e7d8a8;outline-offse
     </form>
     <div class="status" id="status" role="status" aria-live="polite">Start a fresh game to play.</div>
     <div class="actions">
+      <button class="action" id="cancel" type="button" hidden>Clear premoves</button>
       <button class="action" id="reset" type="button" disabled>Reset game</button>
     </div>
+    <p class="hint">While Hikaru thinks, tap a piece and its destination to queue up to three premoves. Promotions default to queen. Escape or right-click clears the queue.</p>
     <p class="error" id="error" role="alert"></p>
     <div class="moves-label"><span>Move history</span><span id="move-count">0</span></div>
     <div id="ledger" class="ledger" aria-label="Committed move history"><div class="empty">Your game will appear here.</div></div>
@@ -231,8 +235,62 @@ function showBoardOnMobile(){
     document.querySelector('.game').scrollIntoView({block:'start',behavior:'auto'});
   });
 }
+// Preview only. The server remains authoritative for every actual move.
+let inflight=null, queue=[], queueTimer=null;
+function previewBoard(){
+  const view={...game.board};
+  for(const u of [inflight,...queue.map(q=>q.move)]){
+    if(!u)continue;
+    const a=u.slice(0,2),b=u.slice(2,4),p=view[a];
+    if(p==='K'&&a==='e1'&&(b==='g1'||b==='c1')){
+      const rook=b==='g1'?'h1':'a1';view[b==='g1'?'f1':'d1']=view[rook];delete view[rook];
+    }
+    if(p==='P'&&a[0]!==b[0]&&!view[b]&&b[1]==='6')delete view[b[0]+'5'];
+    delete view[a];view[b]=u[4]?.toUpperCase()||p;
+  }
+  return view;
+}
+function clearQueue(){
+  clearTimeout(queueTimer);queueTimer=null;queue=[];selected=null;
+}
+function cancelQueue(){clearQueue();render()}
+byId('cancel').onclick=cancelQueue;
+boardEl.oncontextmenu=e=>{e.preventDefault();cancelQueue()};
+window.addEventListener('keydown',e=>{if(e.key==='Escape')cancelQueue()});
+function queueSquare(name){
+  const view=previewBoard();
+  if(selected===name){selected=null;render();return}
+  if(!selected){selected=isWhite(view[name])?name:null;render();return}
+  if(queue.length>=3){showError('Three moves queued. Clear them to change your plan.');return}
+  const a=selected,p=view[a],dx=Math.abs(a.charCodeAt(0)-name.charCodeAt(0)),dy=name[1]-a[1];
+  const straight=!dx||!dy, diagonal=dx===Math.abs(dy);
+  const pattern={P:dy===1&&dx<=1||!dx&&dy===2&&a[1]==='2',N:dx*Math.abs(dy)===2,
+    B:diagonal,R:straight,Q:straight||diagonal,K:dx<=1&&Math.abs(dy)<=1||a==='e1'&&['g1','c1'].includes(name)};
+  if(!pattern[p]){
+    selected=isWhite(view[name])?name:null;render();return;
+  }
+  const move=a+name+(p==='P'&&name[1]==='8'?'q':'');
+  queue.push({move,piece:p,capture:!!view[name]});
+  selected=null;render();
+}
+function dispatchNext(lastSubmit){
+  if(!queue.length||!game||game.result){clearQueue();return;}
+  const state=game, item=queue[0], a=item.move.slice(0,2), b=item.move.slice(2,4);
+  if(!state.legal_moves.includes(item.move)||state.board[a]!==item.piece||
+     (item.capture&&!state.board[b])){
+    clearQueue();showError('Position changed. Remaining premoves canceled.');return;
+  }
+  // Respect the practice server's admission interval for consecutive turns.
+  queueTimer=setTimeout(()=>{
+    queueTimer=null;
+    if(game!==state||busy||state.result||queue[0]!==item||document.hidden){cancelQueue();return}
+    queue.shift();sendMove(item.move);
+  },Math.max(0,lastSubmit+370-performance.now()));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelQueue()});
 function render(){
-  const stateBoard=game?game.board:preview;
+  const stateBoard=game?previewBoard():preview;
+  byId('cancel').hidden=!queue.length;
   const legal=game&&!busy&&!game.result?game.legal_moves:[];
   const targets=new Set(selected?legal.filter(u=>u.slice(0,2)===selected).map(u=>u.slice(2,4)):[]);
   const last=game&&game.last_move?[game.last_move.slice(0,2),game.last_move.slice(2,4)]:[];
@@ -241,6 +299,8 @@ function render(){
     if(piece.dataset.symbol!==(p||'')){
       piece.dataset.symbol=p||'';piece.replaceChildren();if(p)piece.appendChild(vectorPiece(p));
     }
+    const step=queue.findIndex(q=>q.move.slice(2,4)===name);
+    el.classList.toggle('queued',step>=0);el.dataset.step=step>=0?String(step+1):'';
     el.classList.toggle('selected',selected===name);
     el.classList.toggle('last',last.includes(name));
     el.classList.toggle('target',targets.has(name));
@@ -257,7 +317,8 @@ function render(){
   else if(game.result){
     const label=game.result==='1-0'?'You won.':game.result==='0-1'?'Hikaru won.':'Draw.';
     statusEl.textContent=label+' '+(game.termination||'');
-  }else if(busy&&submittedAt)statusEl.textContent='Hikaru is thinking…';
+  }else if(queue.length)statusEl.textContent='Queued · '+queue.map(q=>q.move).join(' → ');
+  else if(busy&&submittedAt)statusEl.textContent='Hikaru is thinking…';
   else if(busy)statusEl.textContent='Updating practice…';
   else statusEl.textContent=game.in_check?'Your move · Check':'Your move';
   const ledger=byId('ledger');ledger.replaceChildren();
@@ -313,7 +374,7 @@ byId('access-form').addEventListener('submit',async e=>{
   finally{busy=false;render();}
 });
 byId('reset').addEventListener('click',async ()=>{
-  if(!game||busy)return;busy=true;showError();render();
+  if(!game||busy)return;clearQueue();busy=true;showError();render();
   try{apply(await request('reset',{session_id:game.session_id,revision:game.revision}));showBoardOnMobile();}
   catch(e){
     showError(e.message);
@@ -322,7 +383,10 @@ byId('reset').addEventListener('click',async ()=>{
   finally{busy=false;render();}
 });
 function onSquare(name){
-  if(!game||busy||game.result||game.turn!=='white')return;
+  if(!game||game.result||game.turn!=='white')return;
+  if(inflight){queueSquare(name);return}
+  if(busy)return;
+  if(queueTimer)clearQueue();
   showError();
   const legal=game.legal_moves;
   if(selected===name){selected=null;render();return;}
@@ -345,10 +409,17 @@ byId('cancel-promotion').addEventListener('click',()=>{pendingPromotion=null;byI
 byId('promotion').addEventListener('cancel',()=>{pendingPromotion=null;});
 async function sendMove(move){
   if(!game||busy||game.result)return;
-  whiteAtSubmit=clocks().white;submittedAt=performance.now();busy=true;showError();render();
-  try{apply(await request('move',{session_id:game.session_id,revision:game.revision,move}));}
+  const previous=game,at=performance.now();
+  whiteAtSubmit=clocks().white;submittedAt=at;busy=true;inflight=move;selected=null;showError();render();
+  try{
+    const next=await request('move',{session_id:previous.session_id,revision:previous.revision,move});
+    inflight=null;
+    if(next.session_id!==previous.session_id||next.revision!==previous.revision+1)throw Error('Stale turn');
+    apply(next);
+    dispatchNext(at);
+  }
   catch(e){
-    showError(e.message);submittedAt=0;
+    inflight=null;clearQueue();showError(e.message);submittedAt=0;
     // The server commits neither human move nor reply if selection fails.
     // On a stale/uncertain response we only read this same server-owned board.
     await refresh().catch(err=>{if(!game)showError(err.message);});

@@ -483,6 +483,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
                     model="dsc-23m", uses_stockfish=False, search_calls=0,
                     preset_engine="alter-ego-v1" if players else None,
+                    preset_adapter="toby-style-1" if players else None,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
                     bullet_revision=BULLET_REVISION if players else None,
@@ -720,8 +721,10 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         if req.side != ("b" if board.turn else "w"):
             raise HTTPException(422, "Expected the computer to move")
         response.headers["Cache-Control"] = "no-store"
-        lines = []  # Compatibility route. Alter Ego only decides on the actual turn.
-        return dict(player="hikaru", fen=req.fen, lines=lines, plan_version=2, revision=REVISION,
+        clock = None if req.clock_ms is None else req.clock_ms / 1000
+        plan = await run_in_threadpool(players.prepare, board, clock, (req.initial_clock_ms or 60000)/1000)
+        lines = [vars(plan)] if plan else []
+        return dict(player="hikaru", fen=req.fen, lines=lines, plan_version=3, revision=REVISION,
                     bullet_revision=BULLET_REVISION, history_plies=len(board.move_stack))
 
     @service.post("/move")
@@ -826,7 +829,11 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         finally:
             lock.release()
 
-    mount_practice_board(service, isolated_practice_pick, timed=True)
+    def isolated_prepare(board, clock, other):
+        if players:
+            return players.prepare(board, clock, opponent_clock=other, opponent=True)
+
+    mount_practice_board(service, isolated_practice_pick, timed=True, prepare=isolated_prepare)
     return service
 
 
