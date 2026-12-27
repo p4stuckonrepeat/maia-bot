@@ -35,7 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("bullet_revision") == 38 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("bullet_revision") == 39 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
@@ -97,7 +97,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 38
+                assert reply["bullet_revision"] == 39
             elif not payload.get("instant_book"):
                 assert reply["think_time_ms"] > 0
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
@@ -241,14 +241,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 38
+            assert reply["revision"] == revision and reply["bullet_revision"] == 39
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "caruana" and reply["backend_selector"] == "player-onnx-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert bool(toby_times) == (clock is None)
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v38", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v39", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
     count = 0
@@ -256,7 +256,7 @@ def check_bullet_contract(bullet, start, revision):
         side = "w" if payload["side"] == "b" else "b"
         plan = post("/premoves", payload | dict(side=side))
         trail = payload["history"]["moves"]
-        assert plan["revision"] == revision and plan["bullet_revision"] == 38
+        assert plan["revision"] == revision and plan["bullet_revision"] == 39
         assert plan["fen"] == payload["fen"] and plan["history_plies"] == len(trail)
         assert plan["plan_version"] == 2
         for line in plan["lines"]:
@@ -276,17 +276,17 @@ def check_bullet_contract(bullet, start, revision):
         else:
             assert not plan["lines"]
     plan = post("/premoves", bullet | dict(fen="8/2P5/k1K5/8/8/8/8/8 b - - 0 52", side="w"))
-    assert dict(trigger="a6a7", move="c7c8r", reason="promotion") in plan["lines"]
+    assert all(line["trigger"] != "a6a7" for line in plan["lines"])
     assert dict(trigger="a6a5", move="c7c8q", reason="promotion") in plan["lines"]
     assert all("next" not in line for line in plan["lines"])
-    chain = post("/premoves", bullet | dict(fen=plan["fen"], side="w", plan_depth=3))
+    chain = post("/premoves", bullet | dict(fen="k7/2P5/2K5/8/8/8/8/8 b - - 0 52", side="w", plan_depth=3))
     lines = chain["lines"]
-    for trigger, reply in [("a6a5", "c7c8q"), ("a5b4", "c8h3"), ("b4a5", "h3a3")]:
+    for trigger, reply in [("a8a7", "c7c8r"), ("a7a6", "c8a8")]:
         line = next(row for row in lines if row["trigger"] == trigger)
         assert line["move"] == reply
         lines = line.get("next", [])
     assert not lines and line["reason"] == "mate"
-    print("verified three conditional replies through promotion and mate")
+    print("verified one promotion intention and a forced follow-up to mate")
 
 
 def check_isolated_practice():

@@ -7,6 +7,34 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet revision 39 — shared Toby and selective replies
+
+Both live selectors can request the same serialized Toby worker. Only two
+requests can be outstanding, with a board snapshot and deadline for each.
+Toby still has a 65% share in both policy blends on ordinary eligible turns.
+The budget is 3.5% of the clock up to 650 ms. If the worker misses its
+deadline the live selector can still use the full local review. A configured
+Toby service no longer drops to the three-second review for overlapping turns.
+The maximum wait for a selector increased to 2.8 seconds, still bounded by
+the clock. This favors consistent review over raw throughput.
+
+Run `PYTHONPATH=.:players TOBY_DIR=/path/to/worker python players/audit_bullet_overlap.py`
+for a synthetic local concurrency check using 18 different middlegames at
+40 seconds. In one paired run Toby contributed to 18/18 decisions vs 9/18
+in v38. In bursts of six it contributed to 18/18 vs 3/18. These counts
+depend on CPU contention. The slowest burst reply increased from 481 ms
+to 2.69 seconds. These timings exclude the network.
+
+Previews commit to one intended move across plausible triggers. Competing
+recaptures in the middlegame, quiet retreats, and individual table-selected
+maneuvers wait for the real turn. Quiet pawn advances and king approaches
+require agreement across multiple branches. Longer chains are reserved for
+concrete exchanges, forced replies and promotions.
+
+On the same 360-position endgame audit as v38, 49 positions had a preview,
+nine had two replies available and none had three. All 186 suggestions
+replayed legally. This measures selectivity, not perceived realism or Elo.
+
 ## Bullet revision 38 — consecutive prepared replies
 
 Practice client 5.11.0 requests up to two replies, or three with at most

@@ -691,6 +691,12 @@ def preparation_reason(before, after, trigger, move, probability, reviewed, inst
     if instinct < .45 or tactical_balance(after, move) < 0:
         return None
     if before.is_capture(trigger) and after.is_capture(move) and move.to_square == trigger.to_square:
+        # Choosing which piece to take back with can decide the structure.
+        # Leave that decision to the live policies beyond the opening.
+        if after.ply() >= 16:
+            takes = list(after.generate_legal_captures(to_mask=chess.BB_SQUARES[trigger.to_square]))
+            if len(takes) != 1 or reviewed < .75 or instinct < .60:
+                return None
         return "recapture"
     if probability < .12 or reviewed < .75 or instinct < .60:
         return None
@@ -789,6 +795,35 @@ def safe_ending_reply(branch, move):
     return not any(m.promotion for m in result.legal_moves) and not allows_mate(board, move)
 
 
+def anticipate(before, trigger, after, move, reason, *, continuation=False):
+    """Prepare a concrete intention, not a solution to a hypothetical position."""
+    if reason == "recapture":
+        return before.is_capture(trigger) and after.is_capture(move) and move.to_square == trigger.to_square
+    if reason == "forced":
+        return True
+    if reason == "book":
+        return not continuation
+    if reason == "promotion":
+        # A nonstandard promotion usually needs a fresh look at the king.
+        return move.promotion == chess.QUEEN or before.legal_moves.count() == 1
+    if reason in ("defense", "conversion"):
+        # In particular don't queue exact king opposition or a distant
+        # rook/queen maneuver just because the table favors it.
+        if after.is_capture(move):
+            return not continuation or move.to_square == trigger.to_square
+        if continuation or reason != "conversion":
+            return False
+        # A simple push or king approach is plausible only when the same
+        # move works against multiple replies (checked after collecting).
+        piece = after.piece_type_at(move.from_square)
+        king = after.king(not after.turn)
+        return piece == chess.PAWN or (piece == chess.KING and
+                chess.square_distance(king, move.to_square) < chess.square_distance(king, move.from_square))
+    if reason == "mate":
+        return before.legal_moves.count() == 1 or (not continuation and before.is_check())
+    return False
+
+
 def plan_replies(bot, history, *, should_yield=None):
     """Precompute only clear, trigger-specific replies without touching game RNG."""
     moves, likelihood, _ = bot.policy(history)
@@ -815,19 +850,15 @@ def plan_replies(bot, history, *, should_yield=None):
             reply = ending_reply(board)
             if reply:
                 response, reason = reply
-                if safe_ending_reply(branch, response):
+                if (anticipate(history.board, moves[i], board, response, reason)
+                        and safe_ending_reply(branch, response)):
                     plans.append(dict(trigger=moves[i].uci(), move=response.uci(), reason=reason))
                 continue
             if supported(board):
                 continue
-            # Outside the book only evasions, recaptures and newly
-            # threatened pieces can pass the remaining preview filter.
-            before = history.board
-            if (not board.is_check() and not before.is_capture(moves[i])
-                    and not any(board.is_attacked_by(before.turn, sq)
-                                and not before.is_attacked_by(before.turn, sq)
-                                for sq in chess.scan_forward(board.occupied_co[board.turn]))):
-                continue
+        if (board.ply() >= 16 and not history.board.is_capture(moves[i])
+                and board.legal_moves.count() > 1):
+            continue
         key = ' '.join(board.fen().split()[:4])
         # Speculation uses an estimated clock. Keep the bounded v19 review
         # and save the richer context and follow-up for a confirmed turn.
@@ -843,9 +874,20 @@ def plan_replies(bot, history, *, should_yield=None):
         j = choices.index(response)
         reason = preparation_reason(history.board, board, moves[i], response, likelihood[i],
                                     weights[j], instinct[j], familiar)
-        if reason and (not ending or safe_ending_reply(branch, response)):
+        if (reason and anticipate(history.board, moves[i], board, response, reason)
+                and (not ending or safe_ending_reply(branch, response))):
             plans.append(dict(trigger=moves[i].uci(), move=response.uci(), reason=reason))
-    return plans
+    # Several likely triggers may support the same plan. Don't offer a
+    # menu of unrelated instant answers before seeing the opponent's move.
+    for plan in plans:
+        same = [line for line in plans if line["move"] == plan["move"]]
+        if plan["reason"] == "conversion" and len(same) == 1:
+            after = history.board.copy(stack=False)
+            after.push_uci(plan["trigger"])
+            if not after.is_capture(chess.Move.from_uci(plan["move"])):
+                continue
+        return same
+    return []
 
 
 def extend_replies(history, lines, depth, should_yield=None):
@@ -904,12 +946,17 @@ def extend_replies(history, lines, depth, should_yield=None):
                 reply = takes[0], "recapture"
             else:
                 continue
-            if not reply or not safe_ending_reply(branch, reply[0]):
+            if not reply:
                 continue
             move, reason = reply
+            if (not anticipate(board, trigger, b, move, reason, continuation=True)
+                    or not safe_ending_reply(branch, move)):
+                continue
+            if follow and move.uci() != follow[0]["move"]:
+                continue
             line = dict(trigger=trigger.uci(), move=move.uci(), reason=reason)
             follow.append(line)
-            if level + 1 < min(depth, 3) and reason != "mate":
+            if level + 1 < min(depth, 3) and reason in ("forced", "recapture", "promotion"):
                 work.append((child(branch, move, stack=12), line, level + 1))
         if follow:
             parent["next"] = follow

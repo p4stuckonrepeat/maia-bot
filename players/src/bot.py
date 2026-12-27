@@ -137,7 +137,7 @@ class Bot:
                     # Run the worker concurrently with both local policies and
                     # the forced-line checks. The budget includes that overlap.
                     toby = s.toby.submit(board, base or 60, seconds, opponent_clock,
-                                         timeout=min(.4, seconds * .035))
+                                         timeout=min(.65, seconds * .035))
                 moves, probs, raw = s.bullet_net.policy(board, remaining, include_raw=True)
                 if np.count_nonzero(probs) <= 1:
                     toby = None

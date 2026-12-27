@@ -14,7 +14,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 38
+BULLET_REVISION = 39
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -89,7 +89,7 @@ class BulletRequests:
                 self.busy.set()
         if not owner:
             try:
-                return result.result(timeout=2.5)
+                return result.result(timeout=3.8)
             except FutureTimeout:
                 raise player_busy() from None
         try:
@@ -118,7 +118,7 @@ class Players:
         self.bullet = BulletRequests()
         self.toby = None
         if directory := os.getenv("TOBY_DIR"):
-            from .toby import Toby
+            from .toby import SharedToby, Toby
             self.toby = Toby(directory)
             resources.callback(self.toby.close)
         self.bots = {}
@@ -127,14 +127,15 @@ class Players:
             bot = Bot(name, threads=1)
             resources.callback(bot.close)
             if name == "caruana":
-                bot.toby = self.toby
-                # Both sessions share read-only ONNX weights. Never share
-                # random draws, mutable opening state or the Toby pipe.
+                if self.toby:
+                    bot.toby = SharedToby(self.toby)
+                    resources.callback(bot.toby.close)
+                # Both selectors share read-only ONNX weights and one queued
+                # Toby worker. Keep draws and mutable opening state separate.
                 self.reserve = copy(bot)
                 self.reserve.lock = threading.Lock()
                 self.reserve.rng = random.Random()
                 self.reserve.opening_draws = {}
-                self.reserve.toby = None
                 self.reserve_lock = threading.Lock()
                 resources.callback(self.reserve.close)
             self.bots[profile] = bot
@@ -147,7 +148,7 @@ class Players:
         if not bullet:
             return self._pick(profile, board, .1, options)
         clock = options.get("clock")
-        wait = 1.5 if clock is None else min(1.5, max(.05, clock * .10))
+        wait = 2.8 if clock is None else min(2.8, max(.05, clock * .10))
         # Isolated games get unique slots. Only identical stateless lookups
         # can join another request, and only until its calculation finishes.
         return self.bullet.run(request_key if request_key is not None else object(),
@@ -162,7 +163,9 @@ class Players:
         lock = self.locks[profile]
         bot = self.bots[profile]
         deadline = time.monotonic() + wait
-        first_wait = min(.12, wait / 3) if allow_reserve else wait
+        first_wait = wait
+        if allow_reserve:
+            first_wait = 0. if bot.toby is not None else min(.12, wait / 3)
         if not lock.acquire(timeout=first_wait):
             if not allow_reserve:
                 raise player_busy()
@@ -173,7 +176,8 @@ class Players:
                     if self.reserve_lock.acquire(blocking=False):
                         lock = self.reserve_lock
                         bot = self.reserve
-                        options = dict(options, compact_review=True)
+                        if bot.toby is None:
+                            options = dict(options, compact_review=True)
                         break
                     remaining = deadline - time.monotonic()
                     if remaining <= 0:
