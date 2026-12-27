@@ -7,6 +7,31 @@ pretrained weights. During play the selector also uses a soft opening prior
 and the existing Leela-derived Caruana network. No external engine runs.
 The existing pace model controls timing.
 
+## Bullet revision 37 — conditional endgame replies
+
+The practice planner checks up to three likely computer moves. After each
+trigger it can use the existing three-piece tables to find a unique fastest
+conversion, a winning promotion or a necessary draw. With up to seven pieces
+it checks for immediate mate, forced moves, safe simplifications and promotion
+threats. The regular move selector and Toby eligibility are unchanged.
+Extension 5.10.0 recognizes the new conversion and promotion labels.
+
+Run `python players/audit_bullet_premoves.py` for 60 generated legal positions
+per row with alternating colors. Counts measure positions with at least one
+prepared line. They do not measure how often a computer plays the trigger.
+
+| Material in addition to kings | v36 | v37 |
+| --- | ---: | ---: |
+| Own queen | 0 | 34 |
+| Own rook | 2 | 48 |
+| Own pawn | 4 | 33 |
+| Opposing pawn | 0 | 6 |
+| Pawn each | 3 | 9 |
+| Rook each and own pawn | 10 | 10 |
+
+Only the supported three-piece positions have table-backed outcome checks.
+Complicated races can still require a fresh move request.
+
 ## Bullet selector revision 32
 
 The image build sets ONNX Runtime's MatMulNBits accuracy_level to 4

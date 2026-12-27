@@ -4,7 +4,7 @@ from copy import copy
 import chess
 import numpy as np
 
-from bullet_endings import supported
+from bullet_endings import distance, supported, technique
 from bullet_plans import (first_impression, forcing_mates, guard_queen, intentions, omitted_idea,
                           practical_choices, quiet_preferences)
 from encoding import legal_indices, planes
@@ -705,12 +705,96 @@ def preparation_reason(before, after, trigger, move, probability, reviewed, inst
     return None
 
 
+def exact_reply(board, moves):
+    """Only prepare a clear conversion or a necessary drawing defense."""
+    side = bool(board.occupied_co[chess.WHITE] & ~board.kings)
+    winning = bool(distance(board, side))
+    if (board.turn == side) != winning:
+        # Don't guess how to press a theoretical draw or resist a loss.
+        return None
+    best = technique(board, moves, np.ones(len(moves)))
+    candidates = [moves[i] for i in np.flatnonzero(best)]
+    if not winning:
+        # A free capture guarantees the draw even if other escapes exist.
+        for move in candidates:
+            if board.is_capture(move):
+                return move, "defense"
+        return (candidates[0], "defense") if len(candidates) == 1 else None
+    # Prefer the normal promotion if both it and a rook win. A stalemating
+    # queen has already been excluded by technique.
+    for piece in (chess.QUEEN, chess.ROOK):
+        for move in candidates:
+            if move.promotion == piece:
+                return move, "promotion"
+    if len(candidates) == 1:
+        return candidates[0], "conversion"
+    return None
+
+
+def ending_reply(board):
+    """Short-circuit unambiguous endings before speculative neural review."""
+    moves = list(board.legal_moves)
+    if len(moves) == 1:
+        return moves[0], "forced"
+    after = board.copy(stack=False)
+    for move in moves:
+        if not board.gives_check(move):
+            continue
+        after.push(move)
+        if after.is_checkmate():
+            return move, "mate"
+        after.pop()
+    if supported(board):
+        return exact_reply(board, moves)
+    if board.occupied == board.kings | board.pawns:
+        # In a race wait for the real turn if either side can promote
+        # immediately after us, or if the new queen could be taken.
+        queens = [move for move in moves if move.promotion == chess.QUEEN]
+        if len(queens) == 1:
+            return queens[0], "promotion"
+    if board.occupied.bit_count() == 4:
+        # Only simplify when the piece left over belongs to us and wins.
+        for move in board.generate_legal_captures():
+            after.push(move)
+            if (supported(after) and after.occupied_co[board.turn].bit_count() == 2
+                    and distance(after, board.turn)):
+                return move, "conversion"
+            after.pop()
+    return None
+
+
+def safe_ending_reply(branch, move):
+    """Don't commit across a draw boundary or leave a free promotion."""
+    board = branch.board
+    result = board.copy(stack=False)
+    result.push(move)
+    if result.is_checkmate():
+        return True
+    if (result.is_stalemate() or result.halfmove_clock >= 99
+            or branch.seen.get(result._transposition_key(), 0) >= 2):
+        return False
+    if move.promotion and any(m.to_square == move.to_square for m in result.legal_moves):
+        return False
+    if supported(result) and result.occupied_co[board.turn].bit_count() == 2:
+        # Depth counts full moves including a one-unit terminal offset.
+        # Decline if a draw claim could arrive before mate or promotion.
+        depth = distance(result, board.turn)
+        if not depth or result.halfmove_clock + 2 * (depth - 1) > 100:
+            return False
+    if supported(board):
+        return True
+    if supported(result):
+        side = bool(result.occupied_co[chess.WHITE] & ~result.kings)
+        return bool(distance(result, side)) == (side == board.turn)
+    return not any(m.promotion for m in result.legal_moves) and not allows_mate(board, move)
+
+
 def plan_replies(bot, history, *, should_yield=None):
     """Precompute only clear, trigger-specific replies without touching game RNG."""
     moves, likelihood, _ = bot.policy(history)
     # Estimate opening replies from games where Caruana faced them, not
     # just from what he himself tends to play on the other side.
-    if history.board.ply() < 16:
+    if history.board.ply() < 16 and history.board.occupied.bit_count() > 7:
         counts = []
         for move in moves:
             after = child(history, move).board
@@ -724,6 +808,26 @@ def plan_replies(bot, history, *, should_yield=None):
         board = branch.board
         if board.is_game_over() or branch.seen[board._transposition_key()] >= 3:
             continue
+        ending = board.occupied.bit_count() <= 7
+        if ending:
+            if board.halfmove_clock >= 100:
+                continue
+            reply = ending_reply(board)
+            if reply:
+                response, reason = reply
+                if safe_ending_reply(branch, response):
+                    plans.append(dict(trigger=moves[i].uci(), move=response.uci(), reason=reason))
+                continue
+            if supported(board):
+                continue
+            # Outside the book only evasions, recaptures and newly
+            # threatened pieces can pass the remaining preview filter.
+            before = history.board
+            if (not board.is_check() and not before.is_capture(moves[i])
+                    and not any(board.is_attacked_by(before.turn, sq)
+                                and not before.is_attacked_by(before.turn, sq)
+                                for sq in chess.scan_forward(board.occupied_co[board.turn]))):
+                continue
         key = ' '.join(board.fen().split()[:4])
         # Speculation uses an estimated clock. Keep the bounded v19 review
         # and save the richer context and follow-up for a confirmed turn.
@@ -739,6 +843,6 @@ def plan_replies(bot, history, *, should_yield=None):
         j = choices.index(response)
         reason = preparation_reason(history.board, board, moves[i], response, likelihood[i],
                                     weights[j], instinct[j], familiar)
-        if reason:
+        if reason and (not ending or safe_ending_reply(branch, response)):
             plans.append(dict(trigger=moves[i].uci(), move=response.uci(), reason=reason))
     return plans
