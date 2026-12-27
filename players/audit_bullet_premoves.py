@@ -1,12 +1,13 @@
 """Measure conditional coverage on seeded legal positions, not feasibility in human games."""
 from collections import Counter
 import random
+from time import perf_counter
 
 import chess
 
 from src.bot import Bot, History
 from bullet_endings import distance, supported
-from bullet_search import plan_replies
+from bullet_search import extend_replies, plan_replies
 
 
 def positions(rng, pieces):
@@ -24,20 +25,35 @@ def positions(rng, pieces):
 
 def audit(bot, boards):
     counts = Counter()
-    for board in boards:
-        plans = plan_replies(bot, History(board))
-        counts['covered'] += bool(plans)
+    def replay(board, plans, depth):
         assert len({line['trigger'] for line in plans}) == len(plans) <= 3
+        longest = depth
         for line in plans:
+            assert depth < 3 and not board.is_game_over()
             before = board.copy()
             before.push_uci(line['trigger'])
             assert not before.is_game_over()
             after = before.copy()
             after.push_uci(line['move'])
-            counts[line['reason']] += 1
+            counts['replies'] += 1
             if supported(before):
                 side = bool(before.occupied_co[chess.WHITE] & ~before.kings)
                 assert bool(distance(before, side)) == bool(distance(after, side)), before.fen()
+            longest = max(longest, replay(after, line.get('next', []), depth + 1))
+        return longest
+
+    elapsed = 0.
+    for board in boards:
+        history = History(board)
+        plans = plan_replies(bot, history)
+        start = perf_counter()
+        extend_replies(history, plans, 3)
+        elapsed += perf_counter() - start
+        length = replay(board, plans, 0)
+        counts['covered'] += length > 0
+        counts['two_or_more'] += length >= 2
+        counts['three'] += length == 3
+    counts['total_extension_ms'] = round(1000 * elapsed)
     return counts
 
 

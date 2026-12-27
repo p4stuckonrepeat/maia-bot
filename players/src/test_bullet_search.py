@@ -655,6 +655,33 @@ class BulletTechniqueTests(unittest.TestCase):
             self.assertEqual(bot.rng.getstate(), state)
             self.assertEqual(plan_replies(bot, h, should_yield=lambda: True), [])
 
+    def test_chain_depth_branching_and_yield(self):
+        from bullet_search import extend_replies
+        h = History(chess.Board("8/2P5/k1K5/8/8/8/8/8 b - - 0 52"))
+        bot = Bot("caruana", threads=1, seed=3)
+        self.addCleanup(bot.close)
+        original = h.board.fen(), dict(h.seen), bot.rng.getstate()
+        lines = plan_replies(bot, h)
+        extend_replies(h, lines, 3, lambda: True)
+        self.assertFalse(any("next" in line for line in lines))
+        extend_replies(h, lines, 2)
+        self.assertTrue(all("next" in line for line in lines))
+        self.assertFalse(any("next" in item for line in lines for item in line["next"]))
+        lines = plan_replies(bot, h)
+        extend_replies(h, lines, 3)
+        by_trigger = {line["trigger"]: line for line in lines}
+        self.assertEqual(by_trigger["a6a7"]["next"], [dict(trigger="a7a6", move="c8a8", reason="mate")])
+        queen = by_trigger["a6a5"]["next"][0]
+        self.assertIn(dict(trigger="b4a5", move="h3a3", reason="mate"), queen["next"])
+        self.assertEqual(original, (h.board.fen(), h.seen, bot.rng.getstate()))
+
+    def test_chain_unique_recapture(self):
+        from bullet_search import extend_replies
+        h = line("e4", "e5", "Nf3", "Nc6", "d4")
+        lines = [dict(trigger="e5d4", move="f3d4", reason="recapture")]
+        extend_replies(h, lines, 2)
+        self.assertIn(dict(trigger="c6d4", move="d1d4", reason="recapture"), lines[0]["next"])
+
     def test_endgame_preview_guards(self):
         from bullet_search import ending_reply, safe_ending_reply
         for fen, uci, reason in [

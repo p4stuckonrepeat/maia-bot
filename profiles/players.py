@@ -1,6 +1,6 @@
 """Adapter for the uploaded Tal and Caruana practice networks."""
 from concurrent.futures import Future, TimeoutError as FutureTimeout
-from copy import copy
+from copy import copy, deepcopy
 import random
 import os
 import threading
@@ -14,7 +14,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 37
+BULLET_REVISION = 38
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -189,18 +189,18 @@ class Players:
                 lock.release()
                 self.available.notify_all()
 
-    def plans(self, board):
+    def plans(self, board, depth=1):
         from src.bot import History
-        from bullet_search import plan_replies
+        from bullet_search import extend_replies, plan_replies
         # ONNX inference is thread safe. Limit speculation separately so
         # an arriving move request never waits for the prediction lock.
         if self.bullet.busy.is_set() or not self.planning.acquire(blocking=False):
             return []
         try:
-            key = (board.root().fen(), tuple(board.move_stack), board.fen())
+            key = (depth, board.root().fen(), tuple(board.move_stack), board.fen())
             if key in self.plan_cache:
                 self.plan_cache.move_to_end(key)
-                return [dict(line) for line in self.plan_cache[key]]
+                return deepcopy(self.plan_cache[key])
             board = opening_history(board)
             history = History(board.root())
             for move in board.move_stack:
@@ -215,8 +215,10 @@ class Players:
             if should_yield():
                 return []
             lines = plan_replies(self.bots["hiraku"], history, should_yield=should_yield)
+            if not interrupted and lines:
+                extend_replies(history, lines, depth, should_yield)
             if not interrupted:
-                self.plan_cache[key] = tuple(dict(line) for line in lines)
+                self.plan_cache[key] = deepcopy(lines)
                 if len(self.plan_cache) > 128:
                     self.plan_cache.popitem(last=False)
             return lines

@@ -91,6 +91,11 @@ class BulletHistory(unittest.TestCase):
                 reply = client.post('/move', headers=KEY, json=request(moves))
                 self.assertEqual(reply.json()['moves'], moves)
             self.assertEqual(client.post('/premoves', headers=KEY, json=request(line[:-1])).json()['history_plies'], 11)
+            end = request(line[:-1]) | dict(plan_depth=3)
+            self.assertEqual(client.post('/premoves', headers=KEY, json=end).status_code, 200)
+            self.assertEqual(players.return_value.plans.call_args.args[1], 3)
+            self.assertEqual(client.post('/premoves', headers=KEY, json=end | dict(plan_depth=4)).status_code, 422)
+            self.assertEqual(client.post('/move', headers=KEY, json=data | dict(plan_depth=3)).status_code, 422)
             for change in (dict(personality='tal',target_elo=2720), dict(time_control='rapid'),
                            dict(strength_mode='custom'), dict(fen=request(line[:-2])['fen']),
                            dict(history=dict(root_fen=chess.STARTING_FEN,moves=['a2a3']*601))):
@@ -201,3 +206,16 @@ class BulletContention(unittest.TestCase):
                 board.push_san("e4")
                 players.plans(board)
                 self.assertEqual(plan.call_count, 3)
+
+    def test_chain_cache_isolated_by_depth_and_nested_data(self):
+        from contextlib import ExitStack
+        from pathlib import Path
+        import sys
+        from .players import Players
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
+            players = Players(stack)
+            board = chess.Board("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
+            chain = players.plans(board, 3)
+            chain[0]["next"].clear()
+            self.assertTrue(players.plans(board, 3)[0]["next"])
+            self.assertFalse(any("next" in line for line in players.plans(board)))

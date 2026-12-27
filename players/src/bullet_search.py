@@ -846,3 +846,70 @@ def plan_replies(bot, history, *, should_yield=None):
         if reason and (not ending or safe_ending_reply(branch, response)):
             plans.append(dict(trigger=moves[i].uci(), move=response.uci(), reason=reason))
     return plans
+
+
+def extend_replies(history, lines, depth, should_yield=None):
+    """Expand verified replies breadth first, without recursive neural inference."""
+    from collections import deque
+    from bullet_net import tactical_balance
+
+    def advance(root, line):
+        branch = child(root, chess.Move.from_uci(line["trigger"]), stack=12)
+        return child(branch, chess.Move.from_uci(line["move"]), stack=12)
+
+    def done(h):
+        b = h.board
+        return (b.halfmove_clock >= 99 or h.seen[b._transposition_key()] >= 3
+                or b.is_game_over())
+
+    if depth <= 1:
+        return
+    work = deque((advance(history, line), line, 1) for line in lines)
+    budget = 24
+    while work and budget:
+        root, parent, level = work.popleft()
+        if should_yield and should_yield():
+            return
+        if done(root):
+            continue
+        board = root.board
+        triggers = list(board.legal_moves)
+        # In crowded positions examine only checks and direct exchanges
+        # involving the piece that just moved.
+        target = board.peek().to_square
+        if board.occupied.bit_count() > 7:
+            triggers = [m for m in triggers if m.to_square == target or board.gives_check(m)]
+        else:
+            triggers.sort(key=lambda m: (not board.is_capture(m), not board.gives_check(m),
+                                         chess.square_distance(m.to_square, board.king(not board.turn))))
+        follow = []
+        for trigger in triggers[:8]:
+            if not budget or len(follow) == 3:
+                break
+            if should_yield and should_yield():
+                return
+            budget -= 1
+            branch = child(root, trigger, stack=12)
+            if done(branch):
+                continue
+            b = branch.board
+            if b.occupied.bit_count() <= 7:
+                reply = ending_reply(b)
+            elif b.legal_moves.count() == 1:
+                reply = next(iter(b.legal_moves)), "forced"
+            elif trigger.to_square == target and board.is_capture(trigger):
+                takes = list(b.generate_legal_captures(to_mask=chess.BB_SQUARES[target]))
+                if len(takes) != 1 or takes[0].promotion or tactical_balance(b, takes[0]) <= 0:
+                    continue
+                reply = takes[0], "recapture"
+            else:
+                continue
+            if not reply or not safe_ending_reply(branch, reply[0]):
+                continue
+            move, reason = reply
+            line = dict(trigger=trigger.uci(), move=move.uci(), reason=reason)
+            follow.append(line)
+            if level + 1 < min(depth, 3) and reason != "mate":
+                work.append((child(branch, move, stack=12), line, level + 1))
+        if follow:
+            parent["next"] = follow

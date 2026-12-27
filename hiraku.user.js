@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.10.0
+// @version      5.11.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -227,7 +227,7 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  add(sheet,'small','note','Caruana Bullet only. The server shows a dashed arrow when a specific reply is clear. Use › to cycle lines. Tap to pin one in red. Make each move yourself.');
+  add(sheet,'small','note','Caruana Bullet only. Up to three replies can be ready in a row. Dashed arrows need the indicated computer move. Use › to cycle lines. Tap to pin one in red. Make each move yourself.');
   for(const [k,title] of Object.entries({mode:'Time control',preview:'Smart premoves',side:'Your color',position:'Toolbar'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
@@ -294,7 +294,7 @@
       const snap=snapshot();
       if(!snap||snap.key!==lastKey||snap.board!==overlay.board){tick();return}
       if(arrowKind==='saved')clearPremove();
-      else savePremove(uci(suggestion),snap,previewTrigger);
+      else savePremove(uci(suggestion),snap,previewTrigger,prepared?.lines.get(previewTrigger)?.next);
       reset();tick();return;
     }
     if(failed&&credential){reset();tick()}else openSettings();
@@ -621,15 +621,16 @@
     }
   }
 
-  let savedAt=null, arrowKind='', previewTrigger='', savedTrigger='';
-  function savePremove(move,snap,trigger=''){
+  let savedAt=null, savedNext=null, arrowKind='', previewTrigger='', savedTrigger='';
+  function savePremove(move,snap,trigger='',next=null){
+    savedNext=next;
     savedAt={...snap,profile:settings.personality,mode:settings.mode};
     savedMove=move;savedTrigger=trigger;
     savedInput.value=trigger ? trigger+' '+move : move;
     savedInput.setCustomValidity('');
   }
   function clearPremove(){
-    savedAt=null;savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
+    savedAt=null;savedNext=null;savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
   }
   function isReply(previous,snap){
     return previous.board===snap.board && previous.state.id===snap.state.id &&
@@ -668,48 +669,82 @@
   const reasons=new Map([['recapture','Recapture'],['book','Book'],['forced','Forced'],
     ['evasion','Check reply'],['mate','Mate'],['defense','Defense'],
     ['promotion','Promotion'],['conversion','Winning endgame']]);
+  function planDepth(snap){
+    // Use only an identifiable, visible clock for our side. Some bot
+    // boards have no timer, so simple endings always get full depth.
+    if(snap.state.b.filter(Boolean).length<=7)return 3;
+    for(const node of document.querySelectorAll(clockSel+bottom+', '+bottom+' '+clockSel)){
+      if(!node.getClientRects().length || color(node)!==snap.side)continue;
+      const text=node.innerText.trim();
+      const m=/^(?:(\d{1,2}):)?([0-5]?\d)(?:[.,](\d{1,3}))?$/.exec(text);
+      if(!m || (!m[1]&&!m[3]))continue;
+      const seconds=Number(m[1]||0)*60+Number(m[2])+Number('0.'+(m[3]||0));
+      return seconds<=10?3:2;
+    }
+    return 2;
+  }
+  function parseLines(state,rows,depth){
+    const lines=new Map();
+    if(!depth||!Array.isArray(rows)||!rows.length||rows.length>3)return lines;
+    const replies=genMoves(state);
+    for(const row of rows){
+      if(!reasons.has(row?.reason)||lines.has(row.trigger))continue;
+      const trigger=replies.find(m=>uci(m)===row.trigger);
+      if(!trigger)continue;
+      const after=project(state,trigger);
+      const move=genMoves(after).find(m=>uci(m)===row.move);
+      if(!move)continue;
+      const next=depth>1 && row.next ? parseLines(project(after,move),row.next,depth-1) : new Map();
+      const length=1+Math.max(0,...[...next.values()].map(l=>l.length));
+      lines.set(row.trigger,{move,after,reason:reasons.get(row.reason),next,length});
+    }
+    return lines;
+  }
   let prepared=null;
   function startPlan(snap){
     prepared?.job.abort();
     const job=new AbortController();
     const plan=prepared={snap,job,lines:new Map(),index:0,waiting:true};
+    const depth=planDepth(snap);
     plan.done=json(SERVER+'/premoves',{
       method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json','X-Move-Key':credential},
-      body:JSON.stringify(moveBody(snap,'hiraku'))
+      body:JSON.stringify({...moveBody(snap,'hiraku'),plan_depth:depth})
     },4000,job.signal).then(data=>{
       if(prepared!==plan||job.signal.aborted||!allowed())return;
       if(data.player!=='caruana'||data.plan_version!==2||data.fen!==snap.state.fen||
          !Array.isArray(data.lines)||data.lines.length>3)throw Error();
-      const replies=genMoves(snap.state);
-      for(const row of data.lines){
-        if(!reasons.has(row?.reason)||plan.lines.has(row.trigger))continue;
-        const trigger=replies.find(m=>uci(m)===row?.trigger);
-        if(!trigger)continue;
-        const after=project(snap.state,trigger);
-        const move=genMoves(after).find(m=>uci(m)===row.move);
-        if(move)plan.lines.set(row.trigger,{move,after,reason:reasons.get(row.reason)});
-      }
+      plan.lines=parseLines(snap.state,data.lines,depth);
     }).catch(err=>{
       plan.lines.clear();
       plan.error=err.message==='401'?'Check key':'Preview unavailable';
     }).finally(()=>{plan.waiting=false});
     return plan;
   }
-  function lookAhead(snap,move){
+  function lookAhead(snap,move,next=null){
     if(!bulletPlans()||settings.preview!=='on'||!credential||!snap.mine||snap.side==='auto')return;
     const state=project(snap.state,move);
-    if(genMoves(state).length)startPlan({...snap,state,mine:false});
+    if(!genMoves(state).length)return;
+    const target={...snap,state,mine:false};
+    if(!next?.size){startPlan(target);return}
+    prepared?.job.abort();
+    prepared={snap:target,job:new AbortController(),lines:next,index:0,waiting:false,done:Promise.resolve()};
+  }
+  function describeBranch(trigger,line,indent=''){
+    const rows=[indent+'If '+trigger+' → '+uci(line.move)+' · '+line.reason];
+    for(const [t,next] of line.next)rows.push(describeBranch(t,next,indent+'    '));
+    return rows.join('\n');
   }
   function showLine(snap){
     const {lines,index}=prepared;
     const [trigger,line]=[...lines][index];
     previewTrigger=trigger;
     displayArrow(snap,line.move,'preview');
-    show('ready',formatMove(uci(line.move)),'If '+trigger+' · '+line.reason);
+    const chain=line.length>1?' · ×'+line.length:'';
+    show('ready',formatMove(uci(line.move)),'If '+trigger+' · '+line.reason+chain);
     nextLine.hidden=lines.size<2;
     nextLine.textContent=(index+1)+'/'+lines.size+' ›';
-    output.title=[...lines].map(([t,l])=>'If '+t+' → '+uci(l.move)+' · '+l.reason).join(' · ');
+    output.title=describeBranch(trigger,line);
     connection.textContent='Caruana · '+lines.size+' prepared';
   }
   nextLine.onclick=()=>{
@@ -741,7 +776,7 @@
       output.title=line.reason+' · Caruana prepared this reply to '+trigger;
       show('ready',formatMove(uci(legal)),'Prepared · '+trigger);
       paint(snap);countGame(snap.state.id);
-      lookAhead(snap,legal);return true;
+      lookAhead(snap,legal,line.next);return true;
     }
     return false;
   }
@@ -801,7 +836,7 @@
     // A confirmed move belongs to this position and at most one opponent reply.
     if(savedAt){
       if(savedAt.profile!==settings.personality || savedAt.mode!==settings.mode)clearPremove();
-      else if(isReply(savedAt,snap))savePremove(savedMove,snap);
+      else if(isReply(savedAt,snap))savePremove(savedMove,snap,'',savedNext);
       else if(savedAt.board!==snap.board||savedAt.state.id!==state.id||
               savedAt.side!==snap.side||savedAt.state.fen!==state.fen)clearPremove();
     }
@@ -834,7 +869,9 @@
     if(savedMove){
       const saved=moves.find(m=>uci(m)===savedMove);
       if(saved){
-        reset();lastKey=key;displayArrow(snap,saved,'saved');return;
+        reset();lastKey=key;displayArrow(snap,saved,'saved');
+        if(savedNext?.size)lookAhead(snap,saved,savedNext);
+        return;
       }
       clearPremove();
     }

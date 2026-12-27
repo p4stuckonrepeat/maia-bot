@@ -157,7 +157,46 @@ with sync_playwright() as p:
  caption('Prepared · a6a7')
  assert dock.locator('.move').inner_text()=='c7 → c8=R'
  assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
- page.evaluate("window.endLines=null")
+ # A pinned line can continue after a promotion, including a skipped
+ # animation frame. A stale sibling or an illegal continuation cannot win.
+ page.evaluate("""window.endLines=[{trigger:'a6a5',move:'c7c8q',reason:'promotion',next:[
+   {trigger:'a5b4',move:'c8h3',reason:'conversion',next:[
+    {trigger:'b4a5',move:'h3a3',reason:'mate'},
+    {trigger:'b4a4',move:'h3h8',reason:'bogus'}]}]}]""")
+ chain=chess.Board("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
+ set_fen(chain.fen())
+ caption('If a6a5 · Promotion · ×3')
+ assert page.evaluate("calls.at(-1).body.plan_depth")==3
+ tooltip=dock.locator('.output').get_attribute('title')
+ assert 'b4a5 → h3a3' in tooltip and 'b4a4' not in tooltip
+ dock.locator('.move').click()
+ caption('Saved if a6a5')
+ count=page.evaluate("calls.length")
+ chain.push_uci('a6a5')
+ set_fen(chain.fen())
+ caption('Saved · play')
+ chain.push_uci('c7c8q')
+ set_fen(chain.fen())
+ caption('If a5b4 · Winning endgame · ×2')
+ chain.push_uci('a5b4')
+ set_fen(chain.fen())
+ caption('Prepared · a5b4')
+ assert dock.locator('.move').inner_text()=='c8 → h3'
+ chain.push_uci('c8h3')
+ chain.push_uci('b4a5')
+ set_fen(chain.fen())
+ caption('Prepared · b4a5')
+ assert dock.locator('.move').inner_text()=='h3 → a3'
+ assert page.evaluate("calls.length")==count
+ page.evaluate("""window.endLines=null;const clock=document.createElement('div');
+ clock.className='clock-bottom clock-white';clock.textContent='0:09.2';document.body.append(clock)""")
+ set_fen(before)
+ caption('If c7c5')
+ assert page.evaluate("calls.at(-1).body.plan_depth")==3
+ page.evaluate("document.querySelector('.clock-bottom').textContent='0:11.0'")
+ set_fen(before.replace('0 1','0 3'))
+ caption('If c7c5')
+ page.wait_for_function("calls.at(-1).body.plan_depth===2")
  wait_button('Settings').click()
  wait_button('Off').click()
  count=page.evaluate("calls.length")
