@@ -1,5 +1,7 @@
 """Adapter for the uploaded Tal and Caruana practice networks."""
 from concurrent.futures import Future, TimeoutError as FutureTimeout
+from copy import copy
+import random
 import os
 import threading
 import time
@@ -12,7 +14,7 @@ from fastapi import HTTPException, Response
 from .history import connect_turns
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 34
+BULLET_REVISION = 35
 PLAYERS = {"tal": "tal", "hiraku": "caruana"}
 
 
@@ -69,7 +71,7 @@ def player_busy():
 
 
 class BulletRequests:
-    """Bound concurrent work to one selection and two waiting positions."""
+    """Bound concurrent work to two selections and four waiting positions."""
 
     def __init__(self):
         self.guard = threading.Lock()
@@ -81,13 +83,13 @@ class BulletRequests:
             result = self.pending.get(key)
             owner = result is None
             if owner:
-                if len(self.pending) >= 3:
+                if len(self.pending) >= 6:
                     raise player_busy()
                 self.pending[key] = result = Future()
                 self.busy.set()
         if not owner:
             try:
-                return result.result(timeout=2.)
+                return result.result(timeout=2.5)
             except FutureTimeout:
                 raise player_busy() from None
         try:
@@ -124,6 +126,15 @@ class Players:
             resources.callback(bot.close)
             if name == "caruana":
                 bot.toby = self.toby
+                # Both sessions share read-only ONNX weights. Never share
+                # random draws, mutable opening state or the Toby pipe.
+                self.reserve = copy(bot)
+                self.reserve.lock = threading.Lock()
+                self.reserve.rng = random.Random()
+                self.reserve.opening_draws = {}
+                self.reserve.toby = None
+                self.reserve_lock = threading.Lock()
+                resources.callback(self.reserve.close)
             self.bots[profile] = bot
             self.locks[profile] = threading.Lock()
             self.pick(profile, chess.Board())
@@ -134,23 +145,34 @@ class Players:
         if not bullet:
             return self._pick(profile, board, .1, options)
         clock = options.get("clock")
-        wait = .95 if clock is None else min(.95, max(.05, clock * .10))
+        wait = 1.5 if clock is None else min(1.5, max(.05, clock * .10))
         # Isolated games get unique slots. Only identical stateless lookups
         # can join another request, and only until its calculation finishes.
         return self.bullet.run(request_key if request_key is not None else object(),
-                               lambda: self._pick(profile, board, wait, options))
+                               lambda: self._pick(profile, board, wait, options, allow_reserve=True))
 
-    def _pick(self, profile, board, wait, options):
+    def _pick(self, profile, board, wait, options, *, allow_reserve=False):
         """Replay the supplied legal history before using the player's original selector."""
         from src.bot import History
         history = History(board.root())
         for move in board.move_stack:
             history.push(move)
         lock = self.locks[profile]
-        if not lock.acquire(timeout=wait):
-            raise player_busy()
+        bot = self.bots[profile]
+        first_wait = min(.12, wait / 3) if allow_reserve else wait
+        if not lock.acquire(timeout=first_wait):
+            if not allow_reserve:
+                raise player_busy()
+            lock = self.reserve_lock
+            if lock.acquire(timeout=wait - first_wait):
+                bot = self.reserve
+                options = dict(options, compact_review=True)
+            else:
+                # The primary could have finished during the reserve wait.
+                lock = self.locks[profile]
+                if not lock.acquire(blocking=False):
+                    raise player_busy()
         try:
-            bot = self.bots[profile]
             move, info = bot.choose(history, **options)
             if not board.is_legal(move):
                 raise HTTPException(503, "Invalid player response")
@@ -194,7 +216,8 @@ class Players:
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model=f"{name}/net.onnx", backend_selector="player-onnx-v1",
-                    **({"bullet_revision": BULLET_REVISION, "toby_used": info.get("toby_used", False)} if name == "caruana" and control == "bullet" else {}),
+                    **({"bullet_revision": BULLET_REVISION, "toby_used": info.get("toby_used", False),
+                        "compact_review": info.get("compact_review", False)} if name == "caruana" and control == "bullet" else {}),
                     policy_family="bullet-mlp-v3+v4" if name == "caruana" and control == "bullet" else "lc0",
                     src="chessds", model="dsc-23m", selector="profiles-v2", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),

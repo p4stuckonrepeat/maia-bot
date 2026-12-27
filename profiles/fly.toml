@@ -30,18 +30,10 @@ primary_region = 'fra'
   method = 'GET'
   path = '/health'
 
-[[vm]]
-  memory = '1gb'
-  cpu_kind = 'shared'
-  cpus = 1
-
-[[vm]]
-  memory = '2gb'
-  cpu_kind = 'shared'
-  cpus = 2
-  memory_mb = 2048
-  processes = ['app']
-  size = 'shared-cpu-2x'
+# Keep CPU and memory managed by Fly's per-machine settings.
+[http_service.concurrency]
+  type = "requests"
+  soft_limit = 2
 
 [deploy]
   strategy = 'immediate'

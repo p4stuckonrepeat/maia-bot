@@ -117,7 +117,7 @@ class Bot:
             [1., .973, .917, .830, .723, .606, .490, .385, .305, .238, .118]))
 
     def choose(s, h, clock=None, base=None, opp_last=None, practice=False, pace=None, opponent_clock=None,
-               estimate_pressure=False, control=None):
+               estimate_pressure=False, control=None, compact_review=False):
         """-> move, info. info['think'] is the human-like thinking time in seconds."""
         with s.lock:
             bullet = practice and s.player == "caruana" and (
@@ -141,10 +141,14 @@ class Bot:
                 moves, probs, raw = s.bullet_net.policy(board, remaining, include_raw=True)
                 if np.count_nonzero(probs) <= 1:
                     toby = None
-                weights = review_bullet(s, h, moves, probs, seconds, familiar, raw, toby=toby)
+                # Use the existing short-clock review under contention only.
+                # Network inputs and pacing still use the real game clock.
+                budget = min(seconds, 3.) if compact_review else seconds
+                weights = review_bullet(s, h, moves, probs, budget, familiar, raw, toby=toby)
                 index = s.rng.choices(range(len(moves)), weights=weights)[0]
                 move, info = s._result(board, moves, weights, index, 0, clock, base, opp_last, pace, practice,
                                        familiar, float(probs[index]))
+                info["compact_review"] = compact_review
                 info["toby_used"] = toby is not None and toby.used
                 return move, info
             b = h.board; ms, p, known = s.policy(h); c = s.cfg

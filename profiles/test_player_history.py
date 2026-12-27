@@ -105,7 +105,7 @@ class BulletContention(unittest.TestCase):
         from fastapi import HTTPException
         from .players import BulletRequests
         queue = BulletRequests()
-        started = [Event() for _ in range(3)]
+        started = [Event() for _ in range(6)]
         release = Event()
 
         def run(i):
@@ -113,13 +113,13 @@ class BulletContention(unittest.TestCase):
             release.wait(3)
             return i
 
-        with ThreadPoolExecutor(4) as pool:
-            jobs = [pool.submit(queue.run, i, lambda i=i: run(i)) for i in range(3)]
+        with ThreadPoolExecutor(7) as pool:
+            jobs = [pool.submit(queue.run, i, lambda i=i: run(i)) for i in range(6)]
             try:
                 self.assertTrue(all(e.wait(1) for e in started))
                 self.assertTrue(queue.busy.is_set())
                 with self.assertRaises(HTTPException) as error:
-                    queue.run(4, lambda: 4)
+                    queue.run(7, lambda: 7)
                 self.assertEqual(error.exception.status_code, 429)
                 duplicate = pool.submit(queue.run, 1, lambda: 99)
                 from concurrent.futures import TimeoutError
@@ -127,7 +127,7 @@ class BulletContention(unittest.TestCase):
                     duplicate.result(.1)
             finally:
                 release.set()
-            self.assertEqual([j.result() for j in jobs], [0, 1, 2])
+            self.assertEqual([j.result() for j in jobs], list(range(6)))
             self.assertEqual(duplicate.result(), 1)
         self.assertFalse(queue.busy.is_set())
         self.assertEqual(queue.run(1, lambda: 99), 99)
@@ -139,3 +139,21 @@ class BulletContention(unittest.TestCase):
             queue.run(1, lambda: int("invalid"))
         self.assertFalse(queue.busy.is_set())
         self.assertEqual(queue.run(1, lambda: 42), 42)
+
+    def test_reserve_when_primary_is_busy(self):
+        from contextlib import ExitStack
+        from pathlib import Path
+        import sys
+        from .players import Players
+        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
+            players = Players(stack)
+            board = chess.Board()
+            options = dict(practice=True, base=60, clock=40, control="bullet")
+            with players.locks["hiraku"]:
+                move, info = players.pick("hiraku", board, **options)
+                self.assertTrue(info["compact_review"])
+                self.assertFalse(info["toby_used"])
+                self.assertTrue(board.is_legal(move))
+            _, info = players.pick("hiraku", board, **options)
+            self.assertFalse(info["compact_review"])
+            self.assertFalse(players.bullet.busy.is_set())
