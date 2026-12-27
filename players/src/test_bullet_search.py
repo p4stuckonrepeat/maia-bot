@@ -639,6 +639,47 @@ class BulletTechniqueTests(unittest.TestCase):
                     self.assertAlmostEqual(w.sum(), 1.)
                     self.assertTrue(all(wins[i] == outcome for i in np.flatnonzero(w)))
 
+    def test_endgame_premoves_depend_on_the_actual_king_move(self):
+        bot = Bot("caruana", threads=1, seed=3)
+        self.addCleanup(bot.close)
+        b = chess.Board("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
+        state = bot.rng.getstate()
+        for board, queen, rook, pawn in [(b, "a6a5", "a6a7", "c7c8"),
+                                         (b.mirror(), "a3a4", "a3a2", "c2c1")]:
+            h = History(board)
+            with patch.object(bot.bullet_net, "policy", side_effect=AssertionError):
+                plans = plan_replies(bot, h)
+            for trigger, piece in [(queen, "q"), (rook, "r")]:
+                self.assertIn(dict(trigger=trigger, move=pawn+piece, reason="promotion"), plans)
+            self.assertEqual(h.board.fen(), board.fen())
+            self.assertEqual(bot.rng.getstate(), state)
+            self.assertEqual(plan_replies(bot, h, should_yield=lambda: True), [])
+
+    def test_endgame_preview_guards(self):
+        from bullet_search import ending_reply, safe_ending_reply
+        for fen, uci, reason in [
+                ("8/8/8/8/4k3/4p3/8/4K3 w - - 0 52", "e1e2", "defense"),
+                ("k7/2K5/8/8/8/8/8/7R w - - 98 52", "h1a1", "mate"),
+                ("k7/8/8/3r4/2K5/8/8/7R w - - 0 52", "c4d5", "conversion")]:
+            board = chess.Board(fen)
+            move = board.parse_uci(uci)
+            self.assertEqual(ending_reply(board), (move, reason))
+            self.assertTrue(safe_ending_reply(History(board), move))
+        race = chess.Board("8/2P5/8/k7/8/3K4/7p/8 w - - 0 52")
+        self.assertFalse(safe_ending_reply(History(race), race.parse_uci("c7c8q")))
+        board = chess.Board("1k6/8/2K5/8/8/8/8/7R w - - 0 52")
+        move = board.parse_uci("h1a1")
+        h = History(board)
+        self.assertTrue(safe_ending_reply(h, move))
+        h.seen[child(h, move).board._transposition_key()] = 2
+        self.assertFalse(safe_ending_reply(h, move))
+        board.halfmove_clock = 97
+        # Mate on halfmove 100 takes precedence over a draw claim.
+        self.assertTrue(safe_ending_reply(History(board), move))
+        board.halfmove_clock = 98
+        self.assertFalse(safe_ending_reply(History(board), move))
+        self.assertIsNone(ending_reply(chess.Board("8/8/8/8/4k3/4p3/8/3K4 w - - 0 52")))
+
     def test_pawn_stalemate_requires_rook_promotion(self):
         from bullet_endings import technique
         b = chess.Board('8/k1P5/2K5/8/8/8/8/8 w - - 0 1')

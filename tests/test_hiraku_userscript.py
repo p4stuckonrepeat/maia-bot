@@ -22,7 +22,7 @@ with sync_playwright() as p:
       calls.push({type:'plan',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
       if(window.slow)await new Promise(r=>setTimeout(r,600));
       if(window.offline)throw Error('offline');
-      return new Response(JSON.stringify({player:'caruana',plan_version:2,fen:body.fen,lines:window.empty?[]:[
+      return new Response(JSON.stringify({player:'caruana',plan_version:2,fen:body.fen,lines:window.empty?[]:window.endLines||[
         {trigger:'a1a8',move:'e2e8',reason:'mate'},{trigger:'c7c5',move:'g1f3',reason:'book'},{trigger:'e7e5',move:'f1c4',reason:'book'}
       ]}),{status:200});
     }
@@ -146,7 +146,18 @@ with sync_playwright() as p:
  set_fen(before.replace('0 1','0 4'))
  caption('Preview unavailable')
  assert preview.count()==0
- page.evaluate("window.offline=false")
+ page.evaluate("""window.offline=false;window.endLines=[
+    {trigger:'a6a5',move:'c7c8q',reason:'promotion'},
+    {trigger:'a6a7',move:'c7c8r',reason:'promotion'}]""")
+ set_fen("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
+ caption('If a6a5 · Promotion')
+ assert dock.locator('.move').inner_text()=='c7 → c8=Q'
+ count=page.evaluate("calls.filter(c=>c.type==='move').length")
+ set_fen("8/k1P5/2K5/8/8/8/8/8 w - - 1 53")
+ caption('Prepared · a6a7')
+ assert dock.locator('.move').inner_text()=='c7 → c8=R'
+ assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
+ page.evaluate("window.endLines=null")
  wait_button('Settings').click()
  wait_button('Off').click()
  count=page.evaluate("calls.length")

@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.9.1
+// @version      5.10.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -666,7 +666,8 @@
     return a.board===b.board && a.state.id===b.state.id && a.side===b.side;
   }
   const reasons=new Map([['recapture','Recapture'],['book','Book'],['forced','Forced'],
-    ['evasion','Check reply'],['mate','Mate'],['defense','Defense']]);
+    ['evasion','Check reply'],['mate','Mate'],['defense','Defense'],
+    ['promotion','Promotion'],['conversion','Winning endgame']]);
   let prepared=null;
   function startPlan(snap){
     prepared?.job.abort();
@@ -780,7 +781,7 @@
     overlay.arrow(suggestion.from,suggestion.to,color,{dashed});
   }
 
-  const formatMove=u=>u.slice(0,2)+' → '+u.slice(2);
+  const formatMove=u=>u.slice(0,2)+' → '+u.slice(2,4)+(u.length===5?'='+u[4].toUpperCase():'');
   let ourTurn=true;
   async function tick(){
     if(!allowed()){
