@@ -1,4 +1,6 @@
-# Caruana Bullet 5.9.0
+# Caruana Bullet 5.9.1
+
+Caruana Bullet retries a busy move request once if the same position is still on screen. Changing turns cancels the retry.
 
 Install one version. Disable any older copy before reloading the computer board.
 

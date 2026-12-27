@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Caruana for Chess.com Play Bots.
 // @namespace    local
-// @version      5.9.0
+// @version      5.9.1
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -581,7 +581,11 @@
     const timer = setTimeout(abort,timeout);
     try {
       const result = await fetch(url,{...options,signal:controller.signal,credentials:'omit',redirect:'error'});
-      if (!result.ok) throw new Error(String(result.status));
+      if (!result.ok) {
+        const error=new Error(String(result.status));
+        if(result.status===429)error.retryAfter=result.headers.get('Retry-After');
+        throw error;
+      }
       return await result.json();
     } finally { clearTimeout(timer); signal?.removeEventListener('abort',abort); }
   }
@@ -859,11 +863,26 @@
     show('busy','Thinking…',side);
     connection.textContent='Requesting move…';
     try{
-      const d=await json(SERVER+'/move',{
+      const options={
         method:'POST', cache:'no-store',
         headers:{'Content-Type':'application/json','X-Move-Key':credential},
         body:JSON.stringify(moveBody(snap,personality))
-      },requestMode==='bullet'?4200:45000,job.signal);
+      };
+      const request=()=>json(SERVER+'/move',options,requestMode==='bullet'?4200:45000,job.signal);
+      let d;
+      try{d=await request()}
+      catch(error){
+        if(error.message!=='429'||!bulletPlans()||!current())throw error;
+        // Respect the service's retry interval. Never queue another retry
+        // or resubmit a move after the board, settings or game changed.
+        const wait=Number(error.retryAfter??1);
+        if(!Number.isFinite(wait)||wait<0||wait>2)throw error;
+        show('busy','Retrying…','Player busy');
+        await new Promise(resolve=>setTimeout(resolve,Math.max(250,wait*1000)));
+        if(!current())return;
+        if(document.hidden){reset();return}
+        d=await request();
+      }
       if(!current())return;
       const matches=d.backend_selector==='player-onnx-v1'&&d.player===p.player&&d.backend_model===p.player+'/net.onnx';
       if(!matches||d.personality!==personality||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
