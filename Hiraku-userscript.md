@@ -1,6 +1,6 @@
-# Toby Alter Ego 6.0.0
+# Toby Alter Ego 6.1.0
 
-This practice client uses Mikhail Tal (1958, Rapid) and Hikaru Nakamura (2015, Bullet). Gaby supplies each player's openings. Toby 2.1 chooses moves after the repertoire ends. The number shown for each player in the documentation is a model input, not a measured playing strength.
+Tal Rapid and Hikaru Bullet use Gaby openings and Toby 2.1. From move 11, outside the opening book, a small neural network adjusts the distribution using the selected player's historical decisions.
 
 ## Tampermonkey
 
@@ -10,10 +10,18 @@ Update the existing Hiraku script with hiraku.user.js. Refresh the Play Bots tab
 
 Extract the Chrome ZIP. In chrome://extensions or edge://extensions enable Developer mode, select Load unpacked and select the folder containing manifest.json. Enter your Move Key in the extension popup. Disable any other copy.
 
-## Play
+## Play Bots
 
-Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → Hikaru. If orientation is ambiguous, set your side in Settings. Gaby and Toby 2.1 identify where each move came from. Play moves manually. Saved move is an optional manual note. No automatic reply chains are generated.
+Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → Hikaru. If orientation is ambiguous, set your side in Settings. Play moves manually.
 
-The client sends the position, available move history, selected profile and Move Key to https://maia-bot.fly.dev for computer practice only. No key is included.
+- **Bullet prep** asks the server about one specific continuation when there is a possible exchange, forced reply or short-clock pawn race. A dashed arrow is conditional. Wait for the solid arrow before playing. Tap the preview or press Escape to cancel. Disable it in Settings → Bullet prep.
+- **Saved move** takes priority. Enter a single move like `g1f3` or a line of up to three of your moves, including exact opponent moves between them. Start with the side to move and finish with your move. For example, as Black before the game starts, save `e2e4 c7c5 g1f3 d7d6`. A deviation clears the rest.
+- Positions, available history, selected profile, visible Bullet clock when identifiable, and the Move Key go to https://maia-bot.fly.dev for computer practice only. No key is included.
+
+## Hosted practice
+
+On https://maia-bot.fly.dev/practice you play White against Hikaru. While he thinks, tap a piece and destination to queue up to three moves. Each move must still be legal after the reply. A failed move cancels the rest. Premoves promote to a queen. Use Clear premoves, Escape, or right-click to cancel.
+
+Choose either side or player at https://maia-bot.fly.dev/players. This board accepts one pending human premove each turn.
 
 Based on Gaby © Yosha Iglesias, gaby.tribychess.org. Part A is CC BY-SA 4.0. Part B and rating libraries are CC BY-NC 4.0. These noncommercial profiles use Part B and rating data. See https://github.com/p4stuckonrepeat/maia-bot/blob/two-profile-calibration/players/ALTER-EGO.md for sources and terms.

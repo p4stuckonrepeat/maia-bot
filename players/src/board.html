@@ -38,7 +38,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')cancelPremove()});
 $('board').oncontextmenu=e=>{e.preventDefault();cancelPremove()};
 function draw(){
  const triggers=pre&&G?.s.premoves?.[pre];
- $('cancel').hidden=!pre||G.bot!=='hikaru';
+ $('cancel').hidden=!pre;
  if(pre)$('cancel').textContent='Cancel '+pre.slice(0,2)+' → '+pre.slice(2)+(triggers?.length===1?' if '+triggers[0]:'');
  const me=G?G.me:'w',g=grid(G?G.s.fen:'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'),last=G&&G.moves.at(-1)||'';let o='';
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const f=me=='w'?x:7-x,r=me=='w'?7-y:y,s=sqn(f,r),p=g[s];let c='sq'+((f+r)%2?'':' dk');if(last&&(last.slice(0,2)==s||last.slice(2,4)==s))c+=' last';if(sel==s)c+=' sel';if(pre&&(pre.slice(0,2)==s||pre.slice(2,4)==s))c+=' pre';
@@ -54,27 +54,48 @@ $('accept').onclick=()=>{if(G&&!G.over&&!G.busy&&G.s.turn===G.me)end('Draw by ag
 function end(m,r){$('accept').hidden=true;G.over=true;G.result=r;pre=sel=null;$('msg').textContent=m;$('res').disabled=true;draw()}
 function apply(s,mv){const now=performance.now(),c=G.s.turn,used=G.moves.length?((G.submitted??now)-G.t0)/1000:0;G.submitted=null;G.last[c]=used;G.clk[c]+=G.inc-used;G.t0=now;G.moves.push(mv);G.s=s;if(sel&&grid(s.fen)[sel]?.[0]!=G.me)sel=null;
  if(s.over){const w=s.over.result,mine=w=='1/2-1/2'?'Draw':(w=='1-0')==(G.me=='w')?'You won':'You lost';end(`${mine}: ${s.over.why}.`,w)}else draw()}
-async function botMove(){const g=gen,b=G.s.turn,t=performance.now();$('msg').textContent='';try{const r=await api('/api/bot',{bot:G.bot,moves:G.moves,clock:G.clk[b],base:G.base,increment:G.inc,opponentClock:G.clk[G.me],pace:G.pace,oppLast:G.last[G.me]});
+function payload(q,side){
+ return {bot:q.bot,moves:q.moves,clock:q.clk[side],base:q.base,increment:q.inc,
+         opponentClock:q.clk[q.me],pace:q.pace,oppLast:q.last[q.me]};
+}
+function prepareReply(q,side){
+ const n=q.moves.length;
+ q.plan=null;
+ if(q.bot!=='hikaru'||q.over||n<2)return;
+ api('/api/prepare',payload(q,side)).then(({plan})=>{
+  if(plan&&G===q&&!q.over&&q.moves.length===n&&!q.busy)q.plan=plan;
+ }).catch(()=>{}); // Optional. A miss always uses the ordinary model.
+}
+async function botMove(){
+ const g=gen,b=G.s.turn,t=performance.now();
+ $('msg').textContent='';
+ try{
+ const plan=G.plan;G.plan=null;
+ let r;
+ if(plan&&plan.trigger===G.moves.at(-1)&&plan.fen===G.s.fen&&G.s.legal.includes(plan.reply)){
+  r=await api('/api/pos',{moves:[...G.moves,plan.reply]});
+  r.move=plan.reply;r.think=.1;
+ }else r=await api('/api/bot',payload(G,b));
  const wait=r.think*1000-(performance.now()-t);if(wait>0)await new Promise(k=>setTimeout(k,wait));if(g!=gen||G.over)return;
  G.pace=r.pace;
  if(r.resign){end('Your opponent resigned.',G.me==='w'?'1-0':'0-1');return}
+ clocks();if(G.over)return;
  apply(r,r.move);
+ if(!pre)prepareReply(G,b);
  if(!G.over&&r.offer&&!G.offered){G.offered=true;$('accept').hidden=false;$('msg').textContent='Draw offered. Play a move to decline.'}
  if(!G.over&&pre){const p=pre;pre=null;const m=G.s.legal.find(x=>x.slice(0,4)==p&&(x.length==4||x[4]=='q'));if(m)mine(m);else{draw();if(G.bot==='hikaru')$('msg').textContent='Premove canceled after '+r.san.at(-1)+'. Your move.'}}}catch(e){if(g==gen)$('msg').textContent='The bot stopped: '+e.message}}
 async function mine(m){
  if(G.busy||G.over||G.s.turn!==G.me)return;
  $('accept').hidden=true;$('msg').textContent='';
  const g=gen,q=G;
- if(q.bot==='hikaru'){
-  q.submitted=performance.now();
-  clocks();if(q.over)return;
- }
+ q.submitted=performance.now();
+ clocks();if(q.over)return;
  q.busy=true;
  try{
   const r=await api('/api/pos',{moves:[...q.moves,m],premoveFor:q.bot});
   q.busy=false;
   if(g!==gen||q!==G||q.over)return;
-  if(pre&&r.premoves&&!r.premoves[pre])pre=null;
+  if(pre&&r.premoves&&!r.premoves[pre]){pre=null;$('msg').textContent='Premove canceled.'}
   apply(r,m);
   if(!q.over)botMove();
  }catch(e){
@@ -85,7 +106,7 @@ async function mine(m){
 function tryMove(a,b){
  if(a===b)return false;
  if(G.s.turn!==G.me||G.busy){
-  if(G.s.premoves&&!G.s.premoves[a+b])return false;
+  if(!G.busy&&G.s.premoves&&!G.s.premoves[a+b])return false;
   pre=a+b;sel=null;draw();return true;
  }
  const c=G.s.legal.filter(m=>m.slice(0,4)==a+b);if(!c.length)return false;sel=null;

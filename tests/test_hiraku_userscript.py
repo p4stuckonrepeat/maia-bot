@@ -18,12 +18,16 @@ with sync_playwright() as p:
  window.fetch=async (url, opts)=>{
     if(url.endsWith('/health')){calls.push({type:'health'}); return new Response('{"ok":true}',{status:200})}
     const body=JSON.parse(opts.body);
-    if(url.endsWith('/premoves'))throw Error('Unexpected request');
+    if(url.endsWith('/premoves')){
+      window.prep=body;
+      if(window.delay)await new Promise(r=>setTimeout(r,500));
+      return Response.json({player:'hikaru',plan_version:3,fen:body.fen,lines:window.line?[window.line]:[]});
+    }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
     if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
-    const uci=body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
+    const uci=body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'hikaru';
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
@@ -121,6 +125,68 @@ with sync_playwright() as p:
  set_fen(FEN)
  page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=FEN)
  assert page.evaluate('!calls.at(-1).body.history')
+ # An exact saved line advances only after the user and computer both follow it.
+ wait_button('Settings').click()
+ dock.get_by_label('Saved move').fill('e2e4 c7c5 g1f3 d7d6 d2d4')
+ wait_button('Save').click()
+ caption('Saved · play')
+ count=page.evaluate('calls.length')
+ board=chess.Board()
+ for san,expected in [('e4','Saved if c7c5'),('c5','Saved · play'),('Nf3','Saved if d7d6')]:
+  board.push_san(san)
+  set_fen(board.fen())
+  caption(expected)
+ assert page.evaluate('calls.length')==count
+ board.push_san('Nc6')
+ set_fen(board.fen())
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=board.fen())
+ set_fen(FEN)
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=FEN)
+ # An exact, independently replayed server line. No second request on hit.
+ board=chess.Board()
+ for san in 'e4 c5 Nf3 d6'.split(): board.push_san(san)
+ base=board.fen()
+ board.push_san('d4')
+ trigger=board.fen()
+ board.push_san('cxd4')
+ after=board.fen()
+ page.evaluate("""fen=>{
+    window.line={trigger:'c5d4',fen,reply:'f3d4'};
+    const el=document.createElement('span');el.dataset.clockColor='white';el.textContent='0:04.5';
+    document.body.append(el);
+ }""",after)
+ set_fen(base)
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
+ caption('Gaby')
+ set_fen(trigger)
+ caption('Only if c5d4')
+ assert preview.count()==1 and page.evaluate('prep.clock_ms')==4500
+ count=page.evaluate('calls.length')
+ set_fen(after)
+ caption('Prepared · play')
+ assert preview.count()==0 and page.evaluate('calls.length')==count
+ # A different move must use the live policy, even when Nxd4 looks possible.
+ set_fen(base)
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
+ caption('Gaby')
+ set_fen(trigger)
+ caption('Only if c5d4')
+ board.pop()
+ board.push_san('Nf6')
+ set_fen(board.fen())
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=board.fen())
+ assert preview.count()==0
+ # Late speculative responses must never overwrite a new turn.
+ page.evaluate('window.delay=true;window.prep=null')
+ set_fen(base)
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
+ caption('Gaby')
+ set_fen(trigger)
+ page.wait_for_function('!!window.prep')
+ set_fen(FEN)
+ caption('Gaby')
+ page.wait_for_timeout(650)
+ assert preview.count()==0
  total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
  dock.wait_for(state='hidden')

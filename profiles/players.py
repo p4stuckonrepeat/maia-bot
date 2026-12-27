@@ -13,9 +13,10 @@ import chess
 from fastapi import HTTPException, Response
 
 from .history import connect_turns
+from . import prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 40
+BULLET_REVISION = 41
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -126,12 +127,13 @@ def repertoire(profile, board):
 
 
 class Players:
-    """Gaby Prime opening frequencies followed exclusively by Toby 2.1."""
+    """Gaby Prime opening frequencies followed by Toby 2.1 with player-specific residuals."""
 
     def __init__(self, resources: ExitStack):
         from .toby import Toby
         self.turns = RecentTurns()
         self.profiles = json.loads(Path(__file__).with_name("alter_egos.json").read_text())
+        self.heads = toby_style.load_heads()
         self.toby = Toby(os.environ["TOBY_DIR"])
         resources.callback(self.toby.close)
         self.worker = threading.Lock()
@@ -144,8 +146,8 @@ class Players:
             return self.bullet.run(request_key if request_key is not None else object(), choose)
         return choose()
 
-    def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, **unused):
+    def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
+                      control=None, increment=0, speculative=False):
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
@@ -160,7 +162,7 @@ class Players:
                 raise HTTPException(503, "Invalid repertoire entry")
         else:
             count = 0
-            if not self.worker.acquire(timeout=2.0):
+            if not self.worker.acquire(timeout=0. if speculative else 2.):
                 raise player_busy()
             try:
                 policy = self.toby.predict(board, moves, base, clock, opponent_clock, timeout=1.8,
@@ -169,11 +171,62 @@ class Players:
                 self.worker.release()
             if policy is None:
                 raise HTTPException(503, "Toby prediction unavailable")
-            temperature = 1.2 if control == "bullet" else 1.
-            weights = [p ** (1 / temperature) for p in policy]
+            # Tal's historical archive has no reliable per-move clock labels.
+            style_clock = clock if profile == "hiraku" else None
+            weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
+        return moves, weights, count
+
+    def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
+                control=None, increment=0, **unused):
+        moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
+            opponent_clock=opponent_clock, control=control, increment=increment)
         move = random.choices(moves, weights=weights)[0]
-        think = random.uniform(.6, 2.) if entry else 0.
-        return move, dict(known=count, think=think, pace=None, toby_used=not entry)
+        think = random.uniform(.6, 2.) if count else 0.
+        if profile == 'hiraku' and control in (None, 'bullet'):
+            # Total board time includes inference. No wait is added to /move.
+            exchange = (board.move_stack and move.to_square == board.peek().to_square
+                        and board.is_capture(move))
+            routine = len(moves) == 1 or exchange or (board.occupied.bit_count() <= 10
+                      and board.piece_type_at(move.from_square) == chess.PAWN)
+            median = .3 if count else .4 if routine else .7
+            uncertainty = 1. - max(weights) / sum(weights)
+            budget = median * (.65 + uncertainty)
+            think = min(budget, max(0., clock if clock is not None else 60.) / 25)
+        adapted = not count and board.ply() >= toby_style.START_PLY and len(moves) > 1
+        return move, dict(known=count, think=think, pace=None, toby_used=not count,
+                          adapter=toby_style.VERSION if adapted else None)
+
+    def prepare(self, board, clock, base=60, opponent_clock=None, increment=0, *, opponent=False):
+        """Background work must never queue behind an active turn."""
+        if self.bullet.busy.is_set():
+            return None
+        predicted = prepared.anticipate(board, clock)
+        if not predicted:
+            return None
+        trigger, kind = predicted
+        if opponent:
+            # Reserve most speculative work for exchanges and clock pressure.
+            rate = .85 if clock is not None and clock <= 5 else .6 if kind == 'exchange' else .4
+            if random.random() > rate:
+                return None
+        projected = board.copy()
+        projected.push(trigger)
+        if projected.is_game_over(claim_draw=True):
+            return None
+        legal = list(projected.legal_moves)
+        if len(legal) == 1:
+            return prepared.verify(projected, trigger, kind, legal[0], 1., clock)
+        # No possible reply of the intended kind? Avoid a speculative model call.
+        if kind == 'exchange' and not any(m.to_square == trigger.to_square and projected.is_capture(m)
+                                          for m in legal):
+            return None
+        try:
+            moves, weights, _ = self._distribution('hiraku', projected, clock=clock, base=base,
+                opponent_clock=opponent_clock, increment=increment, speculative=True)
+        except HTTPException:
+            return None
+        idx = max(range(len(weights)), key=weights.__getitem__)
+        return prepared.verify(projected, trigger, kind, moves[idx], weights[idx]/sum(weights), clock)
 
     def reply(self, req: Request, board: chess.Board, response: Response,
               revision: str, control: str) -> dict:
@@ -190,7 +243,7 @@ class Players:
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model="toby-2.1", backend_selector="alter-ego-v1",
                     year=data["year"], rating=data["rating"], bullet_revision=BULLET_REVISION,
-                    toby_used=info["toby_used"], policy_family="alter-ego-prime",
+                    toby_used=info["toby_used"], adapter=info["adapter"], policy_family="alter-ego-prime",
                     src="toby" if info["toby_used"] else "gaby", model="toby-2.1",
                     selector="alter-ego-v1", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
@@ -245,7 +298,7 @@ def install_board(service, current_players):
         if action == "load":
             return {}
         moves = data.get("moves")
-        if action not in ("pos", "bot") or not isinstance(moves, list) or len(moves) > 600:
+        if action not in ("pos", "bot", "prepare") or not isinstance(moves, list) or len(moves) > 600:
             raise HTTPException(422, "Invalid game")
         board = chess.Board()
         san = []
@@ -259,7 +312,7 @@ def install_board(service, current_players):
             san.append(board.san(move))
             board.push(move)
         result = {}
-        if action == "bot" and not board.is_game_over(claim_draw=True):
+        if action in ("bot", "prepare") and not board.is_game_over(claim_draw=True):
             profile = {"tal":"tal", "hikaru":"hiraku"}.get(data.get("bot"))
             clock, base, last = data.get("clock"), data.get("base"), data.get("oppLast")
             if not profile or not all(isinstance(v, (int,float)) and 0 <= v <= 86400
@@ -268,6 +321,11 @@ def install_board(service, current_players):
             inc, other = data.get("increment", 0), data.get("opponentClock")
             if not all(isinstance(v, (int, float)) and 0 <= v <= 86400 for v in (inc, other if other is not None else 0)):
                 raise HTTPException(422, "Invalid clock")
+            if action == "prepare":
+                if profile != "hiraku":
+                    raise HTTPException(422, "Hikaru Bullet preset required")
+                plan = players.prepare(board, clock, base, other, inc, opponent=True)
+                return dict(plan=vars(plan) if plan else None)
             move, info = players.pick(profile, board, clock=clock, base=base, increment=inc, opponent_clock=other)
             result["think"] = info["think"] if profile == "hiraku" or base > 120 else 0
             result["pace"] = info["pace"]
@@ -279,7 +337,7 @@ def install_board(service, current_players):
                              for piece in chess.PIECE_TYPES))
             result.update(move=move.uci(), offer=offer)
         outcome = board.outcome(claim_draw=True)
-        if not outcome and action == "pos" and data.get("premoveFor") == "hikaru":
+        if not outcome and action == "pos" and data.get("premoveFor") in ("hikaru", "tal"):
             result["premoves"] = premove_targets(board)
         return dict(**result, fen=board.fen(), turn="w" if board.turn else "b",
                     legal=[m.uci() for m in board.legal_moves], san=san, check=board.is_check(),

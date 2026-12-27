@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.0.0
+// @version      6.1.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -54,8 +54,8 @@
     hiraku:{name:'Hikaru',target:3200,player:'hikaru',color:'#87e4d2'}
   };
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
-    position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',position:'top'};
+    prepare:{on:'On',off:'Off'},position:{top:'Top',bottom:'Bottom'}};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',position:'top',prepare:'on'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
@@ -218,14 +218,14 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  add(sheet,'small','note','Alter Ego · Tal 1958 and Hikaru 2015. Gaby openings, then Toby 2.1. Make each move yourself.');
-  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar'})){
+  add(sheet,'small','note','Alter Ego · Tal 1958 and Hikaru 2015. Gaby openings, then personalized Toby 2.1. A dashed arrow previews an exact reply. Play manually.');
+  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar',prepare:'Bullet prep'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
-  add(sheet,'small','note','Save one move (g1f3) or enter their move first (e2e4 c7c5). Play the saved move manually.');
+  add(sheet,'small','note','Save one move or a line of up to three replies. Start with the side to move, e.g. e2e4 c7c5 g1f3 d7d6. Play manually. A deviation clears the line.');
   const savedForm=add(sheet,'form','saved-entry');
   const savedLabel=add(savedForm,'label','','Saved move');savedLabel.htmlFor='hk-saved';
-  const savedInput=add(savedForm,'input');savedInput.id='hk-saved';savedInput.placeholder='g1f3';savedInput.maxLength=11;
+  const savedInput=add(savedForm,'input');savedInput.id='hk-saved';savedInput.placeholder='g1f3';savedInput.maxLength=35;
   savedInput.autocapitalize='none';savedInput.spellcheck=false;
   const savedSave=add(savedForm,'button','','Save');savedSave.type='submit';
   const savedClear=add(savedForm,'button','','Clear');savedClear.type='button';
@@ -236,17 +236,24 @@
       savedInput.setCustomValidity(message);
       savedInput.reportValidity();
     };
-    if(parts.length>2 || parts.some(m=>!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))){
-      return invalid('Use g1f3 or a pair like e2e4 c7c5');
+    if(parts.length>6 || parts.some(m=>!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))){
+      return invalid('Use moves like g1f3, separated by spaces');
     }
     const snap=snapshot();
     if(!snap || snap.side==='auto')return invalid('Check the board and choose your color');
-    const move=parts.pop(), trigger=parts[0];
-    if(trigger && snap.mine)return invalid('Enter just your move on your turn');
-    const legal=snap.mine ? genMoves(snap.state).find(m=>uci(m)===move)
-                          : findPremove(snap.state,move,trigger);
-    if(!legal)return invalid('This line is illegal in the current position');
-    savePremove(move,snap,trigger);
+    if(parts.length===1&&!snap.mine){
+      if(!findPremove(snap.state,parts[0]))return invalid('No legal reply matches this move');
+    }else{
+      if(parts.length%2!==Number(snap.mine))return invalid('End the line with your move');
+      let state=snap.state;
+      for(const token of parts){
+        const move=genMoves(state).find(m=>uci(m)===token);
+        if(!move)return invalid('Illegal continuation at '+token);
+        state=project(state,move);
+      }
+    }
+    const trigger=!snap.mine&&parts.length>1?parts.shift():'';
+    savePremove(parts.shift(),snap,trigger,parts);
     dismiss();reset();tick();
   };
   savedInput.oninput=()=>savedInput.setCustomValidity('');
@@ -281,6 +288,7 @@
   dialog.oncancel=()=>{input.value=''};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
   output.onclick=()=>{
+    if(arrowKind==='preview'){cancelPreview();return}
     if(arrowKind==='saved'){clearPremove();reset();tick();return}
     if(failed&&credential){reset();tick()}else openSettings();
   };
@@ -589,10 +597,23 @@
     return busyWarm;
   }
 
+  // Only trust an explicitly colored, visible clock. Some Play Bots games are untimed.
+  function remaining(side){
+    const clocks=document.querySelectorAll('.clock-component,.clock-player-turn,[data-clock-color]');
+    for(const el of clocks){
+      const team=el.dataset.clockColor||color(el);
+      if(!el.getClientRects().length||![side,side==='w'?'white':'black'].includes(team))continue;
+      const label=el.querySelector('.clock-time-monospace,.clock-time')||el;
+      const match=label.textContent.trim().match(/^(?:(\d{1,2}):)?([0-5]?\d(?:\.\d{1,3})?)$/);
+      if(match)return Math.round((Number(match[1]||0)*60+Number(match[2]))*1000);
+    }
+  }
+
   function moveBody(snap,personality){
     const trail=snap.state.trail;
     const history=trail.length ? {root_fen:trail[0].fen,moves:trail.map(t=>t.move)} : undefined;
     return {fen:snap.state.fen,history,personality,instant_book:true,time_control:settings.mode,
+      clock_ms:bulletPreset()?remaining(snap.side):undefined,
       target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }
@@ -605,15 +626,21 @@
     }
   }
 
-  let savedAt=null, arrowKind='', savedTrigger='';
-  function savePremove(move,snap,trigger=''){
+  let savedAt=null, arrowKind='', savedTrigger='', continuation=[];
+  function savePremove(move,snap,trigger='',tail=[]){
     savedAt={...snap,profile:settings.personality,mode:settings.mode};
     savedMove=move;savedTrigger=trigger;
-    savedInput.value=trigger ? trigger+' '+move : move;
+    continuation=tail;
+    savedInput.value=[trigger,move,...tail].filter(Boolean).join(' ');
     savedInput.setCustomValidity('');
   }
   function clearPremove(){
-    savedAt=null;savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
+    savedAt=null;continuation=[];savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
+  }
+  function followedLine(previous,snap){
+    return continuation.length>=2&&previous.mine&&!snap.mine&&previous.board===snap.board&&
+      previous.state.id===snap.state.id&&previous.side===snap.side&&
+      genMoves(previous.state).some(m=>uci(m)===savedMove&&samePosition(project(previous.state,m),snap.state));
   }
   function isReply(previous,snap){
     return previous.board===snap.board && previous.state.id===snap.state.id &&
@@ -639,8 +666,50 @@
        expected.castle!==actual.castle||expected.half!==actual.half||expected.full!==actual.full)return false;
     return expected.ep===actual.ep||(!genMoves(expected).some(m=>m.ep)&&!genMoves(actual).some(m=>m.ep));
   }
+  let preview=null;
+  function cancelPreview(){
+    if(arrowKind!=='preview')return;
+    const key=lastKey;
+    reset();lastKey=key;
+    show('idle','Waiting','Preview canceled');
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||dialog.open)return;
+    if(savedAt){clearPremove();reset();tick()}else cancelPreview();
+  });
+  async function prepareReply(snap){
+    if(!bulletPreset()||settings.prepare!=='on'||!credential||busyWarm)return;
+    const body=moveBody(snap,'hiraku'),state=snap.state,legal=genMoves(state);
+    const landing=state.trail.at(-1)?.move.slice(2,4);
+    if(legal.length!==1&&!legal.some(m=>m.cap&&(m.ep||square(m.to)===landing))&&
+       !(body.clock_ms<=10000&&state.b.filter(Boolean).length<=10))return;
+    const job=pending=new AbortController();
+    try{
+      const data=await json(SERVER+'/premoves',{
+        method:'POST',cache:'no-store',
+        headers:{'Content-Type':'application/json','X-Move-Key':credential},
+        body:JSON.stringify(body)
+      },1750,job.signal);
+      if(pending!==job||job.signal.aborted||document.hidden||!allowed()||lastKey!==snap.key||
+         snapshot()?.key!==snap.key||findBoard()!==snap.board||savedMove||
+         data.player!=='hikaru'||data.plan_version!==3||data.fen!==state.fen)return;
+      const plan=data.lines?.[0];
+      if(!plan)return;
+      const trigger=legal.find(m=>uci(m)===plan.trigger);
+      if(!trigger)return;
+      const expected=project(state,trigger);
+      if(plan.fen!==expected.fen)return;
+      const reply=genMoves(expected).find(m=>uci(m)===plan.reply);
+      if(!reply)return;
+      preview={board:snap.board,expected,side:snap.side,reply:plan.reply};
+      suggestion=reply;arrowKind='preview';drawing='';
+      output.title='Cancel this conditional reply';
+      show('ready',formatMove(plan.reply),'Only if '+plan.trigger);
+      paint(snap);
+    }catch{}finally{if(pending===job)pending=null}
+  }
   function reset(){
-    arrowKind='';
+    preview=null;arrowKind='';
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
   function snapshot(){
@@ -667,7 +736,7 @@
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelector('line'))return;
     overlay.clear();drawing=geometry;
     const color=arrowKind==='saved'?'#ff4242':profiles[settings.personality].color;
-    overlay.arrow(suggestion.from,suggestion.to,color);
+    overlay.arrow(suggestion.from,suggestion.to,color,{dashed:arrowKind==='preview'});
   }
 
   const formatMove=u=>u.slice(0,2)+' → '+u.slice(2,4)+(u.length===5?'='+u[4].toUpperCase():'');
@@ -687,10 +756,11 @@
     const {state,mine,key}=snap;
     ourTurn=mine;
     if(lastGame && lastGame!==state.id)reset();
-    // A confirmed move belongs to this position and at most one opponent reply.
+    // Advance only after one observed legal ply on this exact game and board.
     if(savedAt){
       if(savedAt.profile!==settings.personality || savedAt.mode!==settings.mode)clearPremove();
-      else if(isReply(savedAt,snap))savePremove(savedMove,snap);
+      else if(isReply(savedAt,snap))savePremove(savedMove,snap,'',continuation);
+      else if(followedLine(savedAt,snap))savePremove(continuation[1],snap,continuation[0],continuation.slice(2));
       else if(savedAt.board!==snap.board||savedAt.state.id!==state.id||
               savedAt.side!==snap.side||savedAt.state.fen!==state.fen)clearPremove();
     }
@@ -705,6 +775,7 @@
         clearPremove();
       }
       show('idle','Waiting',side+' to move');
+      prepareReply(snap);
       return;
     }
     if(snap.side==='auto'){if(lastKey)reset();show('idle','Set color','Settings');return;}
@@ -717,6 +788,15 @@
         return;
       }
       clearPremove();
+    }
+    if(preview&&bulletPreset()&&credential&&preview.board===snap.board&&preview.side===snap.side&&
+       preview.expected.id===state.id&&samePosition(preview.expected,state)){
+      const reply=moves.find(m=>uci(m)===preview.reply);
+      if(reply){
+        reset();lastKey=key;suggestion=reply;arrowKind='engine';
+        show('ready',formatMove(uci(reply)),'Prepared · play');
+        paint(snap);countGame(state.id);return;
+      }
     }
     if(lastKey)reset();
     if(!credential){show('idle','Connect','Existing move key');return;}
@@ -757,7 +837,7 @@
       if(!move)throw Error('Illegal move');
       drawing='';arrowKind='engine';suggestion=move;
       const ms=Math.round(performance.now()-started);
-      const source=d.book_count>0?'Gaby':'Toby 2.1';
+      const source=d.book_count>0?'Gaby':d.adapter?'Toby · '+p.name:'Toby 2.1';
       connection.textContent=source+' · '+ms+' ms';
       output.title=p.name+' · '+source+' · '+d.uci+' · '+ms+' ms total';
       show('ready',formatMove(d.uci),source+' · '+ms+' ms');

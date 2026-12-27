@@ -35,7 +35,8 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("bullet_revision") == 40 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("bullet_revision") == 41 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
@@ -83,6 +84,20 @@ def check():
                 plan = json.load(r)
                 assert plan["revision"] == health["revision"] and plan["fen"] == opening
                 assert plan["player"] == "hikaru" and not plan["lines"]
+            captures = "e2e4 c7c5 g1f3 d7d6 d2d4".split()
+            with request("/players/api/pos", {"moves":captures}, key=os.environ["MOVE_KEY"]) as r:
+                position = json.load(r)
+            payload = body | dict(fen=position["fen"],side="w",history=dict(root_fen=start,moves=captures))
+            with request("/premoves", payload, key=os.environ["MOVE_KEY"]) as r:
+                data = json.load(r)
+            assert data['plan_version'] == 3
+            # Speculation is optional when busy. Validate any returned branch.
+            for line in data["lines"]:
+                assert line["trigger"] == "c5d4" and line["reply"] == "f3d4"
+                with request("/players/api/pos", {"moves":captures+["c5d4"]}, key=os.environ["MOVE_KEY"]) as r:
+                    after = json.load(r)
+                assert line["fen"] == after["fen"] and line["reply"] in after["legal"]
+            print("verified exact Bullet preparation", len(data["lines"]))
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
                         body | {"fen": FEN[:-1]+"7", "history": HISTORY}):
@@ -95,7 +110,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 40
+                assert reply["bullet_revision"] == 41
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -177,6 +192,12 @@ def check():
     for mode, control, seed in (("raw", "bullet", 5), ("signature", "rapid", 0)):
         common = legacy | dict(fen=style_fen, target_elo=1800, strength_mode="custom",
                                mode=mode, time_control=control, seed=seed)
+        with request("/move", legacy | dict(fen=style_fen, personality="hiraku" if control=="bullet" else "tal",
+                     time_control=control, target_elo=3200 if control=="bullet" else 2720),
+                     key=os.environ["MOVE_KEY"]) as r:
+            styled = json.load(r)
+            assert styled["adapter"] == "toby-style-1" and styled["toby_used"]
+            print("verified Toby style head", styled["player"], styled["response_ms"])
         pair = []
         for profile in ("tal", "hiraku"):
             with request("/move", common | {"personality": profile},
@@ -234,14 +255,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 40
+            assert reply["revision"] == revision and reply["bullet_revision"] == 41
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v40", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v41", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 
