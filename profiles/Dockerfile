@@ -39,12 +39,9 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       mv /tmp/tal.half.pt /tmp/hikaru.half.pt /models/ && \
       rm /tmp/tal-79m.pt /tmp/hikaru-79m.pt; \
     fi
-RUN pip install --no-cache-dir onnxruntime==1.22.1
-COPY players /players
-RUN cd /players && sha256sum -c SHA256SUMS
 
 FROM python:3.12-slim-trixie
-COPY --from=build /players /players
+COPY players/src/board.html /players/src/board.html
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local /usr/local
@@ -56,7 +53,7 @@ WORKDIR /app
 COPY calibration/human-stats.json calibration/
 COPY calibration/pilot/settings.json calibration/pilot/
 COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py bot/memory.py bot/style_memory.py bot/
-COPY profiles/players.py profiles/
+COPY profiles/players.py profiles/alter_egos.json profiles/test_alter_egos.py profiles/
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
@@ -70,10 +67,8 @@ RUN DSC_HUMAN_TIMING=0 DSC_MAIA_PRIOR=0 REAL_DSC=1 python -m unittest profiles.t
 RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
-ENV PYTHONPATH=/players PRACTICE_PLAYERS=1
-RUN test ! -e /usr/games/stockfish && cd /players/src && python -m unittest test_bullet_search
-RUN REAL_DSC=1 python -m unittest profiles.test_isolated_board
-ENV TOBY_DIR=/toby
+ENV PRACTICE_PLAYERS=1 TOBY_DIR=/toby
+RUN test ! -e /usr/games/stockfish && REAL_DSC=1 python -m unittest profiles.test_isolated_board profiles.test_alter_egos
 RUN python -m unittest profiles.test_toby && python -c "from profiles.toby import Toby; Toby('/toby').close()"
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION

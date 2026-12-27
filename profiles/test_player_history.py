@@ -86,18 +86,18 @@ class BulletHistory(unittest.TestCase):
                 patch('profiles.dsc_native.Players') as players, TestClient(create_app(Probe())) as client:
             players.return_value.reply.side_effect = lambda req,b,*a: dict(think_time_ms=0, plies=b.ply(),
                                                                           moves=[m.uci() for m in b.move_stack])
-            players.return_value.plans.return_value = []
             for moves in (line, line, line[:-2], line[:-2]+['c2c3','d7d6'], []):
                 reply = client.post('/move', headers=KEY, json=request(moves))
                 self.assertEqual(reply.json()['moves'], moves)
             self.assertEqual(client.post('/premoves', headers=KEY, json=request(line[:-1])).json()['history_plies'], 11)
             end = request(line[:-1]) | dict(plan_depth=3)
             self.assertEqual(client.post('/premoves', headers=KEY, json=end).status_code, 200)
-            self.assertEqual(players.return_value.plans.call_args.args[1], 3)
+            self.assertEqual(client.post("/premoves", headers=KEY, json=end).json()["lines"], [])
             self.assertEqual(client.post('/premoves', headers=KEY, json=end | dict(plan_depth=4)).status_code, 422)
             self.assertEqual(client.post('/move', headers=KEY, json=data | dict(plan_depth=3)).status_code, 422)
-            for change in (dict(personality='tal',target_elo=2720), dict(time_control='rapid'),
-                           dict(strength_mode='custom'), dict(fen=request(line[:-2])['fen']),
+            tal = data | dict(personality="tal", target_elo=2720, time_control="rapid")
+            self.assertEqual(client.post('/move', headers=KEY, json=tal).json()["plies"], len(line))
+            for change in (dict(strength_mode='custom'), dict(fen=request(line[:-2])['fen']),
                            dict(history=dict(root_fen=chess.STARTING_FEN,moves=['a2a3']*601))):
                 self.assertEqual(client.post('/move', headers=KEY, json=data | change).status_code,422)
             self.assertEqual(client.post('/move', json=data).status_code,401)
@@ -144,97 +144,3 @@ class BulletContention(unittest.TestCase):
             queue.run(1, lambda: int("invalid"))
         self.assertFalse(queue.busy.is_set())
         self.assertEqual(queue.run(1, lambda: 42), 42)
-
-    @patch.dict("os.environ", {"TOBY_DIR": ""})
-    def test_reserve_when_primary_is_busy(self):
-        from contextlib import ExitStack
-        from pathlib import Path
-        import sys
-        from .players import Players
-        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
-            players = Players(stack)
-            board = chess.Board()
-            options = dict(practice=True, base=60, clock=40, control="bullet")
-            with players.locks["hiraku"]:
-                move, info = players.pick("hiraku", board, **options)
-                self.assertTrue(info["compact_review"])
-                self.assertFalse(info["toby_used"])
-                self.assertTrue(board.is_legal(move))
-            _, info = players.pick("hiraku", board, **options)
-            self.assertFalse(info["compact_review"])
-            self.assertFalse(players.bullet.busy.is_set())
-
-    def test_primary_release_wakes_waiter_and_plans_cache_only_complete_work(self):
-        from concurrent.futures import ThreadPoolExecutor
-        from contextlib import ExitStack
-        from pathlib import Path
-        from threading import Event
-        import sys
-        from .players import Players
-        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
-            players = Players(stack)
-            board = chess.Board()
-            waiting = Event()
-            original = players.available.wait
-
-            def wait(timeout):
-                waiting.set()
-                return original(timeout)
-
-            with ThreadPoolExecutor(1) as pool, players.reserve_lock, patch.object(players.available, "wait", wait):
-                with players.locks["hiraku"]:
-                    future = pool.submit(players.pick, "hiraku", board, practice=True, base=60, clock=40)
-                    self.assertTrue(waiting.wait(1))
-                with players.available:
-                    players.available.notify_all()
-                move, info = future.result(timeout=1)
-                self.assertFalse(info["compact_review"])
-                self.assertTrue(board.is_legal(move))
-
-            with patch("bullet_search.plan_replies") as plan:
-                def interrupted(bot, history, should_yield):
-                    players.bullet.busy.set()
-                    self.assertTrue(should_yield())
-                    players.bullet.busy.clear()
-                    return []
-                plan.side_effect = interrupted
-                self.assertEqual(players.plans(board), [])
-                plan.side_effect = None
-                plan.return_value = [{"move": "e7e5"}]
-                players.plans(board)[0]["move"] = "changed"
-                self.assertEqual(players.plans(board), [{"move": "e7e5"}])
-                self.assertEqual(plan.call_count, 2)
-                board.push_san("e4")
-                players.plans(board)
-                self.assertEqual(plan.call_count, 3)
-
-    def test_chain_cache_isolated_by_depth_and_nested_data(self):
-        from contextlib import ExitStack
-        from pathlib import Path
-        import sys
-        from .players import Players
-        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), ExitStack() as stack:
-            players = Players(stack)
-            board = chess.Board("k7/2P5/2K5/8/8/8/8/8 b - - 0 52")
-            chain = players.plans(board, 3)
-            chain[0]["next"].clear()
-            self.assertTrue(players.plans(board, 3)[0]["next"])
-            self.assertFalse(any("next" in line for line in players.plans(board)))
-
-    @patch.dict("os.environ", {"TOBY_DIR": "fixture"})
-    def test_overlapping_bullet_keeps_toby_and_full_review(self):
-        from contextlib import ExitStack
-        from pathlib import Path
-        import sys
-        from .players import Players
-
-        with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1] / "players"), *sys.path]), \
-                patch("profiles.toby.Toby") as worker, ExitStack() as stack:
-            worker.return_value.predict.side_effect = lambda board, moves, *args, **kwargs: [1/len(moves)] * len(moves)
-            players = Players(stack)
-            board = chess.Board("r1bq1rk1/pp3ppp/2nbpn2/2pp4/2PP4/2NBPN2/PP3PPP/R1BQ1RK1 w - - 0 10")
-            with players.locks["hiraku"]:
-                move, info = players.pick("hiraku", board, practice=True, base=60, clock=40, control="bullet")
-            self.assertTrue(board.is_legal(move))
-            self.assertTrue(info["toby_used"])
-            self.assertFalse(info["compact_review"])
