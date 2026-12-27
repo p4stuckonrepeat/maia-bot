@@ -1,6 +1,7 @@
 """Small legal exchange checks for the two Play Bots presets."""
 import chess
 
+from .extension_plans import forcing_check
 from .tal_style import _pressure
 from .toby_style import VALUES
 
@@ -42,18 +43,37 @@ def recovery(board, debt):
     return best
 
 
-def compensation(board, debt, sacrifice):
-    """After accepting a sacrifice, can the attacker mate or keep a coordinated attack?"""
-    pressure, units = _pressure(board, board.turn)
+def has_follow_up(board, *, mate_only=False):
+    """Can the offerer force a narrow reply without hanging the checker?"""
     for check in board.legal_moves:
         if not board.gives_check(check):
             continue
-        if debt <= 3 and (sacrifice or (units >= 2 and pressure >= 4)):
-            return True
         board.push(check)
-        mate = board.is_checkmate()
+        follows = board.is_checkmate() if mate_only else forcing_check(board)
         board.pop()
-        if mate:
+        if follows:
+            return True
+    return False
+
+
+def compensation(board, debt, sacrifice):
+    """Allow a forcing continuation for a minor sacrifice, or mate at any cost."""
+    pressure, units = _pressure(board, board.turn)
+    attack = sacrifice or (units >= 2 and pressure >= 4)
+    return has_follow_up(board, mate_only=debt > 3 or not attack)
+
+
+def forcing_offer(board, square):
+    """Try accepting on the offered square. A check elsewhere before acceptance
+    says nothing about whether the attacker has a continuation afterwards.
+    """
+    for take in board.generate_legal_captures(to_mask=chess.BB_SQUARES[square]):
+        board.push(take)
+        # A deflection can uncover a queen capture instead of a check.
+        queens = board.queens & board.occupied_co[not board.turn]
+        follows = any(board.generate_legal_captures(to_mask=queens)) or has_follow_up(board)
+        board.pop()
+        if follows:
             return True
     return False
 
@@ -115,7 +135,8 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
     work = board.copy(stack=False)
     total = sum(weights)
     losses = []
-    for move, weight in zip(moves, weights):
+    offers = set()
+    for i, (move, weight) in enumerate(zip(moves, weights)):
         if weight < .00025 * total:
             losses.append(0)
             continue
@@ -125,6 +146,8 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
         loss = exposure(work, earned, attacking=plausible)
         if plausible and loss < 2:
             loss = max(loss, knight_fork(work, earned))
+        if loss >= 2 and weight >= .005 * total and forcing_offer(work, move.to_square):
+            offers.add(i)
         work.pop()
         losses.append(loss)
     risky = {i for i, loss in enumerate(losses) if loss >= 2}
@@ -132,23 +155,23 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
     if sum(w for w, loss in zip(weights, losses) if loss < 2) < .15 * total:
         return weights, risky
     result = []
-    for i, (move, w, loss) in enumerate(zip(moves, weights, losses)):
+    for i, (w, loss) in enumerate(zip(weights, losses)):
         if loss >= 2:
             factor = .46 if loss == 2 else .10 if loss < 5 else .025
             # A high model prior is evidence for deeper compensation beyond this test.
             confidence = min(1., w / (.5 * total))
-            if loss >= 3 and not (board.is_capture(move) or board.gives_check(move)):
+            if loss >= 3 and i not in offers:
                 confidence = min(confidence, .4)
             discount = (1. - factor) * (1. - confidence**2)
             # Exchange accounting misses long combinations. Preserve some
             # prior for supported attacking offers and practical counterplay.
-            if player == "hikaru" and loss <= 5 and w >= .05 * total:
+            if player == "hikaru" and loss <= 5 and i in offers and w >= .05 * total:
                 # A shallow exchange can miss a supported rook deflection.
                 # Preserve the idea, but never boost it in the shortlist.
                 discount = min(discount, .15)
-            elif player == "hikaru" and loss < 5:
+            elif player == "hikaru" and loss < 5 and i in offers:
                 discount *= .35 if w >= .025 * total else .8
-            elif i in attacks and w >= .005 * total:
+            elif i in attacks and i in offers:
                 discount *= .55
             w *= 1. - discount
         result.append(w)

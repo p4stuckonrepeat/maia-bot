@@ -142,3 +142,36 @@ The 1,600 frozen Toby predictions yielded 1,594 off-book positions. These are me
 | Hikaru | v45 | 61.86% | 49.38% | 21.33% | 5.55% | 50.75% | 1.0797 |
 
 The cp columns use a separate depth-8 MultiPV comparison among moves with at least 0.7% raw Toby support plus the recorded and depth-10 first moves. They omit unscored mass (1.05% for Tal, 1.90% to 1.72% for Hikaru). They are shallow estimates, not game review labels. The first 800 turns informed tuning and the remaining turns also informed a correction for rook offers. Games can overlap across halves or with older training sources. The replay shows more varied choices with a small decrease in exact historical agreement. It cannot establish Elo or how human a match feels.
+
+### Revision 46 — choosing imperfect moves with a plan
+
+The server keeps the same books, neural weights, clock inputs, premove rules and single weighted draw. Starting at ply 8, the selector reviews up to ten supported moves for immediate replies. When the favorite passes screening, it drops ordinary non-promotion sidelines below 0.6% of the adjusted weight. Check evasions, known mating positions and lone-king finishes keep their separate handling.
+
+Extra variation now requires a specific cue. The selector checks for new cheaper or unanswered attacks, discovered threats, forcing checks with at most two replies, pawn breaks, knight posts, king pressure, prepared squares, passed pawns, development, captures and defensive resources. A move can have more than one idea. The first recognized one determines the main preference. Tal leans toward attacks and pawn breaks. Hikaru leans toward prepared routes, defenses and passed pawns. A check alone earns no extra variation. High-confidence quiet play remains available. A quiet return to an old square loses weight unless a new threat or defense explains it. The model can still repeat to save a worse game.
+
+After a credible sacrifice, the exchange check looks for mate or a forcing check after acceptance. For example, after Bxh7+ Kxh7, Qh5+ can justify retaining the offer if the checking queen cannot simply be taken and the defense has few replies. A legal queen capture can also justify a deflection. These are shallow tests of the idea. They do not prove the combination works. No Stockfish score enters live selection.
+
+#### Paired replay against v45
+
+Used 399 Tal and 401 Hikaru decisions from 490 games. No complete game sequence occurred in the prior 1,600-turn sample. Five board positions recurred across samples. Use the same Tal export as v45 and [Hikaru's August 2025 archive](https://api.chess.com/pub/player/hikaru/games/2025/08). Save the latter as aug.json. Keep turns.jsonl from the v45 recipe for game exclusion. For the baseline run, copy only the shared labels into a temporary copy of the old selector.
+
+```sh
+python -m players.collect_styles "$TOBY_DIR" fresh.jsonl tal.pgn aug.json --turns 800 --exclude turns.jsonl
+baseline=$(mktemp -d)
+git archive 3d7c2f07a6607086eb45eeac9f82fc212fa1673a profiles bot | tar -xf - -C "$baseline"
+cp profiles/extension_plans.py "$baseline/profiles/"
+PYTHONPATH="$baseline" python players/audit_preset_choices.py fresh.jsonl --stockfish stockfish --min-prior .001 --ideas
+python -m players.audit_preset_choices fresh.jsonl --stockfish stockfish --min-prior .001 --ideas
+```
+
+| Expected frequency over the same positions | v45 | v46 |
+|---|---:|---:|
+| 50–149 cp below the best scored candidate | 14.79% | 14.53% |
+| Active idea among those moves | 37.56% | 44.08% |
+| No identified idea, simple check, reversal or repeat among those moves | 33.35% | 25.09% |
+| Quiet immediate return from an unattacked square | 0.99% | 0.73% |
+| 150+ cp below the best scored candidate | 5.66% | 5.43% |
+| Stockfish first move | 49.54% | 50.09% |
+| Recorded player move | 51.92% | 52.60% |
+
+The analysis weights every move by its probability. Stockfish 15.1 at depth 10 supplies the first move. Depth 8 MultiPV scores the recorded move, the engine favorite and moves with raw Toby support of at least 0.1%. Unscored mass was 0.39% and 0.01% respectively. The 50–149 cp band is an analysis convention. Active ideas include attacks, threats, forcing checks, knight posts, pawn breaks, passed pawns and preparations. The same rules label both versions, so these numbers measure the preference change and cannot establish how a person perceives the games. The stricter cutoff also excluded nine recorded moves, making exact log loss infinite. Brier score rose from 0.4785 to 0.4841. The tradeoff favors coherent play over preserving every rare historical possibility.

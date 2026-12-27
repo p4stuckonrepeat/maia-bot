@@ -60,6 +60,10 @@ def sample(name, paths):
 
 def collect(args):
     groups = [sample('tal', [args.tal]), sample('hikaru', args.hikaru)]
+    if args.exclude:
+        with open(args.exclude) as source:
+            excluded = {json.loads(line)['gid'] for line in source}
+        groups = [[row for row in group if row['gid'] not in excluded] for group in groups]
     with closing(Toby(args.toby)) as net, open(args.output, 'w') as stream:
         seen = set()
         count = 0
@@ -95,4 +99,5 @@ if __name__ == '__main__':
     parser.add_argument('tal')
     parser.add_argument('hikaru', nargs='+')
     parser.add_argument('--turns', type=int, default=4800)
+    parser.add_argument('--exclude', help='Exclude entire games present in an earlier turns JSONL')
     collect(parser.parse_args())

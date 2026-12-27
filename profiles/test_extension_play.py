@@ -10,6 +10,7 @@ import numpy as np
 
 from . import extension_play as play
 from . import extension_tactics as tactics
+from . import extension_plans as plans
 from .players import Players
 from .practice_http import Request
 
@@ -136,8 +137,9 @@ class Gameplay(unittest.TestCase):
         result = play.adjust("hikaru", board, moves, weights, 40)
         self.assertLess(result[0], weights[0])
         self.assertGreater(result[1], weights[1])
-        self.assertEqual(result[2:], guarded[2:])
-        self.assertAlmostEqual(sum(result), sum(guarded))
+        self.assertEqual(result[2], guarded[2])
+        self.assertEqual(result[3:], [0., 0.])
+        self.assertAlmostEqual(sum(result[:2]), sum(guarded[:2]))
         self.assertEqual(play.adjust("hikaru", board, moves, [.96, .04, 0, 0, 0], 40),
                          [.96, .04, 0, 0, 0])
         recapture = line('e4 c5 Nf3 d6 d4 cxd4')
@@ -164,11 +166,52 @@ class Gameplay(unittest.TestCase):
         moves = [board.parse_san(s) for s in ('Qf3', 'Qg2', 'a3')]
         for name in ('tal', 'hikaru'):
             scores = play.adjust(name, board, moves, [.72, .23, .05], 40)
-            self.assertAlmostEqual(scores[2], .05)
-            self.assertGreater(scores[1], .23)
+            self.assertLess(scores[2], .03)
+            # No extra temperature between two quiet moves without a cue.
+            self.assertAlmostEqual(scores[0] / scores[1], .72 / .23)
             self.assertAlmostEqual(sum(scores), 1.)
+        board = chess.Board('4k3/p7/8/8/4n3/8/PP3Q2/4K3 w - - 0 42')
+        normal = play.adjust('hikaru', board, moves, [.72, .23, .05], 40)
         quick = play.adjust('hikaru', board, moves, [.72, .23, .05], 2)
-        self.assertLess(quick[1], scores[1])
+        self.assertLess(quick[1], normal[1])
+
+    def test_tail_queen_retreat_from_v45_game(self):
+        board = chess.Board('2r2r2/pk1nqp2/1p2p3/3pP1N1/3P2QP/P2P4/3K1P2/R6R w - - 1 23')
+        moves = [board.parse_san(s) for s in ('Qd1', 'Rhc1', 'f4', 'h5')]
+        for name in ('tal', 'hikaru'):
+            scores = play.adjust(name, board, moves, [.001, .2, .5, .299], 30)
+            self.assertEqual(scores[0], 0.)
+            self.assertTrue(all(w > 0 for w in scores[1:]))
+
+    def test_reversal_is_not_preparation_but_an_attacked_piece_can_return(self):
+        board = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
+        moves = [board.parse_san(s) for s in ('Bc1', 'Nc3')]
+        self.assertEqual(row(board, 'hikaru', 'Bc1')['opened_route'], 0.)
+        self.assertEqual(plans.ideas(board, moves, [0], play.recent(board))[0], 'reversal')
+        for name in ('tal', 'hikaru'):
+            retreat, develop = play.adjust(name, board, moves, [.35, .65], 30)
+            self.assertLess(retreat, .20 * develop)
+        board.pop()
+        board.push_san('h6')
+        self.assertEqual(plans.ideas(board, moves, [0], play.recent(board))[0], 'defense')
+
+    def test_forcing_sacrifice_needs_a_real_follow_up(self):
+        board = chess.Board('1r4k1/2qpn1pp/p1p1pr2/2b5/2P2P2/3B4/PP4PP/R1BQ1R1K w - - 2 20')
+        board.push_san('Bxh7+')
+        board.push_san('Kxh7')
+        self.assertTrue(tactics.compensation(board, 2, True))
+        board.push_san('Qh5+')
+        self.assertTrue(plans.forcing_check(board))
+        board = chess.Board('4k3/8/8/8/8/8/8/R3K3 w - - 0 42')
+        self.assertTrue(board.gives_check(board.parse_san('Ra8+')))
+        self.assertFalse(tactics.compensation(board, 2, True))
+
+    def test_pin_and_discovered_threat(self):
+        pinned = chess.Board('4k3/4n3/8/5Q2/8/8/8/K3R3 b - - 0 30')
+        self.assertFalse(plans.threats(pinned, chess.BLACK))
+        board = chess.Board('6k1/8/q7/8/B7/8/8/R5K1 w - - 0 32')
+        moves = [board.parse_san('Bb3+')]
+        self.assertEqual(plans.ideas(board, moves, [0], [])[0], 'fork')
 
     def test_tal_preserves_a_supported_rook_offer(self):
         board = chess.Board('5kr1/3p1p2/p7/2PPQ3/3P4/6P1/p4PK1/1q5R w - - 2 39')
@@ -200,6 +243,18 @@ class Gameplay(unittest.TestCase):
         self.assertGreater(offer, .25)
         self.assertLess(offer, .33)
         self.assertEqual(quiet, .67)
+
+    def test_queen_deflection_and_unrelated_loose_rook(self):
+        board = chess.Board('3r3k/2Rn2p1/4p2p/1P2q3/p4r1P/P4BQ1/6PK/3R4 w - - 2 36')
+        board.push_san('Rc4')
+        self.assertTrue(tactics.forcing_offer(board, chess.C4))
+        board.push_san('Rxc4')
+        self.assertTrue(board.is_legal(board.parse_san('Qxe5')))
+        board = chess.Board('6k1/p7/8/8/8/1n6/P7/R5K1 w - - 0 42')
+        moves = [board.parse_san(m) for m in ('a3', 'Rb1')]
+        (gift, safe), risky = tactics.exchange_weights(board, moves, [.3, .7], player='hikaru')
+        self.assertIn(0, risky)
+        self.assertLess(gift, .1 * safe)
 
     def test_hikaru_clock_interpolation_preserves_real_zero(self):
         self.assertEqual(play.bullet_clocks(0, None, None), (60., 60.))

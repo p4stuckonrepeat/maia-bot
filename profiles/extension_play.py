@@ -3,11 +3,14 @@ import math
 
 import chess
 
+from .extension_plans import ideas
 from .extension_tactics import exchange_weights
+from .tal_style import _material
 from .toby_style import START_PLY
 
-VERSION = "continuation-3"
+VERSION = "continuation-4"
 PLAN_START_PLY = 8
+REVIEW_FLOOR = .006
 FEATURES = {
     "tal": ("pawn_break", "king_pressure", "backward_quiet", "new_threat", "second_target"),
     "hikaru": ("opened_route", "prepared_square", "reinforced_target", "same_piece_again",
@@ -96,18 +99,20 @@ def features(name, board, moves):
         path = chess.between(a, t) | chess.BB_SQUARES[t]
         opened = support = pressure = again = 0.
         for discount, square, cleared, attacks in plans:
-            if cleared & path:
-                opened = max(opened, discount)
             if square == a:
                 again = max(again, discount)
                 continue
+            if cleared & path:
+                opened = max(opened, discount)
             if attacks & chess.BB_SQUARES[t]:
                 support = max(support, discount)
             if attacks & new & targets:
                 pressure = max(pressure, discount)
+        reversal = bool(unforced and prior and a == prior.to_square and t == prior.from_square)
+        if reversal:
+            opened = support = again = 0.
         rows.append((
-            opened, support, pressure, again,
-            bool(unforced and prior and a == prior.to_square and t == prior.from_square),
+            opened, support, pressure, again, reversal,
             piece == chess.PAWN and advance > 0 and (t//8 if us else 7-t//8) >= 5,
             ending and piece == chess.KING and chess.square_distance(t, king) < chess.square_distance(a, king),
         ))
@@ -135,8 +140,8 @@ def finishes(board, moves, weights, clock):
     mates, risks, safe = [], [], []
     # Bound reply checks on crowded boards. Do not penalize a desperate defense
     # unless another plausible move actually survives the same test.
-    candidates = sorted((i for i, w in enumerate(weights) if w >= .015 * total),
-                        key=lambda i: (-weights[i], moves[i].uci()))[:7]
+    candidates = sorted((i for i, w in enumerate(weights) if w >= REVIEW_FLOOR * total),
+                        key=lambda i: (-weights[i], moves[i].uci()))[:10]
     result = list(weights)
     for i, move in enumerate(moves):
         if not weights[i]:
@@ -180,39 +185,65 @@ def intent(name, row, capture):
                + .20*push + .12*approach - .30*reverse + .17*capture)
 
 
+# Only specific ideas can earn extra variation. A check or a square once
+# vacated by this same piece is not, on its own, evidence of a continuation.
+BONUS = {
+    "tal": {"knight post": .28, "king attack": .42, "fork": .34, "forcing check": .26, "pawn break": .24,
+            "threat": .18, "rook file": .14, "development": .10, "passed pawn": .10,
+            "prepared": .09, "defense": .08, "castle": .08, "capture": .04},
+    "hikaru": {"knight post": .09, "prepared": .34, "fork": .32, "passed pawn": .30, "defense": .23,
+               "threat": .22, "forcing check": .19, "rook file": .17, "capture": .15,
+               "castle": .11, "development": .11, "pawn break": .09, "king attack": .08},
+}
+
+
 def alternatives(name, board, moves, weights, clock, rows, safe):
-    """Redistribute only among supported moves that passed both tactical checks."""
-    if len(safe) < 2 or board.is_check():
+    """Keep the strongest quiet choices. Vary only toward moves with a reason."""
+    if not safe or board.is_check():
         return weights
     total = sum(weights)
     first = min(range(len(moves)), key=lambda i: (-weights[i], moves[i].uci()))
     best = moves[first]
-    if first not in safe or weights[first] >= .92 * total or best.promotion:
+    if first not in safe or best.promotion:
         return weights
-    if board.is_capture(best) and board.move_stack and best.to_square == board.peek().to_square:
-        return weights
-    threshold = max(.035 * total, .08 * weights[first])
-    # A marginal candidate needs an actual plan. Avoid lifting arbitrary
-    # low-probability sidelines just because they survive a one-ply check.
-    motives = {i: intent(name, rows[i], board.is_capture(moves[i])) for i in safe}
-    pool = sorted(i for i in safe if weights[i] >= threshold and not moves[i].promotion
-                  and (weights[i] >= .075 * total or motives[i] > 0.))
+    # Eliminate the lottery of tiny, unreviewed sidelines. Never do this
+    # when the credible defenses failed tactical screening.
+    result = [w if w >= REVIEW_FLOOR * total or m.promotion else 0.
+              for w, m in zip(weights, moves)]
+    if weights[first] >= .92 * total or (board.is_capture(best) and board.move_stack
+                                        and best.to_square == board.peek().to_square):
+        return result
+    pool = sorted(i for i in safe if result[i] and not moves[i].promotion)
     if len(pool) < 2:
-        return weights
-    # Discount the extra variation in forcing lines and when Toby already
-    # models a bullet scramble. Retain the player's preference in both cases.
+        return result
+    reasons = ideas(board, moves, pool, recent(board))
+    # Keep defensive repetitions available when behind. Don't manufacture
+    # variety by bouncing back to a square that was just vacated.
+    material = _material(board, board.turn)
     forcing = board.is_capture(best) or board.gives_check(best)
     rush = 0. if clock is None else max(0., min(1., (18. - clock)/12))
-    spread = .18 if name == "tal" else .25
-    spread = (.05 if forcing else spread) * (1. - .75*rush)
-    # Fade as one move becomes nearly compulsory.
     fade = min(1., (.92 - weights[first]/total) / .20)
-    mass = sum(weights[i] for i in pool)
-    scores = [(weights[i]/mass)**(1. - spread*fade) * math.exp(motives[i]*fade) for i in pool]
-    result = list(weights)
-    scale = mass / sum(scores)
-    for i, score in zip(pool, scores):
-        result[i] = score * scale
+    spread = (.10 if forcing else .34) * (1. - .75*rush)
+    for i in pool:
+        reason = reasons[i]
+        bonus = BONUS[name].get(reason, 0.)
+        share = weights[i]/total
+        if reason in ("reversal", "repeat"):
+            if reason == "reversal" or material >= 0:
+                result[i] *= .28 if share < .50 else .72
+        elif not bonus:
+            if share < .12 and i != first:
+                result[i] *= .25 + .75 * share/.12
+        elif share >= .025 and weights[i] >= .045 * weights[first]:
+            # Bound the effect of style even when several cues overlap.
+            preference = intent(name, rows[i], board.is_capture(moves[i]))
+            style = min(.55, bonus + .5 * preference)
+            gap = math.log(weights[first]/weights[i])
+            result[i] *= math.exp(fade * (style + spread * gap))
+    # No net transfer from risky moves, forced replies or promotions.
+    scale = sum(weights[i] for i in pool) / sum(result[i] for i in pool)
+    for i in pool:
+        result[i] *= scale
     return result
 
 
