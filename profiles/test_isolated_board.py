@@ -151,6 +151,20 @@ class IsolatedBoard(unittest.TestCase):
         games.reset(RevisionRequest(session_id=sid, revision=2))
         self.assertIsNone(games.games[sid].pace)
 
+    def test_fast_consecutive_requests_do_not_bill_admission_to_either_clock(self):
+        def pick(board, rng, **options):
+            return reply(board, rng), {'think': .1}
+        client, games = self.make_client(pick)
+        games.timed = True
+        sid = self.start(client)['session_id']
+        with patch('profiles.isolated_board.time.sleep', side_effect=self.clock.advance):
+            for revision, move in enumerate(('e2e4','g1f3')):
+                self.clock.advance(.01)
+                state = games.move(HumanMoveRequest(session_id=sid, revision=revision, move=move))
+                self.assertAlmostEqual(state['black_ms'], 60000-100*(revision+1), delta=1)
+                self.assertAlmostEqual(state['white_ms'], 60000-10*(revision+1), delta=1)
+        self.assertGreater(self.clock.now(), .45)
+
     def test_committed_legal_turn_and_stale_request(self):
         client, games = self.make_client()
         s = self.start(client)

@@ -35,7 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("bullet_revision") == 41 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("bullet_revision") == 42 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
@@ -110,7 +110,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 41
+                assert reply["bullet_revision"] == 42
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -162,6 +162,12 @@ def check():
         reply = json.load(r)
         assert reply["history_plies"] == 4 and reply["think_time_ms"] == 0
 
+    forced = bullet | dict(fen="7k/8/6K1/8/8/8/8/7R b - - 0 42", side="b",
+                           clock_ms=200, opponent_clock_ms=400)
+    with request("/move", forced, key=os.environ["MOVE_KEY"]) as r:
+        only = json.load(r)
+    assert only["uci"] == "h8g8" and only["src"] == "forced" and not only["toby_used"]
+    print("verified only legal move", only["response_ms"])
     check_bullet_contract(bullet, start, health["revision"])
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
@@ -248,21 +254,21 @@ def check_bullet_contract(bullet, start, revision):
         elapsed, service = [], []
         toby_times = []
         for payload, legal in positions:
-            body = payload if clock is None else payload | dict(clock_ms=clock, initial_clock_ms=60000)
+            body = payload if clock is None else payload | dict(clock_ms=clock, opponent_clock_ms=4500, initial_clock_ms=60000)
             begin = time.monotonic()
             reply = post("/move", body)
             elapsed.append(round(1000*(time.monotonic()-begin)))
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 41
+            assert reply["revision"] == revision and reply["bullet_revision"] == 42
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v41", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v42", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 

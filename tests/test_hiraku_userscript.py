@@ -46,6 +46,7 @@ with sync_playwright() as p:
  first=page.evaluate("calls.filter(c=>c.type==='move')")
  assert len(first)==1 and first[0]['hasKey'] and first[0]['body']['pipeline_version']=='multipv_reweight'
  assert 'session_id' not in first[0]['body']
+ assert 'opponent_clock_ms' not in first[0]['body']
  assert first[0]['body']['instant_book'] and first[0]['body']['time_control']=='rapid'
  wait_button('Settings').click()
  wait_button('Bullet').click()
@@ -153,7 +154,8 @@ with sync_playwright() as p:
  page.evaluate("""fen=>{
     window.line={trigger:'c5d4',fen,reply:'f3d4'};
     const el=document.createElement('span');el.dataset.clockColor='white';el.textContent='0:04.5';
-    document.body.append(el);
+    const black=document.createElement('span');black.dataset.clockColor='black';black.textContent='0:11.2';
+    document.body.append(el,black);
  }""",after)
  set_fen(base)
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
@@ -161,6 +163,8 @@ with sync_playwright() as p:
  set_fen(trigger)
  caption('Only if c5d4')
  assert preview.count()==1 and page.evaluate('prep.clock_ms')==4500
+ assert page.evaluate('prep.opponent_clock_ms')==11200
+ assert page.evaluate('calls.at(-1).body.opponent_clock_ms')==11200
  count=page.evaluate('calls.length')
  set_fen(after)
  caption('Prepared · play')

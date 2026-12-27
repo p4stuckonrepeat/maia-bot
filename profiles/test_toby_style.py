@@ -8,6 +8,8 @@ import chess
 import numpy as np
 
 from . import prepared, toby_style
+from fastapi import Response
+from .practice_http import Request
 from .players import Players
 from .isolated_board import PracticeGames, RevisionRequest, HumanMoveRequest
 
@@ -98,6 +100,39 @@ class PreparationTests(unittest.TestCase):
             board.push_san('cxd4')
             self.assertEqual(plan.match(board), board.parse_san('Nxd4'))
             self.assertIsNone(prepared.verify(board, board.peek(), 'exchange', board.parse_san('Nxd4'), .3, 5))
+            worker.return_value.predict.assert_not_called()
+
+    @patch.dict(os.environ, {'TOBY_DIR':'fixture'})
+    def test_paired_clock_and_coalescing(self):
+        with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
+            players = Players(stack)
+            board = chess.Board(MIDDLE)
+            n = board.legal_moves.count()
+            predict = worker.return_value.predict
+            predict.return_value = [1/n]*n
+            keys = []
+            with patch.object(players.bullet, 'run', wraps=players.bullet.run) as run:
+                for other in (0, 12345, None):
+                    req = Request(fen=MIDDLE, personality='hiraku', target_elo=3200,
+                                  clock_ms=3400, opponent_clock_ms=other)
+                    players.reply(req, board, Response(), 'test', 'bullet')
+                    keys.append(run.call_args.args[0])
+                    self.assertEqual(predict.call_args.args[2:],
+                                     (60, 3.4, None if other is None else other/1000))
+            self.assertEqual(len(set(keys)), 3)
+
+    @patch.dict(os.environ, {'TOBY_DIR':'fixture'})
+    def test_only_legal_move_bypasses_busy_model(self):
+        with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
+            players = Players(stack)
+            board = chess.Board('7k/8/6K1/8/8/8/8/7R b - - 0 42')
+            with patch.object(players.bullet, 'run', side_effect=AssertionError('queued')):
+                req = Request(fen=board.fen(), personality='hiraku', target_elo=3200, clock_ms=200)
+                answer = players.reply(req, board, Response(), 'test', 'bullet')
+            self.assertEqual(answer['uci'], 'h8g8')
+            self.assertTrue(answer['forced'])
+            self.assertFalse(answer['toby_used'])
+            self.assertEqual(answer['src'], 'forced')
             worker.return_value.predict.assert_not_called()
 
     def test_pawn_race_under_pressure(self):

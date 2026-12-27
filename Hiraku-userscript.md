@@ -1,4 +1,4 @@
-# Toby Alter Ego 6.1.0
+# Toby Alter Ego 6.2.0
 
 Tal Rapid and Hikaru Bullet use Gaby openings and Toby 2.1. From move 11, outside the opening book, a small neural network adjusts the distribution using the selected player's historical decisions.
 
@@ -16,11 +16,11 @@ Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → 
 
 - **Bullet prep** asks the server about one specific continuation when there is a possible exchange, forced reply or short-clock pawn race. A dashed arrow is conditional. Wait for the solid arrow before playing. Tap the preview or press Escape to cancel. Disable it in Settings → Bullet prep.
 - **Saved move** takes priority. Enter a single move like `g1f3` or a line of up to three of your moves, including exact opponent moves between them. Start with the side to move and finish with your move. For example, as Black before the game starts, save `e2e4 c7c5 g1f3 d7d6`. A deviation clears the rest.
-- Positions, available history, selected profile, visible Bullet clock when identifiable, and the Move Key go to https://maia-bot.fly.dev for computer practice only. No key is included.
+- Positions, available history, selected profile, both visible Bullet clocks when identifiable, and the Move Key go to https://maia-bot.fly.dev for computer practice only. No key is included.
 
 ## Hosted practice
 
-On https://maia-bot.fly.dev/practice you play White against Hikaru. While he thinks, tap a piece and destination to queue up to three moves. Each move must still be legal after the reply. A failed move cancels the rest. Premoves promote to a queen. Use Clear premoves, Escape, or right-click to cancel.
+On https://maia-bot.fly.dev/practice you play White against Hikaru. Drag or tap to move. While he thinks, queue up to three moves. Backspace removes the last one. Each move must still be legal after the reply. A failed move cancels the rest. Premoves promote to a queen. Use Clear premoves, Escape, or right-click to cancel.
 
 Choose either side or player at https://maia-bot.fly.dev/players. This board accepts one pending human premove each turn.
 

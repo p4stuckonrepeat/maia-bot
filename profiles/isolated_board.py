@@ -277,12 +277,25 @@ class PracticeGames:
             handoff = now
             info = {}
             if result is None:
-                if not self.flight.acquire(blocking=False):
-                    raise _busy()
-                flight = True
-                if now < self.next_turn:
-                    raise _busy()
-                self.next_turn = now + TURN_INTERVAL
+                anticipated = game.plan.match(next_board) if game.plan else None
+                if not anticipated and self.timed:
+                    replies = iter(next_board.legal_moves)
+                    only = next(replies, None)
+                    if only is not None and next(replies, None) is None:
+                        anticipated = only
+                if not anticipated:
+                    # Account for the user's time at request arrival. Pace costly
+                    # calls here, outside both clocks, instead of delaying the
+                    # browser's submission or returning 429 on a quick reply.
+                    if not self.flight.acquire(timeout=TURN_INTERVAL if self.timed else 0):
+                        raise _busy()
+                    flight = True
+                    gap = self.next_turn - self.now()
+                    if gap > 0:
+                        if not self.timed:
+                            raise _busy()
+                        time.sleep(gap)
+                    self.next_turn = self.now() + TURN_INTERVAL
 
                 # Internal seed depends only on the server-minted game and
                 # revision; callers cannot set the seed or positions.
@@ -291,7 +304,6 @@ class PracticeGames:
                 bot_started = self.now()
                 try:
                     args = next_board.copy(), random.Random(seed)
-                    anticipated = game.plan.match(next_board) if game.plan else None
                     if anticipated:
                         selected, info = anticipated, dict(think=.1, pace=game.pace)
                     elif self.timed:
@@ -312,8 +324,9 @@ class PracticeGames:
                     LOG.error("Isolated practice returned an illegal reply")
                     raise HTTPException(503, "Practice opponent unavailable. Retry the same move.")
                 # Other games can run inference while this opponent thinks.
-                self.flight.release()
-                flight = False
+                if flight:
+                    self.flight.release()
+                    flight = False
                 remaining = info.get("think", 0.) - (self.now() - bot_started)
                 if remaining > 0:
                     time.sleep(remaining)

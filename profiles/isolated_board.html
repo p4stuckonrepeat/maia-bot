@@ -38,6 +38,10 @@ button:focus-visible,input:focus-visible{outline:2px solid #e7d8a8;outline-offse
 .board-frame{padding:1px;background:#282c29;border:1px solid #464a43;border-radius:4px;box-shadow:0 12px 32px #0002}
 .board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden;border-radius:2px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .square{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;color:#242821;outline-offset:-3px!important;cursor:pointer;line-height:1}
+.square.own{touch-action:none;cursor:grab}
+.square.lifted .piece{opacity:.22}
+.square.drop{box-shadow:inset 0 0 0 4px #f7e4a5}
+.piece.floating{position:fixed;z-index:20;transform:translate(-50%,-55%);pointer-events:none;filter:drop-shadow(0 5px 5px #0005)}
 .square.light{background:var(--light)}
 .square.dark{background:var(--dark)}
 .square.light.last{background:var(--light-last)}
@@ -128,10 +132,11 @@ button:focus-visible,input:focus-visible{outline:2px solid #e7d8a8;outline-offse
     </form>
     <div class="status" id="status" role="status" aria-live="polite">Start a fresh game to play.</div>
     <div class="actions">
+      <button class="action" id="undo" type="button" hidden>Undo last</button>
       <button class="action" id="cancel" type="button" hidden>Clear premoves</button>
       <button class="action" id="reset" type="button" disabled>Reset game</button>
     </div>
-    <p class="hint">While Hikaru thinks, tap a piece and its destination to queue up to three premoves. Promotions default to queen. Escape or right-click clears the queue.</p>
+    <p class="hint">Drag or tap to move. While Hikaru thinks, queue up to three premoves. Promotions default to queen. Backspace undoes the last premove. Escape or right-click clears the queue.</p>
     <p class="error" id="error" role="alert"></p>
     <div class="moves-label"><span>Move history</span><span id="move-count">0</span></div>
     <div id="ledger" class="ledger" aria-label="Committed move history"><div class="empty">Your game will appear here.</div></div>
@@ -253,10 +258,23 @@ function previewBoard(){
 function clearQueue(){
   clearTimeout(queueTimer);queueTimer=null;queue=[];selected=null;
 }
-function cancelQueue(){clearQueue();render()}
+function cancelQueue(){stopDrag();clearQueue();render()}
+function undoLast(){
+  if(!queue.length)return;
+  stopDrag();selected=null;
+  queue.pop();
+  if(!queue.length)clearQueue();
+  render();
+}
+byId('undo').onclick=undoLast;
 byId('cancel').onclick=cancelQueue;
 boardEl.oncontextmenu=e=>{e.preventDefault();cancelQueue()};
-window.addEventListener('keydown',e=>{if(e.key==='Escape')cancelQueue()});
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape')cancelQueue();
+  if(e.key==='Backspace'&&queue.length&&!e.repeat&&!e.target.closest('input,textarea,[contenteditable]')){
+    e.preventDefault();undoLast();
+  }
+});
 function queueSquare(name){
   const view=previewBoard();
   if(selected===name){selected=null;render();return}
@@ -273,24 +291,24 @@ function queueSquare(name){
   queue.push({move,piece:p,capture:!!view[name]});
   selected=null;render();
 }
-function dispatchNext(lastSubmit){
+function dispatchNext(){
   if(!queue.length||!game||game.result){clearQueue();return;}
   const state=game, item=queue[0], a=item.move.slice(0,2), b=item.move.slice(2,4);
   if(!state.legal_moves.includes(item.move)||state.board[a]!==item.piece||
      (item.capture&&!state.board[b])){
     clearQueue();showError('Position changed. Remaining premoves canceled.');return;
   }
-  // Respect the practice server's admission interval for consecutive turns.
+  // Submit on the next event loop turn, after sendMove releases its busy flag.
   queueTimer=setTimeout(()=>{
     queueTimer=null;
     if(game!==state||busy||state.result||queue[0]!==item||document.hidden){cancelQueue();return}
     queue.shift();sendMove(item.move);
-  },Math.max(0,lastSubmit+370-performance.now()));
+  },0);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelQueue()});
 function render(){
   const stateBoard=game?previewBoard():preview;
-  byId('cancel').hidden=!queue.length;
+  byId('cancel').hidden=!queue.length;byId('undo').hidden=queue.length<2;
   const legal=game&&!busy&&!game.result?game.legal_moves:[];
   const targets=new Set(selected?legal.filter(u=>u.slice(0,2)===selected).map(u=>u.slice(2,4)):[]);
   const last=game&&game.last_move?[game.last_move.slice(0,2),game.last_move.slice(2,4)]:[];
@@ -305,6 +323,7 @@ function render(){
     el.classList.toggle('last',last.includes(name));
     el.classList.toggle('target',targets.has(name));
     el.classList.toggle('occupied',!!p);
+    el.classList.toggle('own',!!game&&!game.result&&isWhite(p));
     el.classList.toggle('check',!!game&&game.in_check&&p===(game.turn==='white'?'K':'k'));
     el.setAttribute('aria-label',name+(p?' '+(isWhite(p)?'white':'black')+' '+pieceNames[p.toLowerCase()]:' empty'));
     el.tabIndex=game&&!game.result?0:-1;
@@ -336,6 +355,7 @@ function render(){
 }
 function apply(state){
   if(game&&state.session_id===game.session_id&&state.revision<game.revision)return;
+  if(gesture){skipClick=true;stopDrag()}
   game=state;receivedAt=performance.now();selected=null;flagAsked=false;submittedAt=0;render();
 }
 async function request(path,data,key){
@@ -382,6 +402,64 @@ byId('reset').addEventListener('click',async ()=>{
   }
   finally{busy=false;render();}
 });
+// Keep clicks and keyboard activation native. Only a deliberate drag
+// takes over pointer capture. A reset, cancellation or new position
+// cannot turn a stale gesture into a move on a different board.
+let gesture=null, skipClick=false;
+function stopDrag(){
+  const g=gesture;
+  if(!g)return;
+  gesture=null;
+  g.floating?.remove();
+  g.origin.classList.remove('lifted');
+  g.target?.classList.remove('drop');
+  if(g.origin.hasPointerCapture(g.id))g.origin.releasePointerCapture(g.id);
+}
+boardEl.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  skipClick=false;
+  stopDrag();
+  const origin=e.target.closest('.square.own');
+  if(!origin||!game||game.result||(busy&&!inflight))return;
+  gesture={origin,from:origin.dataset.square,x:e.clientX,y:e.clientY,id:e.pointerId,
+           state:game,inflight,count:queue.length};
+  origin.setPointerCapture(e.pointerId);
+});
+boardEl.addEventListener('pointermove',e=>{
+  const g=gesture;
+  if(!g||g.id!==e.pointerId)return;
+  if(!g.floating){
+    if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<5)return;
+    if(g.state!==game||g.inflight!==inflight){stopDrag();return}
+    skipClick=true;
+    const ghost=g.floating=squares.get(g.from).piece.cloneNode(true);
+    ghost.classList.add('floating');
+    ghost.style.width=ghost.style.height=g.origin.clientWidth+'px';
+    document.body.append(ghost);
+    g.origin.classList.add('lifted');
+    selected=g.from;render();
+  }
+  g.floating.style.left=e.clientX+'px';g.floating.style.top=e.clientY+'px';
+  g.target?.classList.remove('drop');
+  g.target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.square');
+  g.target?.classList.add('drop');
+});
+boardEl.addEventListener('pointerup',e=>{
+  const g=gesture;
+  if(!g||g.id!==e.pointerId)return;
+  const to=document.elementFromPoint(e.clientX,e.clientY)?.closest('.square')?.dataset.square;
+  stopDrag();
+  if(!g.floating)return;
+  if(!to||to===g.from||g.state!==game||g.inflight!==inflight||g.count!==queue.length){
+    selected=null;render();return;
+  }
+  selected=g.from;onSquare(to);
+});
+boardEl.addEventListener('pointercancel',()=>{stopDrag();selected=null;render()});
+boardEl.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)stopDrag()});
+boardEl.addEventListener('click',e=>{
+  if(skipClick&&e.detail){skipClick=false;e.stopPropagation();e.preventDefault()}
+},true);
 function onSquare(name){
   if(!game||game.result||game.turn!=='white')return;
   if(inflight){queueSquare(name);return}
@@ -416,7 +494,7 @@ async function sendMove(move){
     inflight=null;
     if(next.session_id!==previous.session_id||next.revision!==previous.revision+1)throw Error('Stale turn');
     apply(next);
-    dispatchNext(at);
+    dispatchNext();
   }
   catch(e){
     inflight=null;clearQueue();showError(e.message);submittedAt=0;

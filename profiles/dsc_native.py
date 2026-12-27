@@ -722,7 +722,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             raise HTTPException(422, "Expected the computer to move")
         response.headers["Cache-Control"] = "no-store"
         clock = None if req.clock_ms is None else req.clock_ms / 1000
-        plan = await run_in_threadpool(players.prepare, board, clock, (req.initial_clock_ms or 60000)/1000)
+        other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
+        plan = await run_in_threadpool(players.prepare, board, clock, (req.initial_clock_ms or 60000)/1000, other)
         lines = [vars(plan)] if plan else []
         return dict(player="hikaru", fen=req.fen, lines=lines, plan_version=3, revision=REVISION,
                     bullet_revision=BULLET_REVISION, history_plies=len(board.move_stack))

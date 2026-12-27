@@ -33,6 +33,7 @@ class Request(BaseModel):
     seed: int | None = None
     initial_clock_ms: int | None = Field(default=None, gt=0)
     clock_ms: int | None = Field(default=None, ge=0)
+    opponent_clock_ms: int | None = Field(default=None, ge=0, le=86_400_000)
     side: Literal["w", "b"] | None = None
     account_rating: int | None = Field(default=None, ge=0)
     strength_mode: Literal["custom", "clamped"] | None = None
