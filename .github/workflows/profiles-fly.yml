@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master
-      - name: Deploy one machine
+      - name: Deploy and verify both machines
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           MOVE_KEY: ${{ secrets.PROFILES_MOVE_KEY }}
@@ -32,8 +32,36 @@ jobs:
           if [ -n "$FLY_ORG" ] && ! flyctl status -a "$APP" >/dev/null 2>&1; then
             flyctl apps create "$APP" --org "$FLY_ORG"
           fi
-          # Secrets already set on the app. Only stage updates here so deploy is the sole machine write.
+          # Stage secrets for deployment.
           flyctl secrets set --stage -a "$APP" MOVE_KEY="$MOVE_KEY"
           flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --build-arg APP_REVISION="$GITHUB_SHA" --remote-only --ha=false --strategy immediate
 
           python3 profiles/smoke.py
+
+          # Do not resize or create paid machines. Wake existing app replicas
+          # that were idle before the change to auto_stop_machines.
+          replicas() {
+            flyctl machines list -a "$APP" --json | jq -r '.[] | select(.config.metadata.fly_process_group == "app" and .state != "destroyed") | [.id, .state] | @tsv'
+          }
+          machines=$(replicas)
+          printf '%s\n' "$machines"
+          while read -r id state; do
+            if [[ "$state" == stopped || "$state" == suspended ]]; then
+              flyctl machine start "$id" -a "$APP"
+            fi
+          done <<< "$machines"
+          for attempt in {1..24}; do
+            machines=$(replicas)
+            if [[ $(awk '$2=="started"{n++} END{print n+0}' <<< "$machines") -ge 2 ]]; then
+              printf '%s\n' "$machines"
+              break
+            fi
+            sleep 5
+          done
+          test "$(awk '$2=="started"{n++} END{print n+0}' <<< "$machines")" -ge 2
+          while read -r id state; do
+            if [[ "$state" == started ]]; then
+              curl -fsS --retry 5 --retry-all-errors --max-time 30 -H "fly-force-instance-id: $id" "https://$APP.fly.dev/health" |
+                jq -e --arg rev "$GITHUB_SHA" '.ok and .revision == $rev and .bullet_toby_ready'
+            fi
+          done <<< "$machines"
