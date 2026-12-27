@@ -46,7 +46,21 @@ def run():
             board.push_uci(black)
             page.evaluate('s=>finish(s)',state(board))
 
-        play('e2 e4 g1 f3 f1 c4 e1 g1')
+        def drag(a,b):
+            source=page.locator(f'[data-square="{a}"]')
+            target=page.locator(f'[data-square="{b}"]')
+            source.drag_to(target)
+            assert page.locator('.floating').count()==0
+        drag('e2','e4')
+        page.wait_for_function('calls.length===1')
+        drag('g1','f3')
+        play('f1 c4 d2 d4')
+        page.click('#undo')
+        assert page.locator('.queued').count()==2
+        play('d2 d3')
+        page.keyboard.press('Backspace')
+        assert page.locator('.queued').count()==2
+        play('e1 g1')
         assert page.locator('.queued').count()==3
         finish('e2e4','e7e5')
         finish('g1f3','b8c6')
@@ -62,7 +76,7 @@ def run():
         page.wait_for_selector('#error:text("canceled")')
         assert page.evaluate('calls.length')==5 and page.is_hidden('#cancel')
         assert not errors,errors
-        print('Three conditional premoves, cancellation, castling and blocked follow-up passed')
+        print('Drag and tap, three conditional premoves, cancellation, castling and blocked follow-up passed')
         browser.close()
 
 

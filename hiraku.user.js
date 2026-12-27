@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.1.0
+// @version      6.2.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -614,6 +614,7 @@
     const history=trail.length ? {root_fen:trail[0].fen,moves:trail.map(t=>t.move)} : undefined;
     return {fen:snap.state.fen,history,personality,instant_book:true,time_control:settings.mode,
       clock_ms:bulletPreset()?remaining(snap.side):undefined,
+      opponent_clock_ms:bulletPreset()?remaining(opp(snap.side)):undefined,
       target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }
@@ -837,7 +838,7 @@
       if(!move)throw Error('Illegal move');
       drawing='';arrowKind='engine';suggestion=move;
       const ms=Math.round(performance.now()-started);
-      const source=d.book_count>0?'Gaby':d.adapter?'Toby · '+p.name:'Toby 2.1';
+      const source=d.forced?'Only move':d.book_count>0?'Gaby':d.adapter?'Toby · '+p.name:'Toby 2.1';
       connection.textContent=source+' · '+ms+' ms';
       output.title=p.name+' · '+source+' · '+d.uci+' · '+ms+' ms total';
       show('ready',formatMove(d.uci),source+' · '+ms+' ms');

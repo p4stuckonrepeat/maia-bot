@@ -20,11 +20,11 @@ select,button{font:inherit;padding:8px 10px;border-radius:4px;border:1px solid #
 <label for="col">You play</label><select id="col"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select>
 <label for="tc">Time control</label><select id="tc"></select>
 <label for="key">Move key</label><input id="key" type="password" autocomplete="off"><button class="go" id="new">Start game</button><button id="res" disabled>Resign</button><button id="accept" hidden>Accept draw</button><button id="pgn">Copy PGN</button>
-<button id="cancel" hidden></button><div id="msg" role="status"></div><div id="moves"></div></aside></main><img id="drag" alt=""><div id="promo"><div></div></div>
+<button id="retry" hidden>Retry turn</button><button id="cancel" hidden></button><div id="msg" role="status"></div><div id="moves"></div></aside></main><img id="drag" alt=""><div id="promo"><div></div></div>
 <script>
 const $=i=>document.getElementById(i),TC={tal:[["10 min","600+0"],["15 min + 10 s","900+10"],["25 min + 10 s","1500+10"]],hikaru:[["1 min","60+0"],["1 min + 1 s","60+1"],["2 min + 1 s","120+1"]]};
 let G=null,sel=null,pre=null,down=null,gen=0;
-const api=async(p,d)=>{const r=await fetch('/players'+p,{method:'POST',headers:{'Content-Type':'application/json','X-Move-Key':$('key').value.trim()},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)throw Error(j.detail||"Request failed");if(j.error)throw Error(j.error);return j};
+const api=async(p,d)=>{const r=await fetch('/players'+p,{method:'POST',headers:{'Content-Type':'application/json','X-Move-Key':$('key').value.trim()},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)throw Object.assign(Error(j.detail||"Request failed"),{status:r.status});if(j.error)throw Error(j.error);return j};
 function pick(){const b=$('bot').value;$('tc').innerHTML=TC[b].map(x=>`<option value="${x[1]}">${x[0]}</option>`).join('');$('title').textContent=b=='tal'?'Mikhail Tal':'Hikaru Nakamura';$('sub').textContent=b=='tal'?'Alter Ego · 1958 · Rapid':'Alter Ego · 2015 · Bullet';}
 $('bot').onchange=pick;$('bot').value=new URLSearchParams(location.search).get('bot')=='hikaru'?'hikaru':'tal';pick();
 const sqn=(f,r)=>'abcdefgh'[f]+(r+1);
@@ -51,7 +51,7 @@ function clocks(){if(!G)return;const now=performance.now(),b=G.me=='w'?'b':'w';l
  if(!G.over&&c[G.s.turn]<=0)end(G.s.turn==G.me?'You lost on time.':'You won on time.',G.s.turn=='w'?'0-1':'1-0')}
 setInterval(clocks,50);
 $('accept').onclick=()=>{if(G&&!G.over&&!G.busy&&G.s.turn===G.me)end('Draw by agreement.','1/2-1/2')};
-function end(m,r){$('accept').hidden=true;G.over=true;G.result=r;pre=sel=null;$('msg').textContent=m;$('res').disabled=true;draw()}
+function end(m,r){$('retry').hidden=true;$('accept').hidden=true;G.over=true;G.result=r;pre=sel=null;$('msg').textContent=m;$('res').disabled=true;draw()}
 function apply(s,mv){const now=performance.now(),c=G.s.turn,used=G.moves.length?((G.submitted??now)-G.t0)/1000:0;G.submitted=null;G.last[c]=used;G.clk[c]+=G.inc-used;G.t0=now;G.moves.push(mv);G.s=s;if(sel&&grid(s.fen)[sel]?.[0]!=G.me)sel=null;
  if(s.over){const w=s.over.result,mine=w=='1/2-1/2'?'Draw':(w=='1-0')==(G.me=='w')?'You won':'You lost';end(`${mine}: ${s.over.why}.`,w)}else draw()}
 function payload(q,side){
@@ -66,24 +66,61 @@ function prepareReply(q,side){
   if(plan&&G===q&&!q.over&&q.moves.length===n&&!q.busy)q.plan=plan;
  }).catch(()=>{}); // Optional. A miss always uses the ordinary model.
 }
+$('retry').onclick=()=>{
+ if(!G||G.over||G.s.turn===G.me||$('retry').hidden)return;
+ botMove();
+};
 async function botMove(){
- const g=gen,b=G.s.turn,t=performance.now();
+ const g=gen,b=G.s.turn,q=G;
+ let t=performance.now();
+ function resumeClock(){
+  t=performance.now();
+  if(q.submitted!=null){q.t0+=t-q.submitted;q.submitted=null}
+ }
+ resumeClock();
+ const current=()=>g===gen&&G===q&&!q.over&&q.s.turn===b;
+ $('retry').hidden=true;
  $('msg').textContent='';
  try{
- const plan=G.plan;G.plan=null;
+ const plan=q.plan;q.plan=null;
  let r;
- if(plan&&plan.trigger===G.moves.at(-1)&&plan.fen===G.s.fen&&G.s.legal.includes(plan.reply)){
-  r=await api('/api/pos',{moves:[...G.moves,plan.reply]});
+ if(plan&&plan.trigger===q.moves.at(-1)&&plan.fen===q.s.fen&&q.s.legal.includes(plan.reply)){
+  r=await api('/api/pos',{moves:[...q.moves,plan.reply]});
   r.move=plan.reply;r.think=.1;
- }else r=await api('/api/bot',payload(G,b));
+ }else{
+  const request=()=>api('/api/bot',payload(q,b));
+  try{r=await request()}catch(error){
+   if(!current())return;
+   if(![429,503].includes(error.status))throw error;
+   q.submitted=t;
+   $('msg').textContent='Player busy. Retrying…';
+   await new Promise(resolve=>setTimeout(resolve,1000));
+   if(!current())return;
+   resumeClock();
+   r=await request();
+  }
+ }
  const wait=r.think*1000-(performance.now()-t);if(wait>0)await new Promise(k=>setTimeout(k,wait));if(g!=gen||G.over)return;
- G.pace=r.pace;
+ $('msg').textContent='';G.pace=r.pace;
  if(r.resign){end('Your opponent resigned.',G.me==='w'?'1-0':'0-1');return}
  clocks();if(G.over)return;
  apply(r,r.move);
- if(!pre)prepareReply(G,b);
+ if(!pre&&r.can_prepare!==false)prepareReply(G,b);
  if(!G.over&&r.offer&&!G.offered){G.offered=true;$('accept').hidden=false;$('msg').textContent='Draw offered. Play a move to decline.'}
- if(!G.over&&pre){const p=pre;pre=null;const m=G.s.legal.find(x=>x.slice(0,4)==p&&(x.length==4||x[4]=='q'));if(m)mine(m);else{draw();if(G.bot==='hikaru')$('msg').textContent='Premove canceled after '+r.san.at(-1)+'. Your move.'}}}catch(e){if(g==gen)$('msg').textContent='The bot stopped: '+e.message}}
+ if(!G.over&&pre){
+  const p=pre;pre=null;
+  const m=G.s.legal.find(x=>x.slice(0,4)==p&&(x.length===4||x[4]==='q'));
+  if(m)mine(m);
+  else{draw();$('msg').textContent='Premove canceled after '+r.san.at(-1)+'. Your move.'}
+ }
+ }catch(e){
+  if(current()){
+   q.submitted=t;
+   $('msg').textContent='Turn interrupted. '+e.message;
+   $('retry').hidden=false;
+  }
+ }
+}
 async function mine(m){
  if(G.busy||G.over||G.s.turn!==G.me)return;
  $('accept').hidden=true;$('msg').textContent='';
@@ -115,7 +152,7 @@ const at=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.sq')?.data
 $('board').onpointerdown=e=>{if(!G||G.over||e.button!==0)return;e.preventDefault();const s=at(e),own=s&&grid(G.s.fen)[s]?.[0]==G.me;if(pre){pre=null;draw()}if(sel&&sel!=s&&(!own||G.s.premoves?.[sel+s])&&tryMove(sel,s))return;sel=own?s:null;down=own?s:null;draw();if(own){const d=$('drag');d.src='/players/piece/'+grid(G.s.fen)[s];d.style.width=$('board').clientWidth/8+'px'}};
 addEventListener('pointermove',e=>{if(!down)return;const d=$('drag'),w=$('board').clientWidth/16;d.style.display='block';d.style.left=e.clientX-w+'px';d.style.top=e.clientY-w+'px'});
 addEventListener('pointerup',e=>{$('drag').style.display='none';if(!down)return;const a=down,b=at(e);down=null;if(b&&a!=b&&G&&!G.over){if(!tryMove(a,b))draw()}});
-$('new').onclick=async()=>{const g=++gen,bot=$('bot').value,[b,i]=$('tc').value.split('+').map(Number);let me=$('col').value;if(me=='r')me=Math.random()<.5?'w':'b';$('msg').textContent='Loading the bot…';$('new').disabled=true;
+$('new').onclick=async()=>{const g=++gen,bot=$('bot').value,[b,i]=$('tc').value.split('+').map(Number);$('retry').hidden=true;let me=$('col').value;if(me=='r')me=Math.random()<.5?'w':'b';$('msg').textContent='Loading the bot…';$('new').disabled=true;
  try{await api('/api/load',{bot});const s=await api('/api/pos',{moves:[],premoveFor:me==='b'?bot:null});if(g!=gen)return;$('accept').hidden=true;pre=sel=down=null;G={bot,me,base:b,inc:i,clk:{w:b,b:b},last:{},moves:[],s,t0:performance.now()};$('nt').textContent=$('title').textContent;$('msg').textContent=me=='w'?'Your move.':'';$('res').disabled=false;draw();if(me=='b')botMove()}catch(e){$('msg').textContent=e.message}finally{$('new').disabled=false}};
 $('res').onclick=()=>{if(G&&!G.over){gen++;end('You resigned.',G.me=='w'?'0-1':'1-0')}};
 $('pgn').onclick=()=>{if(!G)return;const n=$('title').textContent+' bot';navigator.clipboard.writeText(`[White "${G.me=='w'?'You':n}"]\n[Black "${G.me=='b'?'You':n}"]\n[TimeControl "${G.base}+${G.inc}"]\n[Result "${G.result||'*'}"]\n\n${G.s.san.map((m,i)=>i%2?m:i/2+1+'. '+m).join(' ')} ${G.result||'*'}`);$('msg').textContent='PGN copied.'};

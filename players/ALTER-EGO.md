@@ -69,3 +69,20 @@ The server-owned /practice board ties speculation to the current session revisio
 ## Data attribution and terms
 
 Based on Gaby © Yosha Iglesias, [gaby.tribychess.org](https://gaby.tribychess.org/). Part A (Lichess and Wikipedia) is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Part B (Lumbra's Gigabase, OlimpBase and other sources) and computed rating libraries are [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Credit to [OlimpBase, Wojciech Bartelski](https://www.olimpbase.org/utils/copyright.html). Both opening extracts used Part B only. The derived profiles are weighted, filtered statistics for noncommercial practice, distributed under CC BY-NC 4.0. No endorsement is implied. See also [Toby's model and software notices](https://github.com/Yosha87/Toby).
+
+## Revision 42 clock replay and practice reliability
+
+Toby encodes clock pressure only when both clocks are known. The 6.1.0 browser client sent one clock. Version 6.2.0 passes both identifiable, visible Bullet clocks to /move and /premoves. Missing values stay unknown. Both clocks are in the coalescing key. The hosted boards already supplied the pair. The neural heads, opening books and time control presets are unchanged.
+
+Run `python -m players.audit_bullet_clocks turns.jsonl /path/to/toby` with the original v41 replay and worker. Use `python -m players.short_clock_replay turns.jsonl /path/to/toby "$@"` with the same six monthly files. The first comparison uses stored paired-clock predictions and reruns the one-clock baseline. The short-clock check reruns both policies on up to five extra positions per held-out game with at most ten seconds left, excluding all positions in turns.jsonl.
+
+| Sample | Clocks | Log loss ↓ | Brier ↓ | Top move match | Expected sampled match |
+|---|---|---:|---:|---:|---:|
+| 488 turns from 197 games | One | 1.01671 | 0.46967 | 64.34% | 53.00% |
+| Same turns | Both | 0.95685 | 0.44892 | 66.39% | 54.84% |
+| 88 extra turns from 19 games | One | 1.68546 | 0.64220 | 51.14% | 39.34% |
+| Same extra turns | Both | 1.63004 | 0.63325 | 47.73% | 39.35% |
+
+The small time-pressure sample has three fewer exact top choices despite lower log loss. The extra positions can share games with the main sample. The comparison measures availability of the right context in the browser client and does not establish a strength increase.
+
+A single legal move bypasses inference and reports `src=forced`. On /practice, the server handles model admission delays outside both clocks. Prepared or forced replies can skip admission. Browser premoves are submitted as soon as the server's new legal list permits. Transport time can still cost clock time. The board supports drag, tap, undo and cancellation. The /players board skips unneeded speculative calls on quiet turns and retries a busy opponent once before offering manual retry.

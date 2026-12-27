@@ -16,7 +16,7 @@ from .history import connect_turns
 from . import prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 41
+BULLET_REVISION = 42
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -140,6 +140,14 @@ class Players:
         self.bullet = BulletRequests()
 
     def pick(self, profile, board, *, request_key=None, **options):
+        # No distribution to estimate. Don't queue a forced evasion behind
+        # an unrelated inference, even under saturation.
+        legal = iter(board.legal_moves)
+        first = next(legal, None)
+        if first is not None and next(legal, None) is None:
+            seconds = options.get('clock')
+            return first, dict(known=0, think=min(.1, max(0., seconds)/25) if seconds is not None else .1,
+                               pace=None, toby_used=False, forced=True, adapter=None)
         def choose():
             return self._choose(profile, board, **options)
         if profile == "hiraku":
@@ -233,8 +241,10 @@ class Players:
         start = time.monotonic()
         base = req.initial_clock_ms / 1000 if req.initial_clock_ms else (60 if control == "bullet" else 600)
         clock = None if req.clock_ms is None else req.clock_ms / 1000
-        key = (board.root().fen(), tuple(board.move_stack), board.fen(), base, clock, control)
-        move, info = self.pick(req.personality, board, request_key=key, clock=clock, base=base, control=control)
+        other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
+        key = (board.root().fen(), tuple(board.move_stack), board.fen(), base, clock, other, control)
+        move, info = self.pick(req.personality, board, request_key=key, clock=clock, base=base,
+                               opponent_clock=other, control=control)
         elapsed = round((time.monotonic() - start) * 1000)
         name = PLAYERS[req.personality]
         data = self.profiles[name]
@@ -244,7 +254,8 @@ class Players:
                     player=name, backend_model="toby-2.1", backend_selector="alter-ego-v1",
                     year=data["year"], rating=data["rating"], bullet_revision=BULLET_REVISION,
                     toby_used=info["toby_used"], adapter=info["adapter"], policy_family="alter-ego-prime",
-                    src="toby" if info["toby_used"] else "gaby", model="toby-2.1",
+                    src="forced" if info.get("forced") else "toby" if info["toby_used"] else "gaby",
+                    forced=info.get("forced", False), model="toby-2.1",
                     selector="alter-ego-v1", style_version=req.style_version,
                     time_control=control, revision=revision, history_plies=len(board.move_stack),
                     response_ms=elapsed, think_ms=elapsed,
@@ -336,6 +347,10 @@ def install_board(service, current_players):
                      and all(len(board.pieces(piece, chess.WHITE)) == len(board.pieces(piece, chess.BLACK))
                              for piece in chess.PIECE_TYPES))
             result.update(move=move.uci(), offer=offer)
+            # Avoid a second HTTP call on quiet turns. Recheck on /prepare
+            # with the actual current clocks when a trigger is plausible.
+            if profile == "hiraku":
+                result["can_prepare"] = prepared.anticipate(board, max(0., clock-info["think"])) is not None
         outcome = board.outcome(claim_draw=True)
         if not outcome and action == "pos" and data.get("premoveFor") in ("hikaru", "tal"):
             result["premoves"] = premove_targets(board)

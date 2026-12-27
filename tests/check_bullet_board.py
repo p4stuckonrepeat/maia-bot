@@ -41,12 +41,17 @@ def check():
             else route.abort())
         page.goto('https://practice.test/players?bot=hikaru')
         page.evaluate('''states=>{
+          window.failures=window.extras=0;
           window.fetch=async (url, opts)=>{
             const data=JSON.parse(opts.body);
-            if(url.endsWith('/prepare'))return Response.json({plan:null});
+            if(url.endsWith('/prepare')){window.extras++;return Response.json({plan:null});}
+            if(url.endsWith('/bot')&&window.failures>0){
+              window.failures--;
+              return Response.json({detail:'Busy'},{status:429});
+            }
             if(url.endsWith('/load'))return Response.json({});
             if(url.endsWith('/bot'))return await new Promise(resolve=>{
-              window.reply=()=>resolve(Response.json({...states[2],think:0,move:'e7e5'}))
+              window.reply=()=>resolve(Response.json({...states[2],think:0,move:'e7e5',can_prepare:false}))
             });
             if(data.moves.length===3)await new Promise(r=>setTimeout(r,450));
             return Response.json(states[data.moves.length]);
@@ -77,6 +82,18 @@ def check():
         page.wait_for_function('G.moves.length===3')
         assert page.evaluate('G.last.w') < .12
         assert page.evaluate('G.moves.at(-1)') == 'g1f3'
+        # Two transient failures, then explicit retry without resetting the game.
+        page.click('#new')
+        page.evaluate("window.failures=2;window.reply=null")
+        play('e2 e4')
+        page.wait_for_selector('#retry')
+        assert page.evaluate('G.moves.length')==1
+        page.click('#retry')
+        page.wait_for_function('!!window.reply')
+        page.evaluate('reply()')
+        page.wait_for_function('G.moves.length===2')
+        assert page.is_hidden('#retry') and page.evaluate('window.extras')==0
+        assert page.evaluate('G.last.b')<1, 'Server retry sleep was charged to the chess clock'
         assert not errors, errors
         print('Legal premoves, canceled and accepted replies, clock during validation passed')
         browser.close()
