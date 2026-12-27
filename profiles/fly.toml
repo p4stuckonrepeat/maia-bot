@@ -1,9 +1,8 @@
-# fly.toml app configuration file generated for maia-bot on 2026-12-16T15:51:41Z
+# fly.toml app configuration file generated for maia-bot on 2026-12-27T00:40:41Z
 #
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-# Default Play Bots presets use Tal and Caruana ONNX networks.
 app = 'maia-bot'
 primary_region = 'fra'
 
@@ -22,13 +21,7 @@ primary_region = 'fra'
   auto_start_machines = true
   min_machines_running = 0
   processes = ['app']
-
-[[http_service.checks]]
-  grace_period = '65s'
-  interval = '15s'
-  timeout = '5s'
-  method = 'GET'
-  path = '/health'
+  checks = [{ grace_period = '1m5s', interval = '15s', method = 'GET', path = '/health', timeout = '5s' }]
 
 [[vm]]
   memory = '1gb'
@@ -36,10 +29,10 @@ primary_region = 'fra'
   cpus = 1
 
 [[vm]]
-  memory = '2gb'
+  memory = '4gb'
   cpu_kind = 'shared'
   cpus = 2
-  memory_mb = 2048
+  memory_mb = 4096
   processes = ['app']
   size = 'shared-cpu-2x'
 
