@@ -12,11 +12,12 @@ from contextlib import ExitStack
 import chess
 from fastapi import HTTPException, Response
 
+from bot.timing import think_seconds
 from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 44
+BULLET_REVISION = 45
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -155,7 +156,7 @@ class Players:
         return choose()
 
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                      control=None, increment=0, speculative=False, extension=False):
+                      control=None, increment=0, speculative=False):
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
@@ -172,7 +173,7 @@ class Players:
             count = 0
             # Fill gaps only for model conditioning. The real clock still controls
             # pacing, prep eligibility, confidence thresholds and request identity.
-            if extension and profile == "hiraku" and control == "bullet" and base == 60 and not increment:
+            if profile == "hiraku" and control == "bullet" and base == 60 and not increment:
                 clock, opponent_clock = extension_play.bullet_clocks(board.ply(), clock, opponent_clock)
             if not self.worker.acquire(timeout=0. if speculative else 2.):
                 raise player_busy()
@@ -186,14 +187,13 @@ class Players:
             # Tal's historical archive has no reliable per-move clock labels.
             style_clock = clock if profile == "hiraku" else None
             weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
-            if extension:
-                weights = extension_play.adjust(PLAYERS[profile], board, moves, weights, style_clock)
+            weights = extension_play.adjust(PLAYERS[profile], board, moves, weights, style_clock)
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, extension=False, **unused):
+                control=None, increment=0, **unused):
         moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
-            opponent_clock=opponent_clock, control=control, increment=increment, extension=extension)
+            opponent_clock=opponent_clock, control=control, increment=increment)
         move = random.choices(moves, weights=weights)[0]
         think = random.uniform(.6, 2.) if count else 0.
         if profile == 'hiraku' and control in (None, 'bullet'):
@@ -206,6 +206,12 @@ class Players:
             uncertainty = 1. - max(weights) / sum(weights)
             budget = median * (.65 + uncertainty)
             think = min(budget, max(0., clock if clock is not None else 60.) / 25)
+        elif profile == "tal" and control in (None, "rapid") and not count and clock is not None:
+            # The hosted board used to play every off-book Tal move on receipt.
+            # Budget total turn time only when a real clock is available.
+            think = min(12., think_seconds(round(clock*1000), round(increment*1000), board.ply(),
+                                          max(weights)/sum(weights), len(moves), False, {},
+                                          board=board, move=move))
         adapted = not count and board.ply() >= toby_style.START_PLY and len(moves) > 1
         return move, dict(known=count, think=think, pace=None, toby_used=not count,
                           adapter=toby_style.VERSION if adapted else None)
@@ -236,7 +242,7 @@ class Players:
             return None
         try:
             moves, weights, _ = self._distribution('hiraku', projected, clock=clock, base=base,
-                opponent_clock=opponent_clock, increment=increment, speculative=True, extension=not opponent)
+                opponent_clock=opponent_clock, increment=increment, speculative=True)
         except HTTPException:
             return None
         idx = max(range(len(weights)), key=weights.__getitem__)
@@ -250,7 +256,7 @@ class Players:
         other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
         key = (board.root().fen(), tuple(board.move_stack), board.fen(), base, clock, other, control)
         move, info = self.pick(req.personality, board, request_key=key, clock=clock, base=base,
-                               opponent_clock=other, control=control, extension=True)
+                               opponent_clock=other, control=control)
         elapsed = round((time.monotonic() - start) * 1000)
         name = PLAYERS[req.personality]
         data = self.profiles[name]

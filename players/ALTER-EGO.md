@@ -108,3 +108,37 @@ Local comparisons used the same recorded positions with both versions. The follo
 | 300 Hikaru decisions with at most ten seconds left, clocks withheld | Weight on the favorite | 66.70% | 56.98% |
 
 The material check used the separate four-ply, 64-node `tactical_balance` in `players/src/bullet_net.py` on moves with at least 0.05% v43 probability and the recorded move. It also flags some sound sacrifices. Tal's overall Brier score was essentially unchanged and log loss rose from 1.058 to 1.062. Hikaru's short-clock Brier score with clocks withheld improved from 0.676 to 0.646. The short-clock sample deliberately oversamples time scrambles and includes games from the clock training archive. Several historical samples were also used during development. These are diagnostic results, with no Elo estimate.
+
+### Revision 45 for all three preset clients
+
+The Play Bots extension, /players and /practice now use the same off-book adjustments, including when evaluating a possible prepared reply. On v44 the hosted boards bypassed the extension adjustments. Actual preparation still requires the existing exact trigger, confidence and safety checks. Explicit custom difficulty stays on DSC. On the hosted board Tal now budgets time for off-book rapid moves when a clock is supplied. Bullet and instant requests still have no added server wait.
+
+The books, Toby weights and fitted heads are unchanged. The new rules are hand-tuned preferences. Starting at ply 8, consider up to seven plausible moves after checking immediate replies. Exclude flagged exchanges, checking knight forks, immediate mate concessions, promotions and immediate draws from the extra redistribution. Keep the existing distribution when in check, when the favorite is a recapture, when mate in one is available, or when the favorite already has at least 92% support. A move below 7.5% needs a positive style signal to enter the pool. The absolute floor is 3.5% and the relative floor is 8% of the favorite. Keep total pool mass fixed. A single weighted draw still chooses the move.
+
+* Tal favors king pressure, pawn breaks and threats. A supported offer near the opposing king retains more of its probability even when the exchange check is pessimistic.
+* Hikaru favors prepared squares, newly opened routes, reinforced targets, captures and advanced pawns. A quiet reversal is less attractive. Extra variation fades in a scramble.
+* For example, after `1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6 6.Be3 e5 7.Nb3 Be6 8.f3 Nbd7 9.Qd2 b5 10.g4 h6`, a controlled two-move test starts Nd5 and Bg2 at equal weight. Tal gives Nd5 about 63% and Hikaru gives Bg2 about 60%. This isolates the preference rule from Toby's actual prior.
+
+#### Replay
+
+Use [PGN Mentor's Tal archive](https://www.pgnmentor.com/players/Tal.zip) and [Hikaru's July 2025 archive](https://api.chess.com/pub/player/hikaru/games/2025/07) saved as Tal.zip and july.json. Use the optimized Toby worker from the service build. Run from the repository root with TOBY_DIR set to its directory and Stockfish 15.1 on PATH.
+
+```sh
+unzip -p Tal.zip | iconv -f latin1 -t utf8 | sed 's/"Tal, Mihail"/"Tal, Mikhail N"/g' > tal.pgn
+python -m players.collect_styles "$TOBY_DIR" turns.jsonl tal.pgn july.json --turns 1600
+baseline=$(mktemp -d)
+git archive 6f4aaafa8dd7e8ee2964fca9143041d510a5e1c9 profiles bot | tar -xf - -C "$baseline"
+PYTHONPATH="$baseline" python players/audit_preset_choices.py turns.jsonl --stockfish stockfish --split 800
+python -m players.audit_preset_choices turns.jsonl --stockfish stockfish --split 800
+```
+
+The 1,600 frozen Toby predictions yielded 1,594 off-book positions. These are mean probabilities across the same positions, including any turns with only one credible move. The model favorite can differ from the engine's first choice. Recorded Tal and Hikaru moves agreed with Stockfish at depth 10 on 60.08% and 50.75% of these positions respectively.
+
+| Profile | Revision | Model favorite | Stockfish first | 50+ cp | 150+ cp | Recorded move | Log loss |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Tal (794) | v44 | 65.12% | 52.81% | 16.53% | 3.60% | 55.25% | 0.9250 |
+| Tal | v45 | 63.52% | 52.13% | 17.12% | 3.77% | 54.37% | 0.9278 |
+| Hikaru (800) | v44 | 62.29% | 49.54% | 21.08% | 5.55% | 50.82% | 1.0757 |
+| Hikaru | v45 | 61.86% | 49.38% | 21.33% | 5.55% | 50.75% | 1.0797 |
+
+The cp columns use a separate depth-8 MultiPV comparison among moves with at least 0.7% raw Toby support plus the recorded and depth-10 first moves. They omit unscored mass (1.05% for Tal, 1.90% to 1.72% for Hikaru). They are shallow estimates, not game review labels. The first 800 turns informed tuning and the remaining turns also informed a correction for rook offers. Games can overlap across halves or with older training sources. The replay shows more varied choices with a small decrease in exact historical agreement. It cannot establish Elo or how human a match feels.

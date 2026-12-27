@@ -110,7 +110,7 @@ def knight_fork(board, earned):
     return 0
 
 
-def tal_weights(board, moves, weights):
+def exchange_weights(board, moves, weights, *, player, attacks=()):
     """Discourage uncompensated gifts without insisting every attack wins material."""
     work = board.copy(stack=False)
     total = sum(weights)
@@ -127,58 +127,29 @@ def tal_weights(board, moves, weights):
             loss = max(loss, knight_fork(work, earned))
         work.pop()
         losses.append(loss)
+    risky = {i for i, loss in enumerate(losses) if loss >= 2}
     # Don't swap a likely sacrifice or forced loss for a vanishingly rare sideline.
     if sum(w for w, loss in zip(weights, losses) if loss < 2) < .15 * total:
-        return weights
+        return weights, risky
     result = []
-    for move, w, loss in zip(moves, weights, losses):
+    for i, (move, w, loss) in enumerate(zip(moves, weights, losses)):
         if loss >= 2:
             factor = .46 if loss == 2 else .10 if loss < 5 else .025
             # A high model prior is evidence for deeper compensation beyond this test.
             confidence = min(1., w / (.5 * total))
             if loss >= 3 and not (board.is_capture(move) or board.gives_check(move)):
                 confidence = min(confidence, .4)
-            w *= factor + (1. - factor) * confidence**2
+            discount = (1. - factor) * (1. - confidence**2)
+            # Exchange accounting misses long combinations. Preserve some
+            # prior for supported attacking offers and practical counterplay.
+            if player == "hikaru" and loss <= 5 and w >= .05 * total:
+                # A shallow exchange can miss a supported rook deflection.
+                # Preserve the idea, but never boost it in the shortlist.
+                discount = min(discount, .15)
+            elif player == "hikaru" and loss < 5:
+                discount *= .35 if w >= .025 * total else .8
+            elif i in attacks and w >= .005 * total:
+                discount *= .55
+            w *= 1. - discount
         result.append(w)
-    return result
-
-
-def hikaru_weights(board, moves, weights, clock):
-    """Share some of a quiet favorite's weight with credible, playable alternatives."""
-    if board.is_check() or board.occupied.bit_count() <= 3:
-        return weights
-    ranked = sorted(range(len(moves)), key=lambda i: (-weights[i], moves[i].uci()))
-    first = ranked[0]
-    best = moves[first]
-    total = sum(weights)
-    if (weights[first] > .90 * total or board.is_capture(best) or best.promotion
-            or board.gives_check(best)):
-        return weights
-    work = board.copy(stack=False)
-    pool = []
-    for i in ranked[:5]:
-        if weights[i] < max(.04 * total, .08 * weights[first]):
-            break
-        move = moves[i]
-        work.push(move)
-        if work.is_checkmate():
-            return weights
-        earned = gain(board, move)
-        safe = (not work.is_stalemate() and exposure(work, earned) < 2
-                and knight_fork(work, earned) < 2)
-        work.pop()
-        if safe:
-            pool.append(i)
-    if len(pool) < 2 or pool[0] != first:
-        return weights
-    # Temper only this pool. Leave tail probability and the ordering intact.
-    # With real time trouble Toby already spreads its predictions widely.
-    pressure = 0. if clock is None else max(0., min(1., (18. - clock)/12))
-    power = .82 + .18 * pressure
-    before = sum(weights[i] for i in pool)
-    softened = [weights[i]**power for i in pool]
-    scale = before / sum(softened)
-    result = list(weights)
-    for i, weight in zip(pool, softened):
-        result[i] = weight * scale
-    return result
+    return result, risky

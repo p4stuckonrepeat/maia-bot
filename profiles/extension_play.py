@@ -1,12 +1,13 @@
-"""Lightweight preferences and immediate finishes for the Play Bots presets."""
+"""Off-book preferences and immediate finishes for both Toby presets."""
 import math
 
 import chess
 
-from .extension_tactics import hikaru_weights, tal_weights
+from .extension_tactics import exchange_weights
 from .toby_style import START_PLY
 
-VERSION = "continuation-2"
+VERSION = "continuation-3"
+PLAN_START_PLY = 8
 FEATURES = {
     "tal": ("pawn_break", "king_pressure", "backward_quiet", "new_threat", "second_target"),
     "hikaru": ("opened_route", "prepared_square", "reinforced_target", "same_piece_again",
@@ -155,25 +156,80 @@ def finishes(board, moves, weights, clock):
                 elif work.is_repetition(2) and (work.queens or work.rooks):
                     result[i] *= .18
         elif i in candidates:
-            (risks if allows_mate(work) else safe).append(i)
+            if allows_mate(work):
+                risks.append(i)
+            elif not (work.is_stalemate() or work.is_insufficient_material()):
+                safe.append(i)
         work.pop()
     if sum(weights[i] for i in safe + mates) >= .08 * total:
         for i in risks:
             result[i] *= .06
     for i in mates:
         result[i] *= 8. if clock is not None and clock <= 5 else 14.
+    # Never spread a mating line or an elementary lone-king finish.
+    return result, set() if mates or lone else set(safe)
+
+
+def intent(name, row, capture):
+    """Extra preference within the shortlist, separate from the fitted log odds."""
+    if name == "tal":
+        pawn_break, pressure, backward, threat, double = row
+        return min(.48, .18*pawn_break + .36*pressure + .08*threat + .05*double - .15*backward)
+    opened, support, pressure, again, reverse, push, approach = row
+    return min(.42, .16*opened + .22*support + .26*pressure - .05*again
+               + .20*push + .12*approach - .30*reverse + .17*capture)
+
+
+def alternatives(name, board, moves, weights, clock, rows, safe):
+    """Redistribute only among supported moves that passed both tactical checks."""
+    if len(safe) < 2 or board.is_check():
+        return weights
+    total = sum(weights)
+    first = min(range(len(moves)), key=lambda i: (-weights[i], moves[i].uci()))
+    best = moves[first]
+    if first not in safe or weights[first] >= .92 * total or best.promotion:
+        return weights
+    if board.is_capture(best) and board.move_stack and best.to_square == board.peek().to_square:
+        return weights
+    threshold = max(.035 * total, .08 * weights[first])
+    # A marginal candidate needs an actual plan. Avoid lifting arbitrary
+    # low-probability sidelines just because they survive a one-ply check.
+    motives = {i: intent(name, rows[i], board.is_capture(moves[i])) for i in safe}
+    pool = sorted(i for i in safe if weights[i] >= threshold and not moves[i].promotion
+                  and (weights[i] >= .075 * total or motives[i] > 0.))
+    if len(pool) < 2:
+        return weights
+    # Discount the extra variation in forcing lines and when Toby already
+    # models a bullet scramble. Retain the player's preference in both cases.
+    forcing = board.is_capture(best) or board.gives_check(best)
+    rush = 0. if clock is None else max(0., min(1., (18. - clock)/12))
+    spread = .18 if name == "tal" else .25
+    spread = (.05 if forcing else spread) * (1. - .75*rush)
+    # Fade as one move becomes nearly compulsory.
+    fade = min(1., (.92 - weights[first]/total) / .20)
+    mass = sum(weights[i] for i in pool)
+    scores = [(weights[i]/mass)**(1. - spread*fade) * math.exp(motives[i]*fade) for i in pool]
+    result = list(weights)
+    scale = mass / sum(scores)
+    for i, score in zip(pool, scores):
+        result[i] = score * scale
     return result
 
 
 def adjust(name, board, moves, weights, clock):
     if len(moves) <= 1:
         return weights
+    rows = features(name, board, moves) if board.ply() >= PLAN_START_PLY else None
     if board.ply() >= START_PLY:
         coef = COEFFICIENTS[name]
         weights = [w * math.exp(max(-.45, min(.45, sum(c*f for c, f in zip(coef, row)))))
-                   for w, row in zip(weights, features(name, board, moves))]
-    if name == "tal":
-        weights = tal_weights(board, moves, weights)
-    else:
-        weights = hikaru_weights(board, moves, weights, clock)
-    return finishes(board, moves, weights, clock)
+                   for w, row in zip(weights, rows)]
+    attacks = set()
+    if name == "tal" and rows:
+        pressure = FEATURES[name].index("king_pressure")
+        attacks = {i for i, row in enumerate(rows) if row[pressure]}
+    weights, risky = exchange_weights(board, moves, weights, player=name, attacks=attacks)
+    weights, safe = finishes(board, moves, weights, clock)
+    if rows is None:
+        return weights
+    return alternatives(name, board, moves, weights, clock, rows, safe - risky)

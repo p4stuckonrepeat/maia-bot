@@ -84,6 +84,8 @@ class BulletHistory(unittest.TestCase):
         data = request(line)
         with patch.dict(os.environ, ENV | {'PRACTICE_PLAYERS':'1'}), \
                 patch('profiles.dsc_native.Players') as players, TestClient(create_app(Probe())) as client:
+            # No exchange, forced reply or pawn race after 6.Nc3.
+            players.return_value.prepare.return_value = None
             players.return_value.reply.side_effect = lambda req,b,*a: dict(think_time_ms=0, plies=b.ply(),
                                                                           moves=[m.uci() for m in b.move_stack])
             for moves in (line, line, line[:-2], line[:-2]+['c2c3','d7d6'], []):
@@ -93,6 +95,7 @@ class BulletHistory(unittest.TestCase):
             end = request(line[:-1]) | dict(plan_depth=3)
             self.assertEqual(client.post('/premoves', headers=KEY, json=end).status_code, 200)
             self.assertEqual(client.post("/premoves", headers=KEY, json=end).json()["lines"], [])
+            self.assertEqual(players.return_value.prepare.call_args.args[0].fen(), end["fen"])
             self.assertEqual(client.post('/premoves', headers=KEY, json=end | dict(plan_depth=4)).status_code, 422)
             self.assertEqual(client.post('/move', headers=KEY, json=data | dict(plan_depth=3)).status_code, 422)
             tal = data | dict(personality="tal", target_elo=2720, time_control="rapid")

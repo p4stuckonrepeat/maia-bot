@@ -60,7 +60,8 @@ class Gameplay(unittest.TestCase):
     def test_mates_stalemate_and_supported_moves(self):
         board = chess.Board(CORNER)
         moves = [board.parse_san(san) for san in ('Qg7#', 'Qh7#', 'Qe6', 'Qf8#')]
-        a, b, draw, zero = play.finishes(board, moves, [2., 1., 1., 0.], 2.)
+        (a, b, draw, zero), eligible = play.finishes(board, moves, [2., 1., 1., 0.], 2.)
+        self.assertFalse(eligible)
         self.assertEqual(a / b, 2.)
         self.assertGreater(b, 1.)
         self.assertLess(draw, .1)
@@ -76,9 +77,9 @@ class Gameplay(unittest.TestCase):
     def test_exposing_the_back_rank(self):
         board = chess.Board('r5k1/5ppp/8/8/3Q4/8/5PPP/6K1 w - - 0 31')
         moves = [board.parse_san(san) for san in ('Qh4', 'h3')]
-        self.assertLess(play.finishes(board, moves, [.5, .5], 3)[0], .1)
+        self.assertLess(play.finishes(board, moves, [.5, .5], 3)[0][0], .1)
         # No verified alternative in the plausible choices.
-        self.assertEqual(play.finishes(board, moves, [.999, .001], 3), [.999, .001])
+        self.assertEqual(play.finishes(board, moves, [.999, .001], 3)[0], [.999, .001])
 
     def test_tal_queen_abandoned_and_knight_fork(self):
         for fen, bad, good in (
@@ -92,9 +93,10 @@ class Gameplay(unittest.TestCase):
                     chess.Move(chess.square_mirror(m.from_square), chess.square_mirror(m.to_square))
                     for m in moves])):
                 self.assertTrue(all(b.is_legal(m) for m in ms))
-                danger, safer = tactics.tal_weights(b, ms, [.55, .45])
+                (danger, safer), risky = tactics.exchange_weights(b, ms, [.55, .45], player="tal")
+                self.assertIn(0, risky)
                 self.assertLess(danger, safer / 2)
-                self.assertEqual(tactics.tal_weights(b, ms, [.98, .02]), [.98, .02])
+                self.assertEqual(tactics.exchange_weights(b, ms, [.98, .02], player="tal")[0], [.98, .02])
 
     def test_tal_keeps_recaptures_and_attacking_sacrifices(self):
         for fen, san in (
@@ -128,16 +130,76 @@ class Gameplay(unittest.TestCase):
         board = chess.Board('4k3/p7/8/8/4n3/8/PP3Q2/4K3 w - - 0 42')
         moves = [board.parse_san(s) for s in ('Qf3', 'Qg2', 'a3', 'b3', 'a4')]
         weights = [.64, .22, .13, .01, 0.]
-        result = tactics.hikaru_weights(board, moves, weights, 40)
+        guarded, risky = tactics.exchange_weights(board, moves, weights, player="hikaru")
+        self.assertIn(2, risky)
+        self.assertLess(guarded[2], weights[2])
+        result = play.adjust("hikaru", board, moves, weights, 40)
         self.assertLess(result[0], weights[0])
         self.assertGreater(result[1], weights[1])
-        self.assertEqual(result[2:], weights[2:])
-        self.assertAlmostEqual(sum(result), 1.)
-        self.assertEqual(tactics.hikaru_weights(board, moves, [.96, .04, 0, 0, 0], 40),
+        self.assertEqual(result[2:], guarded[2:])
+        self.assertAlmostEqual(sum(result), sum(guarded))
+        self.assertEqual(play.adjust("hikaru", board, moves, [.96, .04, 0, 0, 0], 40),
                          [.96, .04, 0, 0, 0])
         recapture = line('e4 c5 Nf3 d6 d4 cxd4')
         ms = [recapture.parse_san(s) for s in ('Nxd4', 'Qxd4')]
-        self.assertEqual(tactics.hikaru_weights(recapture, ms, [.7, .3], 40), [.7, .3])
+        self.assertEqual(play.adjust("hikaru", recapture, ms, [.7, .3], 40), [.7, .3])
+
+    def test_same_choices_different_plans(self):
+        board = line('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Nbd7 Qd2 b5 g4 h6')
+        moves = [board.parse_san(m) for m in ('Nd5', 'Bg2')]
+        # Nd5 threatens f6 near the king. Bg2 uses the route opened by g4.
+        for name, preferred in [('tal', 0), ('hikaru', 1)]:
+            weights = play.adjust(name, board, moves, [.5, .5], 40)
+            share = weights[preferred] / sum(weights)
+            self.assertGreater(share, .58)
+            self.assertLess(share, .75)
+            # A minority preference should gain support without becoming mandatory.
+            prior = [.7, .7]
+            prior[preferred] = .3
+            weights = play.adjust(name, board, moves, prior, 40)
+            self.assertGreater(weights[preferred] / sum(weights), .35)
+
+    def test_marginal_move_needs_a_plan_and_pressure_limits_spread(self):
+        board = chess.Board('4k3/p7/8/8/8/8/PP3Q2/4K3 w - - 0 42')
+        moves = [board.parse_san(s) for s in ('Qf3', 'Qg2', 'a3')]
+        for name in ('tal', 'hikaru'):
+            scores = play.adjust(name, board, moves, [.72, .23, .05], 40)
+            self.assertAlmostEqual(scores[2], .05)
+            self.assertGreater(scores[1], .23)
+            self.assertAlmostEqual(sum(scores), 1.)
+        quick = play.adjust('hikaru', board, moves, [.72, .23, .05], 2)
+        self.assertLess(quick[1], scores[1])
+
+    def test_tal_preserves_a_supported_rook_offer(self):
+        board = chess.Board('5kr1/3p1p2/p7/2PPQ3/3P4/6P1/p4PK1/1q5R w - - 2 39')
+        moves = [board.parse_san(s) for s in ('Rh8', 'Rxb1')]
+        guarded, risky = tactics.exchange_weights(board, moves, [.08, .92], player='tal')
+        self.assertIn(0, risky)
+        adjusted = play.adjust('tal', board, moves, [.08, .92], None)
+        self.assertGreater(adjusted[0], guarded[0])
+        self.assertLess(adjusted[0], adjusted[1])
+
+    @patch.dict(os.environ, {'TOBY_DIR': 'fixture'})
+    def test_tal_rapid_budget_uses_observed_clock(self):
+        with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
+            players = Players(stack)
+            board = chess.Board(BACK_RANK)
+            n = board.legal_moves.count()
+            worker.return_value.predict.return_value = [1/n]*n
+            think = players.pick('tal', board, clock=180)[1]['think']
+            self.assertGreater(think, 0)
+            self.assertLessEqual(think, 12.)
+            for clock in (None, 0., .1):
+                self.assertEqual(players.pick('tal', board, clock=clock)[1]['think'], 0.)
+
+    def test_hikaru_keeps_rook_deflection_but_does_not_promote_it(self):
+        board = chess.Board('2k5/1p1r4/p1p1p3/Q2pBn2/8/8/PPP2q2/1K5R b - - 8 32')
+        moves = [board.parse_san(s) for s in ('Rh7', 'Rd8')]
+        (offer, quiet), risky = tactics.exchange_weights(board, moves, [.33, .67], player="hikaru")
+        self.assertIn(0, risky)
+        self.assertGreater(offer, .25)
+        self.assertLess(offer, .33)
+        self.assertEqual(quiet, .67)
 
     def test_hikaru_clock_interpolation_preserves_real_zero(self):
         self.assertEqual(play.bullet_clocks(0, None, None), (60., 60.))
@@ -149,20 +211,20 @@ class Gameplay(unittest.TestCase):
         self.assertAlmostEqual(play.bullet_clocks(120, None, None)[0], 11.175)
 
     @patch.dict(os.environ, {'TOBY_DIR': 'fixture'})
-    def test_clock_estimates_only_for_extension_one_minute_bullet(self):
+    def test_clock_estimates_only_for_one_minute_bullet(self):
         with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
             players = Players(stack)
             board = chess.Board(BACK_RANK)
             predict = worker.return_value.predict
             n = board.legal_moves.count()
             predict.return_value = [1/n]*n
-            for profile, options in [('hiraku', {}), ('tal', dict(extension=True)),
-                                     ('hiraku', dict(extension=True, base=120)),
-                                     ('hiraku', dict(extension=True, increment=1)),
-                                     ('hiraku', dict(extension=True, control='rapid'))]:
+            for profile, options in [('tal', {}),
+                                     ('hiraku', dict(base=120)),
+                                     ('hiraku', dict(increment=1)),
+                                     ('hiraku', dict(control='rapid'))]:
                 players._distribution(profile, board, **options)
                 self.assertEqual(predict.call_args.args[3:], (None, None))
-            players._distribution('hiraku', board, extension=True)
+            players._distribution('hiraku', board)
             self.assertEqual(predict.call_args.args[3:], play.bullet_clocks(board.ply(), None, None))
 
     def test_order_and_history_unchanged(self):
@@ -188,8 +250,10 @@ class Gameplay(unittest.TestCase):
             with patch.object(play, 'adjust', wraps=play.adjust) as adjust:
                 players.pick('tal', board)
                 players.pick('hiraku', board, practice=True)
-                players.pick('hiraku', chess.Board(), extension=True)
-                adjust.assert_not_called()
+                players.pick('hiraku', chess.Board())
+                self.assertEqual([call.args[0] for call in adjust.call_args_list], ['tal', 'hikaru'])
+                self.assertEqual(predict.call_count, 2)
+                adjust.reset_mock()
                 predict.reset_mock()
                 for profile, target, control in [('tal', 2720, 'rapid'), ('hiraku', 3200, 'bullet')]:
                     req = Request(fen=BACK_RANK, personality=profile, target_elo=target)
@@ -206,9 +270,10 @@ class Gameplay(unittest.TestCase):
             for tag, name, clock in [('tal', 'tal', None), ('hiraku', 'hikaru', 3.)]:
                 for fen in (BACK_RANK, CORNER, '7k/8/6K1/8/8/8/8/R7 w - - 0 42'):
                     board = chess.Board(fen)
-                    moves, old, _ = players._distribution(tag, board, clock=clock,
-                        opponent_clock=5 if clock else None)
-                    new = play.adjust(name, board, moves, old, clock)
+                    with patch.object(play, "adjust", wraps=play.adjust) as adjust:
+                        moves, new, _ = players._distribution(tag, board, clock=clock,
+                            opponent_clock=5 if clock else None)
+                        old = adjust.call_args.args[3]
                     mates = [i for i, move in enumerate(moves) if board.san(move).endswith('#')]
                     before, after = [sum(w[i] for i in mates)/sum(w) for w in (old, new)]
                     print('extension mate probability', name, fen, round(before, 4), round(after, 4))
