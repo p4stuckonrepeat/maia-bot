@@ -23,12 +23,12 @@ content = content.replace("mode:'rapid',personality:'tal'", "mode:'bullet',perso
 content = content.replace('by your userscript manager when supported', 'in extension storage')
 out = ROOT / "downloads"
 out.mkdir(exist_ok=True)
-with ZipFile(out / f"Caruana-Bullet-{version}-Chrome.zip", "w", ZIP_DEFLATED) as bundle:
+with ZipFile(out / f"Toby-Alter-Ego-{version}-Chrome.zip", "w", ZIP_DEFLATED) as bundle:
     for name in ("manifest.json", "popup.html", "popup.js"):
         bundle.write(HERE / name, name)
     bundle.writestr("content.js", prefix + content + "\n})();\n")
     bundle.writestr("README.md", guide)
-with ZipFile(out / f"Tal-Caruana-{version}.zip", "w", ZIP_DEFLATED) as bundle:
+with ZipFile(out / f"Tal-Hikaru-{version}.zip", "w", ZIP_DEFLATED) as bundle:
     bundle.writestr("hiraku.user.js", script)
     bundle.writestr("Copy-Paste.txt", script)
     bundle.writestr("README.md", guide)

@@ -469,7 +469,9 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     def source():
         ref = REVISION if len(REVISION) == 40 else "two-profile-calibration"
         return {
-            "service": "ChessDS computer practice",
+            "service": "Toby Alter Ego computer practice",
+            "preset_sources": f"https://github.com/p4stuckonrepeat/maia-bot/blob/{ref}/players/ALTER-EGO.md",
+            "preset_data": "Based on Gaby © Yosha Iglesias, gaby.tribychess.org, Part B CC BY-NC 4.0",
             "source": f"https://github.com/p4stuckonrepeat/maia-bot/tree/{ref}",
             "notices": f"https://github.com/p4stuckonrepeat/maia-bot/blob/{ref}/DSC-NOTICES.md",
             "model_author": "Albert W. Hamood (ChessDS)",
@@ -480,6 +482,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         response.headers["Cache-Control"] = "no-store"
         return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
                     model="dsc-23m", uses_stockfish=False, search_calls=0,
+                    preset_engine="alter-ego-v1" if players else None,
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
                     bullet_revision=BULLET_REVISION if players else None,
@@ -712,13 +715,13 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     async def premoves(req: PremoveRequest, response: Response, x_move_key: str | None = Header(None)):
         move_key(x_move_key)
         if not players or not preset(req) or req.personality != "hiraku" or context(req) != "bullet":
-            raise HTTPException(422, "Caruana Bullet preset required")
+            raise HTTPException(422, "Hikaru Bullet preset required")
         board = position(req, bullet_history=True)
         if req.side != ("b" if board.turn else "w"):
             raise HTTPException(422, "Expected the computer to move")
         response.headers["Cache-Control"] = "no-store"
-        lines = await run_in_threadpool(players.plans, board, req.plan_depth)
-        return dict(player="caruana", fen=req.fen, lines=lines, plan_version=2, revision=REVISION,
+        lines = []  # Compatibility route. Alter Ego only decides on the actual turn.
+        return dict(player="hikaru", fen=req.fen, lines=lines, plan_version=2, revision=REVISION,
                     bullet_revision=BULLET_REVISION, history_plies=len(board.move_stack))
 
     @service.post("/move")
@@ -727,7 +730,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         started = time.monotonic()
         # Session pause belongs before inference and is cancellable without holding model locks.
         move_key(x_move_key)
-        extended = players and preset(req) and req.personality == "hiraku" and context(req) == "bullet"
+        extended = players and preset(req)
         board = position(req, bullet_history=extended)
         if players and preset(req):
             control = context(req)

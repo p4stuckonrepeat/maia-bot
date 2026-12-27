@@ -55,11 +55,11 @@ class Toby:
             return None
         return stream.readline()
 
-    def predict(self, board, moves, base, clock, opponent, timeout=.4):
-        prediction = self.submit(board, base, clock, opponent, timeout)
+    def predict(self, board, moves, base, clock, opponent, timeout=.4, **options):
+        prediction = self.submit(board, base, clock, opponent, timeout, **options)
         return prediction.result(moves) if prediction else None
 
-    def submit(self, board, base, clock, opponent, timeout):
+    def submit(self, board, base, clock, opponent, timeout, *, rating=2799, control="bullet", increment=0):
         # Called serially by the worker thread. Never queue work behind
         # a timed-out turn or use a late result on a different board.
         try:
@@ -70,7 +70,7 @@ class Toby:
             if self.process.poll() is not None:
                 return None
             request = dict(fen=board.root().fen(), moves=[m.uci() for m in board.move_stack],
-                           base=base, clock=clock, opponent=opponent)
+                           base=base, clock=clock, opponent=opponent, rating=rating, control=control, increment=increment)
             self.process.stdin.write(json.dumps(request).encode() + b"\n")
             self.process.stdin.flush()
             self.pending = Prediction(self, time.monotonic() + timeout)
@@ -94,58 +94,3 @@ class Toby:
             return values
         except (OSError, ValueError, TypeError, OverflowError):
             return None
-
-
-class QueuedPrediction:
-    """One bounded lookup. A late answer belongs only to its own future."""
-
-    def __init__(self, future, deadline):
-        self.future = future
-        self.deadline = deadline
-        self.used = False
-
-    def result(self, moves):
-        try:
-            values = self.future.result(timeout=max(0., self.deadline - time.monotonic()))
-        except TimeoutError:
-            self.future.cancel()
-            return None
-        if values is None or set(values) != set(moves):
-            return None
-        self.used = True
-        return [values[m] for m in moves]
-
-
-class SharedToby:
-    """Two live selectors share one serial pipe independently of local review."""
-
-    def __init__(self, worker):
-        from concurrent.futures import ThreadPoolExecutor
-        from threading import BoundedSemaphore
-        self.worker = worker
-        self.slots = BoundedSemaphore(2)
-        self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="bullet-toby")
-
-    def close(self):
-        self.pool.shutdown(wait=True, cancel_futures=True)
-
-    def submit(self, board, base, clock, opponent, timeout):
-        if not self.slots.acquire(blocking=False):
-            return None
-        deadline = time.monotonic() + timeout
-        try:
-            # Local tactical review pushes temporary moves on its own board.
-            future = self.pool.submit(self._predict, board.copy(), base, clock, opponent, deadline)
-        except BaseException:
-            self.slots.release()
-            raise
-        future.add_done_callback(lambda _: self.slots.release())
-        return QueuedPrediction(future, deadline)
-
-    def _predict(self, board, base, clock, opponent, deadline):
-        moves = list(board.legal_moves)
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            return None
-        values = self.worker.predict(board, moves, base, clock, opponent, timeout=remaining)
-        return dict(zip(moves, values)) if values is not None else None

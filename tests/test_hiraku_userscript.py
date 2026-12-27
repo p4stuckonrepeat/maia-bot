@@ -18,23 +18,16 @@ with sync_playwright() as p:
  window.fetch=async (url, opts)=>{
     if(url.endsWith('/health')){calls.push({type:'health'}); return new Response('{"ok":true}',{status:200})}
     const body=JSON.parse(opts.body);
-    if(url.endsWith('/premoves')){
-      calls.push({type:'plan',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
-      if(window.slow)await new Promise(r=>setTimeout(r,600));
-      if(window.offline)throw Error('offline');
-      return new Response(JSON.stringify({player:'caruana',plan_version:2,fen:body.fen,lines:window.empty?[]:window.endLines||[
-        {trigger:'a1a8',move:'e2e8',reason:'mate'},{trigger:'c7c5',move:'g1f3',reason:'book'},{trigger:'e7e5',move:'f1c4',reason:'book'}
-      ]}),{status:200});
-    }
+    if(url.endsWith('/premoves'))throw Error('Unexpected request');
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
     if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
     const uci=body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
-    const player=body.personality==='tal'?'tal':'caruana';
+    const player=body.personality==='tal'?'tal':'hikaru';
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
-      {backend_selector:'player-onnx-v1',player,backend_model:player+'/net.onnx',book_count:42};
+      {backend_selector:'alter-ego-v1',player,backend_model:'toby-2.1',book_count:42};
     return new Response(JSON.stringify({...meta,personality:body.personality,style_version:'tuned-v1',uci}),{status:200});
  };
  ''')
@@ -73,7 +66,7 @@ with sync_playwright() as p:
  dock.locator('.move').filter(has_text='Server busy').wait_for()
  page.wait_for_timeout(350)
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==4
- wait_button('Caruana').click()
+ wait_button('Hikaru').click()
  page.evaluate("reject=false")
  def set_fen(fen):
   page.evaluate("(fen)=>document.querySelector('wc-chess-board').setAttribute('fen',fen)",fen)
@@ -83,141 +76,19 @@ with sync_playwright() as p:
  def caption(text):
   dock.locator('.caption').filter(has_text=text).wait_for(timeout=3000)
  set_fen(before)
- caption('If c7c5')
- assert preview.count()==1
- assert 'Book' in dock.locator('.caption').inner_text()
- assert page.evaluate("calls.at(-1).type==='plan' && calls.at(-1).hasKey")
- wait_button('Next prepared line').click()
- caption('If e7e5')
- assert dock.locator('.move').inner_text()=='f1 → c4'
- wait_button('Next prepared line').click()
- caption('If c7c5')
- count=page.evaluate("calls.filter(c=>c.type==='move').length")
- set_fen(e5)
- caption('Prepared · e7e5')
- assert dock.locator('.move').inner_text()=='f1 → c4'
- assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
- # Prepare during our own turn. An opponent response may be rendered in
- # the same frame as the human move, with no intermediate board event.
- set_fen(FEN)
- caption('Book + net')
- page.wait_for_function("calls.at(-1).type==='plan' && calls.at(-1).body.fen.includes(' b KQkq - 0 1')")
- assert page.evaluate('calls.at(-1).body.history.moves')==['e2e4']
- count=page.evaluate("calls.filter(c=>c.type==='move').length")
- set_fen(e5)
- caption('Prepared · e7e5')
- assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
- set_fen(FEN)
- caption('Book + net')
- count=page.evaluate("calls.filter(c=>c.type==='plan').length")
- set_fen(before.replace(' - 0 1',' e3 0 1'))
- caption('If c7c5')
- assert page.evaluate("calls.filter(c=>c.type==='plan').length")==count
- set_fen(e5.replace('0 2','0 8'))
- caption('Book + net')
- set_fen(before)
- caption('If c7c5')
- dock.locator('.move').click()
- caption('Saved if c7c5')
- set_fen(e5)
- caption('Book + net')
- assert dock.locator('.move').inner_text()=='g1 → f3'
- page.evaluate("window.slow=true")
- set_fen(before)
- dock.locator('.move').filter(has_text='Preparing').wait_for(timeout=3000)
- set_fen(e5)
- caption('Book + net')
- page.wait_for_timeout(750)
- assert preview.count()==0 and dock.locator('.move').inner_text()=='g1 → f3'
- # A valid conditional line can beat a slower normal lookup, but never override it later.
- page.evaluate("window.slowMove=true")
- set_fen(before)
- dock.locator('.move').filter(has_text='Preparing').wait_for()
- set_fen(e5)
- caption('Prepared · e7e5')
- page.wait_for_timeout(1150)
- assert dock.locator('.move').inner_text()=='f1 → c4'
- # Empty forecasts and errors must never trigger a client-side replacement.
- page.evaluate("window.slow=false;window.slowMove=false;window.empty=true")
- set_fen(before)
- caption('No clear premove')
- assert preview.count()==0 and page.locator('svg.bot-overlay line').count()==0
- page.evaluate("window.empty=false;window.offline=true")
- set_fen(before.replace('0 1','0 4'))
- caption('Preview unavailable')
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
  assert preview.count()==0
- page.evaluate("""window.offline=false;window.endLines=[
-    {trigger:'a6a5',move:'c7c8q',reason:'promotion'},
-    {trigger:'a6a7',move:'c7c8r',reason:'promotion'}]""")
- set_fen("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
- caption('If a6a5 · Promotion')
- assert dock.locator('.move').inner_text()=='c7 → c8=Q'
- count=page.evaluate("calls.filter(c=>c.type==='move').length")
- set_fen("8/k1P5/2K5/8/8/8/8/8 w - - 1 53")
- caption('Prepared · a6a7')
- assert dock.locator('.move').inner_text()=='c7 → c8=R'
- assert page.evaluate("calls.filter(c=>c.type==='move').length")==count
- # A pinned line can continue after a promotion, including a skipped
- # animation frame. A stale sibling or an illegal continuation cannot win.
- page.evaluate("""window.endLines=[{trigger:'a6a5',move:'c7c8q',reason:'promotion',next:[
-   {trigger:'a5b4',move:'c8h3',reason:'conversion',next:[
-    {trigger:'b4a5',move:'h3a3',reason:'mate'},
-    {trigger:'b4a4',move:'h3h8',reason:'bogus'}]}]}]""")
- chain=chess.Board("8/2P5/k1K5/8/8/8/8/8 b - - 0 52")
- set_fen(chain.fen())
- caption('If a6a5 · Promotion · ×3')
- assert page.evaluate("calls.at(-1).body.plan_depth")==3
- tooltip=dock.locator('.output').get_attribute('title')
- assert 'b4a5 → h3a3' in tooltip and 'b4a4' not in tooltip
- dock.locator('.move').click()
- caption('Saved if a6a5')
- count=page.evaluate("calls.length")
- chain.push_uci('a6a5')
- set_fen(chain.fen())
- caption('Saved · play')
- chain.push_uci('c7c8q')
- set_fen(chain.fen())
- caption('If a5b4 · Winning endgame · ×2')
- chain.push_uci('a5b4')
- set_fen(chain.fen())
- caption('Prepared · a5b4')
- assert dock.locator('.move').inner_text()=='c8 → h3'
- chain.push_uci('c8h3')
- chain.push_uci('b4a5')
- set_fen(chain.fen())
- caption('Prepared · b4a5')
- assert dock.locator('.move').inner_text()=='h3 → a3'
- assert page.evaluate("calls.length")==count
- page.evaluate("""window.endLines=null;const clock=document.createElement('div');
- clock.className='clock-bottom clock-white';clock.textContent='0:09.2';document.body.append(clock)""")
- set_fen(before)
- caption('If c7c5')
- assert page.evaluate("calls.at(-1).body.plan_depth")==3
- page.evaluate("document.querySelector('.clock-bottom').textContent='0:11.0'")
- set_fen(before.replace('0 1','0 3'))
- caption('If c7c5')
- page.wait_for_function("calls.at(-1).body.plan_depth===2")
- wait_button('Settings').click()
- wait_button('Off').click()
- count=page.evaluate("calls.length")
- set_fen(before)
- dock.locator('.move').filter(has_text='Waiting').wait_for(timeout=3000)
- assert preview.count()==0 and page.evaluate("calls.length")==count
  set_fen(FEN)
- dock.locator('.caption').filter(has_text='Book + net').wait_for(timeout=3000)
- assert dock.locator('select').count()==0 and wait_button('Hikaru').count()==0
- for request in page.evaluate("calls.filter(c=>c.type==='move').map(c=>c.body)"):
-  assert 'strength_mode' not in request and request['instant_book']
-  assert request['target_elo']=={'tal':2720,'hiraku':3200}[request['personality']]
- wait_button('Close').click()
- # Caruana retries one transient 429 without duplicating requests on polling ticks.
+ caption('Gaby')
+ assert wait_button('Hikaru').count()==1
+ # Hikaru retries one transient 429 without duplicating requests on polling ticks.
  page.evaluate("window.rejectOnce=true")
  count=page.evaluate("calls.filter(c=>c.type==='move').length")
  set_fen(e5)
  caption('Player busy')
  page.wait_for_timeout(350)
  assert page.evaluate("calls.filter(c=>c.type==='move').length")==count+1
- caption('Book + net')
+ caption('Gaby')
  assert page.evaluate("calls.filter(c=>c.type==='move').length")==count+2
  # A changed board cancels the scheduled retry.
  page.evaluate("window.rejectOnce=true")
@@ -229,7 +100,7 @@ with sync_playwright() as p:
  page.wait_for_timeout(1150)
  assert page.evaluate("calls.length")==count
  set_fen(FEN)
- caption('Book + net')
+ caption('Gaby')
  # Reproduce a full observed trail, then a takeback, a branch and a reset.
  board=chess.Board()
  for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6'.split():
@@ -258,5 +129,5 @@ with sync_playwright() as p:
  page.add_script_tag(path=str(JS))
  assert page.locator('#hk-panel').count()==0 and page.evaluate('calls.length')==0
  assert not failures,failures
- print('Tal and Caruana only: API, private key, both profiles, conditional premoves, retained saved move, bounded Bullet retry, live-route guard PASS')
+ print('Tal and Hikaru only: API, private key, both profiles, Alter Ego, retained saved move, bounded Bullet retry, live-route guard PASS')
  b.close()

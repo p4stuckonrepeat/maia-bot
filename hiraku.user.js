@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Hiraku
-// @description  Tal and Caruana for Chess.com Play Bots.
+// @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      5.11.0
+// @version      6.0.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -51,11 +51,11 @@
 
   const profiles = {
     tal:{name:'Tal',target:2720,player:'tal',color:'#ffbc88'},
-    hiraku:{name:'Caruana',target:3200,player:'caruana',color:'#87e4d2'}
+    hiraku:{name:'Hikaru',target:3200,player:'hikaru',color:'#87e4d2'}
   };
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
-    preview:{off:'Off',on:'On'},position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',preview:'off',position:'top'};
+    position:{top:'Top',bottom:'Bottom'}};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',position:'top'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
@@ -65,18 +65,14 @@
     }
 
   }
-  function bulletPlans(){
+  function bulletPreset(){
     return settings.mode==='bullet' && settings.personality==='hiraku';
-  }
-  function defaultPreview(){
-    try{if(localStorage.getItem('hk_preview')===null)settings.preview=bulletPlans()?'on':'off'}catch{}
   }
   function restoreProfile(){
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
     let saved;
     try{saved=localStorage.getItem('hk_profile_'+settings.mode)}catch{}
     settings.personality=Object.hasOwn(profiles,saved)?saved:fallback;
-    defaultPreview();
   }
   restore();
   restoreProfile();
@@ -87,11 +83,10 @@
     settings[k]=v;
     if(k==='mode')restoreProfile();
     if(k==='personality'){
-      defaultPreview();
-      try{localStorage.setItem('hk_profile_'+settings.mode,v)}catch{}
+        try{localStorage.setItem('hk_profile_'+settings.mode,v)}catch{}
     }
     try{localStorage.setItem('hk_'+k,v)}catch{}
-    if(['mode','personality','side','preview'].includes(k))clearPremove();
+    if(['mode','personality','side'].includes(k))clearPremove();
     highlight(); reset(); tick();
   }
   const host = document.createElement('div');
@@ -206,7 +201,7 @@
       b.onclick=()=>choose(k,v);buttons.push({b,k,v});
     }
   }
-  group(dock,'Profile','personality',{tal:'Tal',hiraku:'Caruana'});
+  group(dock,'Profile','personality',{tal:'Tal',hiraku:'Hikaru'});
   const output=add(dock,'button','output'),cap=add(output,'span','caption');
   add(cap,'i','dot');
   const subtitle=add(cap,'span'),moveLabel=add(output,'span','move');
@@ -215,10 +210,6 @@
     const b=add(parent,'button','icon');
     b.setAttribute('aria-label',title);icon(b,path);return b;
   }
-  const nextLine=add(dock,'button','next-line');
-  nextLine.hidden=true;
-  nextLine.setAttribute('aria-label','Next prepared line');
-  nextLine.title='Show another prepared reply';
   const gear=iconButton(dock,'Settings','M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0');
   const dialog=add(root,'dialog'),sheet=add(dialog,'div','sheet');
   dialog.setAttribute('aria-label','Practice settings');
@@ -227,8 +218,8 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  add(sheet,'small','note','Caruana Bullet only. Up to three replies can be ready in a row. Dashed arrows need the indicated computer move. Use › to cycle lines. Tap to pin one in red. Make each move yourself.');
-  for(const [k,title] of Object.entries({mode:'Time control',preview:'Smart premoves',side:'Your color',position:'Toolbar'})){
+  add(sheet,'small','note','Alter Ego · Tal 1958 and Hikaru 2015. Gaby openings, then Toby 2.1. Make each move yourself.');
+  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
   add(sheet,'small','note','Save one move (g1f3) or enter their move first (e2e4 c7c5). Play the saved move manually.');
@@ -290,13 +281,7 @@
   dialog.oncancel=()=>{input.value=''};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
   output.onclick=()=>{
-    if(arrowKind==='preview'||arrowKind==='saved'){
-      const snap=snapshot();
-      if(!snap||snap.key!==lastKey||snap.board!==overlay.board){tick();return}
-      if(arrowKind==='saved')clearPremove();
-      else savePremove(uci(suggestion),snap,previewTrigger,prepared?.lines.get(previewTrigger)?.next);
-      reset();tick();return;
-    }
+    if(arrowKind==='saved'){clearPremove();reset();tick();return}
     if(failed&&credential){reset();tick()}else openSettings();
   };
   form.onsubmit=e=>{
@@ -605,8 +590,7 @@
   }
 
   function moveBody(snap,personality){
-    const bullet=personality==='hiraku' && settings.mode==='bullet';
-    const trail=bullet?snap.state.trail:snap.state.trail.slice(-7);
+    const trail=snap.state.trail;
     const history=trail.length ? {root_fen:trail[0].fen,moves:trail.map(t=>t.move)} : undefined;
     return {fen:snap.state.fen,history,personality,instant_book:true,time_control:settings.mode,
       target_elo:profiles[personality].target,
@@ -621,16 +605,15 @@
     }
   }
 
-  let savedAt=null, savedNext=null, arrowKind='', previewTrigger='', savedTrigger='';
-  function savePremove(move,snap,trigger='',next=null){
-    savedNext=next;
+  let savedAt=null, arrowKind='', savedTrigger='';
+  function savePremove(move,snap,trigger=''){
     savedAt={...snap,profile:settings.personality,mode:settings.mode};
     savedMove=move;savedTrigger=trigger;
     savedInput.value=trigger ? trigger+' '+move : move;
     savedInput.setCustomValidity('');
   }
   function clearPremove(){
-    savedAt=null;savedNext=null;savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
+    savedAt=null;savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
   }
   function isReply(previous,snap){
     return previous.board===snap.board && previous.state.id===snap.state.id &&
@@ -656,134 +639,8 @@
        expected.castle!==actual.castle||expected.half!==actual.half||expected.full!==actual.full)return false;
     return expected.ep===actual.ep||(!genMoves(expected).some(m=>m.ep)&&!genMoves(actual).some(m=>m.ep));
   }
-  function matchesPlan(expected,actual){
-    if(!samePosition(expected,actual))return false;
-    // A skipped frame has no trail. When moves were observed they must
-    // agree with the forecast, even if a transposition has the same FEN.
-    const n=Math.min(expected.trail.length,actual.trail.length);
-    return !n || actual.trail.slice(-n).every((t,i)=>t.move===expected.trail.at(i-n).move);
-  }
-  function sameGame(a,b){
-    return a.board===b.board && a.state.id===b.state.id && a.side===b.side;
-  }
-  const reasons=new Map([['recapture','Recapture'],['book','Book'],['forced','Forced'],
-    ['evasion','Check reply'],['mate','Mate'],['defense','Defense'],
-    ['promotion','Promotion'],['conversion','Winning endgame']]);
-  function planDepth(snap){
-    // Use only an identifiable, visible clock for our side. Some bot
-    // boards have no timer, so simple endings always get full depth.
-    if(snap.state.b.filter(Boolean).length<=7)return 3;
-    for(const node of document.querySelectorAll(clockSel+bottom+', '+bottom+' '+clockSel)){
-      if(!node.getClientRects().length || color(node)!==snap.side)continue;
-      const text=node.innerText.trim();
-      const m=/^(?:(\d{1,2}):)?([0-5]?\d)(?:[.,](\d{1,3}))?$/.exec(text);
-      if(!m || (!m[1]&&!m[3]))continue;
-      const seconds=Number(m[1]||0)*60+Number(m[2])+Number('0.'+(m[3]||0));
-      return seconds<=10?3:2;
-    }
-    return 2;
-  }
-  function parseLines(state,rows,depth){
-    const lines=new Map();
-    if(!depth||!Array.isArray(rows)||!rows.length||rows.length>3)return lines;
-    const replies=genMoves(state);
-    for(const row of rows){
-      if(!reasons.has(row?.reason)||lines.has(row.trigger))continue;
-      const trigger=replies.find(m=>uci(m)===row.trigger);
-      if(!trigger)continue;
-      const after=project(state,trigger);
-      const move=genMoves(after).find(m=>uci(m)===row.move);
-      if(!move)continue;
-      const next=depth>1 && row.next ? parseLines(project(after,move),row.next,depth-1) : new Map();
-      const length=1+Math.max(0,...[...next.values()].map(l=>l.length));
-      lines.set(row.trigger,{move,after,reason:reasons.get(row.reason),next,length});
-    }
-    return lines;
-  }
-  let prepared=null;
-  function startPlan(snap){
-    prepared?.job.abort();
-    const job=new AbortController();
-    const plan=prepared={snap,job,lines:new Map(),index:0,waiting:true};
-    const depth=planDepth(snap);
-    plan.done=json(SERVER+'/premoves',{
-      method:'POST',cache:'no-store',
-      headers:{'Content-Type':'application/json','X-Move-Key':credential},
-      body:JSON.stringify({...moveBody(snap,'hiraku'),plan_depth:depth})
-    },4000,job.signal).then(data=>{
-      if(prepared!==plan||job.signal.aborted||!allowed())return;
-      if(data.player!=='caruana'||data.plan_version!==2||data.fen!==snap.state.fen||
-         !Array.isArray(data.lines)||data.lines.length>3)throw Error();
-      plan.lines=parseLines(snap.state,data.lines,depth);
-    }).catch(err=>{
-      plan.lines.clear();
-      plan.error=err.message==='401'?'Check key':'Preview unavailable';
-    }).finally(()=>{plan.waiting=false});
-    return plan;
-  }
-  function lookAhead(snap,move,next=null){
-    if(!bulletPlans()||settings.preview!=='on'||!credential||!snap.mine||snap.side==='auto')return;
-    const state=project(snap.state,move);
-    if(!genMoves(state).length)return;
-    const target={...snap,state,mine:false};
-    if(!next?.size){startPlan(target);return}
-    prepared?.job.abort();
-    prepared={snap:target,job:new AbortController(),lines:next,index:0,waiting:false,done:Promise.resolve()};
-  }
-  function describeBranch(trigger,line,indent=''){
-    const rows=[indent+'If '+trigger+' → '+uci(line.move)+' · '+line.reason];
-    for(const [t,next] of line.next)rows.push(describeBranch(t,next,indent+'    '));
-    return rows.join('\n');
-  }
-  function showLine(snap){
-    const {lines,index}=prepared;
-    const [trigger,line]=[...lines][index];
-    previewTrigger=trigger;
-    displayArrow(snap,line.move,'preview');
-    const chain=line.length>1?' · ×'+line.length:'';
-    show('ready',formatMove(uci(line.move)),'If '+trigger+' · '+line.reason+chain);
-    nextLine.hidden=lines.size<2;
-    nextLine.textContent=(index+1)+'/'+lines.size+' ›';
-    output.title=describeBranch(trigger,line);
-    connection.textContent='Caruana · '+lines.size+' prepared';
-  }
-  nextLine.onclick=()=>{
-    const snap=snapshot();
-    if(!prepared?.lines.size||!snap||snap.mine||snap.key!==lastKey||
-       !sameGame(prepared.snap,snap)||arrowKind!=='preview')return;
-    prepared.index=(prepared.index+1)%prepared.lines.size;
-    showLine(snap);
-  };
-  async function prepare(snap){
-    const plan=prepared||startPlan(snap);
-    if(!plan.lines.size)show('busy','Preparing…','Caruana Bullet');
-    await plan.done;
-    if(prepared!==plan||plan.job.signal.aborted||!allowed()||lastKey!==snap.key||
-       snapshot()?.key!==snap.key||findBoard()!==snap.board)return;
-    if(!plan.lines.size){
-      connection.textContent=plan.error||'No clear premove';
-      show(plan.error?'error':'idle','Waiting',connection.textContent);return;
-    }
-    showLine(snap);
-  }
-  function usePlan(plan,snap,moves){
-    if(prepared!==plan||plan.job.signal.aborted||!sameGame(plan.snap,snap))return false;
-    for(const [trigger,line] of plan.lines){
-      if(!matchesPlan(line.after,snap.state))continue;
-      const legal=moves.find(m=>uci(m)===uci(line.move));
-      if(!legal)return false;
-      reset();lastKey=snap.key;arrowKind='engine';suggestion=legal;
-      output.title=line.reason+' · Caruana prepared this reply to '+trigger;
-      show('ready',formatMove(uci(legal)),'Prepared · '+trigger);
-      paint(snap);countGame(snap.state.id);
-      lookAhead(snap,legal,line.next);return true;
-    }
-    return false;
-  }
-  function reset(keepPlan=false){
-    if(!keepPlan){prepared?.job.abort();prepared=null}
-    nextLine.hidden=true;
-    arrowKind='';previewTrigger='';
+  function reset(){
+    arrowKind='';
     pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
   function snapshot(){
@@ -794,14 +651,12 @@
     const state=readPosition(board,id);if(!state)return;
     const side=settings.side==='auto'?detectSide(board):settings.side;
     const mine=side==='auto'||side===state.side;
-    return {board,state,mine,side,key:[id,state.fen,side,settings.personality,settings.mode,settings.preview].join('|')};
+    return {board,state,mine,side,key:[id,state.fen,side,settings.personality,settings.mode].join('|')};
   }
   function displayArrow(snap,move,kind){
     suggestion=move;arrowKind=kind;drawing='';
-    const saved=kind==='saved';
-    output.title=saved?'Cancel saved premove':'Confirm and save this premove';
-    const trigger=saved?savedTrigger:previewTrigger;
-    const label=trigger && !snap.mine ? (saved?'Saved if ':'If ')+trigger
+    output.title='Cancel saved move';
+    const label=savedTrigger && !snap.mine ? 'Saved if '+savedTrigger
                                      : (snap.mine?'Saved · play':'Saved · cancel');
     show('ready',formatMove(uci(move)),label);
     paint(snap);
@@ -811,9 +666,8 @@
     const geometry=[board.getBoundingClientRect().width,flipped(board),board.getAttribute('orientation')].join('|');
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelector('line'))return;
     overlay.clear();drawing=geometry;
-    const dashed=arrowKind==='preview';
-    const color=arrowKind==='saved'?'#ff4242':dashed?'#a9b2c0':profiles[settings.personality].color;
-    overlay.arrow(suggestion.from,suggestion.to,color,{dashed});
+    const color=arrowKind==='saved'?'#ff4242':profiles[settings.personality].color;
+    overlay.arrow(suggestion.from,suggestion.to,color);
   }
 
   const formatMove=u=>u.slice(0,2)+' → '+u.slice(2,4)+(u.length===5?'='+u[4].toUpperCase():'');
@@ -821,7 +675,7 @@
   async function tick(){
     if(!allowed()){
       if(savedAt)clearPremove();
-      if(lastKey||pending||prepared)reset();
+      if(lastKey||pending)reset();
       host.hidden=true;
       return;
     }
@@ -829,36 +683,26 @@
     if(document.hidden)return;
     let snap;
     try{snap=snapshot()}catch{}
-    if(!snap){if(lastKey||prepared)reset();show('idle','No board','Computer practice');return}
+    if(!snap){if(lastKey)reset();show('idle','No board','Computer practice');return}
     const {state,mine,key}=snap;
     ourTurn=mine;
-    if((lastGame && lastGame!==state.id)||(prepared && !sameGame(prepared.snap,snap)))reset();
+    if(lastGame && lastGame!==state.id)reset();
     // A confirmed move belongs to this position and at most one opponent reply.
     if(savedAt){
       if(savedAt.profile!==settings.personality || savedAt.mode!==settings.mode)clearPremove();
-      else if(isReply(savedAt,snap))savePremove(savedMove,snap,'',savedNext);
+      else if(isReply(savedAt,snap))savePremove(savedMove,snap);
       else if(savedAt.board!==snap.board||savedAt.state.id!==state.id||
               savedAt.side!==snap.side||savedAt.state.fen!==state.fen)clearPremove();
     }
     lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
-    if(!mine && snap.side!=='auto' && bulletPlans() && settings.preview==='on' && credential &&
-       (!woke || busyWarm)){
-      reset();show('busy','Starting…','Waiting for server');warm();return;
-    }
     if(!mine && snap.side!=='auto'){
-      const reuse=prepared && !savedMove && bulletPlans() && settings.preview==='on' &&
-        sameGame(prepared.snap,snap) && matchesPlan(prepared.snap.state,state);
-      reset(reuse);lastKey=key;
+      reset();lastKey=key;
       if(savedMove){
         const move=findPremove(state,savedMove,savedTrigger);
         if(move){displayArrow(snap,move,'saved');return;}
         clearPremove();
-      }
-      if(settings.preview==='on' && bulletPlans()){
-        if(!credential){show('idle','Connect','Existing move key');return}
-        return prepare(snap);
       }
       show('idle','Waiting',side+' to move');
       return;
@@ -870,34 +714,19 @@
       const saved=moves.find(m=>uci(m)===savedMove);
       if(saved){
         reset();lastKey=key;displayArrow(snap,saved,'saved');
-        if(savedNext?.size)lookAhead(snap,saved,savedNext);
         return;
       }
       clearPremove();
     }
-    // The animation may skip the intermediate frame. Only keep a pending
-    // request if the new position is exactly one legal reply to its root.
-    let late=null;
-    if(prepared && bulletPlans() && settings.preview==='on' && sameGame(prepared.snap,snap)){
-      if(usePlan(prepared,snap,moves))return;
-      const root=prepared.snap.state;
-      if(prepared.waiting && genMoves(root).some(m=>matchesPlan(project(root,m),state)))late=prepared;
-    }
-    if(lastKey)reset(!!late);
+    if(lastKey)reset();
     if(!credential){show('idle','Connect','Existing move key');return;}
     if(!woke){show('busy','Starting…','Warming the existing API');warm();return;}
     if(busyWarm){show('busy','Starting…','Waiting for server');return;}
-    // One ordinary request for an uncovered position.
-    reset(!!late);lastKey=key;
+    reset();lastKey=key;
     const job=pending=new AbortController(),personality=settings.personality,p=profiles[personality];
     const requestMode=settings.mode, started=performance.now();
     const current=()=>allowed()&&!job.signal.aborted&&pending===job&&
       snapshot()?.key===key&&findBoard()===snap.board;
-    // Never delay an ordinary request for a forecast. A late server plan
-    // can win the race only while this same turn is still unresolved.
-    if(late)late.done.then(()=>{
-      if(current() && prepared===late && !savedMove)usePlan(late,snap,moves);
-    });
     show('busy','Thinking…',side);
     connection.textContent='Requesting move…';
     try{
@@ -910,7 +739,7 @@
       let d;
       try{d=await request()}
       catch(error){
-        if(error.message!=='429'||!bulletPlans()||!current())throw error;
+        if(error.message!=='429'||!bulletPreset()||!current())throw error;
         // Respect the service's retry interval. Never queue another retry
         // or resubmit a move after the board, settings or game changed.
         const wait=Number(error.retryAfter??1);
@@ -922,19 +751,17 @@
         d=await request();
       }
       if(!current())return;
-      const matches=d.backend_selector==='player-onnx-v1'&&d.player===p.player&&d.backend_model===p.player+'/net.onnx';
+      const matches=d.backend_selector==='alter-ego-v1'&&d.player===p.player&&d.backend_model==='toby-2.1';
       if(!matches||d.personality!==personality||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
       const move=moves.find(m=>uci(m)===d.uci);
       if(!move)throw Error('Illegal move');
-      if(late && prepared===late){late.job.abort();prepared=null}
       drawing='';arrowKind='engine';suggestion=move;
       const ms=Math.round(performance.now()-started);
-      const source=d.book_count>0?'Book + net':'Network';
+      const source=d.book_count>0?'Gaby':'Toby 2.1';
       connection.textContent=source+' · '+ms+' ms';
       output.title=p.name+' · '+source+' · '+d.uci+' · '+ms+' ms total';
       show('ready',formatMove(d.uci),source+' · '+ms+' ms');
       paint(snap);countGame(state.id);
-      lookAhead(snap,move);
     }catch(err){
       if(!current())return;
       const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',

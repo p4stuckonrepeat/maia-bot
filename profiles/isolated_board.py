@@ -379,7 +379,9 @@ def mount_practice_board(service, picker, *, timed=False):
     def practice_page():
         page = Path(__file__).with_name("isolated_board.html").read_text(encoding="utf-8")
         if os.getenv("PRACTICE_PLAYERS") == "1":
-            page = page.replace("Hikaru", "Caruana").replace("Hiraku", "Caruana")
+            page = page.replace("Hiraku", "Hikaru Nakamura (2015)").replace("Computer practice", "Toby · Alter Ego")
+            page = page.replace("the opponent commits its own moves.", "the opponent commits its own moves. "
+                                "Based on Gaby © Yosha Iglesias, gaby.tribychess.org · Part B CC BY-NC 4.0.")
         headers = NO_CACHE | {
             "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; "
             "style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; "

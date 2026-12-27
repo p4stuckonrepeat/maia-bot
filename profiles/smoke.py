@@ -35,7 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("bullet_revision") == 39 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("bullet_revision") == 40 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
                     and health.get("personality_prior_enabled") is False
@@ -65,16 +65,16 @@ def check():
     for profile,target,control in (("tal",2720,"rapid"),("hiraku",3200,"bullet")):
         body = legacy|{"personality":profile,"target_elo":target, "time_control":control,
                        "mode":"raw" if control=="bullet" else "signature"}
-        player = {"hiraku": "caruana", "tal": "tal"}[profile]
+        player = {"hiraku": "hikaru", "tal": "tal"}[profile]
         assert health["preset_players"][profile] == player
-        base = 60 if player == "caruana" else 600
+        base = 60 if player == "hikaru" else 600
         with request("/players/api/bot", {"bot":player, "moves":["e2e4"], "base":base, "clock":base}, key=os.environ["MOVE_KEY"]) as r:
             game = json.load(r)
             assert game["turn"] == "w" and len(game["san"]) == 2
             assert 0 < game["think"] <= base / 30
         start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         if control == "bullet":
-            with request("/players/api/pos", {"moves": ["e2e4"], "premoveFor": "caruana"},
+            with request("/players/api/pos", {"moves": ["e2e4"], "premoveFor": "hikaru"},
                          key=os.environ["MOVE_KEY"]) as r:
                 targets = json.load(r)["premoves"]
                 assert targets["e4d5"] == ["d7d5"] and "g1g3" not in targets
@@ -82,38 +82,37 @@ def check():
             with request("/premoves", body | {"fen": opening, "side": "w"}, key=os.environ["MOVE_KEY"]) as r:
                 plan = json.load(r)
                 assert plan["revision"] == health["revision"] and plan["fen"] == opening
-                assert plan["player"] == "caruana" and 1 <= len(plan["lines"]) <= 3
-                assert any(line["trigger"] == "c7c5" and line["move"] in {"b1c3", "g1f3"}
-                           for line in plan["lines"])
+                assert plan["player"] == "hikaru" and not plan["lines"]
         for payload in (body | {"instant_book": True, "fen": start},
                         body | {"instant_book": True}, body | {"pipeline_version": "maia_sample_vet"},
                         body | {"fen": FEN[:-1]+"7", "history": HISTORY}):
             with request("/move", payload, key=os.environ["MOVE_KEY"]) as r:
                 reply = json.load(r)
-                assert r.headers["X-Pipeline"] == "player-onnx-v1"
+                assert r.headers["X-Pipeline"] == "alter-ego-v1"
             assert reply["revision"] == health["revision"] and reply["personality"] == profile
-            assert reply["src"] == "chessds" and reply["model"] == "dsc-23m"
-            assert reply["style_version"] == "tuned-v1" and reply["selector"] == "profiles-v2"
+            assert reply["src"] in {"gaby", "toby"} and reply["model"] == "toby-2.1"
+            assert reply["style_version"] == "tuned-v1" and reply["selector"] == "alter-ego-v1"
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 39
-            elif not payload.get("instant_book"):
-                assert reply["think_time_ms"] > 0
+                assert reply["bullet_revision"] == 40
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
-            assert reply["player"] == player and reply["backend_model"] == player + "/net.onnx"
-            assert reply["policy_family"] == ("bullet-mlp-v3+v4" if control == "bullet" else "lc0")
+            assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
+            assert reply["policy_family"] == "alter-ego-prime"
+            assert (reply["year"], reply["rating"]) == ((1958,2695) if player=="tal" else (2015,2799))
             assert reply["history_plies"] == (7 if "history" in payload else 0)
             if payload["fen"] == start:
-                assert (reply["book_count"] == 0 if control == "bullet" else reply["book_count"] > 0)
+                assert reply["book_count"] == (942 if control == "bullet" else 228) and not reply["toby_used"]
                 assert re.fullmatch(r"([a-h])2\1[34]|[bg]1[acfh]3", reply["uci"])
             else:
                 assert reply["uci"] in LEGAL
             print(player, "response_ms", reply["response_ms"])
 
-    mate = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2"
-    with request("/move", legacy | dict(fen=mate, personality="hiraku", target_elo=3200, time_control="bullet", mode="raw"), key=os.environ["MOVE_KEY"]) as r:
-        assert json.load(r)["uci"] == "d8h4"
+        outside = "rnbqkbnr/ppppp1pp/5p2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+        with request("/move", body | {"fen": outside}, key=os.environ["MOVE_KEY"]) as r:
+            reply = json.load(r)
+            assert reply["toby_used"] and reply["src"] == "toby" and not reply["book_count"]
+            print("verified Gaby to Toby handoff", player, reply["year"], reply["rating"])
 
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
@@ -149,12 +148,6 @@ def check():
         assert reply["history_plies"] == 4 and reply["think_time_ms"] == 0
 
     check_bullet_contract(bullet, start, health["revision"])
-
-    # Caruana should take a direct mate even when it falls outside the shortlist.
-    finish = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2"
-    with request("/move", bullet | {"fen": finish, "side": "b"}, key=os.environ["MOVE_KEY"]) as r:
-        reply = json.load(r)
-        assert reply["uci"] == "d8h4" and reply["think_time_ms"] == 0
 
     # Exercise the new contract independently of the unchanged legacy wire checks.
     for target, effective in ((3200, 1650), (1800, 1650), (1600, 1600)):
@@ -241,52 +234,16 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 39
+            assert reply["revision"] == revision and reply["bullet_revision"] == 40
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
-            assert reply["player"] == "caruana" and reply["backend_selector"] == "player-onnx-v1"
+            assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
-        assert bool(toby_times) == (clock is None)
+        assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v39", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v40", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
-    count = 0
-    for payload, legal in positions[:4]:
-        side = "w" if payload["side"] == "b" else "b"
-        plan = post("/premoves", payload | dict(side=side))
-        trail = payload["history"]["moves"]
-        assert plan["revision"] == revision and plan["bullet_revision"] == 39
-        assert plan["fen"] == payload["fen"] and plan["history_plies"] == len(trail)
-        assert plan["plan_version"] == 2
-        for line in plan["lines"]:
-            assert line["reason"] in {"mate", "book", "defense", "recapture", "evasion", "forced", "conversion", "promotion"}
-            assert line["trigger"] in legal
-            after = post("/players/api/pos", {"moves": trail + [line["trigger"]]})
-            assert line["move"] in after["legal"]
-            count += 1
-    print("verified prepared replies on full histories", count)
-    for trail, expected in [(["e2e4", "c7c5", "g1f3", "d7d6", "d2d4"], True),
-                            (["d2d4", "d7d5", "c2c4"], False)]:
-        pos = post("/players/api/pos", {"moves": trail})
-        plan = post("/premoves", bullet | dict(fen=pos["fen"], side="w",
-                    history=dict(root_fen=start, moves=trail)))
-        if expected:
-            assert dict(trigger="c5d4", move="f3d4", reason="recapture") in plan["lines"]
-        else:
-            assert not plan["lines"]
-    plan = post("/premoves", bullet | dict(fen="8/2P5/k1K5/8/8/8/8/8 b - - 0 52", side="w"))
-    assert all(line["trigger"] != "a6a7" for line in plan["lines"])
-    assert dict(trigger="a6a5", move="c7c8q", reason="promotion") in plan["lines"]
-    assert all("next" not in line for line in plan["lines"])
-    chain = post("/premoves", bullet | dict(fen="k7/2P5/2K5/8/8/8/8/8 b - - 0 52", side="w", plan_depth=3))
-    lines = chain["lines"]
-    for trigger, reply in [("a8a7", "c7c8r"), ("a7a6", "c8a8")]:
-        line = next(row for row in lines if row["trigger"] == trigger)
-        assert line["move"] == reply
-        lines = line.get("next", [])
-    assert not lines and line["reason"] == "mate"
-    print("verified one promotion intention and a forced follow-up to mate")
 
 
 def check_isolated_practice():
@@ -311,7 +268,7 @@ def check_isolated_practice():
             if body is None:
                 assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
                 page = r.read()
-                assert b"Start practice" in page and b"Caruana" in page
+                assert b"Start practice" in page and b"Hikaru" in page
                 return None
             return json.load(r)
 

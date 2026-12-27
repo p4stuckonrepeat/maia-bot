@@ -26,4 +26,8 @@
 !bot/memory.py
 !bot/style_memory.py
 !players/
-!players/**
+!players/toby/
+!players/toby/**
+!players/src/
+!players/src/board.html
+!profiles/alter_egos.json
