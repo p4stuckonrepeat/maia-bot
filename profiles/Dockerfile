@@ -54,7 +54,7 @@ COPY calibration/human-stats.json calibration/
 COPY calibration/pilot/settings.json calibration/pilot/
 COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py bot/memory.py bot/style_memory.py bot/
 COPY profiles/toby_style.py profiles/toby_style.json profiles/prepared.py profiles/test_toby_style.py profiles/
-COPY profiles/extension_play.py profiles/test_extension_play.py profiles/
+COPY profiles/extension_tactics.py profiles/extension_play.py profiles/test_extension_play.py profiles/
 COPY profiles/players.py profiles/alter_egos.json profiles/test_alter_egos.py profiles/
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/

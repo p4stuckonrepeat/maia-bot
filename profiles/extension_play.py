@@ -3,9 +3,10 @@ import math
 
 import chess
 
+from .extension_tactics import hikaru_weights, tal_weights
 from .toby_style import START_PLY
 
-VERSION = "continuation-1"
+VERSION = "continuation-2"
 FEATURES = {
     "tal": ("pawn_break", "king_pressure", "backward_quiet", "new_threat", "second_target"),
     "hikaru": ("opened_route", "prepared_square", "reinforced_target", "same_piece_again",
@@ -16,6 +17,27 @@ COEFFICIENTS = {
     "tal": (.04871, .02476, -.06268, .08982, -.03693),
     "hikaru": (.05250, .12262, .05808, .08821, -.02729, .09174, .02388),
 }
+
+
+# Paired median seconds remaining in Hikaru's 1+0 sample. Start, then
+# ten-ply bins centered on 5, 15, ..., 155. Freeze the sparse final tail.
+BULLET_CLOCKS = (
+    (60., 60.), (59.4, 58.1), (57.4, 55.3), (54.1, 50.7), (49.5, 44.5),
+    (44.4, 37.6), (38.6, 30.7), (33.2, 24.3), (27.7, 18.8), (23., 14.8),
+    (19.1, 12.), (15.9, 9.3), (12.75, 6.8), (9.6, 5.1), (7.6, 3.7),
+    (5.8, 2.3), (5., 2.3),
+)
+
+
+def bullet_clocks(ply, clock, opponent):
+    """Toby masks both clock features when either one is missing."""
+    if clock is not None and opponent is not None:
+        return clock, opponent
+    index = min(len(BULLET_CLOCKS)-1, ply/5 if ply < 5 else (ply+5)/10)
+    k = min(len(BULLET_CLOCKS)-2, int(index))
+    a, b = BULLET_CLOCKS[k:k+2]
+    own, other = (x + (y-x)*(index-k) for x, y in zip(a, b))
+    return own if clock is None else clock, other if opponent is None else opponent
 
 
 def recent(board):
@@ -150,4 +172,8 @@ def adjust(name, board, moves, weights, clock):
         coef = COEFFICIENTS[name]
         weights = [w * math.exp(max(-.45, min(.45, sum(c*f for c, f in zip(coef, row)))))
                    for w, row in zip(weights, features(name, board, moves))]
+    if name == "tal":
+        weights = tal_weights(board, moves, weights)
+    else:
+        weights = hikaru_weights(board, moves, weights, clock)
     return finishes(board, moves, weights, clock)
