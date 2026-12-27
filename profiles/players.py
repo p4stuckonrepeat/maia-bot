@@ -16,7 +16,7 @@ from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 43
+BULLET_REVISION = 44
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -170,6 +170,10 @@ class Players:
                 raise HTTPException(503, "Invalid repertoire entry")
         else:
             count = 0
+            # Fill gaps only for model conditioning. The real clock still controls
+            # pacing, prep eligibility, confidence thresholds and request identity.
+            if extension and profile == "hiraku" and control == "bullet" and base == 60 and not increment:
+                clock, opponent_clock = extension_play.bullet_clocks(board.ply(), clock, opponent_clock)
             if not self.worker.acquire(timeout=0. if speculative else 2.):
                 raise player_busy()
             try:

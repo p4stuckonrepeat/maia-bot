@@ -7,7 +7,7 @@ from unittest.mock import patch
 import chess
 import numpy as np
 
-from . import prepared, toby_style
+from . import extension_play, prepared, toby_style
 from fastapi import Response
 from .practice_http import Request
 from .players import Players
@@ -117,8 +117,10 @@ class PreparationTests(unittest.TestCase):
                                   clock_ms=3400, opponent_clock_ms=other)
                     players.reply(req, board, Response(), 'test', 'bullet')
                     keys.append(run.call_args.args[0])
+                    actual = None if other is None else other/1000
+                    self.assertEqual(keys[-1][-2], actual)
                     self.assertEqual(predict.call_args.args[2:],
-                                     (60, 3.4, None if other is None else other/1000))
+                                     (60, *extension_play.bullet_clocks(board.ply(), 3.4, actual)))
             self.assertEqual(len(set(keys)), 3)
 
     @patch.dict(os.environ, {'TOBY_DIR':'fixture'})

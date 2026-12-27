@@ -80,7 +80,7 @@ def report(sources, prior):
     for name in training:
         print(name, len(training[name]), 'training turns')
         print(dict(zip(play.FEATURES[name], fit(training[name]))))
-        print(len(audit[name]), 'comparison turns. v42 then shipped v43, log loss/Brier/top/sampled')
+        print(len(audit[name]), 'comparison turns. v42 then', play.VERSION, 'log loss/Brier/top/sampled')
         print(np.mean(audit[name], axis=0))
 
 

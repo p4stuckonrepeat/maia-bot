@@ -86,3 +86,25 @@ Run `python -m players.audit_bullet_clocks turns.jsonl /path/to/toby` with the o
 The small time-pressure sample has three fewer exact top choices despite lower log loss. The extra positions can share games with the main sample. The comparison measures availability of the right context in the browser client and does not establish a strength increase.
 
 A single legal move bypasses inference and reports `src=forced`. On /practice, the server handles model admission delays outside both clocks. Prepared or forced replies can skip admission. Browser premoves are submitted as soon as the server's new legal list permits. Transport time can still cost clock time. The board supports drag, tap, undo and cancellation. The /players board skips unneeded speculative calls on quiet turns and retries a busy opponent once before offering manual retry.
+
+### Revision 44 for extension moves
+
+The Play Bots presets continue to sample one Toby distribution outside the historical book. Tal checks immediate material losses across the board, including countercaptures, promotions and checking knight forks. An attack that continues after a sacrifice can keep its weight. The test is shallow and can miss compensation or a longer combination.
+
+For Hikaru, one or both clocks may be missing. The Toby encoder masks both time features if either clock is absent. For the 60+0 Bullet preset, the model fills gaps by interpolating paired medians at the current ply. It keeps all observed readings, including zero. These estimates affect the model's choices only. The original request still governs timing, exact reply eligibility and caching. For quiet decisions with multiple credible moves, the model spreads some of the favorite's weight across up to five candidates after checking for immediate losses. This adjustment fades under time pressure.
+
+Recompute the median table with the six archives from the adapter recipe above.
+
+```sh
+python -m players.extension_clocks 06.json 01.json 02.json 03.json 04.json 05.json
+```
+
+Local comparisons used the same recorded positions with both versions. The following percentages are mean probabilities over legal moves.
+
+| Sample | Measure | v43 | v44 |
+|---|---|---:|---:|
+| 1,300 Tal decisions | Weight on moves flagged for a loss of at least three pawns | 0.91% | 0.67% |
+| 788 Hikaru decisions with clocks | Weight on the favorite | 66.45% | 64.54% |
+| 300 Hikaru decisions with at most ten seconds left, clocks withheld | Weight on the favorite | 66.70% | 56.98% |
+
+The material check used the separate four-ply, 64-node `tactical_balance` in `players/src/bullet_net.py` on moves with at least 0.05% v43 probability and the recorded move. It also flags some sound sacrifices. Tal's overall Brier score was essentially unchanged and log loss rose from 1.058 to 1.062. Hikaru's short-clock Brier score with clocks withheld improved from 0.676 to 0.646. The short-clock sample deliberately oversamples time scrambles and includes games from the clock training archive. Several historical samples were also used during development. These are diagnostic results, with no Elo estimate.
