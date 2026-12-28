@@ -74,7 +74,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     page.route(server + "/**", respond)
     page.goto(origin + "/play/computer")
     page.add_script_tag(path=str(script))
-    page.locator('svg.bot-overlay line[stroke="#ffffff"][stroke-dasharray]').wait_for()
+    page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for()
+    page.wait_for_timeout(180)
+    assert not page.locator('svg.bot-overlay line[stroke="#ffffff"]').count()
     assert not calls
     assert "fixture-key" not in page.evaluate("JSON.stringify(localStorage)")
     page.locator("wc-chess-board").evaluate("(b,f) => b.setAttribute('fen',f)",

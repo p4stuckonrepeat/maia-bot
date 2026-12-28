@@ -55,7 +55,7 @@ with sync_playwright() as p:
  wait_button('Tal').click()
  page.wait_for_function("calls.filter(x=>x.type==='move'&&x.body.personality==='tal').length===2")
  page.evaluate("""() => document.querySelector('wc-chess-board').setAttribute('fen','rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')""")
- dock.locator('.move').filter(has_text='Waiting').wait_for()
+ page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
  assert page.evaluate("calls.filter(x=>x.type==='move')").__len__()==3
  wait_button('Settings').click()
  dock.get_by_label('Saved move').fill('g1f3')
@@ -85,7 +85,7 @@ with sync_playwright() as p:
  def caption(text):
   dock.locator('.caption').filter(has_text=text).wait_for(timeout=3000)
  set_fen(before)
- dock.locator('.move').filter(has_text='Waiting').wait_for()
+ page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
  assert preview.count()==0
  set_fen(FEN)
  caption('Gaby')
@@ -104,13 +104,14 @@ with sync_playwright() as p:
  set_fen(FEN)
  caption('Player busy')
  set_fen(before)
- dock.locator('.move').filter(has_text='Waiting').wait_for()
+ page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
  count=page.evaluate("calls.length")
  page.wait_for_timeout(1150)
  assert page.evaluate("calls.length")==count
  set_fen(FEN)
  caption('Gaby')
  # Reproduce a full observed trail, then a takeback, a branch and a reset.
+ page.evaluate('window.prep=null')
  board=chess.Board()
  for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6'.split():
   board.push_san(san)
@@ -118,11 +119,12 @@ with sync_playwright() as p:
   if board.turn:
    page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=board.fen())
   else:
-   dock.locator('.move').filter(has_text='Waiting').wait_for()
+   page.wait_for_function('fen=>window.prep?.fen===fen',arg=board.fen())
  assert page.evaluate('calls.at(-1).body.history')==dict(root_fen=FEN,moves=[m.uci() for m in board.move_stack])
  board.pop()
+ page.evaluate('window.prep=null')
  set_fen(board.fen())
- dock.locator('.move').filter(has_text='Waiting').wait_for()
+ page.wait_for_function('fen=>window.prep?.fen===fen',arg=board.fen())
  board.push_san('O-O')
  set_fen(board.fen())
  page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=board.fen())
@@ -173,8 +175,10 @@ with sync_playwright() as p:
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
  caption('Gaby')
  set_fen(trigger)
- caption('Only if c5d4')
- assert white.count()==1 and red.count()==0 and page.evaluate('prep.plan_version')==4
+ caption('White if c5d4')
+ assert white.count()==1 and red.count()==1 and page.evaluate('prep.plan_version')==4
+ assert white.get_attribute('data-move')=='f3d4'
+ assert red.get_attribute('data-move')!='f3d4'
  assert preview.count()==1 and page.evaluate('prep.clock_ms')==4500
  assert page.evaluate('prep.opponent_clock_ms')==11200
  assert page.evaluate('calls.at(-1).body.opponent_clock_ms')==11200
@@ -188,7 +192,7 @@ with sync_playwright() as p:
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
  caption('Gaby')
  set_fen(trigger)
- caption('Only if c5d4')
+ caption('White if c5d4')
  board.pop()
  board.push_san('Nf6')
  set_fen(board.fen())
@@ -205,7 +209,15 @@ with sync_playwright() as p:
  caption('Gaby')
  page.wait_for_timeout(650)
  assert preview.count()==0
- # Tal rapid also gets exact white plans. Cancel, miss, and match separately.
+ # A late plan cannot displace the already displayed red move.
+ set_fen(trigger)
+ red.wait_for(state="attached")
+ original=red.get_attribute("data-move")
+ caption("White if c5d4")
+ assert red.get_attribute("data-move")==original and white.get_attribute("data-move")=="f3d4"
+ set_fen(FEN)
+ caption("Gaby")
+ # A matching Tal plan with the same move needs just one red arrow.
  page.evaluate("window.delay=false;window.line=null")
  wait_button('Settings').click()
  wait_button('Rapid').click()
@@ -213,15 +225,20 @@ with sync_playwright() as p:
  caption('Gaby')
  page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5)
  set_fen(before)
- caption('Only if e7e5')
- assert page.evaluate("prep.personality==='tal'&&prep.time_control==='rapid'") and white.count()==1
+ caption('1 premove')
+ page.wait_for_function("prep?.personality==='tal'&&prep?.time_control==='rapid'")
+ page.wait_for_timeout(100)
+ assert red.count()==1 and red.get_attribute('data-move')=='g1f3' and white.count()==0
  page.keyboard.press('Escape')
- caption('Preview canceled')
+ caption('Black to move')
  assert white.count()==0 and red.count()==0
  set_fen(FEN)
  caption('Gaby')
  set_fen(before)
- caption('Only if e7e5')
+ caption('1 premove')
+ page.wait_for_function("prep?.personality==='tal'&&prep?.time_control==='rapid'")
+ page.wait_for_timeout(100)
+ assert red.count()==1 and red.get_attribute('data-move')=='g1f3' and white.count()==0
  count=page.evaluate('calls.length')
  set_fen(e5)
  caption('Prepared · play')
@@ -256,7 +273,7 @@ with sync_playwright() as p:
  assert red.count()==2 and white.count()==0
  page.keyboard.press('Escape')
  caption('Black to move')
- # Add a second opposing piece to exercise the server's forced path.
+ # Even with another enemy piece, look for a forcing sequence locally.
  forced.set_piece_at(chess.A1,chess.Piece(chess.KNIGHT,chess.BLACK))
  # The rook is already checking, so only the king can move.
  assert forced.is_valid() and forced.legal_moves.count()==1
@@ -264,17 +281,22 @@ with sync_playwright() as p:
  forced.push_uci('h8g8')
  page.evaluate("fen=>window.line={trigger:'h8g8',reply:'h1h7',fen}",forced.fen())
  set_fen(initial)
- caption('Forced · h8g8')
- assert red.count()==1 and white.count()==0
+ caption('3 premoves')
+ assert red.count()==3 and white.count()==0
+ assert red.first.get_attribute('data-move')=='h1a1'
  # The trigger matches but an invalid projected halfmove count must be ignored.
  page.keyboard.press('Escape')
  set_fen(FEN)
  caption('Gaby')
  page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5.replace(' - 0 2',' - 1 2'))
  set_fen(before)
- dock.locator('.move').filter(has_text='Waiting').wait_for()
+ page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
  page.wait_for_timeout(300)
- assert red.count()==0 and white.count()==0
+ assert red.count()==1 and white.count()==0
+ set_fen(e5)
+ caption('Gaby')
+ # The invalid server forecast did not get cached on the matching board.
+ assert page.evaluate('calls.at(-1).body.fen')==e5
  # A pawn race queues three moves on the opponent turn, never on our turn.
  race=chess.Board('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
  set_fen(race.fen())

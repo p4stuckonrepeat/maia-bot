@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.4.0
+// @version      6.5.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -444,7 +444,7 @@
     }
     return false;
   }
-  function genMoves(state,origin=null) {
+  function genMoves(state,origin=null,target=null) {
     const {b,side,ep,castle} = state, moves = [], white = side === 'w';
     for (let from=origin??0; from<(origin===null?64:origin+1); from++) {
       if (b[from]?.c !== side) continue;
@@ -479,7 +479,7 @@
           moves.push({from:home,to:home+2*dir,castle:right,cap:false});
       }
     }
-    return moves.filter(m => !inCheck(applyMove(state, m).b, side));
+    return moves.filter(m => (target===null||target===m.to)&&!inCheck(applyMove(state, m).b, side));
   }
 
   function applyMove(state, m) {
@@ -781,7 +781,7 @@
   function queueKey(state){
     return placement(state.b)+' '+state.side+' '+state.castle+' '+state.ep+' '+state.half;
   }
-  function available(state,origin=null){
+  function available(state,origin=null,target=null){
     if(state.half>=100)return [];
     const men=state.b.filter(p=>p&&p.p!=='k');
     if(!men.length||men.length===1&&'bn'.includes(men[0].p))return [];
@@ -790,7 +790,7 @@
       state.b.forEach((p,i)=>{if(p?.p==='b')colors.add(((i>>3)+i)%2)});
       if(colors.size===1)return [];
     }
-    return genMoves(state,origin);
+    return genMoves(state,origin,target);
   }
   function allReplies(frontier,budget){
     const turns=new Map();
@@ -806,19 +806,34 @@
     return [...turns.values()];
   }
   function throughEvery(turns,token,automatic){
-    const frontier=[];
+    const frontier=[], from=index(token.slice(0,2)), to=index(token.slice(2,4));
+    // A single illegal branch rules out the idea. Check that first,
+    // before spending the bullet clock on exchanges in other branches.
+    const moves=[];
     for(const turn of turns){
-      const move=available(turn,index(token.slice(0,2))).find(m=>uci(m)===token);
+      const move=available(turn,from,to).find(m=>uci(m)===token);
       if(!move)return null;
-      const after=queueStep(turn,move);
+      moves.push(move);
+    }
+    for(let i=0;i<turns.length;i++){
+      const turn=turns[i],move=moves[i],after=queueStep(turn,move);
       if(automatic){
         const replies=genMoves(after);
         if(!replies.length&&!inCheck(after.b,after.side))return null;
+        const gain=(move.cap?value[turn.b[move.to]?.p]||1:0)+(move.promo?8:0);
         for(const reply of replies){
-          if(reply.promo||reply.ep||reply.cap&&(reply.to===move.to||
-              'qrbn'.includes(after.b[reply.to].p)))return null;
+          if(reply.promo||reply.ep)return null;
           const counter=applyMove(after,reply);
           if(inCheck(counter.b,counter.side)&&!genMoves(counter).length)return null;
+          // Allow a fair trade if a legal recapture exists. A defended
+          // minor piece isn't hanging simply because it can be exchanged.
+          if(reply.cap){
+            const loss=value[after.b[reply.to].p]-gain;
+            if(loss>0&&(reply.to===move.to||loss>1)){
+              if(value[after.b[reply.from].p]<loss||
+                 !genMoves(counter,null,reply.to).some(r=>r.cap))return null;
+            }
+          }
         }
       }
       frontier.push(after);
@@ -904,13 +919,82 @@
     }
     return [...new Set(ideas.sort((a,b)=>b[0]-a[0]).map(x=>x[1]))];
   }
+  const value={p:1,n:3,b:3,r:5,q:9,k:100};
+  const centerCost=s=>Math.abs((s&7)-3.5)+Math.abs((s>>3)-3.5);
+  // Generate proposals only. No positional score can bypass throughEvery.
+  function practicalIdeas(state,turns){
+    const turn=turns[0], us=turn.side, dir=us==='w'?-1:1;
+    const ending=state.b.filter(Boolean).length<=14;
+    const ideas=new Map();
+    const add=(token,n)=>{if(n>0)ideas.set(token,Math.max(n,ideas.get(token)||0))};
+    const pieces=state.b.flatMap((p,i)=>p?[i]:[]);
+    const enemyKing=pieces.find(s=>state.b[s].p==='k'&&state.b[s].c!==us);
+    const pawns=pieces.filter(s=>state.b[s].p==='p');
+    const onlyKing=ladder(state);
+    if(onlyKing)ladderIdeas(turns).forEach((token,i)=>add(token,135-i));
+    else if(ending)raceIdeas(turn).forEach((token,i)=>add(token,115-i));
+    for(const m of available(turn)){
+      if(m.promo&&m.promo!=='q')continue;
+      const {from,to}=m, token=uci(m), kind=turn.b[from].p;
+      const central=centerCost(from)-centerCost(to);
+      const advance=dir*((to>>3)-(from>>3));
+      const progress=us==='w'?7-(to>>3):to>>3;
+      const closer=s=>distance(from,s)-distance(to,s);
+      // A capture on one hypothetical branch alone isn't a reason to commit.
+      if(m.cap&&turns.every(t=>t.b[to]?.c===state.side))
+        add(token,150+10*Math.min(...turns.map(t=>value[t.b[to].p]))-(kind==='k'?0:value[kind]));
+      if(m.promo)add(token,260);
+      if(m.castle)add(token,97);
+      if(kind==='p'&&!m.cap){
+        const file=to&7;
+        if(ending||file===3||file===4)add(token,35+progress*3+advance+central);
+        else if((file===1||file===6)&&progress===2&&turn.b[from-dir*8+(file===1?1:-1)]?.p==='b')add(token,18);
+      }
+      if(!onlyKing&&(kind==='b'||kind==='n')){
+        const develop=progress===advance&&advance>0;
+        if(develop||central>0||ending&&closer(enemyKing)>0)
+          add(token,(develop?72:22)+central*4+closer(enemyKing)+(develop&&kind==='n'&&(to&7)===5?5:0));
+      }
+      if(kind==='k'&&ending){
+        // Escort, blockade, opposition and king centralization, including
+        // diagonal approaches which gain a file without gaining a full tempo.
+        const targets=onlyKing?[enemyKing]:pawns.length?pawns:[enemyKing];
+        const approach=Math.max(...targets.map(s=>closer(s)));
+        const taxi=s=>Math.abs((s&7)-(enemyKing&7))+Math.abs((s>>3)-(enemyKing>>3));
+        if(onlyKing){
+          const gain=taxi(from)-taxi(to);
+          if(gain>0&&closer(enemyKing)>=0&&turns.every(t=>{
+            const king=t.b.findIndex(p=>p?.p==='k'&&p.c!==us);
+            return closer(king)>=0;
+          }))add(token,56+gain*5+central);
+        }else if(approach>0||central>0)
+          add(token,38+approach*10+central*2);
+      }
+      if(!onlyKing&&'rq'.includes(kind)){
+        const open=!pawns.some(s=>(s&7)===(to&7)&&state.b[s].c===us);
+        const fileChange=(to&7)!==(from&7);
+        if(kind==='r'&&open&&fileChange)add(token,34+central);
+        if(ending&&advance>0&&progress===6)add(token,52);
+        if(ending&&closer(enemyKing)>0)add(token,25+central+closer(enemyKing));
+      }
+      if(!onlyKing&&ending&&kind!=='k'&&inCheck(applyMove(turn,m).b,state.side)&&
+         turns.every(t=>t.b[from]?.c===us&&inCheck(applyMove(t,m).b,state.side)))add(token,125);
+    }
+    return [...ideas].sort((a,b)=>b[1]-a[1]).map(([token])=>token);
+  }
   function proveQueue(state,tokens=null){
     const sequence=[], budget={left:1800};
     let frontier=[state];
     for(let i=0;i<(tokens?.length??6);i++){
       const turns=allReplies(frontier,budget);
       if(!turns?.length)break;
-      const candidates=tokens?[tokens[i]]:ladder(state)?ladderIdeas(turns):raceIdeas(turns[0]);
+      if(!tokens){
+        // Try the most restrictive branches first. If one reply checks us,
+        // only its legal evasions are possible across the whole tree.
+        const check=turns.findIndex(t=>inCheck(t.b,t.side));
+        if(check>0)[turns[0],turns[check]]=[turns[check],turns[0]];
+      }
+      const candidates=tokens?[tokens[i]]:practicalIdeas(frontier[0],turns);
       let next=null;
       for(const token of candidates){
         if(!tokens&&sequence.some(m=>m.slice(0,2)===token.slice(2,4)))continue;
@@ -919,14 +1003,20 @@
       }
       if(!next)break;
       frontier=next;
-      if(!tokens&&sequence.at(-1).length===5)break;
+      if(!tokens&&(sequence.at(-1).length===5||state.b.filter(Boolean).length>14))break;
     }
     return sequence;
   }
 
   let queue=null, mutedKey='';
   function startQueue(snap,tokens,manual){
-    queue={snap,tokens,manual};
+    // Optional hints expire when the board changes. Keep explicit queues
+    // and the original pawn races / mating ladders across turns.
+    const state=snap.state;
+    const race=tokens.length>1&&tokens.every((token,i)=>i===0?
+      state.b[index(token.slice(0,2))]?.p==='p':tokens[i-1].slice(2,4)===token.slice(0,2));
+    const optional=!manual&&!ladder(state)&&!race;
+    queue={snap,tokens,manual,optional};
     if(manual)savedInput.value=tokens.join(' ');
   }
   function stopQueue(){
@@ -940,10 +1030,11 @@
   function advanceQueue(snap){
     const prev=queue.snap;
     if(prev.board!==snap.board||prev.side!==snap.side||prev.state.id!==snap.state.id||
-       prev.profile!==snap.profile||prev.mode!==snap.mode||!queue.manual&&!canPlan()){
+       prev.profile!==snap.profile||prev.mode!==snap.mode||!queue.manual&&settings.prepare!=='on'){
       stopQueue();return;
     }
     if(prev.key===snap.key)return;
+    if(queue.optional){stopQueue();return}
     const token=queue.tokens[0];
     const expected=(state,ours)=>genMoves(state).filter(m=>!ours||uci(m)===token)
       .map(m=>project(state,m));
@@ -1008,10 +1099,22 @@
       const reply=genMoves(expected).find(m=>uci(m)===plan.reply);
       if(!reply)return;
       preview={board:snap.board,expected,side:snap.side,reply:plan.reply,profile};
-      const forced=legal.length===1&&proveQueue(state,[plan.reply]).length===1;
+      // Never replace a visible queue while the user is entering it.
+      // A different conditional response can be shown alongside a single red.
+      if(queue?.optional){
+        if(queue.tokens.length===1&&queue.tokens[0]!==plan.reply){
+          preview.alternative=reply;
+          output.title+=' · If '+plan.trigger+' then '+plan.reply;
+          show('ready',formatMove(queue.tokens[0]),'White if '+plan.trigger);
+          paint(snap);
+        }
+        return;
+      }
+      const turns=allReplies([state],{left:1800});
+      const forced=turns&&throughEvery(turns,plan.reply,true);
       suggestion=reply;arrowKind=forced?'forced':'preview';drawing='';
-      output.title='If '+formatMove(plan.trigger)+' then '+formatMove(plan.reply)+' · Tap to cancel';
-      show('ready',formatMove(plan.reply),(arrowKind==='forced'?'Forced · ':'Only if ')+plan.trigger);
+      output.title=forced?'All replies · Tap to cancel':'If '+formatMove(plan.trigger)+' then '+formatMove(plan.reply)+' · Tap to cancel';
+      show('ready',formatMove(plan.reply),forced?'All replies':'Only if '+plan.trigger);
       paint(snap);
     }catch{}finally{if(pending===job)pending=null}
   }
@@ -1044,13 +1147,14 @@
   function paint({board}){
     if(!suggestion)return;
     const geometry=[board.getBoundingClientRect().width,flipped(board),board.getAttribute('orientation')].join('|');
-    const count=arrowKind==='queue'?queue.tokens.length:arrowKind==='saved'&&!savedTrigger&&continuation.length?2:1;
+    const count=arrowKind==='queue'?queue.tokens.length+Number(!!preview?.alternative):arrowKind==='saved'&&!savedTrigger&&continuation.length?2:1;
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelectorAll('line').length===count)return;
     overlay.clear();drawing=geometry;
     const saved=arrowKind==='saved';
     if(arrowKind==='queue'){
       const tokens=queue.tokens;
       for(const token of tokens)overlay.arrow(index(token.slice(0,2)),index(token.slice(2,4)),'#ff4242');
+      if(preview?.alternative)overlay.arrow(preview.alternative.from,preview.alternative.to,'#ffffff',{dashed:true});
       if(tokens.length>1)tokens.forEach((token,i)=>overlay.badge(index(token.slice(0,2)),i+1,token));
       return;
     }
@@ -1110,11 +1214,13 @@
       if(!genMoves(state).length){show('idle','Game over',side);return}
       show('idle','Waiting',side+' to move');
       if(mutedKey===key)return;
-      if(canPlan()&&state.b.filter(Boolean).length<=10&&(state.b.some(p=>p?.p==='p')||ladder(state))){
+      if(settings.prepare==='on'){
         const tokens=proveQueue(state);
         if(tokens.length){
           startQueue(snap,tokens,false);
-          drawQueue(snap);return;
+          drawQueue(snap);
+          if(queue.optional)prepareReply(snap);
+          return;
         }
       }
       prepareReply(snap);
