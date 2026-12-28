@@ -3,12 +3,12 @@ import math
 
 import chess
 
-from .extension_plans import ideas
+from .extension_plans import ideas, threats
 from .extension_tactics import exchange_weights
-from .tal_style import _material
+from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
-VERSION = "continuation-4"
+VERSION = "continuation-5"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -197,7 +197,33 @@ BONUS = {
 }
 
 
-def alternatives(name, board, moves, weights, clock, rows, safe):
+# Cues a player can act on without comparing every reply. A bare check,
+# ordinary development or a random pawn move doesn't qualify.
+QUICK_IDEAS = {"capture", "fork", "forcing check", "threat", "king attack",
+               "pawn break", "passed pawn", "prepared", "defense"}
+
+
+def scramble_pressure(board, clock):
+    """Recent forcing play matters for several turns, even with time left."""
+    rush = 0. if clock is None else min(1., max(0., (30. - clock) / 24.))
+    if rush == 1.:
+        return rush
+    # Reconstruct the same urgency on stateless requests and exact retries.
+    past = board.copy(stack=12)
+    activity = 0.
+    for age in range(len(past.move_stack)):
+        check = past.is_check()
+        move = past.pop()
+        if check or past.is_capture(move):
+            activity += 1. if age < 6 else .5
+    for side in chess.COLORS:
+        activity += bool(threats(board, side))
+        activity += _pressure(board, side)[1] >= 2
+    # A routine exchange in an otherwise quiet position isn't a scramble.
+    return min(1., rush + max(0., activity - 2.) / 4.)
+
+
+def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
     """Keep the strongest quiet choices. Vary only toward moves with a reason."""
     if not safe or board.is_check():
         return weights
@@ -224,6 +250,7 @@ def alternatives(name, board, moves, weights, clock, rows, safe):
     rush = 0. if clock is None else max(0., min(1., (18. - clock)/12))
     fade = min(1., (.92 - weights[first]/total) / .20)
     spread = (.10 if forcing else .34) * (1. - .75*rush)
+    hurry = scramble_pressure(board, clock) if bullet and name == "hikaru" else 0.
     for i in pool:
         reason = reasons[i]
         bonus = BONUS[name].get(reason, 0.)
@@ -240,6 +267,15 @@ def alternatives(name, board, moves, weights, clock, rows, safe):
             style = min(.55, bonus + .5 * preference)
             gap = math.log(weights[first]/weights[i])
             result[i] *= math.exp(fade * (style + spread * gap))
+    if hurry:
+        # In a scramble a visible threat or an already prepared follow-up
+        # can crowd out the most likely response. Close only part of the gap
+        # to the favorite, without lifting the tail or scaling the whole policy.
+        for i in pool:
+            if (reasons[i] in QUICK_IDEAS and weights[i] >= .015 * total
+                    and weights[i] >= .025 * weights[first] and result[i] < result[first]):
+                gap = result[first] / result[i]
+                result[i] *= min(6., gap ** (.78 * hurry * fade))
     # No net transfer from risky moves, forced replies or promotions.
     scale = sum(weights[i] for i in pool) / sum(result[i] for i in pool)
     for i in pool:
@@ -247,7 +283,7 @@ def alternatives(name, board, moves, weights, clock, rows, safe):
     return result
 
 
-def adjust(name, board, moves, weights, clock):
+def adjust(name, board, moves, weights, clock, *, control=None):
     if len(moves) <= 1:
         return weights
     rows = features(name, board, moves) if board.ply() >= PLAN_START_PLY else None
@@ -263,4 +299,5 @@ def adjust(name, board, moves, weights, clock):
     weights, safe = finishes(board, moves, weights, clock)
     if rows is None:
         return weights
-    return alternatives(name, board, moves, weights, clock, rows, safe - risky)
+    return alternatives(name, board, moves, weights, clock, rows, safe - risky,
+                        bullet=control in (None, "bullet"))

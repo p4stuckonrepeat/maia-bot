@@ -161,7 +161,7 @@ class Gameplay(unittest.TestCase):
             weights = play.adjust(name, board, moves, prior, 40)
             self.assertGreater(weights[preferred] / sum(weights), .35)
 
-    def test_marginal_move_needs_a_plan_and_pressure_limits_spread(self):
+    def test_marginal_move_needs_a_plan_and_bullet_can_rush_a_defense(self):
         board = chess.Board('4k3/p7/8/8/8/8/PP3Q2/4K3 w - - 0 42')
         moves = [board.parse_san(s) for s in ('Qf3', 'Qg2', 'a3')]
         for name in ('tal', 'hikaru'):
@@ -173,7 +173,70 @@ class Gameplay(unittest.TestCase):
         board = chess.Board('4k3/p7/8/8/4n3/8/PP3Q2/4K3 w - - 0 42')
         normal = play.adjust('hikaru', board, moves, [.72, .23, .05], 40)
         quick = play.adjust('hikaru', board, moves, [.72, .23, .05], 2)
-        self.assertLess(quick[1], normal[1])
+        # Both queen retreats defend against the knight. Rushing can
+        # favor the second escape. Ignoring the attack still gets no boost.
+        rapid = play.adjust('hikaru', board, moves, [.72, .23, .05], 2, control='rapid')
+        self.assertLess(rapid[1], normal[1])
+        self.assertGreater(quick[1], normal[1])
+        self.assertEqual(quick[2], rapid[2])
+
+    def test_bullet_scramble_carries_over_after_exchanges(self):
+        board = line('e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 Nxe5 Qd4 Nf3 Qxe4+ Qe2 Qxe2+ Kxe2 Nf6')
+        self.assertGreater(play.scramble_pressure(board, 40), .5)
+        self.assertEqual(play.scramble_pressure(board.copy(stack=False), 40), 0.)
+        self.assertEqual(play.scramble_pressure(board, None), play.scramble_pressure(board, 40))
+        self.assertEqual(play.scramble_pressure(board, 0), 1.)
+        before = board.fen(), list(board.move_stack)
+        moves = [board.parse_san(m) for m in ('Nc3', 'd4', 'Ke1')]
+        prior = [.65, .3, .05]
+        rapid = play.adjust('hikaru', board, moves, prior, 40, control='rapid')
+        bullet = play.adjust('hikaru', board, moves, prior, 40, control='bullet')
+        self.assertGreater(bullet[1], rapid[1])
+        self.assertLess(bullet[2], rapid[2])
+        self.assertEqual(play.adjust('tal', board, moves, prior, 40, control='bullet'),
+                         play.adjust('tal', board, moves, prior, 40, control='rapid'))
+        self.assertEqual((board.fen(), board.move_stack), before)
+
+    def test_bullet_urgency_limits_the_extra_weight_to_credible_ideas(self):
+        board = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
+        moves = [board.parse_san(m) for m in ('Nc3', 'd4', 'Bc1', 'a3', 'Bxf7+', 'b4', 'h3')]
+        prior = [.64, .15, .08, .08, .04, .01, 0.]
+
+        def choose(clock, control):
+            return play.adjust('hikaru', board, moves, prior, clock, control=control)
+
+        self.assertEqual(choose(40, 'rapid'), choose(40, 'bullet'))
+        quick, base = choose(2, 'bullet'), choose(2, 'rapid')
+        # d4 attacks the bishop. No extra support for the return to c1,
+        # a waiting move, an exposed bishop, a fringe threat or an absent move.
+        self.assertGreater(quick[1], base[1] + .1)
+        self.assertTrue(all(quick[i] <= base[i] for i in range(2, len(moves))))
+        self.assertEqual(quick[4], base[4])
+        self.assertEqual(quick[6], 0.)
+        self.assertAlmostEqual(sum(quick), sum(base))
+        self.assertGreater(quick[0], quick[1])
+
+    def test_missed_rook_fork_in_bullet_self_play(self):
+        # After 21.Qb6, taking the bishop overlooks ...Rc6, forking queen
+        # and bishop. The exchange sequence can distract even with time left.
+        board = line('d4 d5 c4 c6 cxd5 cxd5 Bf4 a6 Nc3 Nf6 Nf3 Nc6 e3 Bf5 Be2 e6 '
+                     'Qb3 Na5 Qa4+ Nc6 Ne5 Qc8 Nxc6 bxc6 O-O Be7 Rfc1 Nd7 e4 dxe4 '
+                     'd5 exd5 Nxd5 cxd5 Rxc8+ Rxc8 Qxa6 O-O Bd6 Nb8 Qb6')
+        moves = [board.parse_san(m) for m in ('Rc6', 'Bxd6', 'Nd7')]
+        prior = [.73, .23, .04]
+        rapid = play.adjust('hikaru', board, moves, prior, 40, control='rapid')
+        bullet = play.adjust('hikaru', board, moves, prior, 40, control='bullet')
+        self.assertGreater(bullet[1] / sum(bullet), rapid[1] / sum(rapid) + .05)
+        self.assertGreater(bullet[0], bullet[1])
+        self.assertAlmostEqual(sum(rapid), sum(bullet))
+
+    def test_bullet_preserves_obvious_replies_even_at_zero(self):
+        board = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 h6 Bxf6')
+        moves = [board.parse_san(m) for m in ('Qxf6', 'gxf6')]
+        self.assertEqual(play.adjust('hikaru', board, moves, [.72, .28], 0), [.72, .28])
+        board.push(moves[0])
+        moves = [board.parse_san(m) for m in ('Nc3', 'd4')]
+        self.assertEqual(play.adjust('hikaru', board, moves, [.94, .06], 0), [.94, .06])
 
     def test_tail_queen_retreat_from_v45_game(self):
         board = chess.Board('2r2r2/pk1nqp2/1p2p3/3pP1N1/3P2QP/P2P4/3K1P2/R6R w - - 1 23')
@@ -315,6 +378,7 @@ class Gameplay(unittest.TestCase):
                     reply = players.reply(req, board, Response(), 'test', control)
                     self.assertEqual(reply['gameplay'], play.VERSION)
                     self.assertTrue(board.is_legal(chess.Move.from_uci(reply['uci'])))
+                self.assertEqual([c.kwargs['control'] for c in adjust.call_args_list], ['rapid', 'bullet'])
                 self.assertEqual(adjust.call_count, 2)
                 self.assertEqual(predict.call_count, 2)
 

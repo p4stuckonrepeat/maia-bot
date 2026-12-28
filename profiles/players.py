@@ -17,7 +17,7 @@ from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 46
+BULLET_REVISION = 47
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -187,7 +187,8 @@ class Players:
             # Tal's historical archive has no reliable per-move clock labels.
             style_clock = clock if profile == "hiraku" else None
             weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
-            weights = extension_play.adjust(PLAYERS[profile], board, moves, weights, style_clock)
+            weights = extension_play.adjust(PLAYERS[profile], board, moves, weights,
+                                            style_clock, control=control)
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,

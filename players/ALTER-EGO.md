@@ -175,3 +175,44 @@ python -m players.audit_preset_choices fresh.jsonl --stockfish stockfish --min-p
 | Recorded player move | 51.92% | 52.60% |
 
 The analysis weights every move by its probability. Stockfish 15.1 at depth 10 supplies the first move. Depth 8 MultiPV scores the recorded move, the engine favorite and moves with raw Toby support of at least 0.1%. Unscored mass was 0.39% and 0.01% respectively. The 50–149 cp band is an analysis convention. Active ideas include attacks, threats, forcing checks, knight posts, pawn breaks, passed pawns and preparations. The same rules label both versions, so these numbers measure the preference change and cannot establish how a person perceives the games. The stricter cutoff also excluded nine recorded moves, making exact log loss infinite. Brier score rose from 0.4785 to 0.4841. The tradeoff favors coherent play over preserving every rare historical possibility.
+
+### Revision 47 — Hikaru bullet scrambles
+
+The bullet preset can act on a tempting idea and overlook the best reply. It still makes one weighted draw. There is no target accuracy, scripted comeback, result check or live engine call. Tal, explicit rapid play and the opening repertoire keep their previous move selection.
+
+* A clock under 30 seconds gradually increases urgency, reaching full pressure at six seconds. Checks and captures from the last six plies count once each, with half weight for the preceding six plies. Each side can contribute one point for an attacked piece and one for two or more attackers near the enemy king. An ordinary exchange alone adds no urgency. The server recomputes this from the request history, so a series of forcing moves can influence several decisions without storing a game mode.
+* Only reviewed moves with at least 1.5% of the adjusted weight and 2.5% of the favorite's weight can get an extra boost. Eligible ideas are captures, forks, forcing checks, threats, king attacks, pawn breaks, passed pawns, preparations and defenses. At full pressure the boost closes up to 78% of the log-weight gap, capped at six times the previous weight before normalization. As confidence rises from 72% to 92%, the effect fades to zero.
+* The existing checks for immediate mate, material exposure, promotions, lone kings, check evasions and obvious recaptures take precedence. No extra probability goes to a move solely because it is unusual. These tactical checks have limited depth. A plausible plan can still fail.
+
+#### Position replay
+
+The two v46 replay files give 1,201 off-book Hikaru decisions. The following percentages are mean probabilities on the same positions, using the previous depth-10 first move and depth-8 MultiPV method. The July file uses a 0.7% proposal cutoff and August uses 0.1%. Unscored mass overall was 0.23% in each version. The 399 August Tal decisions were unchanged.
+
+| Sample | Measure | v46 | v47 |
+|---|---|---:|---:|
+| All 1,201 | Recorded move | 51.96% | 50.92% |
+| All 1,201 | Engine first move | 50.33% | 49.06% |
+| All 1,201 | 50+ cp below best scored candidate | 21.20% | 22.39% |
+| At most 15 seconds left, 78 positions | 50+ cp below | 22.62% | 25.37% |
+| Games won below 80 Chess.com accuracy, 196 positions | 50+ cp below | 29.7% | 31.5% |
+| 249 positions with a 100+ cp advantage and a scored option worth at most 50 cp | Leave at most 50 cp | 15.79% | 16.95% |
+
+On the 401 August Hikaru positions alone, weight on active ideas losing 50–149 cp went from 6.63% to 7.13%. Weight on unclear moves, simple checks, repeats and reversals in that band went from 3.61% to 3.46%. Brier score rose from 0.4997 to 0.5011. As in v46, four recorded moves were omitted. These are replay diagnostics with overlapping development data. They cannot establish a live win rate.
+
+#### Full-game check
+
+Use the Toby installation and the July and August 2025 Chess.com archives from the previous recipes. The following commands run both colors from the initial position with the same ten random seeds. Run from the repository root with the Python dependencies installed and TOBY_DIR exported. Use fresh output filenames.
+
+```sh
+baseline=$(mktemp -d)
+git archive 8a1199270481111a107398e9947c54443b6e1af2 profiles bot | tar -xf - -C "$baseline"
+PYTHONPATH="$baseline" python players/audit_bullet_games.py play v46.pgn
+python -m players.audit_bullet_games play v47.pgn
+python -m players.audit_bullet_games score v46.pgn v47.pgn --stockfish stockfish --archive july.json aug.json
+```
+
+The clocks use each simulated turn's requested think time. There is no network delay, premove, resignation or human opponent. Games continue to an outcome, a claimable draw or a 400-ply cap. Stockfish 15.1 scores the saved positions afterward at depth 9. The proxy averages the per-move exponential penalty for lost win probability. Its scale differs from Chess.com Game Review. Of 290 scored decisive archive games, 51 winners scored below 80. The matching percentile on a seeded sample of 80 decisive games was 88.89 on the proxy scale. This is a relative cutoff for comparing samples. It cannot convert an individual game's score into a Chess.com accuracy.
+
+For seeds 4700–4709, v46 had nine decisive games and one draw. All ten v47 games were decisive. Each version had one winner below the reference cutoff, in the same opening. At depth 9, one v46 winner and two v47 winners recovered from a deficit of at least 150 cp. The sample shows that messy wins occur. It is too small to establish an increase in their frequency.
+
+In v47 game four, 21.Qb6 walked into a rook fork. After 21...Rc6 Black would attack the queen on b6 and bishop on d6. Black instead took the bishop immediately, 21...Bxd6 22.Qxd6, and White won on move 35. A depth-16 comparison favored the fork by 372 cp. Replaying that position with the saved clocks increased the probability of the immediate capture from 22.4% to 30.7%.
