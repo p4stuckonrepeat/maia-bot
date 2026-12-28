@@ -1,4 +1,4 @@
-"""One exact opponent move and one conditional reply for Bullet practice."""
+"""One exact opponent move and one conditional reply for computer practice."""
 from dataclasses import dataclass
 
 import chess
@@ -99,3 +99,24 @@ def verify(board, trigger, kind, reply, confidence, clock):
                     return None
     reason = 'mate' if mate else 'forced' if forced else 'recapture' if recapture else 'pawn race'
     return Plan(trigger.uci(), board.fen(), reply.uci(), reason)
+
+
+def tactical_trigger(board):
+    """Consider an exposed piece or a check with very few ways out."""
+    from .extension_plans import forcing_check, threats
+
+    targets = threats(board, board.turn)
+    takes = list(board.generate_legal_captures(to_mask=targets))
+    if takes:
+        def profit(move):
+            return VALUES[board.piece_type_at(move.to_square)] - VALUES[board.piece_type_at(move.from_square)]
+        return max(takes, key=profit), "loose piece"
+    for move in board.legal_moves:
+        if board.gives_check(move):
+            board.push(move)
+            try:
+                if forcing_check(board) and not board.is_checkmate():
+                    return move, "forcing check"
+            finally:
+                board.pop()
+    return None

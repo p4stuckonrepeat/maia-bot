@@ -250,3 +250,24 @@ python -m unittest \
   profiles.test_extension_play.Gameplay.test_tal_keeps_the_rook_to_stop_a_passer \
   profiles.test_extension_play.Gameplay.test_tal_keeps_recaptures_and_attacking_sacrifices
 ```
+
+### Revision 49 — planned replies and practical alternatives
+
+Extension 6.3.0 requests version 4 of `/premoves` for Tal rapid and Hikaru bullet. The original Hikaru-only v3 protocol remains the default for older clients. A plan uses one exact opposing move. The planner considers forced moves, captures on the previous landing square, short-clock pawn races, common repertoire moves, exposed pieces and forcing checks. It skips busy inference workers. The response is sampled once using the same player's opening or off-book distribution. After a match the extension reuses that response. A different move discards the plan. No browser move is executed automatically.
+
+Before sampling an off-book move, both profiles can transfer some weight from the favorite to alternatives with a concrete idea. Candidates must have at least 2.5% support before the transfer and pass the existing immediate tactical checks. Tal favors attacks, forks, knight posts and pawn breaks. Hikaru favors prepared moves, forks, passers and defenses. Generic captures and quiet waiting moves receive no extra weight from this step. The total transfer is capped at 16% of the favorite's weight, or 8% when the favorite checks or captures, and fades out for clear favorites. Tal's rapid tactical review still runs afterward.
+
+The comparison uses the same 399 Tal and 401 Hikaru decisions from the second v46 replay sample. The Tal scores use the v48 depth-12 candidates and the Hikaru scores use the v47 depth-8 method. Each row is a mean probability over positions of one profile. Compare releases within a row. The positions have been used for calibration.
+
+| Measure | v48 | v49 |
+|---|---:|---:|
+| Tal favorite | 75.95% | 72.65% |
+| Tal recorded move | 59.25% | 58.17% |
+| Tal idea losing 50–149 cp | 5.47% | 6.17% |
+| Tal any loss of 150+ cp | 2.94% | 3.36% |
+| Hikaru favorite | 62.19% | 59.93% |
+| Hikaru recorded move | 51.27% | 50.33% |
+| Hikaru idea losing 50–149 cp | 8.88% | 9.34% |
+| Hikaru any loss of 150+ cp | 6.90% | 7.30% |
+
+The idea measure counts moves whose primary cue appears in that player's `PLAN_INTEREST`. The weight on other 50–149 cp losses fell from 5.60% to 5.40% for Tal and from 6.30% to 6.25% for Hikaru. All 800 turns kept exactly the same nonzero move support. These are replay measurements. They cannot establish subjective human likeness or a live rating. Stockfish is used only for offline evaluation.

@@ -9,8 +9,8 @@ from .tal_rapid import concentrate
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
-VERSION = "continuation-5"
-TAL_RAPID_VERSION = "tal-rapid-1"
+VERSION = "continuation-6"
+TAL_RAPID_VERSION = "tal-rapid-2"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -219,6 +219,38 @@ def scramble_pressure(board, clock):
     return min(1., rush + max(0., activity - 2.) / 4.)
 
 
+# Only transfer weight from the favorite to plans with a concrete target.
+# Generic captures, development and checks must stand on their original merits.
+PLAN_INTEREST = {
+    "tal": {"king attack": 1., "fork": .9, "knight post": .85, "forcing check": .8,
+            "pawn break": .75, "threat": .65, "prepared": .4},
+    "hikaru": {"prepared": 1., "fork": .9, "passed pawn": .9, "defense": .8,
+               "threat": .8, "forcing check": .65, "king attack": .55, "pawn break": .45},
+}
+
+
+def back_plans(name, result, weights, first, reasons, fade, forcing):
+    """Let credible minority plans compete without lifting the whole tail."""
+    lead = result[first]
+    total = sum(weights)
+    bids = {}
+    for i, idea in reasons.items():
+        interest = PLAN_INTEREST[name].get(idea)
+        if not interest or weights[i] < .025 * total or result[i] >= lead:
+            continue
+        # A player may prefer a move they understand even with a clear favorite.
+        # Stop well before a fringe idea can become the default.
+        bids[i] = interest * min(result[i] * 1.6, (lead - result[i]) * .28)
+    wanted = sum(bids.values())
+    if not wanted:
+        return
+    budget = lead * fade * (.08 if forcing else .16)
+    scale = min(1., budget / wanted)
+    for i, bid in bids.items():
+        result[i] += bid * scale
+    result[first] -= wanted * scale
+
+
 def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
     """Keep the strongest quiet choices. Vary only toward moves with a reason."""
     if not safe or board.is_check():
@@ -272,6 +304,7 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
                     and weights[i] >= .025 * weights[first] and result[i] < result[first]):
                 gap = result[first] / result[i]
                 result[i] *= min(6., gap ** (.78 * hurry * fade))
+    back_plans(name, result, weights, first, reasons, fade, forcing)
     # No net transfer from risky moves, forced replies or promotions.
     scale = sum(weights[i] for i in pool) / sum(result[i] for i in pool)
     for i in pool:

@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.2.0
+// @version      6.3.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -67,6 +67,10 @@
   }
   function bulletPreset(){
     return settings.mode==='bullet' && settings.personality==='hiraku';
+  }
+  function canPlan(){
+    return settings.prepare==='on' && (bulletPreset() ||
+      (settings.mode==='rapid' && settings.personality==='tal'));
   }
   function restoreProfile(){
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
@@ -162,8 +166,8 @@
     .sheet{padding-inline:18px}
     .summary{background:none;padding:2px 2px 16px;margin:0}
     .row{padding:9px 12px;background:#2c2c2e;font-size:14px}
-    .summary+.row{border-radius:16px 16px 0 0}
-    .row:has(+details){border-radius:0 0 16px 16px;border:0}
+    .note+.row{border-radius:14px 14px 0 0;margin-top:10px}
+    .row:has(+.note){border-radius:0 0 14px 14px;border:0;margin-bottom:10px}
     .row .group{width:60%}
     .row button{height:32px}
     details{margin:16px 2px 0}
@@ -178,14 +182,27 @@
       .summary strong,summary,.forget{color:#0061cc}
     }
     @media(max-width:355px){.row{padding-inline:8px;font-size:12px}.row button{font-size:12px}.caption{font-size:10px}}
-    .next-line{border-radius:11px;background:#8882;padding:10px 6px;font-size:12px;white-space:nowrap}
-    .dock:has(.next-line:not([hidden])){width:min(390px,calc(100vw - 8px))}
     .dock{gap:7px;border-radius:14px;box-shadow:0 6px 24px #0002}
     .caption{letter-spacing:.015em}
     .output{font-variant-numeric:tabular-nums}
     .sheet{border-radius:16px}
-    .saved-entry{display:flex;align-items:center;gap:7px;margin:6px 0}
-    .saved-entry input{min-width:0;width:12ch;min-height:36px;border-radius:7px;border:1px solid var(--line);font:inherit}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:600;margin:12px 0 7px;
+      padding:10px 12px;border-radius:10px;background:#282c32}
+    .red,.output[data-kind=forced] .move,.output[data-kind=saved] .move,.output[data-kind=ready] .move{color:#ff7373}
+    .white,.output[data-kind=preview] .move{color:#fff}
+    .saved-entry{display:grid;grid-template-columns:1fr auto auto;gap:7px;margin:10px 0}
+    .saved-entry label{grid-column:1/-1;color:var(--muted);font-size:12px}
+    .saved-entry input,.saved-entry button{padding:7px 10px}
+    @media(prefers-color-scheme:light){
+      .summary{padding:10px 12px}
+      .summary,.group{background:#e4e6eb}
+      .group button{color:#454b54}
+      .output[data-kind=preview] .move{background:#383e48;padding:0 6px;border-radius:6px}
+      .output:is([data-kind=saved],[data-kind=ready],[data-kind=forced]) .move{color:#bd2424}
+    }
+    .saved-entry input{background:#8881}
+    .saved-entry button[type=submit]{background:var(--accent);color:#10141a}
+    .saved-entry input{min-width:0;width:100%;min-height:36px;border-radius:7px;border:1px solid var(--line);font:inherit}
     .saved-entry button{border:1px solid var(--line);border-radius:7px;font:inherit}
     .note{overflow-wrap:anywhere}
     .dock .group button{padding:0 8px}
@@ -218,14 +235,17 @@
   const summary=add(sheet,'div','summary'),left=add(summary,'div'),right=add(summary,'div');
   const active=add(left,'strong'),connection=add(left,'small','','Waiting for board');
   const games=add(right,'b'),elapsed=add(right,'small');
-  add(sheet,'small','note','Alter Ego · Tal 1958 and Hikaru 2015. Gaby openings, then personalized Toby 2.1. A dashed arrow previews an exact reply. Play manually.');
-  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar',prepare:'Bullet prep'})){
+  const legend=add(sheet,'div','legend');
+  add(legend,'span','red','➜  Premove');
+  add(legend,'span','white','⇢  Only if they reply as shown');
+  add(sheet,'small','note','Play manually. The next plan turns red after the expected reply. Tap the move or press Esc to cancel.');
+  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar',prepare:'Plan replies'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
-  add(sheet,'small','note','Save one move or a line of up to three replies. Start with the side to move, e.g. e2e4 c7c5 g1f3 d7d6. Play manually. A deviation clears the line.');
+  add(sheet,'small','note','Save a premove or up to six of your moves. Include each expected reply, starting with the side to move. As White, try e2e4 c7c5 g1f3. A different move clears the line.');
   const savedForm=add(sheet,'form','saved-entry');
   const savedLabel=add(savedForm,'label','','Saved move');savedLabel.htmlFor='hk-saved';
-  const savedInput=add(savedForm,'input');savedInput.id='hk-saved';savedInput.placeholder='g1f3';savedInput.maxLength=35;
+  const savedInput=add(savedForm,'input');savedInput.id='hk-saved';savedInput.placeholder='g1f3';savedInput.maxLength=100;
   savedInput.autocapitalize='none';savedInput.spellcheck=false;
   const savedSave=add(savedForm,'button','','Save');savedSave.type='submit';
   const savedClear=add(savedForm,'button','','Clear');savedClear.type='button';
@@ -236,7 +256,7 @@
       savedInput.setCustomValidity(message);
       savedInput.reportValidity();
     };
-    if(parts.length>6 || parts.some(m=>!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))){
+    if(parts.length>12 || parts.some(m=>!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))){
       return invalid('Use moves like g1f3, separated by spaces');
     }
     const snap=snapshot();
@@ -276,6 +296,7 @@
   }
   function show(state,title,detail){
     output.dataset.state=state;
+    output.dataset.kind=arrowKind;
     if(moveLabel.textContent!==title)moveLabel.textContent=title;
     if(subtitle.textContent!==detail)subtitle.textContent=detail;
     failed=state==='error';
@@ -288,7 +309,7 @@
   dialog.oncancel=()=>{input.value=''};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
   output.onclick=()=>{
-    if(arrowKind==='preview'){cancelPreview();return}
+    if(preview||arrowKind==='ready'){cancelPreview();return}
     if(arrowKind==='saved'){clearPremove();reset();tick();return}
     if(failed&&credential){reset();tick()}else openSettings();
   };
@@ -366,7 +387,8 @@
       ln.setAttribute('stroke-linecap', 'round');
       ln.setAttribute('marker-end', `url(#${id})`);
       ln.setAttribute('opacity', '0.9');
-      if (dashed) ln.setAttribute('stroke-dasharray', '12 9');
+      if (dashed) ln.setAttribute('stroke-dasharray', [f.size*.16,f.size*.18].join(' '));
+      ln.style.filter='drop-shadow(0 1px 2px #141820aa)';
       this.svg.appendChild(ln);
     }
   };
@@ -638,6 +660,17 @@
   function clearPremove(){
     savedAt=null;continuation=[];savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
   }
+  function fastReply(previous,snap){
+    // A fast computer reply may arrive before the next polling tick.
+    if(!previous.mine||!snap.mine||continuation.length<2||previous.board!==snap.board||
+       previous.side!==snap.side||previous.state.id!==snap.state.id||
+       previous.state.full+1!==snap.state.full)return false;
+    const ours=genMoves(previous.state).find(m=>uci(m)===savedMove);
+    if(!ours)return false;
+    const next=project(previous.state,ours);
+    const theirs=genMoves(next).find(m=>uci(m)===continuation[0]);
+    return theirs&&samePosition(project(next,theirs),snap.state);
+  }
   function followedLine(previous,snap){
     return continuation.length>=2&&previous.mine&&!snap.mine&&previous.board===snap.board&&
       previous.state.id===snap.state.id&&previous.side===snap.side&&
@@ -669,7 +702,8 @@
   }
   let preview=null;
   function cancelPreview(){
-    if(arrowKind!=='preview')return;
+    if(arrowKind==='ready'){reset();tick();return}
+    if(!preview)return;
     const key=lastKey;
     reset();lastKey=key;
     show('idle','Waiting','Preview canceled');
@@ -679,11 +713,10 @@
     if(savedAt){clearPremove();reset();tick()}else cancelPreview();
   });
   async function prepareReply(snap){
-    if(!bulletPreset()||settings.prepare!=='on'||!credential||busyWarm)return;
-    const body=moveBody(snap,'hiraku'),state=snap.state,legal=genMoves(state);
-    const landing=state.trail.at(-1)?.move.slice(2,4);
-    if(legal.length!==1&&!legal.some(m=>m.cap&&(m.ep||square(m.to)===landing))&&
-       !(body.clock_ms<=10000&&state.b.filter(Boolean).length<=10))return;
+    if(!canPlan()||!credential||busyWarm)return;
+    const profile=settings.personality, state=snap.state, legal=genMoves(state);
+    if(!legal.length)return;
+    const body={...moveBody(snap,profile),plan_version:4};
     const job=pending=new AbortController();
     try{
       const data=await json(SERVER+'/premoves',{
@@ -693,7 +726,7 @@
       },1750,job.signal);
       if(pending!==job||job.signal.aborted||document.hidden||!allowed()||lastKey!==snap.key||
          snapshot()?.key!==snap.key||findBoard()!==snap.board||savedMove||
-         data.player!=='hikaru'||data.plan_version!==3||data.fen!==state.fen)return;
+         data.player!==profiles[profile].player||data.plan_version!==4||data.fen!==state.fen)return;
       const plan=data.lines?.[0];
       if(!plan)return;
       const trigger=legal.find(m=>uci(m)===plan.trigger);
@@ -702,10 +735,10 @@
       if(plan.fen!==expected.fen)return;
       const reply=genMoves(expected).find(m=>uci(m)===plan.reply);
       if(!reply)return;
-      preview={board:snap.board,expected,side:snap.side,reply:plan.reply};
-      suggestion=reply;arrowKind='preview';drawing='';
-      output.title='Cancel this conditional reply';
-      show('ready',formatMove(plan.reply),'Only if '+plan.trigger);
+      preview={board:snap.board,expected,side:snap.side,reply:plan.reply,profile};
+      suggestion=reply;arrowKind=legal.length===1?'forced':'preview';drawing='';
+      output.title='If '+formatMove(plan.trigger)+' then '+formatMove(plan.reply)+' · Tap to cancel';
+      show('ready',formatMove(plan.reply),(arrowKind==='forced'?'Forced · ':'Only if ')+plan.trigger);
       paint(snap);
     }catch{}finally{if(pending===job)pending=null}
   }
@@ -726,8 +759,12 @@
   function displayArrow(snap,move,kind){
     suggestion=move;arrowKind=kind;drawing='';
     output.title='Cancel saved move';
-    const label=savedTrigger && !snap.mine ? 'Saved if '+savedTrigger
+    let label=savedTrigger && !snap.mine ? 'Saved if '+savedTrigger
                                      : (snap.mine?'Saved · play':'Saved · cancel');
+    if(snap.mine && continuation.length){
+      label+=' · if '+continuation[0];
+      output.title='Next if '+formatMove(continuation[0])+': '+formatMove(continuation[1])+' · Tap to cancel';
+    }
     show('ready',formatMove(uci(move)),label);
     paint(snap);
   }
@@ -736,12 +773,20 @@
     const geometry=[board.getBoundingClientRect().width,flipped(board),board.getAttribute('orientation')].join('|');
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelector('line'))return;
     overlay.clear();drawing=geometry;
-    const color=arrowKind==='saved'?'#ff4242':profiles[settings.personality].color;
-    overlay.arrow(suggestion.from,suggestion.to,color,{dashed:arrowKind==='preview'});
+    const saved=arrowKind==='saved';
+    const conditional=arrowKind==='preview'||(saved&&savedTrigger);
+    const premove=saved||arrowKind==='ready'||arrowKind==='forced';
+    const color=conditional?'#ffffff':premove?'#ff4242':profiles[settings.personality].color;
+    // Show one follow-up to avoid drawing several turns over the same squares.
+    if(saved&&!savedTrigger&&continuation.length){
+      const next=continuation[1];
+      overlay.arrow(index(next.slice(0,2)),index(next.slice(2,4)),'#ffffff',{dashed:true});
+    }
+    overlay.arrow(suggestion.from,suggestion.to,color,{dashed:!!conditional});
   }
 
   const formatMove=u=>u.slice(0,2)+' → '+u.slice(2,4)+(u.length===5?'='+u[4].toUpperCase():'');
-  let ourTurn=true;
+  let ourTurn=true, lastBoard=null;
   async function tick(){
     if(!allowed()){
       if(savedAt)clearPremove();
@@ -753,14 +798,16 @@
     if(document.hidden)return;
     let snap;
     try{snap=snapshot()}catch{}
-    if(!snap){if(lastKey)reset();show('idle','No board','Computer practice');return}
+    if(!snap){if(savedAt&&!savedAt.board.isConnected)clearPremove();if(lastKey)reset();show('idle','No board','Computer practice');return}
     const {state,mine,key}=snap;
     ourTurn=mine;
-    if(lastGame && lastGame!==state.id)reset();
-    // Advance only after one observed legal ply on this exact game and board.
+    if(lastBoard!==snap.board||lastGame!==state.id)reset();
+    lastBoard=snap.board;
+    // Require an exact legal transition on this game and board.
     if(savedAt){
       if(savedAt.profile!==settings.personality || savedAt.mode!==settings.mode)clearPremove();
       else if(isReply(savedAt,snap))savePremove(savedMove,snap,'',continuation);
+      else if(fastReply(savedAt,snap))savePremove(continuation[1],snap,'',continuation.slice(2));
       else if(followedLine(savedAt,snap))savePremove(continuation[1],snap,continuation[0],continuation.slice(2));
       else if(savedAt.board!==snap.board||savedAt.state.id!==state.id||
               savedAt.side!==snap.side||savedAt.state.fen!==state.fen)clearPremove();
@@ -775,6 +822,7 @@
         if(move){displayArrow(snap,move,'saved');return;}
         clearPremove();
       }
+      if(!genMoves(state).length){show('idle','Game over',side);return}
       show('idle','Waiting',side+' to move');
       prepareReply(snap);
       return;
@@ -790,11 +838,12 @@
       }
       clearPremove();
     }
-    if(preview&&bulletPreset()&&credential&&preview.board===snap.board&&preview.side===snap.side&&
+    if(preview&&canPlan()&&credential&&preview.profile===settings.personality&&preview.board===snap.board&&preview.side===snap.side&&
        preview.expected.id===state.id&&samePosition(preview.expected,state)){
       const reply=moves.find(m=>uci(m)===preview.reply);
       if(reply){
-        reset();lastKey=key;suggestion=reply;arrowKind='engine';
+        reset();lastKey=key;suggestion=reply;arrowKind='ready';
+        output.title='Expected reply matched · Tap for a fresh move';
         show('ready',formatMove(uci(reply)),'Prepared · play');
         paint(snap);countGame(state.id);return;
       }
@@ -855,7 +904,7 @@
   }
 
   window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(Object.hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else if(pending&&!ourTurn)reset()});
   setInterval(()=>{if(dialog.open)updateSession()},1000);
   function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:65):(ourTurn?120:260))}
   loop();

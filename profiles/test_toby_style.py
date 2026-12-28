@@ -84,6 +84,54 @@ class StyleTests(unittest.TestCase):
 
 class PreparationTests(unittest.TestCase):
     @patch.dict(os.environ, {'TOBY_DIR':'fixture'})
+    def test_planned_book_replies_for_both_profiles(self):
+        with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
+            players = Players(stack)
+            for profile, base in (('tal', 600), ('hiraku', 60)):
+                board = line('e4')
+                players.bullet.busy.set()
+                self.assertIsNone(players.plan_reply(profile, board, None, base, None))
+                players.bullet.busy.clear()
+                plan = players.plan_reply(profile, board, None, base, None)
+                self.assertEqual((plan.trigger, plan.reason), ('c7c5', 'opening'))
+                self.assertEqual(board.ply(), 1)
+                board.push_san('e5')
+                self.assertIsNone(plan.match(board))
+                board.pop()
+                board.push_san('c5')
+                self.assertIn(plan.match(board), board.legal_moves)
+                board.halfmove_clock += 1
+                self.assertIsNone(plan.match(board))
+            worker.return_value.predict.assert_not_called()
+
+    @patch.dict(os.environ, {'TOBY_DIR':'fixture'})
+    def test_conditional_plan_samples_the_selected_player(self):
+        with patch('profiles.toby.Toby'), ExitStack() as stack:
+            players = Players(stack)
+            board = line('e4 c5 Nf3 d6 d4')
+            after = board.copy()
+            after.push_san('cxd4')
+            choices = [after.parse_san(m) for m in ('Nxd4', 'Qxd4')]
+            with patch.object(players, '_distribution', return_value=(choices, [.8, .2], 0)) as policy, \
+                    patch('profiles.players.random.choices', return_value=choices[1:]) as pick:
+                plan = players.plan_reply('tal', board, None, 600, None)
+                self.assertEqual(plan.match(after), choices[1])
+                self.assertEqual(policy.call_args.args[0], 'tal')
+                self.assertTrue(policy.call_args.kwargs['speculative'])
+                pick.assert_called_once_with(choices, weights=[.8, .2])
+
+    def test_additional_triggers_restore_position(self):
+        board = chess.Board('7k/8/6K1/8/8/8/8/R7 w - - 0 42')
+        original = board.fen()
+        move, why = prepared.tactical_trigger(board)
+        self.assertEqual(why, 'forcing check')
+        self.assertTrue(board.gives_check(move))
+        self.assertEqual(board.fen(), original)
+        board = chess.Board('4k3/8/8/4q3/3P4/8/8/4K3 w - - 0 22')
+        self.assertEqual(prepared.tactical_trigger(board), (board.parse_san('dxe5+'), 'loose piece'))
+
+
+    @patch.dict(os.environ, {'TOBY_DIR':'fixture'})
     def test_exact_book_recapture_and_busy_skip(self):
         with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
             players = Players(stack)

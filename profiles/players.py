@@ -17,8 +17,8 @@ from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 47
-TAL_REVISION = 48
+BULLET_REVISION = 49
+TAL_REVISION = 49
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -217,6 +217,39 @@ class Players:
         adapted = not count and board.ply() >= toby_style.START_PLY and len(moves) > 1
         return move, dict(known=count, think=think, pace=None, toby_used=not count,
                           adapter=toby_style.VERSION if adapted else None)
+
+    def plan_reply(self, profile, board, clock, base, opponent_clock):
+        """One projected turn. Use the same weighted choice as an ordinary move."""
+        if self.bullet.busy.is_set() or board.is_game_over(claim_draw=True):
+            return None
+        board = opening_history(board)
+        predicted = prepared.anticipate(board, clock)
+        if not predicted:
+            entry = repertoire(self.profiles[PLAYERS[profile]], board)
+            if entry:
+                choices = entry[1]
+                move = max(board.legal_moves, key=lambda m: choices.get(m.uci(), 0))
+                if choices.get(move.uci(), 0) >= .2 * sum(choices.values()):
+                    predicted = move, "opening"
+            if not predicted:
+                predicted = prepared.tactical_trigger(board)
+        if not predicted:
+            return None
+        trigger, reason = predicted
+        projected = board.copy()
+        projected.push(trigger)
+        if projected.is_game_over(claim_draw=True):
+            return None
+        if projected.legal_moves.count() == 1:
+            reply = next(iter(projected.legal_moves))
+        else:
+            try:
+                moves, weights, _ = self._distribution(profile, projected, clock=clock, base=base,
+                    opponent_clock=opponent_clock, speculative=True)
+            except HTTPException:
+                return None
+            reply = random.choices(moves, weights=weights)[0]
+        return prepared.Plan(trigger.uci(), projected.fen(), reply.uci(), reason)
 
     def prepare(self, board, clock, base=60, opponent_clock=None, increment=0, *, opponent=False):
         """Background work must never queue behind an active turn."""

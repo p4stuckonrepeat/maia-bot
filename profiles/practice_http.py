@@ -46,6 +46,7 @@ class Request(BaseModel):
 
 
 class PremoveRequest(Request):
+    plan_version: Literal[3, 4] = 3
     plan_depth: Literal[1, 2, 3] = 1
 
 

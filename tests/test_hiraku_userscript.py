@@ -21,7 +21,7 @@ with sync_playwright() as p:
     if(url.endsWith('/premoves')){
       window.prep=body;
       if(window.delay)await new Promise(r=>setTimeout(r,500));
-      return Response.json({player:'hikaru',plan_version:3,fen:body.fen,lines:window.line?[window.line]:[]});
+      return Response.json({player:body.personality==='tal'?'tal':'hikaru',plan_version:4,fen:body.fen,lines:window.line?[window.line]:[]});
     }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
@@ -61,6 +61,10 @@ with sync_playwright() as p:
  dock.get_by_label('Saved move').fill('g1f3')
  wait_button('Save').click()
  dock.locator('.move').filter(has_text='g1 → f3').wait_for()
+ red=page.locator('svg.bot-overlay line[stroke="#ff4242"]:not([stroke-dasharray])')
+ white=page.locator('svg.bot-overlay line[stroke="#ffffff"][stroke-dasharray]')
+ red.wait_for(state='attached')
+ assert white.count()==0
  page.evaluate("""() => document.querySelector('wc-chess-board').setAttribute('fen','rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')""")
  dock.locator('.caption').filter(has_text='Saved · play').wait_for()
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==3
@@ -131,12 +135,18 @@ with sync_playwright() as p:
  dock.get_by_label('Saved move').fill('e2e4 c7c5 g1f3 d7d6 d2d4')
  wait_button('Save').click()
  caption('Saved · play')
+ red.wait_for(state='attached')
+ white.wait_for(state='attached')
+ assert page.locator('svg.bot-overlay line').count()==2
+ assert float(red.get_attribute('y1')) > float(red.get_attribute('y2'))
+ assert red.get_attribute('x1')==red.get_attribute('x2')
  count=page.evaluate('calls.length')
  board=chess.Board()
  for san,expected in [('e4','Saved if c7c5'),('c5','Saved · play'),('Nf3','Saved if d7d6')]:
   board.push_san(san)
   set_fen(board.fen())
   caption(expected)
+  assert white.count()==1 and red.count()==int(board.turn)
  assert page.evaluate('calls.length')==count
  board.push_san('Nc6')
  set_fen(board.fen())
@@ -162,12 +172,14 @@ with sync_playwright() as p:
  caption('Gaby')
  set_fen(trigger)
  caption('Only if c5d4')
+ assert white.count()==1 and red.count()==0 and page.evaluate('prep.plan_version')==4
  assert preview.count()==1 and page.evaluate('prep.clock_ms')==4500
  assert page.evaluate('prep.opponent_clock_ms')==11200
  assert page.evaluate('calls.at(-1).body.opponent_clock_ms')==11200
  count=page.evaluate('calls.length')
  set_fen(after)
  caption('Prepared · play')
+ red.wait_for(state='attached')
  assert preview.count()==0 and page.evaluate('calls.length')==count
  # A different move must use the live policy, even when Nxd4 looks possible.
  set_fen(base)
@@ -191,6 +203,66 @@ with sync_playwright() as p:
  caption('Gaby')
  page.wait_for_timeout(650)
  assert preview.count()==0
+ # Tal rapid also gets exact white plans. Cancel, miss, and match separately.
+ page.evaluate("window.delay=false;window.line=null")
+ wait_button('Settings').click()
+ wait_button('Rapid').click()
+ wait_button('Close').click()
+ caption('Gaby')
+ page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5)
+ set_fen(before)
+ caption('Only if e7e5')
+ assert page.evaluate("prep.personality==='tal'&&prep.time_control==='rapid'") and white.count()==1
+ page.keyboard.press('Escape')
+ caption('Preview canceled')
+ assert white.count()==0 and red.count()==0
+ set_fen(FEN)
+ caption('Gaby')
+ set_fen(before)
+ caption('Only if e7e5')
+ count=page.evaluate('calls.length')
+ set_fen(e5)
+ caption('Prepared · play')
+ assert red.count()==1 and white.count()==0 and page.evaluate('calls.length')==count
+ # A replacement board with the same FEN must drop the old prepared move.
+ page.evaluate("""() => {
+   const b=document.querySelector('wc-chess-board');
+   b.replaceWith(b.cloneNode(false));
+ }""")
+ caption('Gaby')
+ assert red.count()==0 and white.count()==0
+ set_fen(FEN)
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=FEN)
+ wait_button('Settings').click()
+ dock.get_by_label('Saved move').fill('e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1')
+ wait_button('Save').click()
+ caption('Saved · play')
+ assert white.count()==1 and red.count()==1
+ # Both plies completed inside one polling interval.
+ set_fen(e5)
+ dock.locator('.move').filter(has_text='g1 → f3').wait_for()
+ assert red.count()==1 and white.count()==1
+ page.keyboard.press('Escape')
+ caption('Gaby')
+ assert white.count()==0 and red.count()==0
+ # A single legal opponent move leaves no alternative branch.
+ forced=chess.Board('7k/8/6K1/8/8/8/8/7R b - - 0 42')
+ assert forced.legal_moves.count()==1
+ initial=forced.fen()
+ forced.push_uci('h8g8')
+ page.evaluate("fen=>window.line={trigger:'h8g8',reply:'h1h7',fen}",forced.fen())
+ set_fen(initial)
+ caption('Forced · h8g8')
+ assert red.count()==1 and white.count()==0
+ # The trigger matches but an invalid projected halfmove count must be ignored.
+ page.keyboard.press('Escape')
+ set_fen(FEN)
+ caption('Gaby')
+ page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5.replace(' - 0 2',' - 1 2'))
+ set_fen(before)
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
+ page.wait_for_timeout(300)
+ assert red.count()==0 and white.count()==0
  total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
  dock.wait_for(state='hidden')

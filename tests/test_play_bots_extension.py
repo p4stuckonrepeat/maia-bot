@@ -57,6 +57,13 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             return
         assert req.headers.get("x-move-key") == "fixture-key"
         body = req.post_data_json
+        if req.url == server + "/premoves":
+            assert body["plan_version"] == 4 and body["personality"] == "hiraku"
+            route.fulfill(json={"player":"hikaru", "plan_version":4, "fen":fen, "lines":[{
+                "trigger":"c7c5", "reply":"g1f3",
+                "fen":"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
+            }]}, headers=headers)
+            return
         calls.append((req.url, body))
         assert req.url == server + "/move"
         route.fulfill(json={"player":"hikaru","backend_model":"toby-2.1","backend_selector":"alter-ego-v1",
@@ -67,12 +74,15 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     page.route(server + "/**", respond)
     page.goto(origin + "/play/computer")
     page.add_script_tag(path=str(script))
-    page.wait_for_timeout(300)
+    page.locator('svg.bot-overlay line[stroke="#ffffff"][stroke-dasharray]').wait_for()
     assert not calls
     assert "fixture-key" not in page.evaluate("JSON.stringify(localStorage)")
     page.locator("wc-chess-board").evaluate("(b,f) => b.setAttribute('fen',f)",
         "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
-    page.locator("svg.bot-overlay line:not([stroke-dasharray])").wait_for()
+    page.locator('svg.bot-overlay line[stroke="#ff4242"]:not([stroke-dasharray])').wait_for()
+    assert not calls
+    page.keyboard.press("Escape")
+    page.locator('svg.bot-overlay line[stroke="#87e4d2"]').wait_for()
     page.wait_for_timeout(250)
     assert len(calls) == 1 and calls[-1][1]["history"]["moves"][-1] == "c7c5"
     page.goto(origin + "/play/online")

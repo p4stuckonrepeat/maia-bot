@@ -32,6 +32,19 @@ def row(board, name, san):
 
 
 class Gameplay(unittest.TestCase):
+    def test_personal_plans_take_from_favorite_only(self):
+        reasons = {0: 'development', 1: 'king attack', 2: 'prepared', 3: 'check', 4: 'reversal', 5: 'fork'}
+        start = [.6, .13, .13, .07, .06, .01]
+        for name in ('tal', 'hikaru'):
+            scores = start.copy()
+            play.back_plans(name, scores, start, 0, reasons, 1., False)
+            self.assertEqual(start[3:], scores[3:])
+            self.assertLess(scores[0], start[0])
+            self.assertGreater(min(scores[1:3]), start[1])
+            self.assertEqual(scores[1] > scores[2], name == 'tal')
+            self.assertAlmostEqual(sum(scores), sum(start))
+
+
     def test_tal_finds_mate_in_two_over_winning_a_rook(self):
         board = chess.Board('3r1qk1/p1r1R2p/Bp4p1/3b4/3b4/P1B4P/5PP1/3QR1K1 b - - 1 27')
         moves = [board.parse_san(m) for m in ('Rxe7', 'Qxf2+')]
