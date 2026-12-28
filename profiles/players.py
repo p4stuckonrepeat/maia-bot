@@ -18,6 +18,7 @@ from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
 BULLET_REVISION = 47
+TAL_REVISION = 48
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -261,13 +262,15 @@ class Players:
         elapsed = round((time.monotonic() - start) * 1000)
         name = PLAYERS[req.personality]
         data = self.profiles[name]
+        gameplay = (extension_play.TAL_RAPID_VERSION if name == "tal" and control == "rapid"
+                    else extension_play.VERSION)
         response.headers.update({"Cache-Control": "no-store", "X-Pipeline": "alter-ego-v1",
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,
                     player=name, backend_model="toby-2.1", backend_selector="alter-ego-v1",
                     year=data["year"], rating=data["rating"], bullet_revision=BULLET_REVISION,
                     toby_used=info["toby_used"], adapter=info["adapter"], policy_family="alter-ego-prime",
-                    gameplay=extension_play.VERSION if info["toby_used"] else None,
+                    gameplay=gameplay if info["toby_used"] else None,
                     src="forced" if info.get("forced") else "toby" if info["toby_used"] else "gaby",
                     forced=info.get("forced", False), model="toby-2.1",
                     selector="alter-ego-v1", style_version=req.style_version,

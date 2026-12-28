@@ -487,6 +487,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     history_max_plies=HISTORY_PLIES, startup_ms=startup_ms,
                     bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
                     bullet_revision=BULLET_REVISION if players else None,
+                    tal_revision=TAL_REVISION if players else None,
                     bullet_toby_ready=bool(players and players.toby and players.toby.process.poll() is None),
                     practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
@@ -709,7 +710,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             reply["clamped_from"] = req.target_elo
         return reply
 
-    from .players import BULLET_REVISION, install_board
+    from .players import BULLET_REVISION, TAL_REVISION, install_board
     install_board(service, lambda: players)
 
     @service.post("/premoves")
@@ -736,8 +737,10 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         move_key(x_move_key)
         extended = players and preset(req)
         board = position(req, bullet_history=extended)
-        if players and preset(req):
-            control = context(req)
+        if extended:
+            # A bare Tal preset, like /players, defaults to rapid. Preserve
+            # explicit controls and the existing defaults for other clients.
+            control = (req.time_control or "rapid") if req.personality == "tal" else context(req)
             if os.getenv("FLY_MACHINE_ID"):
                 response.headers["X-Practice-Instance"] = os.environ["FLY_MACHINE_ID"]
             if req.history is None and req.side == ("w" if board.turn else "b"):

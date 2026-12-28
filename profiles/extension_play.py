@@ -4,11 +4,13 @@ import math
 import chess
 
 from .extension_plans import ideas, threats
-from .extension_tactics import exchange_weights
+from .extension_tactics import allows_mate, exchange_weights
+from .tal_rapid import concentrate
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
 VERSION = "continuation-5"
+TAL_RAPID_VERSION = "tal-rapid-1"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -119,19 +121,7 @@ def features(name, board, moves):
     return rows
 
 
-def allows_mate(board):
-    """Check legal checking replies, including discovered checks and promotions."""
-    for counter in board.legal_moves:
-        if board.gives_check(counter):
-            board.push(counter)
-            lost = board.is_checkmate()
-            board.pop()
-            if lost:
-                return True
-    return False
-
-
-def finishes(board, moves, weights, clock):
+def finishes(board, moves, weights, clock, *, rapid=False):
     """Keep multiple mating choices and leave room for misses."""
     defender = not board.turn
     lone = board.occupied_co[defender].bit_count() == 1
@@ -169,6 +159,12 @@ def finishes(board, moves, weights, clock):
     if sum(weights[i] for i in safe + mates) >= .08 * total:
         for i in risks:
             result[i] *= .06
+    if rapid and mates:
+        # Even a low-prior supported mate should beat an ordinary capture.
+        mate_mass = sum(weights[i] for i in mates)
+        for i in mates:
+            result[i] = 25. * total * (weights[i] / mate_mass)
+        return result, set()
     for i in mates:
         result[i] *= 8. if clock is not None and clock <= 5 else 14.
     # Never spread a mating line or an elementary lone-king finish.
@@ -296,8 +292,11 @@ def adjust(name, board, moves, weights, clock, *, control=None):
         pressure = FEATURES[name].index("king_pressure")
         attacks = {i for i, row in enumerate(rows) if row[pressure]}
     weights, risky = exchange_weights(board, moves, weights, player=name, attacks=attacks)
-    weights, safe = finishes(board, moves, weights, clock)
-    if rows is None:
-        return weights
-    return alternatives(name, board, moves, weights, clock, rows, safe - risky,
-                        bullet=control in (None, "bullet"))
+    rapid = name == "tal" and control in (None, "rapid")
+    weights, safe = finishes(board, moves, weights, clock, rapid=rapid)
+    if rows is not None:
+        weights = alternatives(name, board, moves, weights, clock, rows, safe - risky,
+                               bullet=control in (None, "bullet"))
+    if rapid:
+        weights = concentrate(board, moves, weights, safe, risky)
+    return weights

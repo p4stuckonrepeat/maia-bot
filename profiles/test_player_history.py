@@ -100,6 +100,10 @@ class BulletHistory(unittest.TestCase):
             self.assertEqual(client.post('/move', headers=KEY, json=data | dict(plan_depth=3)).status_code, 422)
             tal = data | dict(personality="tal", target_elo=2720, time_control="rapid")
             self.assertEqual(client.post('/move', headers=KEY, json=tal).json()["plies"], len(line))
+            for requested, control in ((None, 'rapid'), ('rapid', 'rapid'), ('bullet', 'bullet')):
+                body = tal | dict(mode="raw", time_control=requested)
+                self.assertEqual(client.post('/move', headers=KEY, json=body).status_code, 200)
+                self.assertEqual(players.return_value.reply.call_args.args[-1], control)
             for change in (dict(strength_mode='custom'), dict(fen=request(line[:-2])['fen']),
                            dict(history=dict(root_fen=chess.STARTING_FEN,moves=['a2a3']*601))):
                 self.assertEqual(client.post('/move', headers=KEY, json=data | change).status_code,422)

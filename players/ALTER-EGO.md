@@ -216,3 +216,37 @@ The clocks use each simulated turn's requested think time. There is no network d
 For seeds 4700–4709, v46 had nine decisive games and one draw. All ten v47 games were decisive. Each version had one winner below the reference cutoff, in the same opening. At depth 9, one v46 winner and two v47 winners recovered from a deficit of at least 150 cp. The sample shows that messy wins occur. It is too small to establish an increase in their frequency.
 
 In v47 game four, 21.Qb6 walked into a rook fork. After 21...Rc6 Black would attack the queen on b6 and bishop on d6. Black instead took the bishop immediately, 21...Bxd6 22.Qxd6, and White won on move 35. A depth-16 comparison favored the fork by 372 cp. Replaying that position with the saved clocks increased the probability of the immediate capture from 22.4% to 30.7%.
+
+### Revision 48 — stronger Tal rapid
+
+Tal now gives more weight to the most convincing plans among reviewed moves. The adjustment keeps their total weight fixed and leaves speculative offers that already paid a material penalty alone. Immediate mates and supported forcing checks that mate against every reply get a separate boost. The second pass checks up to three legal evasions per check and skips wider lines. It also discounts moves that allow a mating net or a checking fork that wins a rook or queen after accounting for material already won and possible recaptures.
+
+In sparse endings with two rooks and no queens, Tal checks whether a seemingly even rook trade lets a pawn through. The test requires every immediate recapture to allow an unstoppable push. A countercheck, competing promotion or way to cover the promotion square can refute the warning. These are short tactical tests. Tal still draws one move from the resulting distribution and can misjudge compensation.
+
+A Tal preset request without a time control now defaults to rapid. Explicit bullet keeps v47. Both opening books, the fitted heads and Hikaru's selector are unchanged. The live service uses no Stockfish. Off-book Tal rapid replies report `gameplay=tal-rapid-1`, and health reports `tal_revision=48` separately from `bullet_revision=47`.
+
+#### Replay and trade-offs
+
+The comparison uses the 399 off-book Tal positions from 360 games in the v46 second sample above. Stockfish 15.1 scored the recorded move, the depth-10 first choice and moves with raw Toby probability of at least 0.2% together at depth 12 using MultiPV. Loss is relative to the highest score among these candidates. Unscored moves totalled 0.0084% of probability on average and contribute zero to measured loss. The figures below average probabilities across positions. They describe this replay, with some data reused from earlier calibration.
+
+| Mean probability | v47 | v48 |
+|---|---:|---:|
+| Losing at least 50 cp | 18.32% | 14.01% |
+| Losing at least 150 cp | 4.90% | 2.94% |
+| Losing at least 300 cp | 1.34% | 0.78% |
+| Playing the recorded move | 52.99% | 59.25% |
+| Playing the highest scoring candidate | 49.15% | 54.36% |
+| Playing the selector's own favorite | 62.89% | 75.95% |
+
+The stronger preference has a cost. Brier score worsened from 0.4683 to 0.4951, and both versions omitted five recorded moves. All 1,201 Hikaru bullet distributions in the two replays were identical across releases.
+
+In ten untimed rapid games against v47, five openings with colors swapped and seeds 4800–4804, the initial build scored 8/10. Game three exposed the rook trade. After the fix only that game reached an affected position. Replaying it with the original seed changed 73.Rb4 to 73.Rc1 and a loss to a win. Treat the resulting 9/10 as a regression check. The sample is small and includes the game that motivated a fix. It cannot establish Elo.
+
+Run these checks from the repository root with the service dependencies installed.
+
+```sh
+python -m unittest \
+  profiles.test_extension_play.Gameplay.test_tal_finds_mate_in_two_over_winning_a_rook \
+  profiles.test_extension_play.Gameplay.test_tal_keeps_the_rook_to_stop_a_passer \
+  profiles.test_extension_play.Gameplay.test_tal_keeps_recaptures_and_attacking_sacrifices
+```

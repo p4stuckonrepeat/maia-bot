@@ -10,6 +10,7 @@ import numpy as np
 
 from . import extension_play as play
 from . import extension_tactics as tactics
+from . import tal_rapid
 from . import extension_plans as plans
 from .players import Players
 from .practice_http import Request
@@ -31,6 +32,74 @@ def row(board, name, san):
 
 
 class Gameplay(unittest.TestCase):
+    def test_tal_finds_mate_in_two_over_winning_a_rook(self):
+        board = chess.Board('3r1qk1/p1r1R2p/Bp4p1/3b4/3b4/P1B4P/5PP1/3QR1K1 b - - 1 27')
+        moves = [board.parse_san(m) for m in ('Rxe7', 'Qxf2+')]
+        before = board.fen(), list(board.move_stack)
+        # Both Kh2 and Kh1 are met with Qxg2#.
+        for b, ms in ((board, moves), (board.mirror(), [
+                chess.Move(chess.square_mirror(m.from_square), chess.square_mirror(m.to_square))
+                for m in moves])):
+            choices = play.adjust('tal', b, ms, [.93, .07], None)
+            self.assertGreater(choices[1] / sum(choices), .95)
+            self.assertGreater(choices[0], 0.)
+            self.assertEqual(play.adjust('tal', b, ms, [1., 0.], None)[1], 0.)
+            self.assertEqual(choices, play.adjust('tal', b, ms, [.93, .07], None, control='rapid'))
+            for name in ('tal', 'hikaru'):
+                quick = play.adjust(name, b, ms, [.93, .07], None, control='bullet')
+                self.assertLess(quick[1], quick[0])
+        self.assertEqual((board.fen(), board.move_stack), before)
+        # Remove the bishop protecting g2 and the same check no longer forces mate.
+        board.remove_piece_at(chess.D5)
+        board.push(moves[1])
+        self.assertIsNone(tal_rapid.forcing_result(board))
+
+    def test_tal_rare_immediate_mate_and_zero_support(self):
+        board = chess.Board(BACK_RANK)
+        moves = [board.parse_san(s) for s in ('Re8#', 'Re7', 'Rd1')]
+        weights = play.adjust('tal', board, moves, [.0001, .9999, 0.], None)
+        self.assertGreater(weights[0] / sum(weights), .95)
+        self.assertEqual(weights[2], 0.)
+        self.assertGreater(weights[1], 0.)
+
+    def test_tal_rejects_mating_net_despite_tempting_pawn_threat(self):
+        board = chess.Board('5Q2/p7/1p2p1p1/7k/3PPR2/2r5/P3q1PK/8 b - - 20 47')
+        moves = [board.parse_san(m) for m in ('Qe1', 'g5')]
+        weights = play.adjust('tal', board, moves, [.6, .4], None)
+        self.assertLess(weights[1], .01 * weights[0])
+        board.push(moves[1])
+        self.assertFalse(play.allows_mate(board))
+        board.push_san('Qh8+')
+        self.assertEqual(tal_rapid.forcing_result(board), 'mate')
+
+    def test_tal_counts_material_before_a_queen_fork(self):
+        board = chess.Board('4k3/8/8/4q3/8/3R4/PP6/6K1 w - - 1 23')
+        moves = [board.parse_san(m) for m in ('a3', 'Rd2')]
+        weights = play.adjust('tal', board, moves, [.5, .5], None)
+        self.assertLess(weights[1], weights[0] / 10)
+        board.push(moves[1])
+        board.push_san('Qe1+')
+        before = board.fen(), list(board.move_stack)
+        self.assertEqual(tal_rapid.forcing_result(board), 'fork')
+        self.assertIsNone(tal_rapid.forcing_result(board, credit=5))
+        self.assertEqual((board.fen(), board.move_stack), before)
+
+    def test_tal_keeps_the_rook_to_stop_a_passer(self):
+        board = chess.Board('8/1k6/3K4/1r1N4/2R5/1p2P3/8/8 w - - 0 73')
+        # 73.Rb4 Rxb4 74.Nxb4 b2 and the knight cannot stop b1=Q.
+        for b, choices in ((board, ('Rc1', 'Rb4')), (board.mirror(), ('Rc8', 'Rb5'))):
+            moves = [b.parse_san(m) for m in choices]
+            weights = play.adjust('tal', b, moves, [.5, .5], None, control='rapid')
+            self.assertLess(weights[1], weights[0] / 10)
+            b.push(moves[1])
+            before = b.fen(), list(b.move_stack)
+            self.assertTrue(tal_rapid.loses_blockade(b))
+            self.assertEqual((b.fen(), b.move_stack), before)
+        # The very same trade is playable when the king can cover b1 via c2.
+        nearby = chess.Board('8/1k6/8/1r1N4/2R5/1p2P3/3K4/8 w - - 0 73')
+        nearby.push_san('Rb4')
+        self.assertFalse(tal_rapid.loses_blockade(nearby))
+
     def test_tal_threat_and_attacked_retreat(self):
         board = line('e4 e5 Nf3 Nc6')
         self.assertTrue(row(board, 'tal', 'Bb5')['new_threat'])
@@ -167,7 +236,11 @@ class Gameplay(unittest.TestCase):
         for name in ('tal', 'hikaru'):
             scores = play.adjust(name, board, moves, [.72, .23, .05], 40)
             self.assertLess(scores[2], .03)
-            # No extra temperature between two quiet moves without a cue.
+            # Tal now favors the higher-confidence retreat even when both
+            # moves are quiet. Bullet retains the original ratio.
+            if name == 'tal':
+                self.assertGreater(scores[0] / scores[1], .72 / .23)
+                scores = play.adjust(name, board, moves, [.72, .23, .05], 40, control='bullet')
             self.assertAlmostEqual(scores[0] / scores[1], .72 / .23)
             self.assertAlmostEqual(sum(scores), 1.)
         board = chess.Board('4k3/p7/8/8/4n3/8/PP3Q2/4K3 w - - 0 42')
@@ -193,8 +266,11 @@ class Gameplay(unittest.TestCase):
         bullet = play.adjust('hikaru', board, moves, prior, 40, control='bullet')
         self.assertGreater(bullet[1], rapid[1])
         self.assertLess(bullet[2], rapid[2])
-        self.assertEqual(play.adjust('tal', board, moves, prior, 40, control='bullet'),
-                         play.adjust('tal', board, moves, prior, 40, control='rapid'))
+        with patch.object(play, 'scramble_pressure', side_effect=AssertionError('Hikaru only')):
+            tal = play.adjust('tal', board, moves, prior, 40, control='bullet')
+            focused = play.adjust('tal', board, moves, prior, 40, control='rapid')
+        self.assertGreater(focused[0], tal[0])
+        self.assertLess(focused[2], tal[2])
         self.assertEqual((board.fen(), board.move_stack), before)
 
     def test_bullet_urgency_limits_the_extra_weight_to_credible_ideas(self):
@@ -376,7 +452,7 @@ class Gameplay(unittest.TestCase):
                 for profile, target, control in [('tal', 2720, 'rapid'), ('hiraku', 3200, 'bullet')]:
                     req = Request(fen=BACK_RANK, personality=profile, target_elo=target)
                     reply = players.reply(req, board, Response(), 'test', control)
-                    self.assertEqual(reply['gameplay'], play.VERSION)
+                    self.assertEqual(reply['gameplay'], play.TAL_RAPID_VERSION if profile == 'tal' else play.VERSION)
                     self.assertTrue(board.is_legal(chess.Move.from_uci(reply['uci'])))
                 self.assertEqual([c.kwargs['control'] for c in adjust.call_args_list], ['rapid', 'bullet'])
                 self.assertEqual(adjust.call_count, 2)

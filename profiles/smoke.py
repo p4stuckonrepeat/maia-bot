@@ -35,6 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
+                    and health.get("tal_revision") == 48
                     and health.get("bullet_revision") == 47 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
@@ -129,6 +130,13 @@ def check():
             assert reply["toby_used"] and reply["src"] == "toby" and not reply["book_count"]
             print("verified Gaby to Toby handoff", player, reply["year"], reply["rating"])
 
+    with request("/move", legacy | dict(personality="tal", target_elo=2720, fen=outside,
+                                        instant_book=True), key=os.environ["MOVE_KEY"]) as r:
+        tal = json.load(r)
+        assert tal["time_control"] == "rapid" and tal["gameplay"] == "tal-rapid-1"
+        assert tal["revision"] == health["revision"] and tal["uses_stockfish"] is False
+        print("verified Tal v48 rapid default", tal["response_ms"])
+
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
                            instant_book=True)
@@ -203,7 +211,7 @@ def check():
                      key=os.environ["MOVE_KEY"]) as r:
             styled = json.load(r)
             assert styled["adapter"] == "toby-style-1" and styled["toby_used"]
-            assert styled["gameplay"] == "continuation-5"
+            assert styled["gameplay"] == ("tal-rapid-1" if control == "rapid" else "continuation-5")
             print("verified Toby style head", styled["player"], styled["response_ms"])
         pair = []
         for profile in ("tal", "hiraku"):

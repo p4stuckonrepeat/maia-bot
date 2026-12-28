@@ -6,6 +6,18 @@ from .tal_style import _pressure
 from .toby_style import VALUES
 
 
+def allows_mate(board):
+    """Check legal checking replies, including discovered checks and promotions."""
+    for counter in board.legal_moves:
+        if board.gives_check(counter):
+            board.push(counter)
+            lost = board.is_checkmate()
+            board.pop()
+            if lost:
+                return True
+    return False
+
+
 def gain(board, move):
     victim = board.piece_type_at(move.to_square) or int(board.is_en_passant(move))
     return VALUES[victim] + (VALUES[move.promotion] - 1 if move.promotion else 0)
