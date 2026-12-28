@@ -847,11 +847,20 @@
     const sizes=turns.map(turn=>boxArea(turn,enemy));
     const ranked=[];
     for(const m of available(turns[0])){
-      if(!'rq'.includes(turns[0].b[m.from].p))continue;
+      const piece=turns[0].b[m.from].p;
+      if(!'rqk'.includes(piece))continue;
       let worst=64;
       for(let i=0;i<turns.length;i++){
         const turn=turns[i];
-        if(turn.b[m.to]){worst=0;break}
+        if(turn.b[m.to]||turn.b[m.from]?.p!==piece){worst=0;break}
+        if(piece==='k'){
+          // Bring the king up for mate only if every escape leaves it closer.
+          const target=turn.b.findIndex(p=>p?.c===enemy&&p.p==='k');
+          const gain=distance(m.from,target)-distance(m.to,target);
+          worst=Math.min(worst,gain);
+          if(worst<=0)break;
+          continue;
+        }
         const after=applyMove(turn,m);
         const win=inCheck(after.b,enemy)&&!genMoves(after).length;
         worst=Math.min(worst,win?65:sizes[i]-boxArea(after,enemy));
@@ -862,8 +871,8 @@
     return ranked.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
   }
   function ladder(state){
-    return state.b.filter(Boolean).length===4&&
-      state.b.filter(p=>p?.c===opp(state.side)&&'rq'.includes(p.p)).length===2;
+    return state.b.filter(p=>p?.c===state.side).length===1&&
+      !state.b.some(p=>p?.p==='p')&&state.b.some(p=>p&&'rq'.includes(p.p));
   }
   function raceIdeas(turn){
     const us=turn.side, dir=us==='w'?-1:1, ideas=[];
@@ -878,11 +887,13 @@
         const left=us==='w'?m.to>>3:7-(m.to>>3);
         ideas.push([100-left,uci(m)]);
       }
-      if(piece==='k'&&turn.b.every(p=>!p||'kp'.includes(p.p))){
+      if(piece==='k'&&!turn.b.some(p=>p&&'qr'.includes(p.p))){
         // Escort our most advanced passer, or get in front of theirs.
         for(const sq of pawns){
           const ours=turn.b[sq].c===us;
           if(ours&&!passed(sq))continue;
+          if(!ours&&pawns.some(other=>turn.b[other].c===us&&
+            Math.abs((other&7)-(sq&7))<=1&&dir*((other>>3)-(sq>>3))<0))continue;
           const target=sq+(ours?dir:-dir)*8;
           if(distance(m.to,target)>=distance(m.from,target))continue;
           if(ours&&(m.to&7)===(sq&7))continue;

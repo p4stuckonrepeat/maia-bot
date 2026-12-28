@@ -250,6 +250,16 @@ with sync_playwright() as p:
  # A single legal opponent move leaves no alternative branch.
  forced=chess.Board('7k/8/6K1/8/8/8/8/7R b - - 0 42')
  assert forced.legal_moves.count()==1
+ # A lone rook gets a local two-step barrier instead of a network forecast.
+ set_fen(forced.fen())
+ caption('2 premoves')
+ assert red.count()==2 and white.count()==0
+ page.keyboard.press('Escape')
+ caption('Black to move')
+ # Add a second opposing piece to exercise the server's forced path.
+ forced.set_piece_at(chess.A1,chess.Piece(chess.KNIGHT,chess.BLACK))
+ # The rook is already checking, so only the king can move.
+ assert forced.is_valid() and forced.legal_moves.count()==1
  initial=forced.fen()
  forced.push_uci('h8g8')
  page.evaluate("fen=>window.line={trigger:'h8g8',reply:'h1h7',fen}",forced.fen())

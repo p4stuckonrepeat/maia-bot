@@ -64,6 +64,7 @@ def main():
              (chess.Board("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 23"), ["e1g1"]),
              (chess.Board("7k/8/8/8/3p4/8/4P3/7K w - - 0 38"), ["d4e3"]),
              (chess.Board("7k/8/8/8/8/8/2p5/4K3 b - - 0 38"), ["e1d2"])]
+    items.append((chess.Board("8/8/8/3K4/8/4Q3/2k5/2R5 b - - 8 88"), None))
     rng = random.Random(50)
     for _ in range(260):
         board = chess.Board(None)
@@ -86,6 +87,7 @@ def main():
     assert results[1][0] == ["a4a3","a3a2","a2a1q"]
     assert len(results[2][0]) < 3 and len(results[3][0]) >= 2
     assert not any(r[0] for r in results[5:8])
+    assert results[8][0] == ["d5d4","d4c4"]
     edges = 0
     for (board, _), (path, ms, moves) in zip(items, results, strict=True):
         assert moves == sorted(m.uci() for m in board.legal_moves), board.fen()

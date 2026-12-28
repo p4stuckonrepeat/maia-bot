@@ -280,7 +280,7 @@ Extension 6.4.0 retains up to 128 actual opening decisions by profile and positi
 
 The Play Bots extension checks numbered queues locally. At every level it generates all legal opponent moves from every remaining position and checks that the specified response is legal in every resulting position. It merges equivalent positions, including turn, castling rights, en passant and halfmove clock. A search cap of 1,800 opponent edges per queue stops the checker before an incomplete level. Automatic queues display only the verified prefix. A manual queue must pass in full. Red applies only while waiting, in displayed order, in an ongoing game. It expresses legality, not tactical soundness.
 
-Automatic candidates include passed pawn pushes, king approaches in pawn endings and shrinking the lone king's space with two rooks or queens. The automatic screen rejects immediate counterpromotions, captures of the mover, major or minor piece losses and mate in one. Users can request a specific legal queue with Queue. Save uses exact opposing replies instead. The extension draws arrows and never executes moves.
+Automatic candidates include passed pawn pushes, king approaches in pawn and minor-piece endings, bringing the king up for mate, and shrinking a lone king’s space with a rook or queen. The automatic screen rejects immediate counterpromotions, captures of the mover, major or minor piece losses and mate in one. Users can request a specific legal queue with Queue. Save uses exact opposing replies instead. The extension draws arrows and never executes moves.
 
 Run these checks with Node, python-chess, Playwright and Chromium available.
 
