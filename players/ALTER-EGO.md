@@ -271,3 +271,22 @@ The comparison uses the same 399 Tal and 401 Hikaru decisions from the second v4
 | Hikaru any loss of 150+ cp | 6.90% | 7.30% |
 
 The idea measure counts moves whose primary cue appears in that player's `PLAN_INTEREST`. The weight on other 50–149 cp losses fell from 5.60% to 5.40% for Tal and from 6.30% to 6.25% for Hikaru. All 800 turns kept exactly the same nonzero move support. These are replay measurements. They cannot establish subjective human likeness or a live rating. Stockfish is used only for offline evaluation.
+
+### Revision 50 — rotating openings and numbered premoves
+
+During the first eight plies, the two presets broaden the existing Gaby frequencies. For moves with at least 5% of the leading weight, replace the ratio to the favorite with that ratio raised to 0.60 for plies 0–3 and 0.80 for plies 4–7. If the browser supplies the previous move in the same position and there are at least two such alternatives including the favorite, choose among the other qualifying moves. Do not invent a move outside the book. Keep the original distribution for check evasions, positions whose book favorite captures, and positions after ply 7.
+
+Extension 6.4.0 retains up to 128 actual opening decisions by profile and position on the local browser. It sends a move for the current position in opening_recent.now, or the relevant previous choices indexed by possible opponent UCI moves for projected replies. Both selection paths honor the previous choice. The predicted opponent trigger remains a forecast. A suggestion that the player ignores does not count. The hosted /players board tracks openings by move sequence for its normal bot requests. Browser storage must be available to persist choices across reloads.
+
+The Play Bots extension checks numbered queues locally. At every level it generates all legal opponent moves from every remaining position and checks that the specified response is legal in every resulting position. It merges equivalent positions, including turn, castling rights, en passant and halfmove clock. A search cap of 1,800 opponent edges per queue stops the checker before an incomplete level. Automatic queues display only the verified prefix. A manual queue must pass in full. Red applies only while waiting, in displayed order, in an ongoing game. It expresses legality, not tactical soundness.
+
+Automatic candidates include passed pawn pushes, king approaches in pawn endings and shrinking the lone king's space with two rooks or queens. The automatic screen rejects immediate counterpromotions, captures of the mover, major or minor piece losses and mate in one. Users can request a specific legal queue with Queue. Save uses exact opposing replies instead. The extension draws arrows and never executes moves.
+
+Run these checks with Node, python-chess, Playwright and Chromium available.
+
+```sh
+python tests/check_premove_tree.py
+python -m unittest profiles.test_alter_egos.AlterEgos.test_opening_rotation_stays_in_book_and_keeps_singletons
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium python tests/test_hiraku_userscript.py
+python tests/test_play_bots_extension.py
+```

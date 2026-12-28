@@ -54,8 +54,11 @@ $('accept').onclick=()=>{if(G&&!G.over&&!G.busy&&G.s.turn===G.me)end('Draw by ag
 function end(m,r){$('retry').hidden=true;$('accept').hidden=true;G.over=true;G.result=r;pre=sel=null;$('msg').textContent=m;$('res').disabled=true;draw()}
 function apply(s,mv){const now=performance.now(),c=G.s.turn,used=G.moves.length?((G.submitted??now)-G.t0)/1000:0;G.submitted=null;G.last[c]=used;G.clk[c]+=G.inc-used;G.t0=now;G.moves.push(mv);G.s=s;if(sel&&grid(s.fen)[sel]?.[0]!=G.me)sel=null;
  if(s.over){const w=s.over.result,mine=w=='1/2-1/2'?'Draw':(w=='1-0')==(G.me=='w')?'You won':'You lost';end(`${mine}: ${s.over.why}.`,w)}else draw()}
+function openingKey(q){return 'opening50.'+q.bot+'.'+q.moves.join('.')}
 function payload(q,side){
- return {bot:q.bot,moves:q.moves,clock:q.clk[side],base:q.base,increment:q.inc,
+ let lastOpening;
+ if(q.moves.length<8)try{lastOpening=localStorage.getItem(openingKey(q))}catch{}
+ return {bot:q.bot,moves:q.moves,lastOpening,clock:q.clk[side],base:q.base,increment:q.inc,
          opponentClock:q.clk[q.me],pace:q.pace,oppLast:q.last[q.me]};
 }
 function prepareReply(q,side){
@@ -104,6 +107,7 @@ async function botMove(){
  $('msg').textContent='';G.pace=r.pace;
  if(r.resign){end('Your opponent resigned.',G.me==='w'?'1-0':'0-1');return}
  clocks();if(G.over)return;
+ if(q.moves.length<8)try{localStorage.setItem(openingKey(q),r.move)}catch{}
  apply(r,r.move);
  if(!pre&&r.can_prepare!==false)prepareReply(G,b);
  if(!G.over&&r.offer&&!G.offered){G.offered=true;$('accept').hidden=false;$('msg').textContent='Draw offered. Play a move to decline.'}

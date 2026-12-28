@@ -79,7 +79,8 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     assert "fixture-key" not in page.evaluate("JSON.stringify(localStorage)")
     page.locator("wc-chess-board").evaluate("(b,f) => b.setAttribute('fen',f)",
         "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
-    page.locator('svg.bot-overlay line[stroke="#ff4242"]:not([stroke-dasharray])').wait_for()
+    page.locator('svg.bot-overlay line[stroke="#87e4d2"]').wait_for()
+    assert not page.locator('svg.bot-overlay line[stroke="#ff4242"]').count()
     assert not calls
     page.keyboard.press("Escape")
     page.locator('svg.bot-overlay line[stroke="#87e4d2"]').wait_for()

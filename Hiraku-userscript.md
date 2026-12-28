@@ -1,4 +1,4 @@
-# Toby Alter Ego 6.3.0
+# Toby Alter Ego 6.4.0
 
 Tal Rapid and Hikaru Bullet use Gaby openings and Toby 2.1. From move 11, outside the opening book, a small neural network adjusts the distribution using the selected player's historical decisions.
 
@@ -14,12 +14,15 @@ For an existing unpacked installation, replace the files in the same folder and 
 
 Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → Hikaru. If orientation is ambiguous, set your side in Settings. Play moves manually.
 
-- **Solid red** marks a saved premove, a response to the computer's only legal move, or a plan whose condition has been met. Wait for your turn. The board position and legality are checked again.
-- **Dashed white** shows what to play only if the computer makes the move in the toolbar. After the exact reply it turns red. A different reply clears the plan and requests a fresh suggestion. Ordinary suggestions retain Tal's peach and Hikaru's mint colors.
-- **Settings → Plan replies** enables automatic planning for Tal Rapid and Hikaru Bullet. The server considers one specific reply at a time, including opening lines, exchanges, forcing checks, loose pieces and pawn races. A busy server can skip planning. Tap a preview or press Escape to cancel.
-- **Settings → Saved move** takes priority and works without a key. Save one premove such as `g1f3` or a line of up to six of your moves with exact opponent moves between them. Start with the side to move and finish with your move. Add a promotion letter if needed, as in `e7e8q`. A different move by either side clears the rest.
-- **Try it in under a minute.** As White on the starting board, save `e2e4 c7c5 g1f3`. Red shows e4 and dashed white shows Nf3. After you play e4, wait for c5. If Black plays c5, Nf3 turns red. If Black plays e5, the white arrow disappears. A new recommendation may independently be Nf3.
-- Positions, available history, selected profile, both visible Bullet clocks when identifiable, and the Move Key go to https://maia-bot.fly.dev for computer practice only. No key is included.
+- **Red means you can premove against every legal reply.** Follow the numbered arrows in order. Each later step assumes you played the earlier steps. This checks legality, not whether the move wins. The game must still be running.
+- **Dashed white** is an exact plan. Wait for the opposing move in the toolbar. On your turn, the move appears in Tal’s peach or Hikaru’s mint. Red never means confirmation.
+- **Settings → Plan replies** enables local queues for passed pawns, king approaches and two-rook or queen barriers against a lone king. If a reply could break a later step, the automatic queue stops early. When there is no queue, the server can offer a conditional plan for Tal Rapid or Hikaru Bullet.
+- **Settings → Saved move → Queue** checks up to six of your moves against every possible reply. Include your current move first if it is your turn. For example, enter `a5a6 a6a7 a7a8q`. Promotion letters are required. If the checker cannot finish or a move can be stopped, shorten the queue. A manual queue is never silently shortened.
+- **Save** is for exact lines with both sides, such as `e2e4 c7c5 g1f3` as White. Any deviation clears the rest. A single move saved while waiting must pass the same check as Queue. Tap the toolbar move or press Escape to cancel.
+- **Quick test.** On a starting board as White, save `e2e4 c7c5 g1f3`. The current e4 is in your profile color. The Nf3 follow-up is white. After e4 c5, Nf3 uses your profile color. After a different reply the plan disappears.
+- **Openings.** The browser remembers actual early moves for each profile and position. The service rotates between credible recorded alternatives while preserving tactical captures, check evasions and single-choice lines. The extension stores up to 128 early choices locally and sends only relevant moves along with the board position, observed history, profile, available bullet clocks and Move Key to https://maia-bot.fly.dev for computer practice. No key is included.
+
+[See a five-premove example](https://raw.githubusercontent.com/p4stuckonrepeat/maia-bot/two-profile-calibration/extension/premoves.png)
 
 ## Hosted practice
 

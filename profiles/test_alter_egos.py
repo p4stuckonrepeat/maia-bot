@@ -9,7 +9,7 @@ from unittest.mock import patch
 import chess
 from fastapi import HTTPException
 
-from .players import Players, book_key, repertoire
+from .players import Players, book_key, opening_weights, repertoire
 
 
 class AlterEgos(unittest.TestCase):
@@ -25,6 +25,52 @@ class AlterEgos(unittest.TestCase):
                 for uci, weight in choices.items():
                     self.assertGreater(weight, 0)
                     self.assertTrue(board.is_legal(chess.Move.from_uci(uci)))
+
+    def test_opening_rotation_stays_in_book_and_keeps_singletons(self):
+        data = json.loads(Path(__file__).with_name("alter_egos.json").read_text())
+        for player in data.values():
+            for key, (_, choices) in player["book"].items():
+                board = chess.Board(key + " 0 1")
+                moves = list(board.legal_moves)
+                regular = {u for u, w in choices.items() if w >= .05 * max(choices.values())}
+                for previous in [None, *choices]:
+                    weights = opening_weights(board, moves, choices, previous)
+                    allowed = {m.uci() for m,w in zip(moves, weights) if w}
+                    self.assertTrue(allowed and allowed <= choices.keys())
+                    lead = max(moves, key=lambda m: choices.get(m.uci(), 0.))
+                    if board.is_check() or board.is_capture(lead):
+                        self.assertEqual(weights, [choices.get(m.uci(), 0.) for m in moves])
+                    elif previous and len(regular) > 1:
+                        self.assertEqual(allowed, regular - {previous})
+                    else:
+                        self.assertEqual(allowed, choices.keys())
+        b = chess.Board()
+        for u in 'e4 e5 Nf3 Nc6 Bc4 Bc5 d3 d6'.split():
+            b.push_san(u)
+        moves = [b.parse_san(m) for m in ['O-O', 'Nc3']]
+        self.assertEqual(opening_weights(b, moves, {'e1g1':.6,'b1c3':.4}, 'e1g1'), [.6,.4])
+
+    @patch.dict(os.environ, {"TOBY_DIR": "fixture"})
+    def test_opening_memory_is_used_by_both_paths(self):
+        with patch("profiles.toby.Toby") as worker, ExitStack() as stack:
+            players = Players(stack)
+            for profile in ('tal','hiraku'):
+                for first in (None, 'e4', 'd4'):
+                    board = chess.Board()
+                    if first:
+                        board.push_san(first)
+                    last = None
+                    for _ in range(10):
+                        move, _ = players.pick(profile, board, previous=last)
+                        self.assertNotEqual(move.uci(), last)
+                        last = move.uci()
+            board = chess.Board()
+            board.push_san('e4')
+            # Tal has one recorded reply after the Sicilian. Hikaru has three.
+            prior = {'c7c5':'g1f3'}
+            self.assertNotEqual(players.plan_reply('hiraku', board, None, 60, None, prior).reply, 'g1f3')
+            self.assertEqual(players.plan_reply('tal', board, None, 600, None, prior).reply, 'g1f3')
+            worker.return_value.predict.assert_not_called()
 
     def test_stays_out_of_book_on_transposition(self):
         board = chess.Board()

@@ -22,6 +22,9 @@ class HistoryRequest(BaseModel):
     )
 
 
+OpeningMove = Annotated[str, Field(pattern=r"^[a-h][1-8][a-h][1-8]$")]
+
+
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
     fen: str = Field(max_length=128)
@@ -42,6 +45,8 @@ class Request(BaseModel):
     session_game_number: int | None = Field(default=None, ge=0)
     history: HistoryRequest | None = None
     instant_book: bool = False
+    # Current position or projected positions indexed by opponent move.
+    opening_recent: dict[Literal["now"] | OpeningMove, OpeningMove] = Field(default_factory=dict, max_length=64)
     time_control: Literal["bullet", "rapid"] | None = None
 
 

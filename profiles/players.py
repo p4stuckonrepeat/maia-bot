@@ -17,8 +17,8 @@ from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 49
-TAL_REVISION = 49
+BULLET_REVISION = 50
+TAL_REVISION = 50
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -128,6 +128,28 @@ def repertoire(profile, board):
     return book.get(book_key(board))
 
 
+def opening_weights(board, moves, choices, previous=None):
+    """Broaden the opening, rotating only among recorded, credible options."""
+    weights = [choices.get(move.uci(), 0.) for move in moves]
+    if board.ply() >= 8:
+        return weights
+    power = .60 if board.ply() < 4 else .80
+    # Keep very rare sidelines at their original relative weight.
+    peak = max(weights)
+    # Do not rotate out a check evasion or a natural tactical recapture.
+    if not peak or board.is_check() or board.is_capture(moves[weights.index(peak)]):
+        return weights
+    regular = [i for i, w in enumerate(weights) if w >= .05 * peak]
+    for i in regular:
+        weights[i] = peak * (weights[i] / peak) ** power
+    if previous and len(regular) > 1:
+        # Removing the main move must not turn a tiny sideline into a favorite.
+        for i, move in enumerate(moves):
+            if move.uci() == previous or i not in regular:
+                weights[i] = 0.
+    return weights
+
+
 class Players:
     """Gaby Prime opening frequencies followed by Toby 2.1 with player-specific residuals."""
 
@@ -157,7 +179,7 @@ class Players:
         return choose()
 
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                      control=None, increment=0, speculative=False):
+                      control=None, increment=0, speculative=False, previous=None):
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
@@ -167,7 +189,7 @@ class Players:
             raise HTTPException(422, "Finished position")
         if entry:
             count, choices = entry
-            weights = [choices.get(move.uci(), 0.) for move in moves]
+            weights = opening_weights(board, moves, choices, previous)
             if not any(weights):
                 raise HTTPException(503, "Invalid repertoire entry")
         else:
@@ -193,9 +215,9 @@ class Players:
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, **unused):
+                control=None, increment=0, previous=None, **unused):
         moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
-            opponent_clock=opponent_clock, control=control, increment=increment)
+            opponent_clock=opponent_clock, control=control, increment=increment, previous=previous)
         move = random.choices(moves, weights=weights)[0]
         think = random.uniform(.6, 2.) if count else 0.
         if profile == 'hiraku' and control in (None, 'bullet'):
@@ -218,7 +240,7 @@ class Players:
         return move, dict(known=count, think=think, pace=None, toby_used=not count,
                           adapter=toby_style.VERSION if adapted else None)
 
-    def plan_reply(self, profile, board, clock, base, opponent_clock):
+    def plan_reply(self, profile, board, clock, base, opponent_clock, recent=None):
         """One projected turn. Use the same weighted choice as an ordinary move."""
         if self.bullet.busy.is_set() or board.is_game_over(claim_draw=True):
             return None
@@ -245,7 +267,7 @@ class Players:
         else:
             try:
                 moves, weights, _ = self._distribution(profile, projected, clock=clock, base=base,
-                    opponent_clock=opponent_clock, speculative=True)
+                    opponent_clock=opponent_clock, speculative=True, previous=(recent or {}).get(trigger.uci()))
             except HTTPException:
                 return None
             reply = random.choices(moves, weights=weights)[0]
@@ -289,9 +311,10 @@ class Players:
         base = req.initial_clock_ms / 1000 if req.initial_clock_ms else (60 if control == "bullet" else 600)
         clock = None if req.clock_ms is None else req.clock_ms / 1000
         other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
-        key = (board.root().fen(), tuple(board.move_stack), board.fen(), base, clock, other, control)
+        previous = req.opening_recent.get("now")
+        key = (board.root().fen(), tuple(board.move_stack), board.fen(), previous, base, clock, other, control)
         move, info = self.pick(req.personality, board, request_key=key, clock=clock, base=base,
-                               opponent_clock=other, control=control)
+                               opponent_clock=other, control=control, previous=previous)
         elapsed = round((time.monotonic() - start) * 1000)
         name = PLAYERS[req.personality]
         data = self.profiles[name]
@@ -387,7 +410,11 @@ def install_board(service, current_players):
                     raise HTTPException(422, "Hikaru Bullet preset required")
                 plan = players.prepare(board, clock, base, other, inc, opponent=True)
                 return dict(plan=vars(plan) if plan else None)
-            move, info = players.pick(profile, board, clock=clock, base=base, increment=inc, opponent_clock=other)
+            previous = data.get("lastOpening")
+            if previous is not None and (not isinstance(previous, str) or len(previous) != 4):
+                raise HTTPException(422, "Invalid opening move")
+            move, info = players.pick(profile, board, clock=clock, base=base, increment=inc,
+                                      opponent_clock=other, previous=previous)
             result["think"] = info["think"] if profile == "hiraku" or base > 120 else 0
             result["pace"] = info["pace"]
             san.append(board.san(move))

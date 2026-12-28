@@ -66,7 +66,7 @@ with sync_playwright() as p:
  red.wait_for(state='attached')
  assert white.count()==0
  page.evaluate("""() => document.querySelector('wc-chess-board').setAttribute('fen','rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')""")
- dock.locator('.caption').filter(has_text='Saved · play').wait_for()
+ dock.locator('.caption').filter(has_text='Play now').wait_for()
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==3
  wait_button('Settings').click()
  page.evaluate("reject=true")
@@ -135,18 +135,20 @@ with sync_playwright() as p:
  dock.get_by_label('Saved move').fill('e2e4 c7c5 g1f3 d7d6 d2d4')
  wait_button('Save').click()
  caption('Saved · play')
- red.wait_for(state='attached')
+ ordinary=page.locator('svg.bot-overlay line[stroke="#87e4d2"]')
+ ordinary.wait_for(state='attached')
+ assert red.count()==0
  white.wait_for(state='attached')
  assert page.locator('svg.bot-overlay line').count()==2
- assert float(red.get_attribute('y1')) > float(red.get_attribute('y2'))
- assert red.get_attribute('x1')==red.get_attribute('x2')
+ assert float(ordinary.get_attribute('y1')) > float(ordinary.get_attribute('y2'))
+ assert ordinary.get_attribute('x1')==ordinary.get_attribute('x2')
  count=page.evaluate('calls.length')
  board=chess.Board()
  for san,expected in [('e4','Saved if c7c5'),('c5','Saved · play'),('Nf3','Saved if d7d6')]:
   board.push_san(san)
   set_fen(board.fen())
   caption(expected)
-  assert white.count()==1 and red.count()==int(board.turn)
+  assert white.count()==1 and red.count()==0
  assert page.evaluate('calls.length')==count
  board.push_san('Nc6')
  set_fen(board.fen())
@@ -179,7 +181,7 @@ with sync_playwright() as p:
  count=page.evaluate('calls.length')
  set_fen(after)
  caption('Prepared · play')
- red.wait_for(state='attached')
+ assert red.count()==0 and ordinary.count()==1
  assert preview.count()==0 and page.evaluate('calls.length')==count
  # A different move must use the live policy, even when Nxd4 looks possible.
  set_fen(base)
@@ -223,7 +225,7 @@ with sync_playwright() as p:
  count=page.evaluate('calls.length')
  set_fen(e5)
  caption('Prepared · play')
- assert red.count()==1 and white.count()==0 and page.evaluate('calls.length')==count
+ assert red.count()==0 and white.count()==0 and page.evaluate('calls.length')==count
  # A replacement board with the same FEN must drop the old prepared move.
  page.evaluate("""() => {
    const b=document.querySelector('wc-chess-board');
@@ -237,11 +239,11 @@ with sync_playwright() as p:
  dock.get_by_label('Saved move').fill('e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 f8e7 f1e1')
  wait_button('Save').click()
  caption('Saved · play')
- assert white.count()==1 and red.count()==1
+ assert white.count()==1 and red.count()==0
  # Both plies completed inside one polling interval.
  set_fen(e5)
  dock.locator('.move').filter(has_text='g1 → f3').wait_for()
- assert red.count()==1 and white.count()==1
+ assert red.count()==0 and white.count()==1
  page.keyboard.press('Escape')
  caption('Gaby')
  assert white.count()==0 and red.count()==0
@@ -263,6 +265,55 @@ with sync_playwright() as p:
  dock.locator('.move').filter(has_text='Waiting').wait_for()
  page.wait_for_timeout(300)
  assert red.count()==0 and white.count()==0
+ # A pawn race queues three moves on the opponent turn, never on our turn.
+ race=chess.Board('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
+ set_fen(race.fen())
+ caption('3 premoves')
+ marks=page.locator('svg.bot-overlay [data-premove]')
+ assert marks.evaluate_all('ns=>ns.map(n=>n.dataset.premove)')==['a5a6','a6a7','a7a8q']
+ assert red.count()==3
+ race.push_san('Kg7')
+ set_fen(race.fen())
+ caption('Play now')
+ assert red.count()==0
+ race.push_san('a6')
+ set_fen(race.fen())
+ caption('2 premoves')
+ assert red.count()==2
+ race.push_san('Kf6')
+ race.push_san('a7')
+ set_fen(race.fen())
+ caption('1 premove')
+ assert red.count()==1
+ page.keyboard.press('Escape')
+ caption('Black to move')
+ assert red.count()==0
+ # A user-specified straight queue cannot skip a possible king blockade.
+ set_fen('8/8/3k4/P7/8/8/8/4K3 b - - 0 42')
+ wait_button('Settings').click()
+ dock.get_by_label('Saved move').fill('a5a6 a6a7 a7a8q')
+ wait_button('Queue').click()
+ assert 'Cannot guarantee' in dock.get_by_label('Saved move').evaluate('el=>el.validationMessage')
+ wait_button('Close').click()
+ set_fen('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
+ caption('3 premoves')
+ wait_button('Settings').click()
+ dock.get_by_label('Saved move').fill('a5a6 a6a7 a7a8n')
+ wait_button('Queue').click()
+ caption('3 premoves')
+ assert marks.last.get_attribute('data-premove')=='a7a8n'
+ page.keyboard.press('Escape')
+ caption('Black to move')
+ # A longer manual queue can specify a single step and an underpromotion.
+ set_fen('7k/8/8/8/8/8/P7/7K b - - 0 42')
+ caption('5 premoves')
+ wait_button('Settings').click()
+ dock.get_by_label('Saved move').fill('a2a3 a3a4 a4a5 a5a6 a6a7 a7a8q')
+ wait_button('Queue').click()
+ caption('6 premoves')
+ assert red.count()==marks.count()==6
+ page.keyboard.press('Escape')
+ caption('Black to move')
  total=page.evaluate("calls.filter(x=>x.type==='move').length")
  page.evaluate("history.pushState({},'','/play/online')")
  dock.wait_for(state='hidden')

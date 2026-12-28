@@ -728,7 +728,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
         base = (req.initial_clock_ms or (600000 if rapid else 60000))/1000
         if req.plan_version == 4:
-            plan = await run_in_threadpool(players.plan_reply, req.personality, board, clock, base, other)
+            plan = await run_in_threadpool(players.plan_reply, req.personality, board, clock, base, other, req.opening_recent)
         else:
             plan = await run_in_threadpool(players.prepare, board, clock, base, other)
         lines = [vars(plan)] if plan else []
