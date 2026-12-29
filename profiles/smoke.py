@@ -35,8 +35,8 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("tal_revision") == 58
-                    and health.get("bullet_revision") == 58 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("tal_revision") == 59
+                    and health.get("bullet_revision") == 59 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
@@ -194,7 +194,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 58
+                assert reply["bullet_revision"] == 59
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -216,9 +216,9 @@ def check():
     with request("/move", legacy | dict(personality="tal", target_elo=2720, fen=outside,
                                         instant_book=True), key=os.environ["MOVE_KEY"]) as r:
         tal = json.load(r)
-        assert tal["time_control"] == "rapid" and tal["gameplay"] == "tal-rapid-5"
+        assert tal["time_control"] == "rapid" and tal["gameplay"] == "tal-rapid-6"
         assert tal["revision"] == health["revision"] and tal["uses_stockfish"] is False
-        print("verified Tal v58 rapid default", tal["response_ms"])
+        print("verified Tal v59 rapid default", tal["response_ms"])
 
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
@@ -294,7 +294,7 @@ def check():
                      key=os.environ["MOVE_KEY"]) as r:
             styled = json.load(r)
             assert styled["adapter"] == "toby-style-1" and styled["toby_used"]
-            assert styled["gameplay"] == ("tal-rapid-5" if control == "rapid" else "continuation-9")
+            assert styled["gameplay"] == ("tal-rapid-6" if control == "rapid" else "continuation-10")
             print("verified Toby style head", styled["player"], styled["response_ms"])
         pair = []
         for profile in ("tal", "hiraku"):
@@ -353,14 +353,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 58
+            assert reply["revision"] == revision and reply["bullet_revision"] == 59
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v58", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v59", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 

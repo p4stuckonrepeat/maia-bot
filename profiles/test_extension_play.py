@@ -67,6 +67,68 @@ class Gameplay(unittest.TestCase):
         self.assertEqual(board.fen(), before)
         self.assertEqual(play.finishes(board, moves[::-1], prior[::-1], 3)[0][::-1], scores)
 
+    def test_real_sacrifices_need_a_continuation_after_acceptance(self):
+        # Tal vs Kortschnoj, Hikaru vs Arash_Tahbaz, Tal vs Teschner, Little_Skib vs Hikaru.
+        cases = [
+            ('8/6k1/4ppPr/p3q3/3p1Q2/P1p3R1/2P2P2/6K1 w - - 0 34',
+             'Qxh6+', 'Kxh6', 'g7', chess.G6),
+            ('r2r2k1/1pq2pb1/p4np1/2p1nb2/2P1p2p/1PN1P2P/PBQ1BPP1/R3RNK1 b - - 5 19',
+             'Nf3+', 'gxf3', 'exf3', chess.E2),
+            ('1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23',
+             'Ne4', 'dxe4', 'Rac1', chess.C5),
+            ('8/4bpk1/1p1n2p1/2pPp3/2P1P3/3B1P1P/r2B2P1/2RK4 b - - 7 40',
+             'Rxd2+', 'Kxd2', 'Bg5+', chess.C1),
+        ]
+        for fen, san, take, idea, key in cases:
+            board = chess.Board(fen)
+            move = board.parse_san(san)
+            earned = tactics.gain(board, move)
+            board.push(move)
+            for position, square in [(board, move.to_square),
+                                     (board.mirror(), chess.square_mirror(move.to_square))]:
+                state = position.fen(), list(position.move_stack)
+                self.assertTrue(tactics.practical_offer(position, square, earned))
+                self.assertEqual((position.fen(), position.move_stack), state)
+            control = board.copy()
+            if key == chess.G6:
+                control.set_piece_at(key, chess.Piece(chess.PAWN, chess.BLACK))
+            else:
+                control.remove_piece_at(key)
+            self.assertTrue(control.is_valid())
+            self.assertFalse(tactics.practical_offer(control, move.to_square, earned))
+            board.push_san(take)
+            board.push_san(idea)
+
+    def test_actual_acceptance_keeps_the_queen_chase_alive(self):
+        board = chess.Board('1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23')
+        board.push_san('Ne4')
+        board.push_san('dxe4')
+        moves = [board.parse_san(m) for m in ('Rac1', 'Rad1', 'Rfc1')]
+        prior = [.32, .68, 0.]
+        snapshot = board.fen(), list(board.move_stack)
+        scores = tactics.continue_offer(board, moves, prior, {0, 1, 2})
+        self.assertGreater(scores[0], .4)
+        self.assertEqual(scores[2], 0.)
+        self.assertAlmostEqual(sum(scores), 1.)
+        self.assertEqual(tactics.continue_offer(board, moves, prior, {1}), prior)
+        self.assertEqual(tactics.continue_offer(board.copy(stack=False), moves, prior, {0, 1}), prior)
+        self.assertEqual((board.fen(), board.move_stack), snapshot)
+
+    def test_queen_check_against_a_defended_rook_is_not_compensation(self):
+        board = chess.Board('5Q2/p7/1p2p1p1/7k/3PPR2/2r5/P3q1PK/8 b - - 20 47')
+        board.push_san('Rh3+')
+        self.assertFalse(tactics.practical_offer(board, chess.H3, 0))
+
+    def test_supported_offer_keeps_risk_label_and_never_appears_from_zero(self):
+        board = chess.Board('8/6k1/4ppPr/p3q3/3p1Q2/P1p3R1/2P2P2/6K1 w - - 0 34')
+        moves = [board.parse_san(s) for s in ('Qxh6+', 'Qc1')]
+        for name in ('tal', 'hikaru'):
+            scores, risky = tactics.exchange_weights(board, moves, [.3, .7], player=name)
+            self.assertIn(0, risky)
+            self.assertGreater(scores[0], .24)
+            self.assertLess(scores[0], .3)
+            self.assertEqual(tactics.exchange_weights(board, moves, [0., 1.], player=name)[0][0], 0.)
+
     def test_tal_quiet_plans_keep_weight_without_reviving_the_tail(self):
         board = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
         moves = [board.parse_san(m) for m in ('Nc3', 'Re1', 'a3', 'h3', 'a4')]

@@ -18,8 +18,8 @@ from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 58
-TAL_REVISION = 58
+BULLET_REVISION = 59
+TAL_REVISION = 59
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 

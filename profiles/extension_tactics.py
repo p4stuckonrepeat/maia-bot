@@ -1,7 +1,7 @@
 """Small legal exchange checks for the two Play Bots presets."""
 import chess
 
-from .extension_plans import forcing_check
+from .extension_plans import forcing_check, passed
 from .tal_style import _pressure
 from .toby_style import VALUES
 
@@ -94,6 +94,121 @@ def forcing_offer(board, square):
     return False
 
 
+def practical_follow_up(board, square, chase=0, *, candidate=None):
+    """After acceptance, look for a concrete second move, even a non-check."""
+    us = board.turn
+    enemy = not us
+    king = board.king(enemy)
+    majors = (board.rooks | board.queens) & board.occupied_co[enemy]
+    for move in (board.legal_moves if candidate is None else (candidate,)):
+        dest = move.to_square
+        pawn = board.piece_type_at(move.from_square) == chess.PAWN
+        rank = chess.square_rank(dest) if us else 7 - chess.square_rank(dest)
+        if pawn and rank == 5 and dest == square and board.is_capture(move):
+            # A recapture deep in the king shelter attacks another piece.
+            victims = board.occupied_co[enemy] & ~board.pawns & ~board.kings
+            if (chess.square_distance(dest, king) <= 2
+                    and chess.BB_PAWN_ATTACKS[us][dest] & victims):
+                return True
+        push = pawn and rank == 6 and chess.square_distance(dest, square) <= 1
+        check = bool(majors) and board.gives_check(move)
+        # A sacrifice can open a file to develop a rook with tempo against
+        # the same queen that the offered piece was attacking.
+        rook = (chase and board.piece_type_at(move.from_square) == chess.ROOK
+                and not board.is_capture(move)
+                and not board.pawns & board.occupied_co[us] & chess.BB_FILES[chess.square_file(dest)]
+                and chess.BB_FILES[chess.square_file(dest)] & chase
+                and not board.attacks_mask(move.from_square) & chase)
+        if not push and not check and not rook:
+            continue
+        board.push(move)
+        try:
+            if board.is_stalemate() or board.is_insufficient_material():
+                continue
+            if (rook and board.attacks_mask(dest) & chase
+                    and board.is_attacked_by(us, dest)
+                    and not board.attackers_mask(enemy, dest) & ~board.queens):
+                return True
+            if push and passed(board, us, dest) and not board.is_pinned(us, dest):
+                promotion = dest + (8 if us else -8)
+                if (not board.piece_at(promotion)
+                        and not any(board.generate_legal_captures(to_mask=chess.BB_SQUARES[dest]))):
+                    return True
+            if check and board.checkers_mask() & chess.BB_SQUARES[dest]:
+                if any(board.generate_legal_captures(to_mask=chess.BB_SQUARES[dest])):
+                    continue
+                # A fork or a skewer through the king onto a rook or queen.
+                targets = majors & board.occupied_co[enemy] & (board.rooks | board.queens)
+                for target in chess.scan_forward(targets):
+                    # A queen check that also hits a protected rook does not
+                    # explain a sacrifice. The checked king may have to move.
+                    if (VALUES[board.piece_type_at(dest)] > VALUES[board.piece_type_at(target)]
+                            and board.attackers_mask(enemy, target) & ~board.kings):
+                        continue
+                    if board.attacks_mask(dest) & chess.BB_SQUARES[target]:
+                        return True
+                    between = chess.between(dest, target) & board.occupied
+                    if between == chess.BB_SQUARES[king] and board.attacks_mask(dest) & between:
+                        return True
+        finally:
+            board.pop()
+    return False
+
+
+def practical_offer(board, square, earned):
+    """Require a plan after every costly capture, not just a cooperative one."""
+    found = False
+    chase = board.attacks_mask(square) & board.queens & board.occupied_co[board.turn]
+    for reply in captures(board):
+        debt = gain(board, reply) - earned
+        if debt < 2:
+            continue
+        board.push(reply)
+        try:
+            if debt - recovery(board, debt) < 2:
+                continue
+            target = chase & board.queens & board.occupied_co[not board.turn]
+            if reply.to_square != square or not practical_follow_up(board, square, target):
+                return False
+            found = True
+        finally:
+            board.pop()
+    return found
+
+
+def continue_offer(board, moves, weights, reviewed):
+    """Recover an accepted offer from real history, never from a guessed reply."""
+    if len(board.move_stack) < 2 or not reviewed or board.is_check():
+        return weights
+    offer, take = board.move_stack[-2:]
+    if offer.to_square != take.to_square or offer.promotion or take.promotion:
+        return weights
+    work = board.copy(stack=2)
+    work.pop()
+    debt = gain(work, take)
+    if debt < 2:
+        return weights
+    square = take.to_square
+    chase = work.attacks_mask(square) & work.queens & work.occupied_co[work.turn]
+    chase &= board.queens & board.occupied_co[not board.turn]
+    work.pop()
+    debt -= gain(work, offer)
+    if debt < 2 or debt > 5 or debt - recovery(board.copy(stack=False), debt) < 2:
+        return weights
+    total = sum(weights)
+    if max(weights) >= .85 * total:
+        return weights
+    after = board.copy(stack=False)
+    result = list(weights)
+    for i in sorted(reviewed):
+        if weights[i] >= .04 * total and practical_follow_up(after, square, chase, candidate=moves[i]):
+            result[i] *= 1.65
+    if result == weights:
+        return weights
+    scale = total / sum(result)
+    return [w * scale for w in result]
+
+
 def exposure(board, earned, *, attacking=False):
     """Board after the proposed move. Return an immediate material risk in pawns."""
     check_square = board.peek().to_square if board.move_stack and board.is_check() else None
@@ -152,6 +267,7 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
     total = sum(weights)
     losses = []
     offers = set()
+    practical = set()
     for i, (move, weight) in enumerate(zip(moves, weights)):
         if weight < .00025 * total:
             losses.append(0)
@@ -164,6 +280,11 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
             loss = max(loss, knight_fork(work, earned))
         if loss >= 2 and weight >= .005 * total and forcing_offer(work, move.to_square):
             offers.add(i)
+        if (2 <= loss <= 5 and weight >= .04 * total
+                and (work.is_check() or earned or i in offers
+                     or work.attacks_mask(move.to_square) & work.queens & work.occupied_co[work.turn])
+                and practical_offer(work, move.to_square, earned) and not allows_mate(work)):
+            practical.add(i)
         work.pop()
         losses.append(loss)
     risky = {i for i, loss in enumerate(losses) if loss >= 2}
@@ -189,6 +310,10 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
                 discount *= .35 if w >= .025 * total else .8
             elif i in attacks and i in offers:
                 discount *= .55
+            # Restore part of the model prior. Still mark the move risky:
+            # it must not receive a second bonus for being an attack.
+            if i in practical:
+                discount = min(discount, .12 if player == "tal" else .18)
             w *= 1. - discount
         result.append(w)
     return result, risky

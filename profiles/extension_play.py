@@ -4,13 +4,13 @@ import math
 import chess
 
 from .extension_plans import ideas, threats
-from .extension_tactics import allows_mate, captures, exchange_weights, gain, mating_reply, recovery
+from .extension_tactics import allows_mate, captures, continue_offer, exchange_weights, gain, mating_reply, recovery
 from .tal_rapid import concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
-VERSION = "continuation-9"
-TAL_RAPID_VERSION = "tal-rapid-5"
+VERSION = "continuation-10"
+TAL_RAPID_VERSION = "tal-rapid-6"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -473,6 +473,7 @@ def adjust(name, board, moves, weights, clock, *, control=None):
     if rows is not None:
         weights = alternatives(name, board, moves, weights, clock, rows, safe - risky,
                                bullet=control in (None, "bullet"))
+    weights = continue_offer(board, moves, weights, safe - risky)
     if rapid:
         weights = concentrate(board, moves, weights, safe, risky)
     return tactical_focus(board, moves, weights, safe, risky, clock,
