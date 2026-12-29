@@ -336,3 +336,28 @@ The new pass considers reviewed moves with at least 1% of the current probabilit
 In a paired replay using the same model inputs, all move weights stayed identical in 1,182 of 1,188 Tal positions and 1,187 of 1,201 Hikaru positions outside the book. Mean probability assigned to the historical move went from 59.573% to 59.540% for Tal and from 49.828% to 49.843% for Hikaru. These figures measure agreement with the recorded moves. They do not measure playing strength.
 
 The [21 comparisons](analysis/tactical-v56.csv) give probabilities for seven selected positions under three profile and clock settings. In the [two self-play games](analysis/tactical-v56.pgn), both sides used the same profile without live clock readings. Stockfish reviewed the completed games offline. Look for 32.Na5 in the Bullet game and 15.Nf5 in the Rapid game.
+
+### Revision 57 — move selection audit
+
+Three bonuses could reward the same quiet move. A knight move that looked like preparation could earn a style bonus, another boost in a Bullet scramble and a share of the favorite's weight. On the v56 Bullet replay, 17...Nf6 went from about 3% before adjustments to 12.48% after adjustment.
+
+The style pass now limits the combined bonus for less popular quiet moves tagged as preparation, king pressure, development, rook placement or castling. Below 5% support it caps their weight at 1.65 times the input to that pass. The cap fades out by 10%. A marginal move onto a newly defended square needs a real contest for that square or a route opened by a previous move to count as preparation. Tactical checks, captures and defensive moves retain their own treatment. Later tactical and Rapid adjustments can still change final probabilities.
+
+The previous mate review sometimes reduced the probability of obvious moves losing to mate while leaving rare moves that allowed the same mate untouched. When a plausible escape exists, the server now retests known mating replies against those remaining moves. It checks legality and checkmate again on each resulting board. It can still miss a different mating reply.
+
+#### Replay results
+
+[Move probabilities from the two v56 games](analysis/replay-v57.csv) cover 145 decisions outside the opening book, including forced replies. Each comparison uses the same history and model input for both versions. Total variation distance is half the sum of absolute differences in legal move probabilities.
+
+| Bullet move | v56 | v57 |
+| --- | ---: | ---: |
+| 17...Nf6 | 12.48% | 5.86% |
+| 26...Ng4 | 17.45% | 7.02% |
+| 32.Na5 attacking the queen but overlooking a fork | 13.13% | 13.13% |
+| 43.g4 allowing Rh2# | 3.81% | 0.33% |
+
+In a separate replay of historical positions, the most likely move changed in 24 of 1,188 Tal positions and 47 of 1,201 Hikaru positions. The mean probability of the recorded move rose from 59.54% to 59.94% for Tal and from 49.84% to 50.68% for Hikaru. The probability of two independent draws choosing different moves averaged 34.43% then 33.30% for Tal and 49.32% then 48.13% for Hikaru. These are replay metrics. They cannot establish Elo or whether a human observer can identify a bot.
+
+[Four comparison games](analysis/v57-v56.pgn) pair v56 and v57 with each color for both profiles. The openings were sampled independently. Bullet used estimated clocks. No external engine selected the moves.
+
+Hikaru v57 won as White in 73 moves. The other three games ended when a threefold draw could be claimed, including by announcing a move. Games 2 and 3 ended with repeated queen checks. Game 4 ended in an opposite-colored bishop ending with a king and bishop shuttle. In a separate Stockfish 15.1 review at depth 14 with two principal variations, the top line scored level before the last move in each of the three draws. Four games are too few to estimate strength or draw rate.
