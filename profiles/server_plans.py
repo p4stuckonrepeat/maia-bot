@@ -35,13 +35,13 @@ def step(board, move):
     return child
 
 
-def expand(frontier, budget):
+def expand(frontier, budget, deadline=None):
     turns = []
     for board in frontier:
         if finished(board):
             return []
         for m in board.legal_moves:
-            if len(turns) >= budget:
+            if len(turns) >= budget or (deadline and time.monotonic() >= deadline):
                 return []
             child = step(board, m)
             if finished(child):
@@ -59,7 +59,11 @@ def sound(turn, move, after):
     gain = VALUES[turn.piece_type_at(move.to_square) or int(turn.is_en_passant(move))]
     if move.promotion:
         gain += VALUES[move.promotion] - VALUES[chess.PAWN]
-    for reply in after.legal_moves:
+    # A bare king can capture but cannot check or promote. Avoid scanning
+    # every quiet king step again on long pawn-race branches.
+    bare = after.occupied_co[after.turn].bit_count() == 1
+    replies = after.generate_legal_captures() if bare else after.legal_moves
+    for reply in replies:
         if reply.promotion:
             return False
         if after.is_capture(reply):
@@ -70,24 +74,30 @@ def sound(turn, move, after):
                 counter = step(after, reply)
                 if not any(counter.generate_legal_captures(to_mask=chess.BB_SQUARES[reply.to_square])):
                     return False
-        if after.gives_check(reply) and step(after, reply).is_checkmate():
+        if not bare and after.gives_check(reply) and step(after, reply).is_checkmate():
             return False
     return True
 
 
-def prove(turns, move, auto=False):
+def prove(turns, move, auto=False, deadline=None):
     if not turns or not all(b.is_legal(move) for b in turns):
         return []
     next_boards = []
+    verified = set()
     for b in turns:
+        if deadline and time.monotonic() >= deadline:
+            return []
         after = step(b, move)
+        # A reset removes repetition dependencies. Reuse an identical proof
+        # only when the captured material is also the same.
+        if after.halfmove_clock == 0:
+            key = (after.fen(), b.piece_type_at(move.to_square), b.is_en_passant(move))
+            if key in verified:
+                continue
+            verified.add(key)
         if auto and not sound(b, move, after):
             return []
         next_boards.append(after)
-    # A pawn move or capture resets repetition history. Identical successor
-    # positions can then share a subtree without losing a draw branch.
-    if all(b.halfmove_clock == 0 for b in next_boards):
-        return list({b.fen(): b for b in next_boards}.values())
     return next_boards
 
 
@@ -163,6 +173,107 @@ def compatible(data, turns, move, recent):
     return True
 
 
+def hurry(req):
+    # Rapid also gets a fast queue when the clock is running out.
+    ms = req.preview_clock_ms if req.preview_clock_ms is not None else req.clock_ms
+    return req.time_control == 'bullet' or (ms is not None and ms <= 15000)
+
+
+def priority(turn, move, last, profile):
+    """Rank practical ideas. Qualification still requires proof on every branch."""
+    src, dst = move.from_square, move.to_square
+    piece = turn.piece_type_at(src)
+    gain = VALUES[turn.piece_type_at(dst) or int(turn.is_en_passant(move))]
+    score = 12 * gain
+    child = step(turn, move)
+    if child.is_check():
+        if child.is_checkmate():
+            return 10000
+        score += 6 if profile == 'tal' else 4
+    if piece == chess.PAWN:
+        rank = chess.square_rank(dst) if turn.turn else 7-chess.square_rank(dst)
+        score += 4 + 2 * rank + (8 if last == src else 0)
+        if move.promotion:
+            score += 90 if move.promotion == chess.QUEEN else -30
+    elif piece == chess.KING:
+        # Chase enemy pawns, escort friendly ones and approach a bare king.
+        targets = turn.pawns or chess.BB_SQUARES[turn.king(not turn.turn)]
+        def distance(square):
+            return min(chess.square_distance(square, t) for t in chess.scan_forward(targets))
+        score += 5 * (distance(src) - distance(dst))
+        score += 3 - min(chess.square_distance(dst, c) for c in chess.SquareSet(chess.BB_CENTER))
+    else:
+        attacked = child.attacks_mask(dst) & child.occupied_co[child.turn]
+        score += max((VALUES[child.piece_type_at(t)] for t in chess.scan_forward(attacked)), default=0)
+        if piece == chess.ROOK and chess.square_rank(dst) == (6 if turn.turn else 1):
+            score += 3
+    return score
+
+
+def red_step(frontier, budget, data, req, frames, deadline, preferred=()):
+    """Intersect legal moves first. A timeout discards the incomplete step."""
+    turns = expand(frontier, budget, deadline)
+    if not turns:
+        return None
+    blocked = {f['move'][:2] for f in frames}
+    # Start with a check evasion if one exists. Reduce wasted legality probes.
+    pivot = next((t for t in turns if t.is_check()), turns[0])
+    possible = []
+    for move in pivot.legal_moves:
+        if time.monotonic() >= deadline:
+            return None
+        if move.uci()[2:4] in blocked or move.promotion not in (None, chess.QUEEN):
+            continue
+        if all(t.is_legal(move) for t in turns):
+            possible.append(move)
+    last = chess.Move.from_uci(frames[-1]['move']).to_square if frames else None
+    possible.sort(key=lambda m:priority(pivot, m, last, req.personality), reverse=True)
+    order = [m for m in possible if pivot.gives_check(m) and step(pivot,m).is_checkmate()]
+    order.extend(m for m in preferred if m in possible)
+    for move in dict.fromkeys(order + possible):
+        if time.monotonic() >= deadline:
+            break
+        after = prove(turns, move, auto=True, deadline=deadline)
+        if after and compatible(data, turns, move, getattr(req, "past_openings", {})):
+            return move, turns, after
+    return None
+
+
+def red_queue(data, req, board, deadline, preferred=(), depth=6):
+    frames, frontier, budget = [], [board], MAX_EDGES
+    for _ in range(depth):
+        if time.monotonic() >= deadline:
+            break
+        result = red_step(frontier, budget, data, req, frames, deadline, preferred)
+        if not result:
+            break
+        move, turns, after = result
+        frames.extend((frame(frontier, 'red', move), frame(turns, 'play', move)))
+        budget -= len(turns)
+        frontier, preferred = after, ()
+        if move.promotion or budget < len(frontier):
+            break
+    return frames
+
+
+def ahead(players, req, board, uci):
+    """Only after the live selection. Send exact successors for prefetching."""
+    if board.occupied.bit_count() > 15 or not req.plan_ahead or not req.instant_book or req.side != ('w' if board.turn else 'b'):
+        return None
+    child = board.copy()
+    child.push_uci(uci)
+    if child.occupied.bit_count() > 14 or finished(child):
+        return None
+    positions = sorted({child.fen(), child.fen(en_passant="fen")})
+    frames = []
+    if hurry(req) and child.ply() >= 40:
+        # No model call on the live path. Return at most one fully checked
+        # step now. Deeper work runs independently via /premoves.
+        data = players.profiles[PLAYERS[req.personality]]
+        frames = red_queue(data, req, child, time.monotonic()+.008, depth=1)
+    return dict(positions=positions, frames=frames)
+
+
 def build(players, req, board):
     if req.plan_mode != 'auto':
         return manual_plan(req, board)
@@ -175,66 +286,45 @@ def build(players, req, board):
     base = (req.initial_clock_ms or (60000 if control == 'bullet' else 600000))/1000
     board = opening_history(board)
     ending = board.occupied.bit_count() <= 14
-    frames, frontier, budget = [], [board], MAX_EDGES
-    deadline = time.monotonic() + (.42 if control == 'bullet' else .85)
-    for depth in range(6 if ending else 1):
-        if players.bullet.busy.is_set() or finished(board):
-            break
-        trigger = forecast(board, data, clock)
-        projected = board.copy()
-        projected.push(trigger)
-        if finished(projected):
-            break
-        previous = req.past_openings.get(book_key(projected))
-        legal = list(projected.legal_moves)
-        # Once the profile commits to a clear pawn sprint, continue that
-        # exact pawn against a lone king. Each push still needs a full proof.
-        sprint = []
-        if depth and projected.occupied_co[not projected.turn].bit_count() == 1:
-            last = chess.Move.from_uci(frames[-1]["move"]).to_square
-            if projected.piece_type_at(last) == chess.PAWN:
-                sprint = [m for m in legal if m.from_square == last
-                          and m.promotion in (None, chess.QUEEN)]
-        if depth and not sprint and time.monotonic() > deadline:
-            break
-        if sprint:
-            moves, weights, count = [max(sprint, key=lambda m: abs(m.to_square-last))], [1.], 0
-        elif len(legal) == 1:
-            moves, weights, count = legal, [1.], 0
-        else:
-            try:
-                moves, weights, count = players._distribution(
-                    profile, projected, clock=clock, base=base, control=control,
-                    opponent_clock=other, previous=previous, speculative=True)
-            except HTTPException:
-                break
-        choice = _PREVIEW_RANDOM.choices(moves, weights=weights)[0]
-        ranked = [choice]
-        if ending and not count:
-            # Search only meaningful alternatives from the actual profile.
-            peak = max(weights)
-            ranked = [m for m,w in sorted(zip(moves, weights), key=lambda x:-x[1]) if w >= .08*peak][:6]
-            mates = [m for m in legal if projected.gives_check(m) and step(projected, m).is_checkmate()]
-            ranked = list(dict.fromkeys(mates + ranked))
-            choice = ranked[0]
-        turns = expand(frontier, budget)
-        for move in ranked:
-            if any(f['move'][:2] == move.uci()[2:4] for f in frames):
-                continue
-            after = prove(turns, move, auto=True)
-            if not after or not compatible(data, turns, move, req.past_openings):
-                continue
-            frames.extend((frame(frontier, 'red', move), frame(turns, 'play', move)))
-            budget -= len(turns)
-            frontier = after
-            projected.push(move)
-            board = projected
-            break
-        else:
-            if not frames:
-                frames.extend((frame([board], 'white', choice, trigger=trigger.uci()),
-                               frame([projected], 'play', choice)))
-            break
-        if move.promotion:
-            break
-    return frames
+    if finished(board):
+        return []
+    fast = ending and (hurry(req) or players.bullet.busy.is_set())
+    if fast:
+        frames = red_queue(data, req, board, time.monotonic()+.2)
+        if frames:
+            return frames
+    if players.bullet.busy.is_set():
+        return []
+    trigger = forecast(board, data, clock)
+    projected = board.copy()
+    projected.push(trigger)
+    if finished(projected):
+        return []
+    legal = list(projected.legal_moves)
+    if len(legal) == 1:
+        moves, weights, count = legal, [1.], 0
+    else:
+        try:
+            moves, weights, count = players._distribution(
+                profile, projected, clock=clock, base=base, control=control,
+                opponent_clock=other, previous=req.past_openings.get(book_key(projected)),
+                speculative=True)
+        except HTTPException:
+            if ending and not fast:
+                return red_queue(data, req, board, time.monotonic()+.2)
+            return []
+    choice = _PREVIEW_RANDOM.choices(moves, weights=weights)[0]
+    if ending:
+        ranked = sorted(zip(moves, weights), key=lambda x:-x[1])
+        if not count:
+            choice = ranked[0][0]
+        if not fast:
+            preferred = [m for m,w in ranked if w >= .08*ranked[0][1]]
+            frames = red_queue(data, req, board, time.monotonic()+.24, preferred)
+            if frames:
+                return frames
+    else:
+        turns = expand([board], MAX_EDGES)
+        if prove(turns, choice, auto=True) and compatible(data, turns, choice, req.past_openings):
+            return [frame([board], 'red', choice), frame(turns, 'play', choice)]
+    return [frame([board], 'white', choice, trigger=trigger.uci()), frame([projected], 'play', choice)]

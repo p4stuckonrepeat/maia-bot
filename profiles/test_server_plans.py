@@ -170,3 +170,54 @@ class ServerPlans(TestCase):
         state = random.getstate()
         build(self.p, request(b), b)
         self.assertEqual(random.getstate(), state)
+
+    def test_endgame_proof_works_with_busy_model_for_both_sides(self):
+        for profile in ('tal','hiraku'):
+            for board in (chess.Board('7k/8/8/8/8/8/P7/7K b - - 0 42'),
+                          chess.Board('7k/8/8/8/8/8/P7/7K b - - 0 42').mirror()):
+                self.p.bullet.busy.set()
+                before = board.fen()
+                with patch('profiles.server_plans.time.monotonic',return_value=1):
+                    frames = build(self.p, request(board, profile, clock_ms=2400), board)
+                self.assertEqual(len(frames), 10)
+                self.assertEqual(board.fen(), before)
+                self.assertTrue(all(f['kind']=='red' for f in frames[::2]))
+                self.assertTrue(frames[-1]['move'].endswith('q'))
+        self.p.toby.predict.assert_not_called()
+
+    def test_preview_matches_actual_successor_without_changing_live_state(self):
+        from .server_plans import ahead
+        from .practice_http import Request
+        b = chess.Board('7k/8/8/8/8/8/P7/7K w - - 0 42')
+        req = Request(fen=b.fen(), side='w', personality='tal', target_elo=2720,
+                      time_control='rapid', instant_book=True, preview_clock_ms=2500)
+        self.assertIsNone(ahead(self.p,req,b,'a2a4'))
+        req.plan_ahead=True
+        with patch('profiles.server_plans.time.monotonic',return_value=1):
+            result=ahead(self.p,req,b,'a2a4')
+        self.assertFalse(b.move_stack)
+        self.assertIsNone(req.clock_ms)
+        b.push_uci('a2a4')
+        self.assertEqual(set(result['positions']),{b.fen(),b.fen(en_passant='fen')})
+        self.assertEqual(result['frames'][0]['move'],'a4a5')
+        self.assertEqual(result['frames'][0]['kind'],'red')
+        self.p.toby.predict.assert_not_called()
+
+    def test_no_partial_red_on_timeout_or_refutation(self):
+        from .server_plans import red_queue
+        b = chess.Board('8/8/3k4/P7/8/8/8/4K3 b - - 0 42')
+        req = request(b,'hiraku',clock_ms=1000)
+        self.assertEqual(red_queue({},req,b,0),[])
+        frames = build(self.p,req,b)
+        self.assertNotEqual([f['move'] for f in frames[::2]],['a5a6','a6a7','a7a8q'])
+        frontier=[b]
+        for hint in frames[::2]:
+            self.assertEqual(hint['kind'],'red')
+            children=[]
+            for pos in frontier:
+                for m in list(pos.legal_moves):
+                    child=pos.copy()
+                    child.push(m)
+                    child.push_uci(hint['move'])
+                    children.append(child)
+            frontier=children

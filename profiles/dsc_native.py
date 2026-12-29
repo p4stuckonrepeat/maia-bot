@@ -798,6 +798,13 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     board = players.turns.observe((client, req.personality, control, req.side), board)
             reply = await run_in_threadpool(players.reply, req, board, response, REVISION, control)
             reply["history_reset"] = reset
+            if req.plan_ahead:
+                from .server_plans import ahead
+                try:
+                    reply["ahead"] = await run_in_threadpool(ahead, players, req, board, reply["uci"])
+                except Exception:
+                    # Optional previews cannot suppress an already selected move.
+                    LOG.exception("practice_recovered preview_unavailable")
             # The installed client plays on receipt. Include compute in the
             # target delay and leave headroom for its 45-second rapid timeout.
             reply["think_time_ms"] = min(reply["think_time_ms"], 40000)
