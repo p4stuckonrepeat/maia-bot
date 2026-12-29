@@ -256,6 +256,91 @@ def red_queue(data, req, board, deadline, preferred=(), depth=6):
     return frames
 
 
+def amber_step(data, req, board, deadline, preferred):
+    """Cover likely opportunities without accepting a known bad execution.
+
+    Counts are legal reply counts, not a probability estimate. A move that
+    fails the tactical screen on even one playable branch is disqualified.
+    """
+    moves = list(board.legal_moves)
+    candidates = {}
+    for reply in moves:
+        if time.monotonic() >= deadline:
+            return None
+        turn = step(board, reply)
+        if finished(turn):
+            continue
+        for move in turn.legal_moves:
+            if move.promotion in (None, chess.QUEEN):
+                candidates.setdefault(move, []).append(turn)
+    ranked = []
+    for move, turns in candidates.items():
+        if time.monotonic() >= deadline:
+            return None
+        # A red move must never be downgraded because a proof timed out.
+        if len(turns) == len(moves):
+            continue
+        dst = move.to_square
+        # A true recapture may work against only one reply. The original
+        # friendly occupant prevents it from firing on an unrelated move.
+        recapture = board.color_at(dst) == (not board.turn) and all(
+            t.peek().to_square == dst and t.is_capture(move) for t in turns)
+        if not recapture and len(turns) * 2 < len(moves):
+            continue
+        # Reward broad coverage and active play. A one-off capture on a
+        # usually empty square must not dominate every other continuation.
+        score = 50 * len(turns) / len(moves)
+        score += min(20, priority(turns[0], move, None, req.personality))
+        score += 12 * (move in preferred) + 10 * recapture
+        ranked.append((score, move, turns, recapture))
+    for _, move, turns, recapture in sorted(ranked, key=lambda x: -x[0]):
+        if time.monotonic() >= deadline:
+            break
+        after = prove(turns, move, auto=True, deadline=deadline)
+        if after and compatible(data, turns, move, getattr(req, 'past_openings', {})):
+            hint = frame([board], 'amber', move, covered=len(turns), total=len(moves),
+                         recapture=recapture)
+            return [hint, frame(turns, 'play', move)], after, move
+    return None
+
+
+def endgame_queue(data, req, board, deadline, preferred=(), depth=6):
+    frames = red_queue(data, req, board, deadline, preferred, depth)
+    if frames or not req.speculative_endgames or time.monotonic() >= deadline:
+        return frames
+    result = amber_step(data, req, board, deadline, preferred)
+    if not result:
+        return []
+    frames, frontier, move = result
+    # Extra arrows depend on the first premove executing. Only continue
+    # the same pawn, with a universal proof on the surviving branches.
+    if board.piece_type_at(move.from_square) != chess.PAWN or move.promotion:
+        return frames
+    budget = MAX_EDGES - frames[0]['total']
+    for _ in range(1, min(3, depth)):
+        if time.monotonic() >= deadline:
+            break
+        turns = expand(frontier, budget, deadline)
+        if not turns:
+            break
+        pushes = [m for m in turns[0].legal_moves if m.from_square == move.to_square
+                  and m.promotion in (None, chess.QUEEN) and not turns[0].is_capture(m)]
+        if not pushes:
+            break
+        move = max(pushes, key=lambda m: abs(m.to_square-m.from_square))
+        after = prove(turns, move, auto=True, deadline=deadline)
+        if not after or not compatible(data, turns, move, getattr(req, 'past_openings', {})):
+            break
+        # Once the preceding step actually ran these become red on the
+        # next opponent turn. The client colors the unplayed chain amber.
+        frames.extend((frame(frontier, 'red', move), frame(turns, 'play', move)))
+        budget -= len(turns)
+        frontier = after
+        if move.promotion:
+            break
+    return frames
+
+
 def ahead(players, req, board, uci):
     """Only after the live selection. Send exact successors for prefetching."""
     if board.occupied.bit_count() > 15 or not req.plan_ahead or not req.instant_book or req.side != ('w' if board.turn else 'b'):
@@ -270,7 +355,7 @@ def ahead(players, req, board, uci):
         # No model call on the live path. Return at most one fully checked
         # step now. Deeper work runs independently via /premoves.
         data = players.profiles[PLAYERS[req.personality]]
-        frames = red_queue(data, req, child, time.monotonic()+.008, depth=1)
+        frames = endgame_queue(data, req, child, time.monotonic()+.008, depth=1)
     return dict(positions=positions, frames=frames)
 
 
@@ -290,7 +375,7 @@ def build(players, req, board):
         return []
     fast = ending and (hurry(req) or players.bullet.busy.is_set())
     if fast:
-        frames = red_queue(data, req, board, time.monotonic()+.2)
+        frames = endgame_queue(data, req, board, time.monotonic()+.2)
         if frames:
             return frames
     if players.bullet.busy.is_set():
@@ -299,6 +384,8 @@ def build(players, req, board):
     projected = board.copy()
     projected.push(trigger)
     if finished(projected):
+        if ending and not fast and req.speculative_endgames:
+            return endgame_queue(data, req, board, time.monotonic()+.2)
         return []
     legal = list(projected.legal_moves)
     if len(legal) == 1:
@@ -311,7 +398,7 @@ def build(players, req, board):
                 speculative=True)
         except HTTPException:
             if ending and not fast:
-                return red_queue(data, req, board, time.monotonic()+.2)
+                return endgame_queue(data, req, board, time.monotonic()+.2)
             return []
     choice = _PREVIEW_RANDOM.choices(moves, weights=weights)[0]
     if ending:
@@ -320,7 +407,7 @@ def build(players, req, board):
             choice = ranked[0][0]
         if not fast:
             preferred = [m for m,w in ranked if w >= .08*ranked[0][1]]
-            frames = red_queue(data, req, board, time.monotonic()+.24, preferred)
+            frames = endgame_queue(data, req, board, time.monotonic()+.24, preferred)
             if frames:
                 return frames
     else:

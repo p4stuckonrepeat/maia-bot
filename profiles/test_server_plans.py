@@ -221,3 +221,72 @@ class ServerPlans(TestCase):
                     child.push_uci(hint['move'])
                     children.append(child)
             frontier=children
+
+    def test_speculative_pawn_covers_exactly_nine_replies(self):
+        from .server_plans import step, sound
+        b = chess.Board('2k5/p1n5/2K5/8/P7/8/8/8 b - - 4 49')
+        self.p.bullet.busy.set()
+        for profile in ('tal', 'hiraku'):
+            for board in (b, b.mirror()):
+                req = request(board, profile, clock_ms=2500)
+                self.assertEqual(build(self.p, req, board), [])
+                req.speculative_endgames = True
+                hint, play = build(self.p, req, board)
+                self.assertEqual((hint['kind'], hint['covered'], hint['total']), ('amber', 9, 10))
+                self.assertFalse(hint['recapture'])
+                move = chess.Move.from_uci(hint['move'])
+                self.assertEqual(move.uci(), 'a4a5' if board.turn == chess.BLACK else 'a5a4')
+                for reply in board.legal_moves:
+                    child = step(board, reply)
+                    self.assertEqual(child.fen() in play['positions'], child.is_legal(move))
+                    if child.is_legal(move):
+                        self.assertTrue(sound(child, move, step(child, move)))
+                    else:
+                        self.assertEqual(reply.to_square, move.to_square)
+        self.p.toby.predict.assert_not_called()
+
+    def test_amber_never_replaces_red_or_a_manual_proof(self):
+        race = chess.Board('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
+        req = request(race, 'hiraku', speculative_endgames=True)
+        self.assertEqual([f['kind'] for f in build(self.p, req, race)[::2]], ['red']*3)
+        blocked = chess.Board('2k5/p1n5/2K5/8/P7/8/8/8 b - - 4 49')
+        req = request(blocked, 'hiraku', speculative_endgames=True,
+                      plan_mode='queue', plan_moves=['a4a5'])
+        with self.assertRaises(HTTPException):
+            build(self.p, req, blocked)
+        opening = chess.Board()
+        opening.push_san('e4')
+        req = request(opening, 'hiraku', speculative_endgames=True)
+        self.assertEqual(build(self.p, req, opening)[0]['kind'], 'white')
+
+    def test_rare_recaptures_and_guarded_promotion(self):
+        from .server_plans import step, amber_step
+        b = chess.Board('8/8/8/8/5Q1p/4K2k/8/8 w - - 1 64')
+        req = request(b, 'hiraku', speculative_endgames=True)
+        hint, play = build(self.p, req, b)
+        self.assertTrue(hint['recapture'])
+        self.assertEqual((hint['move'],hint['covered'],hint['total']), ('h3h4',1,29))
+        self.assertEqual(play['positions'], [step(b,chess.Move.from_uci('f4h4')).fen()])
+        b = chess.Board('8/1R1b3r/1p4P1/2k2p2/3N4/4P3/8/6K1 b - - 0 43')
+        req = request(b, 'hiraku', speculative_endgames=True)
+        self.assertIsNone(amber_step({}, req, b, 0, ()))
+        with patch('profiles.server_plans.time.monotonic',return_value=1):
+            frames = build(self.p, req, b)
+        self.assertEqual([(h['kind'],h['move']) for h in frames[::2]],
+                         [('amber','g6h7'),('red','h7h8q')])
+        for pos in frames[2]['positions']:
+            root = chess.Board(pos)
+            for reply in root.legal_moves:
+                child = step(root, reply)
+                self.assertIn(child.fen(), frames[3]['positions'])
+                self.assertTrue(child.is_legal(chess.Move.from_uci('h7h8q')))
+
+    def test_amber_rejects_unsound_executions_and_keeps_rng(self):
+        from .server_plans import amber_step
+        import random
+        b = chess.Board('2k5/p1n5/2K5/8/P7/8/8/8 b - - 4 49')
+        req = request(b, 'hiraku', speculative_endgames=True)
+        before = random.getstate()
+        with patch('profiles.server_plans.sound', return_value=False):
+            self.assertIsNone(amber_step({}, req, b, float("inf"), ()))
+        self.assertEqual(random.getstate(), before)

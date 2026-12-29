@@ -50,6 +50,7 @@ class Request(BaseModel):
         default=None, max_length=BULLET_HISTORY_PLIES)
     instant_book: bool = False
     plan_ahead: bool = False
+    speculative_endgames: bool = False
     # Extra clock for previews only. Live Tal/Rapid model inputs stay unchanged.
     preview_clock_ms: int | None = Field(default=None, ge=0, le=86_400_000)
     # Current position or projected positions indexed by opponent move.

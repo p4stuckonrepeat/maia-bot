@@ -35,8 +35,8 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("tal_revision") == 54
-                    and health.get("bullet_revision") == 54 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("tal_revision") == 55
+                    and health.get("bullet_revision") == 55 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
@@ -133,6 +133,16 @@ def check():
                 position = json.load(r)
             assert branch["fen"] == position["fen"] and branch["reply"] in position["legal"]
             print("verified exact v4 plan", player, branch["trigger"], branch["reply"])
+        # ...a5 prevents White's a5, so this must never be shown in red.
+        with request("/premoves", body | dict(fen="2k5/p1n5/2K5/8/P7/8/8/8 b - - 4 49",
+                     side="w", plan_version=5, instant_book=True, clock_ms=2500,
+                     speculative_endgames=True), key=os.environ["MOVE_KEY"]) as r:
+            preview = json.load(r)
+        hint, playable = preview["frames"]
+        assert hint["kind"] == "amber" and hint["move"] == playable["move"] == "a4a5"
+        assert (hint["covered"], hint["total"]) == (9,10) and not hint["recapture"]
+        assert all("/p7/P7/" not in fen for fen in playable["positions"])
+        print("verified speculative endgame", player, hint["move"], hint["covered"], hint["total"])
         # Exercise the same ahead-of-turn handshake as the extension.
         with request("/move", body | dict(fen="7k/8/8/8/8/8/P7/7K w - - 0 42",
                      side="w", instant_book=True, plan_ahead=True, preview_clock_ms=2500),
@@ -184,7 +194,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 54
+                assert reply["bullet_revision"] == 55
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -208,7 +218,7 @@ def check():
         tal = json.load(r)
         assert tal["time_control"] == "rapid" and tal["gameplay"] == "tal-rapid-2"
         assert tal["revision"] == health["revision"] and tal["uses_stockfish"] is False
-        print("verified Tal v54 rapid default", tal["response_ms"])
+        print("verified Tal v55 rapid default", tal["response_ms"])
 
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
@@ -343,14 +353,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 54
+            assert reply["revision"] == revision and reply["bullet_revision"] == 55
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v54", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v55", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 
