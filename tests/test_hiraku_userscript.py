@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from profiles.practice_http import PremoveRequest
-from profiles.server_plans import manual_plan
+from profiles.server_plans import manual_plan, endgame_queue
 from fastapi import HTTPException
 import chess
 from playwright.sync_api import sync_playwright
@@ -20,6 +20,8 @@ with sync_playwright() as p:
   assert req.plan_version==5
   pos=chess.Board(req.fen)
   if req.plan_mode=='auto':
+   if req.fen.startswith(('2k5/p1n5/', '8/1R1b3r/1p4P1/')):
+    return endgame_queue({},req,pos,float('inf'))
    if pos.occupied.bit_count()<=4:
     queues={'a2':'a2a4 a4a5 a5a6 a6a7 a7a8q','a5':'a5a6 a6a7 a7a8q',
             'a1':'h1a1 a1a7 a7c7','h1':'h1h7 h7d7'}
@@ -76,7 +78,7 @@ with sync_playwright() as p:
     if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
     const ahead=body.plan_ahead&&body.fen===window.earlyFen?window.early:null;
-    const uci=ahead?'a4a5':body.fen.startsWith('8/6k1/8/P7/')?'e1d2':body.fen.includes('/3pP3/5N2/')?'c2c3':body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
+    const uci=ahead?(ahead.testMove||'a4a5'):body.fen.startsWith('8/6k1/8/P7/')?'e1d2':body.fen.includes('/3pP3/5N2/')?'c2c3':body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'hikaru';
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
@@ -435,6 +437,57 @@ with sync_playwright() as p:
    assert page.evaluate('planCalls')==count+1
   set_fen(FEN)
   page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=FEN)
+ # An amber premove must be visibly distinct, optional and cleared by a miss.
+ amber=page.locator('svg.bot-overlay line[stroke="#ffb000"]')
+ risk=chess.Board('2k5/p1n5/2K5/8/P7/8/8/8 b - - 4 49')
+ set_fen(risk.fen())
+ caption('Risk · 9/10 replies')
+ assert amber.count()==1 and amber.get_attribute('data-move')=='a4a5'
+ assert white.count()==red.count()==0
+ wait_button('Settings').click()
+ wait_button('Hide').click()
+ page.wait_for_function('()=>window.prep.speculative_endgames===false')
+ assert amber.count()==0
+ wait_button('Show').click()
+ wait_button('Close').click()
+ caption('Risk · 9/10 replies')
+ risk.push_uci('a7a5')
+ set_fen(risk.fen())
+ page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=risk.fen())
+ assert amber.count()==red.count()==white.count()==0
+ # The prefetched first arrow must remain amber while the rest arrives.
+ source=chess.Board('8/1R1b3r/1p6/2k2pP1/3N4/4P3/8/6K1 w - - 0 43')
+ root=source.fen()
+ source.push_uci('g5g6')
+ req=PremoveRequest(personality='tal',target_elo=2720,speculative_endgames=True,
+                    fen=source.fen(),side='w',plan_version=5)
+ frames=endgame_queue({},req,source,float('inf'),depth=1)
+ inline=dict(positions=[source.fen()],frames=frames,testMove='g5g6')
+ page.evaluate("""([fen,first])=>{
+   window.earlyFen=fen;window.early=first;window.holdPlan=true;
+   window.releasePlan=null;window.prep=null;
+ }""",[root,inline])
+ count=page.evaluate('planCalls')
+ set_fen(root)
+ page.wait_for_function('()=>!!window.releasePlan')
+ assert page.evaluate('calls.at(-1).body.speculative_endgames && prep.speculative_endgames')
+ assert amber.count()==0
+ set_fen(source.fen())
+ caption('Risk · 12/22 replies')
+ assert amber.count()==1 and red.count()==0
+ page.evaluate('window.releasePlan()')
+ amber.nth(1).wait_for(state='attached')
+ assert amber.count()==2 and red.count()==0
+ assert page.evaluate('planCalls')==count+1
+ assert page.locator('svg.bot-overlay [data-premove]').evaluate_all('ns=>ns.map(n=>n.dataset.premove)')==['g6h7','h7h8q']
+ source.push_uci('d7e8')
+ source.push_uci('g6h7')
+ set_fen(source.fen())
+ caption('1 premove')
+ assert amber.count()==0 and red.count()==1 and red.first.get_attribute('data-move')=='h7h8'
+ assert page.evaluate('planCalls')==count+1
+ page.keyboard.press('Escape')
+ caption('Black to move')
  # A pawn race queues three moves on the opponent turn, never on our turn.
  race=chess.Board('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
  set_fen(race.fen())

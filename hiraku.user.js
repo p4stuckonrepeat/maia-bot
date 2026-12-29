@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.9.0
+// @version      6.10.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -54,8 +54,8 @@
     hiraku:{name:'Hikaru',target:3200,player:'hikaru',color:'#87e4d2'}
   };
   const choices = {mode:{rapid:'Rapid',bullet:'Bullet'},side:{auto:'Auto',w:'White',b:'Black'},
-    prepare:{on:'On',off:'Off'},position:{top:'Top',bottom:'Bottom'}};
-  const settings = {side:'auto',mode:'rapid',personality:'tal',position:'top',prepare:'on'};
+    prepare:{on:'On',off:'Off'},speculative:{on:'Show',off:'Hide'},position:{top:'Top',bottom:'Bottom'}};
+  const settings = {side:'auto',mode:'rapid',personality:'tal',position:'top',prepare:'on',speculative:'on'};
   function restore(){
     for(const k of Object.keys(settings)){
       try {
@@ -90,7 +90,8 @@
     highlight();
     if(k==='position')return;
     discardAhead();
-    if(k==='prepare'){
+    if(k==='speculative'&&(ourTurn||plan?.manual||plan?.frames[0].kind==='red'))return;
+    if(k==='prepare'||k==='speculative'){
       if(plan?.manual)return;
       stopPlan();
       if(ourTurn)return; // A preview preference must never reroll a live move.
@@ -194,6 +195,8 @@
     .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:600;margin:12px 0 7px;
       padding:10px 12px;border-radius:10px;background:#282c32}
     .red,.output[data-kind=queue] .move{color:#ff7373}
+    .amber,.output[data-kind=speculative] .move{color:#ffbf40}
+    .output[data-kind=speculative] .dot{background:#ffb000}
     .white,.output[data-kind=preview] .move{color:#fff}
     .saved-entry{display:grid;grid-template-columns:1fr auto auto auto;gap:7px;margin:10px 0}
     .saved-entry label{grid-column:1/-1;color:var(--muted);font-size:12px}
@@ -204,6 +207,7 @@
       .group button{color:#454b54}
       .output[data-kind=preview] .move{background:#383e48;padding:0 6px;border-radius:6px}
       .output[data-kind=queue] .move{color:#bd2424}
+      .output[data-kind=speculative] .move{color:#8f5100}
     }
     .saved-entry input{background:#8881}
     .saved-entry button[type=submit]{background:var(--accent);color:#10141a}
@@ -242,9 +246,10 @@
   const games=add(right,'b'),elapsed=add(right,'small');
   const legend=add(sheet,'div','legend');
   add(legend,'span','red','➜  All replies');
+  add(legend,'span','amber','➜  Speculative');
   add(legend,'span','white','⇢  Conditional');
-  add(sheet,'small','note','Red means legal against every reply. White needs the shown reply. On your turn the profile picks again unless you used Save or Queue. Play manually. Tap the move or press Esc to cancel.');
-  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar',prepare:'Plan replies'})){
+  add(sheet,'small','note','Red works against every reply. Amber can cancel. 9/10 means the move is legal after nine of ten replies. White needs the shown reply. Play manually. Tap the move or press Esc to cancel.');
+  for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar',prepare:'Plan replies',speculative:'Speculative'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
   add(sheet,'small','note','Queue up to six of your own moves, e.g. a5a6 a6a7 a7a8q. Use Save for an exact line with both sides, e.g. e2e4 c7c5 g1f3.');
@@ -368,14 +373,14 @@
       return { x: (f + 0.5) * size, y: (r + 0.5) * size, size };
     },
     clear() { if (this.svg) this.svg.replaceChildren(); },
-    badge(from,order,token){
+    badge(from,order,token,amber){
       const {x,y,size}=this.coord(from);
       const group=document.createElementNS(this.svg.namespaceURI,'g');
       group.setAttribute('transform','translate('+(x-size*.28)+' '+(y-size*.28)+')');
       group.setAttribute('data-premove',token);
       const circle=document.createElementNS(this.svg.namespaceURI,'circle');
       circle.setAttribute('r',Math.max(8,size*.16));
-      circle.setAttribute('fill','#ab1224');circle.setAttribute('stroke','#fff');
+      circle.setAttribute('fill',amber?'#864600':'#ab1224');circle.setAttribute('stroke','#fff');
       const text=document.createElementNS(this.svg.namespaceURI,'text');
       text.setAttribute('text-anchor','middle');text.setAttribute('dy','.35em');
       text.setAttribute('fill','white');text.style.font='bold '+Math.max(11,size*.2)+'px system-ui';
@@ -715,11 +720,15 @@
   });
   function bindPlan(snap,data,manual){
     const frames=data.frames;
+    const validAmber=(f,i)=>i===0&&!manual&&!snap.mine&&settings.speculative==='on'&&
+      f.kind==='amber'&&Number.isInteger(f.covered)&&Number.isInteger(f.total)&&
+      f.covered>0&&f.covered<f.total&&typeof f.recapture==='boolean'&&
+      frames.length<=6&&frames.every((step,n)=>n<2||n%2||step.kind==='red');
     if(data.player!==profiles[snap.profile].player||data.plan_version!==5||data.fen!==snap.state.fen||
        !Array.isArray(frames)||!frames.length||frames.length>12||
        !frames.every((f,i)=>Array.isArray(f.positions)&&f.positions.length&&tokenOK(f.move)&&
          ((i%2===0)===snap.mine?f.kind==='play':
-           (f.kind==='red'||f.kind==='white'&&tokenOK(f.trigger))&&frames[i+1]?.move===f.move))||
+           (f.kind==='red'||validAmber(f,i)||f.kind==='white'&&tokenOK(f.trigger))&&frames[i+1]?.move===f.move))||
        !frames[0].positions.includes(snap.state.fen))return false;
     if(manual)discardAhead();
     stopPlan();
@@ -729,7 +738,8 @@
   function matchPlan(snap){
     if(!plan)return false;
     if(plan.board===snap.board&&plan.id===snap.state.id&&plan.side===snap.side&&
-       plan.profile===snap.profile&&plan.mode===snap.mode&&(plan.manual||settings.prepare==='on')){
+       plan.profile===snap.profile&&plan.mode===snap.mode&&(plan.manual||settings.prepare==='on')&&
+       (plan.frames[0].kind!=='amber'||settings.speculative==='on')){
       // A premove may have run before the next browser repaint. Match the
       // resulting position, including counters and rights, even across plies.
       const offset=plan.frames.findIndex(f=>f.positions.includes(snap.state.fen));
@@ -744,11 +754,13 @@
   function drawPlan(snap){
     reset();lastKey=snap.key;
     const first=plan.frames[0];
-    const tokens=plan.frames.filter(f=>f.kind==='red').map(f=>f.move);
-    arrowKind=first.kind==='play'?'ready':first.kind==='red'?'queue':'preview';
+    const tokens=plan.frames.filter(f=>f.kind==='red'||f.kind==='amber').map(f=>f.move);
+    arrowKind=first.kind==='play'?'ready':first.kind==='red'?'queue':first.kind==='amber'?'speculative':'preview';
     suggestion=coords(first.move);
     output.title=plan.frames.filter(f=>f.kind==='play').map(f=>f.move).join(' → ')+' · Tap to cancel';
-    const caption=first.kind==='red'?tokens.length+' premove'+(tokens.length===1?'':'s')+' · all replies':
+    if(first.kind==='amber')output.title+=' · Legal after '+first.covered+' of '+first.total+' opposing replies. Can cancel.';
+    const caption=first.kind==='amber'?(first.recapture?'Retake':'Risk')+' · '+first.covered+'/'+first.total+' replies':
+      first.kind==='red'?tokens.length+' premove'+(tokens.length===1?'':'s')+' · all replies':
       first.kind==='white'?(plan.manual?'Saved if ':'Only if ')+first.trigger:
       'Saved · play';
     show('ready',formatMove(first.move),caption);
@@ -757,7 +769,10 @@
   }
   async function fetchPlan(snap,mode,moves,signal){
     const body={...moveBody(snap,snap.profile),plan_version:5,plan_mode:mode,plan_moves:moves};
-    if(mode==='auto')body.preview_clock_ms=remaining(snap.side);
+    if(mode==='auto'){
+      body.preview_clock_ms=remaining(snap.side);
+      body.speculative_endgames=settings.speculative==='on';
+    }
     if(mode==='auto'&&snap.state.full<=4){
       const prefix=snap.profile+' ';
       body.past_openings=Object.fromEntries(Object.entries(recentBooks)
@@ -789,7 +804,8 @@
     const state={id:snap.state.id,fen,full:Number(fen.split(' ')[5]),
       trail:[...snap.state.trail,snap.state.fen].slice(-600)};
     const job=new AbortController();
-    const entry=staged={job,snap,positions,first:future.frames,fen};
+    const first=future.frames?.[0]?.kind==='amber'&&settings.speculative!=='on'?[]:future.frames;
+    const entry=staged={job,snap,positions,first,fen};
     entry.promise=fetchPlan({...snap,mine:false,state},'auto',[],job.signal)
       .then(data=>entry.data=data).catch(()=>null);
   }
@@ -806,7 +822,8 @@
     function apply(data){
       if(!data||data.fen!==entry.fen)return false;
       // A late response can add steps, but can never swap an announced move.
-      if(first?.length&&(data.frames?.[0]?.kind!=='red'||data.frames[0].move!==first[0].move))return false;
+      if(first?.length&&(data.frames?.[0]?.kind!==first[0].kind||data.frames[0].move!==first[0].move||
+         data.frames[0].covered!==first[0].covered||data.frames[0].total!==first[0].total))return false;
       if(!bindPlan(snap,{...data,fen:snap.state.fen},false))return false;
       drawPlan(snap);return true;
     }
@@ -858,7 +875,8 @@
   function paint({board}){
     if(!suggestion)return;
     const geometry=[board.getBoundingClientRect().width,flipped(board),board.getAttribute('orientation')].join('|');
-    const tokens=arrowKind==='queue'?plan.frames.filter(f=>f.kind==='red').map(f=>f.move):[];
+    const amber=arrowKind==='speculative';
+    const tokens=arrowKind==='queue'||amber?plan.frames.filter(f=>f.kind==='red'||f.kind==='amber').map(f=>f.move):[];
     const follow=arrowKind==='ready'&&plan?.frames[1]?.kind==='white'?plan.frames[1].move:null;
     const count=tokens.length||1+Number(!!follow);
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelectorAll('line').length===count)return;
@@ -866,9 +884,10 @@
     if(tokens.length){
       for(const token of tokens){
         const {from,to}=coords(token);
-        overlay.arrow(from,to,'#ff4242');
+        // Every continuation depends on the speculative first move.
+        overlay.arrow(from,to,amber?'#ffb000':'#ff4242');
       }
-      if(tokens.length>1)tokens.forEach((token,i)=>overlay.badge(coords(token).from,i+1,token));
+      if(tokens.length>1)tokens.forEach((token,i)=>overlay.badge(coords(token).from,i+1,token,amber));
       return;
     }
     if(follow)overlay.arrow(coords(follow).from,coords(follow).to,'#ffffff',{dashed:true});
@@ -930,6 +949,7 @@
         method:'POST',cache:'no-store',
         headers:{'Content-Type':'application/json','X-Move-Key':credential},
         body:JSON.stringify({...moveBody(snap,personality),plan_ahead:settings.prepare==='on',
+          speculative_endgames:settings.prepare==='on'&&settings.speculative==='on',
           preview_clock_ms:settings.prepare==='on'?remaining(snap.side):undefined})
       },requestMode==='bullet'?4200:12000,job.signal);
       let d;
