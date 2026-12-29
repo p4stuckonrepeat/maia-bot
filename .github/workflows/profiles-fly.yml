@@ -3,7 +3,6 @@ on:
   push:
     branches: [two-profile-calibration]
     paths:
-      - .github/workflows/profiles-fly.yml
       - profiles/fly.toml
       - 'profiles/*.py'
       - profiles/Dockerfile
@@ -35,12 +34,14 @@ jobs:
               m = re.search(r"POST /(move|premoves) HTTP/[0-9.]+[^0-9]{1,6}([1-5][0-9][0-9])", line)
               if m:
                   counts[m.groups()] += 1
+              category = re.search(r"practice_(reject|recovered) ([a-z_]{1,60})", line)
+              if category:
+                  counts[category.groups()] += 1
               for marker in ("out of memory", "oom kill", "traceback", "health check failed", "connection refused"):
                   if marker in line.lower():
                       counts[marker] += 1
           print("Recent Fly sample", counts)'
       - name: Deploy and verify both machines
-        if: "!contains(github.event.head_commit.message, '[diagnostics only]')"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           MOVE_KEY: ${{ secrets.PROFILES_MOVE_KEY }}

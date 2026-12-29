@@ -43,6 +43,19 @@ class Toby:
             self.close()
             raise
 
+    def available(self):
+        if self.process.poll() is not None:
+            return False
+        # A late but readable reply will be drained on the next submit.
+        # A child still silent six seconds past its deadline is wedged.
+        pending = self.pending
+        if pending and time.monotonic() > pending.deadline + 6:
+            try:
+                return bool(select.select([self.process.stdout], [], [], 0)[0])
+            except (OSError, ValueError):
+                return False
+        return True
+
     def close(self):
         self.process.kill()
         self.process.wait()

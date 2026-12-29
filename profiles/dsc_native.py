@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from math import exp, isfinite, log, sqrt
 
 import chess
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler, http_exception_handler
 from fastapi import Request as HTTPRequest
 from starlette.concurrency import run_in_threadpool
 from bot.blunder import BlunderConfig, maybe_blunder
@@ -29,7 +31,7 @@ from .dsc_policy import DSCPolicy, REFERENCE_ELO
 from .dsc_session import daily_form, session_effects
 from .history import HISTORY_PLIES
 from .players import PLAYERS, Players, preset
-from .practice_http import BULLET_HISTORY_PLIES, TARGETS, PremoveRequest, Request, move_key, position
+from .practice_http import BULLET_HISTORY_PLIES, TARGETS, PremoveRequest, Request, move_key, position, extension_position
 
 REVISION = os.getenv("APP_REVISION", "local")
 SELECTOR = "chessds-dsc-v1"
@@ -446,6 +448,26 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         expose_headers=["X-Pipeline", "X-Compute-Ms", "Retry-After"],
     )
 
+    # Fixed categories only. No FEN, headers, request bodies or user IDs.
+    @service.exception_handler(RequestValidationError)
+    async def validation_failed(request, error):
+        if request.url.path in ("/move", "/premoves"):
+            fields = set(PremoveRequest.model_fields)
+            names = {str(loc[1]) if len(loc) > 1 and loc[1] in fields else "body"
+                     for loc in (e["loc"] for e in error.errors())}
+            LOG.warning("practice_reject schema_%s", "_".join(sorted(names)))
+        return await request_validation_exception_handler(request, error)
+
+    @service.exception_handler(HTTPException)
+    async def practice_error(request, error):
+        if error.status_code == 422 and request.url.path in ("/move", "/premoves"):
+            reason = {"Malformed FEN":"fen", "Invalid board position":"position",
+                      "Game over":"finished", "Expected the computer to move":"turn",
+                      "Invalid position history":"history",
+                      "History does not reach the requested FEN":"history_end"}.get(error.detail, "other")
+            LOG.warning("practice_reject %s", reason)
+        return await http_exception_handler(request, error)
+
     def infer(board, control, mover_elo=None):
         if not ready:
             raise HTTPException(503, "ChessDS is warming up")
@@ -480,7 +502,11 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     @service.get("/health")
     def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
-        return dict(ok=ready, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
+        worker_ok = bool(players and players.toby and players.toby.available())
+        healthy = ready and (players is None or worker_ok)
+        if not healthy:
+            response.status_code = 503
+        return dict(ok=healthy, loaded=ready, preset_players=PLAYERS if players else {}, revision=REVISION, selector=SELECTOR,
                     model="dsc-23m", uses_stockfish=False, search_calls=0,
                     preset_engine="alter-ego-v1" if players else None,
                     preset_adapter="toby-style-1" if players else None,
@@ -488,7 +514,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
                     bullet_revision=BULLET_REVISION if players else None,
                     tal_revision=TAL_REVISION if players else None,
-                    bullet_toby_ready=bool(players and players.toby and players.toby.process.poll() is None),
+                    bullet_toby_ready=worker_ok,
                     practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",
                     verified_profiles=sorted(verified),
@@ -720,11 +746,13 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             from .server_plans import build
             if not players or not preset(req) or not req.time_control or not req.side:
                 raise HTTPException(422, "Expected player, side and time control")
-            board = position(req, bullet_history=True)
+            board, reset = extension_position(req)
+            if reset:
+                LOG.info("practice_recovered premoves_history")
             response.headers["Cache-Control"] = "no-store"
             frames = await run_in_threadpool(build, players, req, board)
             return dict(player=PLAYERS[req.personality], fen=req.fen, frames=frames,
-                        plan_version=5, revision=REVISION, history_plies=len(board.move_stack))
+                        plan_version=5, revision=REVISION, history_plies=len(board.move_stack), history_reset=reset)
         rapid = req.personality == "tal" and req.plan_version == 4 and req.time_control == "rapid"
         bullet = req.personality == "hiraku" and context(req) == "bullet"
         if not players or not preset(req) or not (rapid or bullet):
@@ -752,8 +780,10 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         # Session pause belongs before inference and is cancellable without holding model locks.
         move_key(x_move_key)
         extended = players and preset(req)
-        board = position(req, bullet_history=extended)
         if extended:
+            board, reset = extension_position(req)
+            if reset:
+                LOG.info("practice_recovered move_history")
             # A bare Tal preset, like /players, defaults to rapid. Preserve
             # explicit controls and the existing defaults for other clients.
             control = (req.time_control or "rapid") if req.personality == "tal" else context(req)
@@ -767,6 +797,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     client = hash((peer, request.headers.get("user-agent")))
                     board = players.turns.observe((client, req.personality, control, req.side), board)
             reply = await run_in_threadpool(players.reply, req, board, response, REVISION, control)
+            reply["history_reset"] = reset
             # The installed client plays on receipt. Include compute in the
             # target delay and leave headroom for its 45-second rapid timeout.
             reply["think_time_ms"] = min(reply["think_time_ms"], 40000)
@@ -777,6 +808,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                 await asyncio.sleep(min(.25, remaining))
             reply["response_ms"] = round((time.monotonic() - started) * 1000)
             return reply
+        board = position(req)
         sitting, game, _ = human.behavior(req)
         # Play Bots can request a compact book response before neural inference.
         # Identified games still use the full selector for memory and retries.

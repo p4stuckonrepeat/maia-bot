@@ -35,4 +35,4 @@ primary_region = 'fra'
   soft_limit = 2
 
 [deploy]
-  strategy = 'immediate'
+  strategy = 'rolling'

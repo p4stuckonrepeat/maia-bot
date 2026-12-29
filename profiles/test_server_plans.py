@@ -74,3 +74,42 @@ class ServerPlans(TestCase):
         frames = build(self.p, req, b)
         self.assertEqual([f['kind'] for f in frames], ['play','white','play'])
         self.assertEqual(frames[1]['trigger'], 'c7c5')
+
+    def test_live_turn_has_priority_over_speculation(self):
+        board = chess.Board()
+        board.push_san("e4")
+        board.push_san("f6")
+        self.p.live_requests = 1
+        with self.assertRaises(HTTPException) as busy:
+            self.p._distribution('tal', board, speculative=True)
+        self.assertEqual(busy.exception.status_code, 429)
+        self.p.toby.predict.assert_not_called()
+        self.p.live_requests = 0
+        self.p.toby.predict.return_value = None
+        with self.assertRaises(HTTPException):
+            self.p._distribution('tal', board)
+        self.assertFalse(self.p.worker.locked())
+        self.assertEqual(self.p.live_requests, 0)
+
+    def test_history_recovery_is_scoped_and_validates_board(self):
+        from .practice_http import extension_position
+        board = chess.Board()
+        board.push_san("e4")
+        for moves in (["d2d4"], ["e2e5"]):
+            req = request(board, history=dict(root_fen=chess.STARTING_FEN, moves=moves))
+            with self.assertRaises(HTTPException):
+                extension_position(req)
+            req.instant_book = True
+            recovered, reset = extension_position(req)
+            self.assertTrue(reset)
+            self.assertEqual(recovered.fen(), board.fen())
+            self.assertFalse(recovered.move_stack)
+            for fen in ("invalid", chess.Board(None).fen(), "7k/6Q1/6K1/8/8/8/8/8 b - - 0 42"):
+                req.fen = fen
+                with self.assertRaises(HTTPException):
+                    extension_position(req)
+        req = request(board, instant_book=True,
+                      history=dict(root_fen=chess.STARTING_FEN, moves=["e2e4"]))
+        valid, reset = extension_position(req)
+        self.assertFalse(reset)
+        self.assertEqual(valid.move_stack, board.move_stack)

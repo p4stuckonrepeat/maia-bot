@@ -63,3 +63,14 @@ class TobyTests(unittest.TestCase):
         self.bot.process.poll.return_value = 1
         self.assertIsNone(self.predict())
         self.assertEqual(self.bot.completed, 0)
+
+    def test_unresponsive_worker_and_late_reply(self):
+        self.assertTrue(self.bot.available())
+        self.bot.pending = Mock(deadline=10.)
+        with patch("profiles.toby.time.monotonic", return_value=17.), \
+             patch("profiles.toby.select.select", return_value=([], [], [])) as poll:
+            self.assertFalse(self.bot.available())
+            poll.return_value = ([self.bot.process.stdout], [], [])
+            self.assertTrue(self.bot.available())
+        self.bot.process.poll.return_value = 1
+        self.assertFalse(self.bot.available())

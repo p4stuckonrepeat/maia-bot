@@ -71,8 +71,10 @@ def position(req, *, bullet_history=False):
         board = chess.Board(req.fen)
     except ValueError as exc:
         raise HTTPException(422, "Malformed FEN") from exc
-    if not board.is_valid() or board.is_game_over():
-        raise HTTPException(422, "Invalid or finished position")
+    if not board.is_valid():
+        raise HTTPException(422, "Invalid board position")
+    if board.is_game_over():
+        raise HTTPException(422, "Game over")
     if req.history is not None:
         if len(req.history.moves) > HISTORY_PLIES and not bullet_history:
             raise HTTPException(422, "At most seven prior plies are supported")
@@ -86,6 +88,21 @@ def position(req, *, bullet_history=False):
         if replayed.fen() != board.fen():
             raise HTTPException(422, "History does not reach the requested FEN")
         if replayed.is_game_over():
-            raise HTTPException(422, "Invalid or finished position")
+            raise HTTPException(422, "Game over")
         board = replayed
     return board
+
+def extension_position(req):
+    """The observed trail is optional context, never a substitute for the board."""
+    try:
+        return position(req, bullet_history=True), False
+    except HTTPException as error:
+        # Only instant Play Bots presets may recover from a stale browser
+        # trail. Never loosen FEN, terminal position, schema or auth checks.
+        if (not req.instant_book or req.side is None or not req.history or
+                error.detail not in ("Invalid position history",
+                                     "History does not reach the requested FEN",
+                                     "History requires complete FENs")):
+            raise
+        board = position(req.model_copy(update={"history": None}), bullet_history=True)
+        return board, True

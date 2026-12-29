@@ -1,6 +1,7 @@
 """Siby-style Alter Ego practice presets using Gaby and Toby."""
 from concurrent.futures import Future, TimeoutError as FutureTimeout
 import json
+import logging
 from pathlib import Path
 import random
 import os
@@ -17,8 +18,8 @@ from .history import connect_turns
 from . import extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 51
-TAL_REVISION = 51
+BULLET_REVISION = 52
+TAL_REVISION = 52
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -158,10 +159,39 @@ class Players:
         self.turns = RecentTurns()
         self.profiles = json.loads(Path(__file__).with_name("alter_egos.json").read_text())
         self.heads = toby_style.load_heads()
-        self.toby = Toby(os.environ["TOBY_DIR"])
-        resources.callback(self.toby.close)
+        self.directory = os.environ["TOBY_DIR"]
+        self.toby = Toby(self.directory)
         self.worker = threading.Lock()
         self.bullet = BulletRequests()
+        self.live_guard = threading.Lock()
+        self.live_requests = 0
+        self.stopping = threading.Event()
+        self.monitor = threading.Thread(target=self._watch, daemon=True, name="toby-watch")
+        self.monitor.start()
+        resources.callback(self.close)
+
+    def close(self):
+        self.stopping.set()
+        self.monitor.join()
+        self.toby.close()
+
+    def _watch(self):
+        from .toby import Toby
+        while not self.stopping.wait(1):
+            if self.toby.available():
+                continue
+            with self.worker:
+                if self.stopping.is_set() or self.toby.available():
+                    continue
+                self.toby.close()
+                try:
+                    self.toby = Toby(self.directory)
+                except (OSError, RuntimeError, TimeoutError):
+                    logging.getLogger("uvicorn.error").error("Toby restart failed")
+                else:
+                    logging.getLogger("uvicorn.error").info("Toby recovered")
+                    continue
+            self.stopping.wait(10)
 
     def pick(self, profile, board, *, request_key=None, **options):
         # No distribution to estimate. Don't queue a forced evasion behind
@@ -198,13 +228,26 @@ class Players:
             # pacing, prep eligibility, confidence thresholds and request identity.
             if profile == "hiraku" and control == "bullet" and base == 60 and not increment:
                 clock, opponent_clock = extension_play.bullet_clocks(board.ply(), clock, opponent_clock)
-            if not self.worker.acquire(timeout=0. if speculative else 2.):
-                raise player_busy()
+            # A planner only gets idle capacity. Once a live turn queues,
+            # another speculative step must yield, including for Tal Rapid.
+            with self.live_guard:
+                if speculative:
+                    if self.live_requests or not self.worker.acquire(blocking=False):
+                        raise player_busy()
+                else:
+                    self.live_requests += 1
             try:
-                policy = self.toby.predict(board, moves, base, clock, opponent_clock, timeout=1.8,
-                                           rating=data["rating"], control=control, increment=increment)
+                if not speculative and not self.worker.acquire(timeout=2.):
+                    raise player_busy()
+                try:
+                    policy = self.toby.predict(board, moves, base, clock, opponent_clock, timeout=1.8,
+                                               rating=data["rating"], control=control, increment=increment)
+                finally:
+                    self.worker.release()
             finally:
-                self.worker.release()
+                if not speculative:
+                    with self.live_guard:
+                        self.live_requests -= 1
             if policy is None:
                 raise HTTPException(503, "Toby prediction unavailable")
             # Tal's historical archive has no reliable per-move clock labels.
