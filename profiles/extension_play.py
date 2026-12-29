@@ -4,13 +4,13 @@ import math
 import chess
 
 from .extension_plans import ideas, threats
-from .extension_tactics import allows_mate, exchange_weights
-from .tal_rapid import concentrate
+from .extension_tactics import allows_mate, captures, exchange_weights, gain, recovery
+from .tal_rapid import concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
-VERSION = "continuation-6"
-TAL_RAPID_VERSION = "tal-rapid-2"
+VERSION = "continuation-7"
+TAL_RAPID_VERSION = "tal-rapid-3"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -312,6 +312,98 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
     return result
 
 
+def clean_pickup(after, earned, last_loss):
+    """Report only a clear material pickup, not a routine trade or a race."""
+    if earned <= last_loss:
+        return 0
+    net = earned - recovery(after, earned)
+    if net < 3:
+        return 0
+    # Stay out of tangled exchanges where recovering our own sacrifice
+    # or navigating several checks would be needed to justify the grab.
+    if any(reply.promotion or gain(after, reply) > earned - 3 for reply in captures(after)):
+        return 0
+    if net == 3 and any(after.gives_check(reply) for reply in after.legal_moves):
+        return 0
+    return net
+
+
+def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal_rapid):
+    """Shift a fraction of existing mass only for concrete short tactics.
+
+    Proof of a short mating line is stronger evidence than a material count.
+    Plausible alternatives retain their relative odds within each group.
+    """
+    if not reviewed:
+        return weights
+    total = sum(weights)
+    candidates = sorted((i for i in reviewed if weights[i] >= .01 * total),
+                        key=lambda i: (-weights[i], moves[i].uci()))
+    if not candidates:
+        return weights
+    hurry = 0. if not bullet else (.5 if clock is None else min(1., max(0., (20.-clock)/17.)))
+    work = board.copy(stack=1)
+    last_loss = 0
+    if work.move_stack:
+        last = work.pop()
+        last_loss = gain(work, last)
+        work.push(last)
+    mates, wins, danger = set(), {}, {}
+    for rank, i in enumerate(candidates):
+        move = moves[i]
+        earned = gain(board, move)
+        work.push(move)
+        try:
+            result = forcing_result(work) if work.is_check() else None
+            if result == 'mate':
+                mates.add(i)
+                continue
+            if i in risky:
+                continue
+            # Don't reward a material grab that walks into a forcing reply.
+            # Tal Rapid has already applied its defensive penalties.
+            if earned >= 3 or result == 'fork' or (not tal_rapid and rank < 3 and weights[i] >= .06 * total):
+                threat = counterplay(work, earned)
+                if threat:
+                    if not tal_rapid:
+                        danger[i] = threat
+                    continue
+            if result == 'fork':
+                wins[i] = .48
+            if earned >= 3 and not move.promotion:
+                net = clean_pickup(work, earned, last_loss)
+                if net >= 3:
+                    strength = .78 if net >= 8 else .60 if net >= 5 else .32
+                    wins[i] = max(wins.get(i, 0.), strength)
+        finally:
+            work.pop()
+    best = mates or wins.keys()
+    if not best and not danger:
+        return weights
+    adjusted = list(weights)
+    reliable = set(candidates) - risky - danger.keys()
+    if not mates and danger and sum(weights[i] for i in reliable) >= .25 * total:
+        for i, threat in danger.items():
+            adjusted[i] *= (.12 if threat == 'mate' else .45) + .28 * hurry
+    if best:
+        pool = sum(adjusted[i] for i in best)
+        mass = sum(adjusted)
+        share = pool / mass
+        # A weak model signal can earn a boost but never a guaranteed move.
+        # Avoid further sharpening an already overwhelming favorite.
+        limit = .96 if mates else .93
+        if share < limit:
+            strength = .84 if mates else sum(wins[i]*adjusted[i] for i in best) / pool
+            notice = strength * (1.-.52*hurry) * min(1., share/.12)
+            target = min(limit, share + notice*(1.-share))
+            adjusted = [w * (target/share if i in best else (1.-target)/(1.-share))
+                        for i,w in enumerate(adjusted)]
+    if adjusted == weights:
+        return weights
+    scale = total / sum(adjusted)
+    return [w * scale for w in adjusted]
+
+
 def adjust(name, board, moves, weights, clock, *, control=None):
     if len(moves) <= 1:
         return weights
@@ -332,4 +424,6 @@ def adjust(name, board, moves, weights, clock, *, control=None):
                                bullet=control in (None, "bullet"))
     if rapid:
         weights = concentrate(board, moves, weights, safe, risky)
-    return weights
+    return tactical_focus(board, moves, weights, safe, risky, clock,
+                          bullet=control == "bullet" or (control is None and name == "hikaru"),
+                          tal_rapid=rapid)

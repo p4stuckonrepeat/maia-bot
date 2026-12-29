@@ -1,4 +1,4 @@
-"""Rapid-only second look at Tal's human move distribution."""
+"""Short forcing sequences for both presets and Tal Rapid concentration."""
 from itertools import islice
 
 import chess
@@ -42,10 +42,15 @@ def wins_target(board, targets, margin):
         if net < 2:
             continue
         board.push(take)
-        answer = recovery(board, net)
-        board.pop()
-        if net - answer >= 2:
-            return True
+        try:
+            if board.is_checkmate():
+                return True
+            if board.is_stalemate() or board.is_insufficient_material():
+                continue
+            if net - recovery(board, net) >= 2 and not allows_mate(board):
+                return True
+        finally:
+            board.pop()
     return False
 
 

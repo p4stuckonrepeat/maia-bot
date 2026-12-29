@@ -67,6 +67,60 @@ class Gameplay(unittest.TestCase):
         board.push(moves[1])
         self.assertIsNone(tal_rapid.forcing_result(board))
 
+    def test_mating_combination_still_allows_human_misses(self):
+        board = chess.Board('3r1qk1/p1r1R2p/Bp4p1/3b4/3b4/P1B4P/5PP1/3QR1K1 b - - 1 27')
+        moves = [board.parse_san(m) for m in ('Rxe7', 'Qxf2+', 'Bxf2+')]
+        for name in ('tal', 'hikaru'):
+            probabilities = []
+            for clock in (35., 3.):
+                weights = play.adjust(name, board, moves, [.36, .3, .34], clock, control='bullet')
+                self.assertTrue(all(w > 0 for w in weights))
+                probabilities.append(weights[1] / sum(weights))
+            self.assertGreater(probabilities[0], .8)
+            self.assertGreater(probabilities[0], probabilities[1] + .15)
+            self.assertLess(probabilities[0], 1.)
+
+    def test_cashing_in_a_fork_and_a_hanging_queen(self):
+        for fen, good, other in (
+            ('4k3/8/8/4q3/8/8/PP1R4/6K1 b - - 2 23','Qe1+','Qg5+'),
+            ('4k3/8/p7/8/2q5/8/P4N2/2R3K1 w - - 0 34','Rxc4','Re1+')):
+            b = chess.Board(fen)
+            moves = [b.parse_san(m) for m in (good, other)]
+            for clock in (35., 3.):
+                w = play.tactical_focus(b,moves,[.4,.6],{0,1},set(),clock,
+                                        bullet=True,tal_rapid=False)
+                self.assertGreater(w[0],.5)
+                self.assertGreater(w[1],0.)
+                self.assertAlmostEqual(sum(w),1.)
+                self.assertFalse(b.move_stack)
+
+    def test_equal_trade_and_quiet_choices_get_no_new_bias(self):
+        b = chess.Board('b1r5/p1r2pkp/4p1p1/2P5/1n2B3/2R2N2/P4PPP/2R3K1 w - - 6 31')
+        # Treating Rxa8 as a free bishop would crowd out Tal's Nxa2.
+        b.push_san('Bxa8')
+        ms = [b.parse_san(m) for m in ('Rxa8', 'Nxa2')]
+        self.assertEqual(play.tactical_focus(b, ms, [.3, .7], {0, 1}, set(), None,
+                         bullet=False, tal_rapid=True), [.3, .7])
+        b = line('e4 f6 d4 e5 dxe5 fxe5')
+        ms = [b.parse_san(m) for m in ('Qh5+', 'Bc4', 'Nc3')]
+        state = b.fen(), list(b.move_stack)
+        w = [.45,.44,.11]
+        self.assertEqual(play.tactical_focus(b,ms,w,{0,1,2},set(),35,
+                         bullet=True,tal_rapid=False),w)
+        self.assertEqual((b.fen(),b.move_stack),state)
+
+    def test_bullet_defense_leaves_more_room_for_a_rushed_miss(self):
+        b = chess.Board('5Q2/p7/1p2p1p1/7k/3PPR2/2r5/P3q1PK/8 b - - 20 47')
+        ms = [b.parse_san(m) for m in ('Qe1', 'g5')]
+        chance = []
+        for seconds in (35, 3):
+            w = play.tactical_focus(b,ms,[.6,.4],{0,1},set(),seconds,
+                                    bullet=True,tal_rapid=False)
+            chance.append(w[1]/sum(w))
+        self.assertTrue(0 < chance[0] < chance[1] < .4)
+        self.assertEqual(play.tactical_focus(b,ms,[0.,1.],{1},set(),35,
+                         bullet=True,tal_rapid=False),[0.,1.])
+
     def test_tal_rare_immediate_mate_and_zero_support(self):
         board = chess.Board(BACK_RANK)
         moves = [board.parse_san(s) for s in ('Re8#', 'Re7', 'Rd1')]
@@ -470,6 +524,24 @@ class Gameplay(unittest.TestCase):
                 self.assertEqual([c.kwargs['control'] for c in adjust.call_args_list], ['rapid', 'bullet'])
                 self.assertEqual(adjust.call_count, 2)
                 self.assertEqual(predict.call_count, 2)
+
+    @unittest.skipUnless(os.getenv('TOBY_DIR'), 'Needs installed Toby')
+    def test_tactical_prior_with_real_network(self):
+        board = chess.Board('3r1qk1/p1r1R2p/Bp4p1/3b4/3b4/P1B4P/5PP1/3QR1K1 b - - 1 27')
+        with ExitStack() as stack:
+            players = Players(stack)
+            chances = []
+            for clock in (35., 3.):
+                with patch.object(play, 'tactical_focus', wraps=play.tactical_focus) as focus:
+                    moves, weights, _ = players._distribution('hiraku', board, clock=clock,
+                        control='bullet', opponent_clock=clock)
+                    before = focus.call_args.args[2]
+                i = moves.index(board.parse_san('Qxf2+'))
+                chances.append(weights[i] / sum(weights))
+                self.assertGreater(chances[-1], before[i] / sum(before))
+                self.assertEqual([w > 0 for w in weights], [w > 0 for w in before])
+                print('verified tactical focus', clock, before[i] / sum(before), chances[-1])
+            self.assertTrue(0 < chances[1] < chances[0] < 1.)
 
     @unittest.skipUnless(os.getenv('TOBY_DIR'), 'Needs installed Toby')
     def test_network_mate_probabilities(self):
