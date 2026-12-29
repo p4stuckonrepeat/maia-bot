@@ -32,6 +32,41 @@ def row(board, name, san):
 
 
 class Gameplay(unittest.TestCase):
+    def test_marginal_preparation_needs_more_than_incidental_support(self):
+        board = line('g3 a6')
+        moves = [board.parse_san(m) for m in ('f4', 'Bg2')]
+        reasons = plans.ideas(board, moves, [0, 1], play.recent(board), marginal={0, 1})
+        self.assertEqual(reasons, {0: '', 1: 'prepared'})
+        contested = line('d4 Nf6 g3 Nh5')
+        self.assertEqual(plans.ideas(contested, moves, [0], play.recent(contested),
+                                     marginal={0})[0], 'prepared')
+
+    def test_small_quiet_plan_cannot_stack_scramble_and_style_bonuses(self):
+        board = line('e4 c5 Nc3 e6 Nf3 a6 d4 cxd4 Nxd4 Qc7 Bd3 Be7 Qe2 d6 '
+                     'f4 Nd7 Bd2 Ngf6 O-O h5 Kh1 Ng4 Rae1 Bf6 Nb3 b5 h3 Nh6 '
+                     'e5 dxe5 Ne4 Be7 Ng5')
+        moves = [board.parse_san(m) for m in ('Bxg5', 'Nf6', 'Bb7')]
+        prior = [.7, .04, .26]
+        for name in ('tal', 'hikaru'):
+            scores = play.alternatives(name, board, moves, prior, 3,
+                                       play.features(name, board, moves), {0, 1, 2}, bullet=True)
+            self.assertGreater(scores[1], 0.)
+            self.assertLessEqual(scores[1], 1.65 * prior[1] + 1e-10)
+            self.assertAlmostEqual(sum(scores), sum(prior))
+
+    def test_known_mate_threat_also_applies_beyond_top_ten(self):
+        board = chess.Board('8/1R4p1/2kNp3/7p/8/4bnPP/PP3r2/7K w - - 3 43')
+        moves = [board.parse_san(m) for m in ('Rb6+', 'Rc7+', 'Rb8', 'Rxg7', 'Rf7',
+                                             'Re7', 'Rd7', 'Ra7', 'Rb5', 'Rb4', 'g4')]
+        prior = [1.] * 10 + [.2]
+        before = board.fen()
+        scores, safe = play.finishes(board, moves, prior, 3)
+        self.assertEqual(scores[0], 1.)
+        self.assertIn(0, safe)
+        self.assertAlmostEqual(scores[-1], .2 * .06)
+        self.assertEqual(board.fen(), before)
+        self.assertEqual(play.finishes(board, moves[::-1], prior[::-1], 3)[0][::-1], scores)
+
     def test_personal_plans_take_from_favorite_only(self):
         reasons = {0: 'development', 1: 'king attack', 2: 'prepared', 3: 'check', 4: 'reversal', 5: 'fork'}
         start = [.6, .13, .13, .07, .06, .01]

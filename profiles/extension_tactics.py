@@ -6,7 +6,7 @@ from .tal_style import _pressure
 from .toby_style import VALUES
 
 
-def allows_mate(board):
+def mating_reply(board):
     """Check legal checking replies, including discovered checks and promotions."""
     for counter in board.legal_moves:
         if board.gives_check(counter):
@@ -14,8 +14,12 @@ def allows_mate(board):
             lost = board.is_checkmate()
             board.pop()
             if lost:
-                return True
-    return False
+                return counter
+    return None
+
+
+def allows_mate(board):
+    return mating_reply(board) is not None
 
 
 def gain(board, move):

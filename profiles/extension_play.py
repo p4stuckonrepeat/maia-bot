@@ -4,13 +4,13 @@ import math
 import chess
 
 from .extension_plans import ideas, threats
-from .extension_tactics import allows_mate, captures, exchange_weights, gain, recovery
+from .extension_tactics import allows_mate, captures, exchange_weights, gain, mating_reply, recovery
 from .tal_rapid import concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
-VERSION = "continuation-7"
-TAL_RAPID_VERSION = "tal-rapid-3"
+VERSION = "continuation-8"
+TAL_RAPID_VERSION = "tal-rapid-4"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -133,6 +133,7 @@ def finishes(board, moves, weights, clock, *, rapid=False):
     candidates = sorted((i for i, w in enumerate(weights) if w >= REVIEW_FLOOR * total),
                         key=lambda i: (-weights[i], moves[i].uci()))[:10]
     result = list(weights)
+    mating_replies = set()
     for i, move in enumerate(moves):
         if not weights[i]:
             continue
@@ -151,12 +152,31 @@ def finishes(board, moves, weights, clock, *, rapid=False):
                 elif work.is_repetition(2) and (work.queens or work.rooks):
                     result[i] *= .18
         elif i in candidates:
-            if allows_mate(work):
+            reply = mating_reply(work)
+            if reply:
+                mating_replies.add(reply)
                 risks.append(i)
             elif not (work.is_stalemate() or work.is_insufficient_material()):
                 safe.append(i)
         work.pop()
     if sum(weights[i] for i in safe + mates) >= .08 * total:
+        # A rare waiting move must not jump ahead of a natural reply just
+        # because it fell outside the top ten. Recheck only known mate threats.
+        if mating_replies and not mates:
+            for i, move in enumerate(moves):
+                if i in candidates or not weights[i]:
+                    continue
+                work.push(move)
+                for reply in mating_replies:
+                    if not work.is_legal(reply):
+                        continue
+                    work.push(reply)
+                    mate = work.is_checkmate()
+                    work.pop()
+                    if mate:
+                        risks.append(i)
+                        break
+                work.pop()
         for i in risks:
             result[i] *= .06
     if rapid and mates:
@@ -270,7 +290,8 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
     pool = sorted(i for i in safe if result[i] and not moves[i].promotion)
     if len(pool) < 2:
         return result
-    reasons = ideas(board, moves, pool, recent(board))
+    marginal = {i for i in pool if i != first and weights[i] < .05 * total}
+    reasons = ideas(board, moves, pool, recent(board), marginal=marginal)
     # Keep defensive repetitions available when behind. Don't manufacture
     # variety by bouncing back to a square that was just vacated.
     material = _material(board, board.turn)
@@ -309,6 +330,21 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
     scale = sum(weights[i] for i in pool) / sum(result[i] for i in pool)
     for i in pool:
         result[i] *= scale
+    # Style, scramble and minority-plan bonuses can all reward one quiet
+    # sideline. Limit their combined effect, keeping the original move live.
+    # Return only the excess to the favorite within the same safe pool.
+    for i in pool:
+        if i == first or weights[i] >= .10 * total or result[i] <= weights[i]:
+            continue
+        if reasons[i] not in ("prepared", "king attack", "development", "rook file", "castle"):
+            continue
+        if board.gives_check(moves[i]):
+            continue
+        # Smoothly release the limit between 5% and 10% model support.
+        fade_out = min(1., (.10 - weights[i] / total) / .05)
+        excess = max(0., result[i] - 1.65 * weights[i]) * fade_out
+        result[i] -= excess
+        result[first] += excess
     return result
 
 

@@ -41,7 +41,7 @@ def passed(board, side, square):
     return not (board.pawns & board.occupied_co[not side] & adjacent & front)
 
 
-def ideas(board, moves, pool, preparations):
+def ideas(board, moves, pool, preparations, *, marginal=()):
     """Return one primary reason per reviewed move. Empty means no recognized cue."""
     us = board.turn
     enemy = not us
@@ -92,9 +92,13 @@ def ideas(board, moves, pool, preparations):
             reason = "passed pawn"
         elif piece == chess.PAWN and work.attacks_mask(t) & work.pawns & work.occupied_co[enemy]:
             reason = "pawn break"
+        # A newly defended square can be incidental. For fringe moves require a
+        # contested destination or a route our earlier move actually opened.
         elif any(square != a and (
                 cleared & (chess.between(a, t) | chess.BB_SQUARES[t])
-                or attacks & chess.BB_SQUARES[t] and work.attacks_mask(square) & chess.BB_SQUARES[t])
+                or (attacks & chess.BB_SQUARES[t] and work.attacks_mask(square) & chess.BB_SQUARES[t]
+                    and (i not in marginal or work.is_attacked_by(enemy, t))
+                    and work.pin_mask(us, square) & chess.BB_SQUARES[t]))
                 for _, square, cleared, attacks in preparations):
             reason = "prepared"
         elif (piece == chess.ROOK and chess.square_file(a) != chess.square_file(t)
