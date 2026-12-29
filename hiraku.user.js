@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.6.0
+// @version      6.7.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -473,7 +473,12 @@
       const ply = document.querySelectorAll('wc-move-list .node,.move-list .node,.vertical-move-list .node').length;
       const turn = board.dataset.turn || board.getAttribute('turn');
       side = ({w:'w',white:'w',b:'b',black:'b'})[turn] || color(document.querySelector('.clock-player-turn,[class*="clock"][class*="turn"]'));
-      if (previous?.id === id && previous.layout === layout && (!side || side === previous.side)) return previous;
+      // A clock can flip a frame before the pieces. Don't record a phantom
+      // turn with the same placement and lost castling rights.
+      if(previous?.id===id&&previous.layout===layout){
+        if(!side||side===previous.side)return previous;
+        if(layout!==start)return;
+      }
       // A premove can finish between two DOM updates. On boards without
       // full FEN metadata, recover the matching state supplied by the server.
       if(plan?.board===board&&plan.id===id){
@@ -529,7 +534,7 @@
   function recentMoves(last,now){
     if(!last||last.id!==now.id||last.side===now.side||now.full!==last.full+Number(last.side==='b'))return [];
     const move=observed(last,now.b);
-    return move?[...last.trail,{fen:last.fen,move:move.token}].slice(-600):[];
+    return move&&tokenOK(move.token)?[...last.trail,{fen:last.fen,move:move.token}].slice(-600):[];
   }
 
   function updateSession(){
@@ -556,7 +561,11 @@
       if (!result.ok) {
         const error=new Error(String(result.status));
         if(result.status===422){
-          try{const detail=(await result.json()).detail;if(typeof detail==='string')error.detail=detail}catch{}
+          try{
+            const detail=(await result.json()).detail;
+            if(typeof detail==='string')error.detail=detail;
+            if(Array.isArray(detail))error.field=detail[0]?.loc?.[1];
+          }catch{}
         }
         if(result.status===429)error.retryAfter=result.headers.get('Retry-After');
         throw error;
@@ -565,12 +574,48 @@
     } finally { clearTimeout(timer); signal?.removeEventListener('abort',abort); }
   }
 
+  function failureLabel(err){
+    if(err.message==='422'){
+      if(err.detail==='Game over')return 'Game over';
+      if(err.field==='history'||/history/i.test(err.detail||''))return 'Check history';
+      if(err.detail==='Expected the computer to move')return 'Check color';
+      return 'Check board';
+    }
+    return ({'401':'Check key','403':'Access denied','429':'Server busy','502':'Bad gateway',
+      '503':'Player unavailable','504':'Gateway timeout','Profile mismatch':'Wrong profile',
+      'Illegal move':'Illegal move'})[err.message]||(err.name==='AbortError'?'Timed out':
+        err instanceof TypeError?'Network error':'Request failed');
+  }
+  function reportFailure(err){
+    const reason=failureLabel(err);
+    const code=/^[0-9]{3}$/.test(err.message)?' · '+err.message:'';
+    connection.textContent=reason+code;
+    output.title=reason+code;
+    if(reason==='Game over')show('idle',reason,'Computer practice');
+    else show('error',reason,'Tap to retry'+code);
+  }
+  function retryDelay(err,snap){
+    if(err.message==='422'){
+      if(snap.state.trail.length&&(err.field==='history'||/history/i.test(err.detail||''))){
+        snap.state.trail=[];
+        return 0;
+      }
+      return null;
+    }
+    if(err.message==='429'){
+      const wait=Number(err.retryAfter??1);
+      return Number.isFinite(wait)&&wait>=0&&wait<=2?Math.max(250,wait*1000):null;
+    }
+    if(['500','502','503','504'].includes(err.message)||err instanceof TypeError||err.name==='AbortError')return 300;
+    return null;
+  }
+
   function warm(){
     if(!allowed() || busyWarm)return busyWarm;
     woke=true;
     const seq=++health;
     connection.textContent='Starting server…';
-    busyWarm=json(SERVER+'/health',{cache:'no-store'},60000).then(info=>{
+    busyWarm=json(SERVER+'/health',{cache:'no-store'},5000).then(info=>{
       if(seq===health && allowed())connection.textContent=info.ok?'Server ready':'Unavailable';
     }).catch(()=>{if(seq===health && allowed())connection.textContent='Server did not answer'}).finally(()=>{
       busyWarm=null;
@@ -674,6 +719,7 @@
          ((i%2===0)===snap.mine?f.kind==='play':
            (f.kind==='red'||f.kind==='white'&&tokenOK(f.trigger))&&frames[i+1]?.move===f.move))||
        !frames[0].positions.includes(snap.state.fen))return false;
+    if(data.history_reset)snap.state.trail=[];
     stopPlan();
     plan={frames,manual,board:snap.board,id:snap.state.id,side:snap.side,profile:snap.profile,mode:snap.mode,key:snap.key};
     return true;
@@ -712,7 +758,7 @@
     if(mode==='auto'&&snap.state.full<=4){
       const prefix=snap.profile+' ';
       body.past_openings=Object.fromEntries(Object.entries(recentBooks)
-        .filter(([k,v])=>k.startsWith(prefix)&&tokenOK(v)&&v.length===4)
+        .filter(([k,v])=>k.startsWith(prefix)&&k.length<=prefix.length+100&&tokenOK(v)&&v.length===4).slice(-128)
         .map(([k,v])=>[k.slice(prefix.length),v]));
     }
     return json(SERVER+'/premoves',{
@@ -731,16 +777,23 @@
       // The service yields to live moves. Retry an empty speculative result
       // once, only while still waiting with no plan on this exact board.
       for(let attempt=0;attempt<2;attempt++){
-        const data=await fetchPlan(snap,'auto',[],job.signal);
-        if(!current())return;
-        if(bindPlan(snap,data,false)){drawPlan(snap);return}
-        if(attempt||data.frames?.length!==0)return;
-        await new Promise(resolve=>setTimeout(resolve,240));
+        let delay=240;
+        try{
+          const data=await fetchPlan(snap,'auto',[],job.signal);
+          if(!current())return;
+          if(data.history_reset)snap.state.trail=[];
+          if(bindPlan(snap,data,false)){drawPlan(snap);return}
+          if(attempt||data.frames?.length!==0)return;
+        }catch(error){
+          if(!current())return;
+          if(attempt||(delay=retryDelay(error,snap))===null)throw error;
+        }
+        await new Promise(resolve=>setTimeout(resolve,delay));
         if(!current())return;
       }
     }catch(err){
       if(pending===job&&!job.signal.aborted&&lastKey===snap.key){
-        show('error','No plan',err.message==='401'?'Check key':'Server unavailable');
+        reportFailure(err);
       }
     }finally{if(pending===job)pending=null}
   }
@@ -803,8 +856,7 @@
     }
     if(lastKey)reset();
     if(!credential){show('idle','Connect','Existing move key');return;}
-    if(!woke){show('busy','Starting…','Warming the existing API');warm();return;}
-    if(busyWarm){show('busy','Starting…','Waiting for server');return;}
+    // Health probes from Settings must never block a live move.
     reset();lastKey=key;
     const job=pending=new AbortController(),personality=settings.personality,p=profiles[personality];
     const requestMode=settings.mode, started=performance.now();
@@ -813,27 +865,25 @@
     show('busy','Thinking…',side);
     connection.textContent='Requesting move…';
     try{
-      const options={
-        method:'POST', cache:'no-store',
+      const request=()=>json(SERVER+'/move',{
+        method:'POST',cache:'no-store',
         headers:{'Content-Type':'application/json','X-Move-Key':credential},
         body:JSON.stringify(moveBody(snap,personality))
-      };
-      const request=()=>json(SERVER+'/move',options,requestMode==='bullet'?4200:45000,job.signal);
+      },requestMode==='bullet'?4200:12000,job.signal);
       let d;
       try{d=await request()}
       catch(error){
-        if(error.message!=='429'||!bulletPreset()||!current())throw error;
-        // Respect the service's retry interval. Never queue another retry
-        // or resubmit a move after the board, settings or game changed.
-        const wait=Number(error.retryAfter??1);
-        if(!Number.isFinite(wait)||wait<0||wait>2)throw error;
-        show('busy','Retrying…','Player busy');
-        await new Promise(resolve=>setTimeout(resolve,Math.max(250,wait*1000)));
+        if(!current())return;
+        const wait=retryDelay(error,snap);
+        if(wait===null)throw error;
+        show('busy','Retrying…',error.message==='429'?'Player busy':failureLabel(error));
+        await new Promise(resolve=>setTimeout(resolve,wait));
         if(!current())return;
         if(document.hidden){reset();return}
         d=await request();
       }
       if(!current())return;
+      if(d.history_reset)state.trail=[];
       const matches=d.backend_selector==='alter-ego-v1'&&d.player===p.player&&d.backend_model==='toby-2.1';
       if(!matches||d.personality!==personality||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
       if(!tokenOK(d.uci))throw Error('Illegal move');
@@ -847,10 +897,7 @@
       paint(snap);countGame(state.id);
     }catch(err){
       if(!current())return;
-      const reason=({'401':'Check key','403':'Unavailable','422':'Check board','429':'Server busy','503':'Warming up',
-        'Profile mismatch':'Wrong profile','Illegal move':'Illegal move'})[err.message]||(err.name==='AbortError'?'Timed out':'Offline');
-      connection.textContent=reason;
-      show('error',reason,'Tap to retry');
+      reportFailure(err);
     }finally{
       if(pending===job)pending=null;
     }

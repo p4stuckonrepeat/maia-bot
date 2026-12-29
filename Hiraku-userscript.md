@@ -1,4 +1,4 @@
-# Toby Alter Ego 6.6.0
+# Toby Alter Ego 6.7.0
 
 Tal Rapid and Hikaru Bullet use Gaby openings and Toby 2.1. From move 11, outside the opening book, a small neural network adjusts the distribution using the selected player's historical decisions.
 
@@ -25,6 +25,10 @@ Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → 
 - **Openings.** The browser remembers actual early moves for each profile and position. The service rotates between credible recorded alternatives while preserving tactical captures, check evasions and single-choice lines. The extension stores up to 128 early choices locally and sends the selected profile’s early choices during opening planning, along with the board position, observed history, profile, available bullet clocks and Move Key to https://maia-bot.fly.dev for computer practice. Manual lines are also sent to this server for verification. No key is included.
 
 [See a five-premove example](https://raw.githubusercontent.com/p4stuckonrepeat/maia-bot/two-profile-calibration/extension/premoves.png)
+
+## Connection and recovery
+
+Version 6.7.0 starts move requests without waiting for the Settings connection check. If a board update was missed, the service can validate the current position and start a fresh history. Some move context can be lost until more turns are observed. A temporary network or service error gets one retry while the position is unchanged. Check board (422) means the position was rejected. Check key (401) means the saved Move Key was rejected. Tap the toolbar to retry after correcting the issue.
 
 ## Hosted practice
 

@@ -46,6 +46,12 @@ with sync_playwright() as p:
     const body=JSON.parse(opts.body);
     if(url.endsWith('/premoves')){
       window.prep=body;
+      window.planCalls=(window.planCalls||0)+1;
+      if(window.planFailure){
+        const {status,detail}=window.planFailure;
+        window.planFailure=null;
+        return Response.json({detail},{status});
+      }
       if(window.emptyOnce){
         window.emptyOnce=false;
         return Response.json({player:'tal',fen:body.fen,plan_version:5,frames:[]});
@@ -56,6 +62,12 @@ with sync_playwright() as p:
       return Response.json({player:body.personality==='tal'?'tal':'hikaru',plan_version:5,fen:body.fen,frames});
     }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
+    if(window.moveFailure){
+      const code=window.moveFailure;
+      window.moveFailure=null;
+      if(code==='network')throw new TypeError('connection lost');
+      return Response.json({detail:'test failure'},{status:code});
+    }
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
     if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
@@ -64,7 +76,8 @@ with sync_playwright() as p:
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
       {backend_selector:'alter-ego-v1',player,backend_model:'toby-2.1',book_count:42};
-    return new Response(JSON.stringify({...meta,personality:body.personality,style_version:'tuned-v1',uci}),{status:200});
+    const history_reset=!!window.resetHistory;window.resetHistory=false;
+    return new Response(JSON.stringify({...meta,history_reset,personality:body.personality,style_version:'tuned-v1',uci}),{status:200});
  };
  ''')
  # Only the new sanitized script is executed. Expose its local shadow DOM for assertions.
@@ -106,7 +119,7 @@ with sync_playwright() as p:
  wait_button('Close').click()
  dock.locator('.move').filter(has_text='Server busy').wait_for()
  page.wait_for_timeout(350)
- assert page.evaluate("calls.filter(x=>x.type==='move').length")==4
+ assert page.evaluate("calls.filter(x=>x.type==='move').length")==5
  wait_button('Hikaru').click()
  page.evaluate("reject=false")
  def set_fen(fen):
@@ -142,6 +155,40 @@ with sync_playwright() as p:
  assert page.evaluate("calls.length")==count
  set_fen(FEN)
  caption('Gaby')
+ # An invalid trail gets discarded exactly once. Never label 422 as an outage.
+ page.evaluate("window.planFailure={status:422,detail:'Invalid position history'}")
+ start_plans=page.evaluate('planCalls')
+ set_fen(before)
+ page.wait_for_function("n=>planCalls>=n+2&&!prep.history",arg=start_plans)
+ assert 'Server unavailable' not in dock.locator('.caption').inner_text()
+ page.evaluate("window.resetHistory=true")
+ set_fen(e5)
+ caption('Gaby')
+ assert page.evaluate('calls.at(-1).body.history.moves')==['e7e5']
+ next_pos=chess.Board(e5)
+ next_pos.push_san("Nf3")
+ set_fen(next_pos.fen())
+ page.wait_for_function('fen=>prep.fen===fen',arg=next_pos.fen())
+ assert page.evaluate('prep.history.moves')==['g1f3']
+ set_fen(FEN)
+ caption('Gaby')
+ for code in (503,'network'):
+  count=page.evaluate("calls.filter(x=>x.type==='move').length")
+  page.evaluate('code=>window.moveFailure=code',code)
+  set_fen(e5)
+  page.wait_for_function("n=>calls.filter(x=>x.type==='move').length===n+2",arg=count)
+  caption('Gaby')
+  set_fen(FEN)
+  caption('Gaby')
+ for status,detail,label in [(422,'Invalid board position','Check board'),(401,'Invalid key','Check key'),(422,'Game over','Game over')]:
+  page.evaluate('o=>window.planFailure=o',dict(status=status,detail=detail))
+  count=page.evaluate('planCalls')
+  set_fen(before)
+  dock.locator('.move').filter(has_text=label).wait_for()
+  page.wait_for_timeout(350)
+  assert page.evaluate('planCalls')==count+1
+  set_fen(FEN)
+  caption('Gaby')
  # Reproduce a full observed trail, then a takeback, a branch and a reset.
  page.evaluate('window.prep=null')
  board=chess.Board()
@@ -322,7 +369,7 @@ with sync_playwright() as p:
  caption('Gaby')
  page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5.replace(' - 0 2',' - 1 2'))
  set_fen(before)
- dock.locator('.move').filter(has_text='Waiting').wait_for()
+ caption('Only if e7e5')
  page.wait_for_timeout(300)
  assert red.count()==0 and white.count()==1
  set_fen(e5)

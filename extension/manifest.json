@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Toby Alter Ego • Play Bots",
   "description": "Tal and Hikaru practice arrows for Chess.com Play Bots. Moves are played manually.",
-  "version": "6.6.0",
+  "version": "6.7.0",
   "permissions": ["storage"],
   "action": {"default_popup": "popup.html", "default_title": "Toby Alter Ego"},
   "content_scripts": [{

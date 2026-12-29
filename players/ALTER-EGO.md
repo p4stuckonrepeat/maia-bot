@@ -298,3 +298,11 @@ python -m unittest profiles.test_server_plans profiles.test_alter_egos
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium python tests/test_hiraku_userscript.py
 python tests/test_play_bots_extension.py
 ```
+
+### Revision 52 — availability and history recovery in 6.7.0
+
+A missed board update can make the recorded trail inconsistent with the visible board. On instant Play Bots presets, the API can discard an inconsistent trail after validating the complete current position independently. It signals this with `history_reset`. The client then starts a new trail on that position. The service still rejects invalid boards and finished games. History-dependent decisions use only the verified portion after a reset.
+
+Live Tal and Hikaru requests have priority for the shared Toby worker. A watchdog restarts an exited or unresponsive worker. During recovery the health endpoint reports HTTP 503 so Fly can route traffic to a healthy replica. Deployments use rolling updates. The deploy job reports aggregate response codes and error categories without request bodies or Move Keys.
+
+The client distinguishes board validation errors, finished games, missing credentials and network failures. On a transient error it retries once if the board and settings still match. No browser move search or substitute planner is used.
