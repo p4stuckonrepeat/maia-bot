@@ -1,5 +1,11 @@
 """Run from the repo with Python Playwright and its installed Chromium."""
 import os
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from profiles.practice_http import PremoveRequest
+from profiles.server_plans import manual_plan
+from fastapi import HTTPException
 import chess
 from playwright.sync_api import sync_playwright
 from pathlib import Path
@@ -9,6 +15,26 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.getenv('PLAYWRIGHT_CHROMIUM_EXECUTABLE'),headless=True,args=['--no-sandbox','--no-zygote','--single-process','--disable-dev-shm-usage'])
  page=b.new_page(viewport={'width':1024,'height':768})
  failures=[]
+ def server(body,line):
+  req=PremoveRequest(**body)
+  assert req.plan_version==5
+  pos=chess.Board(req.fen)
+  if req.plan_mode=='auto':
+   if pos.occupied.bit_count()<=4:
+    queues={'a2':'a2a4 a4a5 a5a6 a6a7 a7a8q','a5':'a5a6 a6a7 a7a8q',
+            'a1':'h1a1 a1a7 a7c7','h1':'h1h7 h7d7'}
+    for sq,moves in queues.items():
+     if pos.piece_at(chess.parse_square(sq)):
+      req.plan_mode='queue'
+      req.plan_moves=moves.split()
+      break
+   if req.plan_mode=='auto':
+    if not line:return []
+    return [dict(kind='white',positions=[req.fen],trigger=line['trigger'],move=line['reply']),
+            dict(kind='play',positions=[line['fen']],move=line['reply'])]
+  try:return manual_plan(req,pos)
+  except HTTPException as e:return e.detail
+ page.expose_function('mockServer',server)
  page.on('pageerror',lambda e: failures.append(str(e)))
  page.route('https://www.chess.com/**',lambda route:route.fulfill(status=200,content_type='text/html',body=f'<wc-chess-board orientation="white" fen="{FEN}" style="display:block;width:500px;height:500px"></wc-chess-board>'))
  page.add_init_script('''
@@ -20,8 +46,14 @@ with sync_playwright() as p:
     const body=JSON.parse(opts.body);
     if(url.endsWith('/premoves')){
       window.prep=body;
+      if(window.emptyOnce){
+        window.emptyOnce=false;
+        return Response.json({player:'tal',fen:body.fen,plan_version:5,frames:[]});
+      }
       if(window.delay)await new Promise(r=>setTimeout(r,500));
-      return Response.json({player:body.personality==='tal'?'tal':'hikaru',plan_version:4,fen:body.fen,lines:window.line?[window.line]:[]});
+      const frames=await mockServer(body,window.line||null);
+      if(typeof frames==='string')return Response.json({detail:frames},{status:422});
+      return Response.json({player:body.personality==='tal'?'tal':'hikaru',plan_version:5,fen:body.fen,frames});
     }
     calls.push({type:'move',body,hasKey:opts.headers['X-Move-Key']==='test-key-only'});
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
@@ -55,7 +87,7 @@ with sync_playwright() as p:
  wait_button('Tal').click()
  page.wait_for_function("calls.filter(x=>x.type==='move'&&x.body.personality==='tal').length===2")
  page.evaluate("""() => document.querySelector('wc-chess-board').setAttribute('fen','rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')""")
- page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
  assert page.evaluate("calls.filter(x=>x.type==='move')").__len__()==3
  wait_button('Settings').click()
  dock.get_by_label('Saved move').fill('g1f3')
@@ -66,7 +98,7 @@ with sync_playwright() as p:
  red.wait_for(state='attached')
  assert white.count()==0
  page.evaluate("""() => document.querySelector('wc-chess-board').setAttribute('fen','rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2')""")
- dock.locator('.caption').filter(has_text='Play now').wait_for()
+ dock.locator('.caption').filter(has_text='Saved · play').wait_for()
  assert page.evaluate("calls.filter(x=>x.type==='move').length")==3
  wait_button('Settings').click()
  page.evaluate("reject=true")
@@ -85,7 +117,7 @@ with sync_playwright() as p:
  def caption(text):
   dock.locator('.caption').filter(has_text=text).wait_for(timeout=3000)
  set_fen(before)
- page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
  assert preview.count()==0
  set_fen(FEN)
  caption('Gaby')
@@ -104,7 +136,7 @@ with sync_playwright() as p:
  set_fen(FEN)
  caption('Player busy')
  set_fen(before)
- page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
  count=page.evaluate("calls.length")
  page.wait_for_timeout(1150)
  assert page.evaluate("calls.length")==count
@@ -175,10 +207,10 @@ with sync_playwright() as p:
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
  caption('Gaby')
  set_fen(trigger)
- caption('White if c5d4')
- assert white.count()==1 and red.count()==1 and page.evaluate('prep.plan_version')==4
+ caption('Only if c5d4')
+ assert white.count()==1 and red.count()==0 and page.evaluate('prep.plan_version')==5
  assert white.get_attribute('data-move')=='f3d4'
- assert red.get_attribute('data-move')!='f3d4'
+
  assert preview.count()==1 and page.evaluate('prep.clock_ms')==4500
  assert page.evaluate('prep.opponent_clock_ms')==11200
  assert page.evaluate('calls.at(-1).body.opponent_clock_ms')==11200
@@ -192,7 +224,7 @@ with sync_playwright() as p:
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
  caption('Gaby')
  set_fen(trigger)
- caption('White if c5d4')
+ caption('Only if c5d4')
  board.pop()
  board.push_san('Nf6')
  set_fen(board.fen())
@@ -209,36 +241,36 @@ with sync_playwright() as p:
  caption('Gaby')
  page.wait_for_timeout(650)
  assert preview.count()==0
- # A late plan cannot displace the already displayed red move.
+ # While the server is outstanding the client never invents an arrow.
  set_fen(trigger)
- red.wait_for(state="attached")
- original=red.get_attribute("data-move")
- caption("White if c5d4")
- assert red.get_attribute("data-move")==original and white.get_attribute("data-move")=="f3d4"
+ page.wait_for_timeout(120)
+ assert red.count()==white.count()==0
+ caption("Only if c5d4")
+ assert white.get_attribute("data-move")=="f3d4"
  set_fen(FEN)
  caption("Gaby")
- # A matching Tal plan with the same move needs just one red arrow.
  page.evaluate("window.delay=false;window.line=null")
  wait_button('Settings').click()
  wait_button('Rapid').click()
  wait_button('Close').click()
  caption('Gaby')
+ page.evaluate("window.emptyOnce=true")
  page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5)
  set_fen(before)
- caption('1 premove')
+ caption('Only if e7e5')
  page.wait_for_function("prep?.personality==='tal'&&prep?.time_control==='rapid'")
  page.wait_for_timeout(100)
- assert red.count()==1 and red.get_attribute('data-move')=='g1f3' and white.count()==0
+ assert white.count()==1 and white.get_attribute('data-move')=='g1f3' and red.count()==0
  page.keyboard.press('Escape')
  caption('Black to move')
  assert white.count()==0 and red.count()==0
  set_fen(FEN)
  caption('Gaby')
  set_fen(before)
- caption('1 premove')
+ caption('Only if e7e5')
  page.wait_for_function("prep?.personality==='tal'&&prep?.time_control==='rapid'")
  page.wait_for_timeout(100)
- assert red.count()==1 and red.get_attribute('data-move')=='g1f3' and white.count()==0
+ assert white.count()==1 and white.get_attribute('data-move')=='g1f3' and red.count()==0
  count=page.evaluate('calls.length')
  set_fen(e5)
  caption('Prepared · play')
@@ -267,13 +299,13 @@ with sync_playwright() as p:
  # A single legal opponent move leaves no alternative branch.
  forced=chess.Board('7k/8/6K1/8/8/8/8/7R b - - 0 42')
  assert forced.legal_moves.count()==1
- # A lone rook gets a local two-step barrier instead of a network forecast.
+ # The server sends a two-step barrier.
  set_fen(forced.fen())
  caption('2 premoves')
  assert red.count()==2 and white.count()==0
  page.keyboard.press('Escape')
  caption('Black to move')
- # Even with another enemy piece, look for a forcing sequence locally.
+ # Even with another enemy piece, use the longer sequence supplied by the server.
  forced.set_piece_at(chess.A1,chess.Piece(chess.KNIGHT,chess.BLACK))
  # The rook is already checking, so only the king can move.
  assert forced.is_valid() and forced.legal_moves.count()==1
@@ -290,9 +322,9 @@ with sync_playwright() as p:
  caption('Gaby')
  page.evaluate("fen=>window.line={trigger:'e7e5',reply:'g1f3',fen}",e5.replace(' - 0 2',' - 1 2'))
  set_fen(before)
- page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for(state='attached')
+ dock.locator('.move').filter(has_text='Waiting').wait_for()
  page.wait_for_timeout(300)
- assert red.count()==1 and white.count()==0
+ assert red.count()==0 and white.count()==1
  set_fen(e5)
  caption('Gaby')
  # The invalid server forecast did not get cached on the matching board.
@@ -306,7 +338,8 @@ with sync_playwright() as p:
  assert red.count()==3
  race.push_san('Kg7')
  set_fen(race.fen())
- caption('Play now')
+ caption('Prepared · play')
+ assert page.locator('svg.bot-overlay line').get_attribute('data-move')=='a5a6'
  assert red.count()==0
  race.push_san('a6')
  set_fen(race.fen())
@@ -320,11 +353,27 @@ with sync_playwright() as p:
  page.keyboard.press('Escape')
  caption('Black to move')
  assert red.count()==0
+ # The browser can miss both plies and expose only piece tiles.
+ set_fen('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
+ caption('3 premoves')
+ count=page.evaluate('calls.length')
+ page.evaluate("""() => {
+   const board=document.querySelector('wc-chess-board');
+   board.removeAttribute('fen');
+   board.dataset.turn='black';
+   board.innerHTML='<i class="piece bk square-77"></i><i class="piece wp square-16"></i><i class="piece wk square-51"></i>';
+ }""")
+ caption('2 premoves')
+ assert red.count()==2 and red.first.get_attribute('data-move')=='a6a7'
+ assert page.evaluate('calls.length')==count
+ page.keyboard.press('Escape')
+ caption('Black to move')
  # A user-specified straight queue cannot skip a possible king blockade.
  set_fen('8/8/3k4/P7/8/8/8/4K3 b - - 0 42')
  wait_button('Settings').click()
  dock.get_by_label('Saved move').fill('a5a6 a6a7 a7a8q')
  wait_button('Queue').click()
+ page.wait_for_function("""() => document.querySelector('#hk-panel').shadowRoot.querySelector('#hk-saved').validationMessage.includes('Cannot guarantee')""")
  assert 'Cannot guarantee' in dock.get_by_label('Saved move').evaluate('el=>el.validationMessage')
  wait_button('Close').click()
  set_fen('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
@@ -332,6 +381,7 @@ with sync_playwright() as p:
  wait_button('Settings').click()
  dock.get_by_label('Saved move').fill('a5a6 a6a7 a7a8n')
  wait_button('Queue').click()
+ dock.locator('dialog').wait_for(state='hidden')
  caption('3 premoves')
  assert marks.last.get_attribute('data-premove')=='a7a8n'
  page.keyboard.press('Escape')
@@ -342,6 +392,7 @@ with sync_playwright() as p:
  wait_button('Settings').click()
  dock.get_by_label('Saved move').fill('a2a3 a3a4 a4a5 a5a6 a6a7 a7a8q')
  wait_button('Queue').click()
+ dock.locator('dialog').wait_for(state='hidden')
  caption('6 premoves')
  assert red.count()==marks.count()==6
  page.keyboard.press('Escape')

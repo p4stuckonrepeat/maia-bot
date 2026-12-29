@@ -278,15 +278,23 @@ During the first eight plies, the two presets broaden the existing Gaby frequenc
 
 Extension 6.4.0 retains up to 128 actual opening decisions by profile and position on the local browser. It sends a move for the current position in opening_recent.now, or the relevant previous choices indexed by possible opponent UCI moves for projected replies. Both selection paths honor the previous choice. The predicted opponent trigger remains a forecast. A suggestion that the player ignores does not count. The hosted /players board tracks openings by move sequence for its normal bot requests. Browser storage must be available to persist choices across reloads.
 
-The Play Bots extension checks numbered queues locally. At every level it generates all legal opponent moves from every remaining position and checks that the specified response is legal in every resulting position. It merges equivalent positions, including turn, castling rights, en passant and halfmove clock. A search cap of 1,800 opponent edges per queue stops the checker before an incomplete level. Automatic queues display only the verified prefix. A manual queue must pass in full. Red applies only while waiting, in displayed order, in an ongoing game. It expresses legality, not tactical soundness.
+The 6.4 and 6.5 clients checked numbered queues locally. At every level it generates all legal opponent moves from every remaining position and checks that the specified response is legal in every resulting position. It merges equivalent positions, including turn, castling rights, en passant and halfmove clock. A search cap of 1,800 opponent edges per queue stops the checker before an incomplete level. Automatic queues display only the verified prefix. A manual queue must pass in full. Red applies only while waiting, in displayed order, in an ongoing game. It expresses legality, not tactical soundness.
 
 Automatic candidates include passed pawn pushes, king approaches in pawn and minor-piece endings, bringing the king up for mate, and shrinking a lone king’s space with a rook or queen. The automatic screen rejects immediate counterpromotions, captures of the mover, major or minor piece losses and mate in one. Users can request a specific legal queue with Queue. Save uses exact opposing replies instead. The extension draws arrows and never executes moves.
 
-Run these checks with Node, python-chess, Playwright and Chromium available.
+### Revision 51 — server-owned plans in 6.6.0
+
+Version 5 of `POST /premoves` accepts the preset, clocks, position, observed history and early choices for that profile. The server uses the ordinary profile distribution on a projected reply. It tests a proposed red move against every legal reply, rejecting conflicts with the rotated Gaby repertoire. If a red move cannot be established, the service can return a white plan tied to the exact forecast. Calls from older clients still use their earlier protocol.
+
+In endings with up to 14 pieces, the planner considers up to six high-weight profile moves per step, prioritizes mate in one and can carry an advanced pawn to promotion against a lone king. Each red step checks the full reply tree within a total budget of 1,800 opponent moves. Only after a pawn move or capture can positions merge, because repetition history has reset. Automatic screening covers immediate counterpromotions, mate, stalemate and loose material. It cannot guarantee the result of a game.
+
+The same endpoint validates explicit queues and exact lines. Every server frame binds the displayed move to accepted FENs. The client can skip frames when a premove executes between browser updates. It never requests another choice for a matched frame. It has no move generator or offline planner. The normal /move policy and player calibration are unchanged.
+
+Run these checks with the Python service dependencies, the installed Toby worker in `TOBY_DIR`, Playwright and Chromium available.
 
 ```sh
 python tests/check_premove_tree.py
-python -m unittest profiles.test_alter_egos.AlterEgos.test_opening_rotation_stays_in_book_and_keeps_singletons
+python -m unittest profiles.test_server_plans profiles.test_alter_egos
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium python tests/test_hiraku_userscript.py
 python tests/test_play_bots_extension.py
 ```

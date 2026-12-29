@@ -20,7 +20,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     manifest = json.loads((path / "manifest.json").read_text())
     assert manifest["manifest_version"] == 3 and manifest["permissions"] == ["storage"]
     script = path / manifest["content_scripts"][0]["js"][0]
-    assert "smartPremove" not in script.read_text() and "repertoire" not in script.read_text()
+    assert all(x not in script.read_text() for x in ("proveQueue", "genMoves", "applyMove", "practicalIdeas", "smartPremove")) and "repertoire" not in script.read_text()
     browser = pw.chromium.launch(executable_path=os.getenv("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "/usr/bin/chromium"),
                                  headless=True, args=["--no-sandbox", "--disable-dev-shm-usage"])
     context = browser.new_context()
@@ -58,11 +58,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         assert req.headers.get("x-move-key") == "fixture-key"
         body = req.post_data_json
         if req.url == server + "/premoves":
-            assert body["plan_version"] == 4 and body["personality"] == "hiraku"
-            route.fulfill(json={"player":"hikaru", "plan_version":4, "fen":fen, "lines":[{
-                "trigger":"c7c5", "reply":"g1f3",
-                "fen":"rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"
-            }]}, headers=headers)
+            assert body["plan_version"] == 5 and body["personality"] == "hiraku"
+            route.fulfill(json={"player":"hikaru", "plan_version":5, "fen":fen, "frames":[
+                {"kind":"white","trigger":"c7c5","move":"g1f3","positions":[fen]},
+                {"kind":"play","move":"g1f3","positions":[
+                    "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"]}
+            ]}, headers=headers)
             return
         calls.append((req.url, body))
         assert req.url == server + "/move"
@@ -74,9 +75,9 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     page.route(server + "/**", respond)
     page.goto(origin + "/play/computer")
     page.add_script_tag(path=str(script))
-    page.locator('svg.bot-overlay line[stroke="#ff4242"][data-move="g1f3"]').wait_for()
+    page.locator('svg.bot-overlay line[stroke="#ffffff"][data-move="g1f3"]').wait_for()
     page.wait_for_timeout(180)
-    assert not page.locator('svg.bot-overlay line[stroke="#ffffff"]').count()
+    assert not page.locator('svg.bot-overlay line[stroke="#ff4242"]').count()
     assert not calls
     assert "fixture-key" not in page.evaluate("JSON.stringify(localStorage)")
     page.locator("wc-chess-board").evaluate("(b,f) => b.setAttribute('fen',f)",

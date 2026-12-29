@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.5.0
+// @version      6.6.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -68,10 +68,6 @@
   function bulletPreset(){
     return settings.mode==='bullet' && settings.personality==='hiraku';
   }
-  function canPlan(){
-    return settings.prepare==='on' && (bulletPreset() ||
-      (settings.mode==='rapid' && settings.personality==='tal'));
-  }
   function restoreProfile(){
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
     let saved;
@@ -81,7 +77,7 @@
   restore();
   restoreProfile();
   let credential=storedCredential(),pending=null,lastKey='',suggestion=null,drawing='',woke=false,failed=false,health=0;
-  let busyWarm=null,savedMove='',lastGame='';
+  let busyWarm=null,lastGame='';
   function choose(k,v){
     if(settings[k]===v)return;
     settings[k]=v;
@@ -90,8 +86,8 @@
         try{localStorage.setItem('hk_profile_'+settings.mode,v)}catch{}
     }
     try{localStorage.setItem('hk_'+k,v)}catch{}
-    if(['mode','personality','side'].includes(k)){clearPremove();stopQueue()}
-    if(k==='prepare'&&!queue?.manual)stopQueue();
+    if(['mode','personality','side'].includes(k)){stopPlan()}
+    if(k==='prepare'&&!plan?.manual)stopPlan();
     mutedKey='';
     highlight(); reset(); tick();
   }
@@ -252,46 +248,32 @@
   const savedSave=add(savedForm,'button','','Save');savedSave.type='submit';
   const queueSave=add(savedForm,'button','','Queue');queueSave.type='submit';
   const savedClear=add(savedForm,'button','','Clear');savedClear.type='button';
-  savedForm.onsubmit=e=>{
+  savedForm.onsubmit=async e=>{
     e.preventDefault();
     const parts=savedInput.value.trim().toLowerCase().split(/\s+/);
     const invalid=message=>{
       savedInput.setCustomValidity(message);
       savedInput.reportValidity();
     };
-    if(parts.length>12 || parts.some(m=>!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m))){
-      return invalid('Use moves like g1f3, separated by spaces');
-    }
+    if(parts.length>12||!parts.every(tokenOK))return invalid('Use moves like g1f3, separated by spaces');
     const snap=snapshot();
-    if(!snap || snap.side==='auto')return invalid('Check the board and choose your color');
-    if(e.submitter===queueSave||(parts.length===1&&!snap.mine)){
-      if(parts.length>6)return invalid('Queue up to six of your own moves');
-      let state=snap.state;
-      const offset=Number(snap.mine);
-      if(offset){
-        const move=genMoves(state).find(m=>uci(m)===parts[0]);
-        if(!move)return invalid('Illegal first move');
-        state=project(state,move);
-      }
-      const safe=proveQueue(state,parts.slice(offset)).length+offset;
-      if(safe!==parts.length)return invalid('Cannot guarantee '+parts[safe]+' against all replies. Shorten the queue or save an exact line.');
-      clearPremove();startQueue(snap,parts,true);
-      dismiss();reset();tick();return;
-    }else{
-      if(parts.length%2!==Number(snap.mine))return invalid('End the line with your move');
-      let state=snap.state;
-      for(const token of parts){
-        const move=genMoves(state).find(m=>uci(m)===token);
-        if(!move)return invalid('Illegal continuation at '+token);
-        state=project(state,move);
-      }
+    if(!snap||snap.side==='auto')return invalid('Check the board and choose your color');
+    if(!credential)return invalid('Connect your Move Key first');
+    const mode=e.submitter===queueSave||(parts.length===1&&!snap.mine)?'queue':'line';
+    const id=++submission;
+    try{
+      const data=await fetchPlan(snap,mode,parts);
+      if(id!==submission||!dialog.open)return;
+      if(snapshot()?.key!==snap.key||findBoard()!==snap.board)return invalid('Board changed. Check the line again.');
+      if(!bindPlan(snap,data,true))return invalid('Server could not verify the line');
+      savedInput.value=parts.join(' ');mutedKey='';
+      dismiss();drawPlan(snap);
+    }catch(error){
+      if(id===submission&&dialog.open)invalid(error.detail||'Could not verify with the server');
     }
-    const trigger=!snap.mine&&parts.length>1?parts.shift():'';
-    stopQueue();savePremove(parts.shift(),snap,trigger,parts);
-    dismiss();reset();tick();
   };
-  savedInput.oninput=()=>savedInput.setCustomValidity('');
-  savedClear.onclick=()=>{if(queue)cancelQueue();else{clearPremove();reset();tick()}};
+  savedInput.oninput=()=>{submission++;savedInput.setCustomValidity('')};
+  savedClear.onclick=()=>{submission++;savedInput.setCustomValidity('');savedInput.value='';cancelPlan()};
   const account=add(sheet,'details');add(account,'summary','','Connection');
   const label=add(account,'label','label','Move key');label.htmlFor='access';
   const form=add(account,'form','entry'),input=add(form,'input'),save=add(form,'button','','Connect');
@@ -321,11 +303,10 @@
   function dismiss(){input.value='';dialog.close()}
   gear.onclick=openSettings;close.onclick=dismiss;
   dialog.oncancel=()=>{input.value=''};
+  dialog.onclose=()=>{submission++};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
   output.onclick=()=>{
-    if(queue){cancelQueue();return}
-    if(preview||arrowKind==='ready'){cancelPreview();return}
-    if(arrowKind==='saved'){clearPremove();reset();tick();return}
+    if(plan){cancelPlan();return}
     if(failed&&credential){reset();tick()}else openSettings();
   };
   form.onsubmit=e=>{
@@ -334,7 +315,7 @@
     try{if(typeof GM_setValue==='function')GM_setValue(KEY_NAME,credential)}catch{}
     dismiss();highlight();reset();tick();
   };
-  forget.onclick=()=>{credential='';try{if(typeof GM_deleteValue==='function')GM_deleteValue(KEY_NAME)}catch{}failed=false;input.value='';connection.textContent='Disconnected';highlight();reset();tick()};
+  forget.onclick=()=>{stopPlan();credential='';try{if(typeof GM_deleteValue==='function')GM_deleteValue(KEY_NAME)}catch{}failed=false;input.value='';connection.textContent='Disconnected';highlight();reset();tick()};
   highlight();
   let drag = null;
   header.onpointerdown = e => {
@@ -424,81 +405,8 @@
   };
 
   const opp = c => (c === 'w' ? 'b' : 'w');
-  const dirs = {n:[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],
-    b:[[-1,-1],[-1,1],[1,-1],[1,1]], r:[[-1,0],[1,0],[0,-1],[0,1]]};
-  dirs.q = dirs.k = [...dirs.r,...dirs.b];
-  function inCheck(b, side) {
-    const king = b.findIndex(p=>p?.p === 'k' && p.c === side);
-    for (const kind of ['n','b','r']) for (const [dr,df] of dirs[kind]) {
-      for (let d=1; d<=7; d++) {
-        const r = (king>>3)+d*dr, f = (king&7)+d*df;
-        if (r<0 || r>7 || f<0 || f>7) break;
-        const p = b[8*r+f];
-        if (p && p.c !== side) {
-          if (p.p === kind) return true;
-          if (kind !== 'n' && (p.p === 'q' || (d === 1 && p.p === 'k'))) return true;
-          if (kind === 'b' && d === 1 && p.p === 'p' && dr === (side === 'w' ? -1 : 1)) return true;
-        }
-        if (p || kind === 'n') break;
-      }
-    }
-    return false;
-  }
-  function genMoves(state,origin=null,target=null) {
-    const {b,side,ep,castle} = state, moves = [], white = side === 'w';
-    for (let from=origin??0; from<(origin===null?64:origin+1); from++) {
-      if (b[from]?.c !== side) continue;
-      const kind = b[from].p, r = from>>3, f = from&7;
-      if (kind === 'p') {
-        const step = white ? -8 : 8, ahead = from+step;
-        if (ahead<0 || ahead>63) continue;
-        for (const df of [0,-1,1]) {
-          const to = ahead+df, capture = b[to]?.c === opp(side);
-          const passant = !!df && to === ep && !b[to] && b[to-step]?.p === 'p' && b[to-step].c !== side;
-          if (f+df<0 || f+df>7 || (df ? !capture && !passant : !!b[to])) continue;
-          for (const promo of (to<8 || to>=56 ? 'qrbn' : ['']))
-            moves.push({from,to,promo,cap:capture || passant,ep:passant});
-          if (!df && r === (white ? 6 : 1) && !b[to+step]) moves.push({from,to:to+step,double:true,cap:false});
-        }
-      } else for (const [dr,df] of dirs[kind]) {
-        for (let y=r+dr,x=f+df; y>=0 && y<8 && x>=0 && x<8; y+=dr,x+=df) {
-          const to = y*8+x;
-          if (b[to]?.c !== side) moves.push({from,to,cap:!!b[to]});
-          if (b[to] || kind === 'n' || kind === 'k') break;
-        }
-      }
-    }
-    const home = side === 'w' ? 60 : 4;
-    if ((origin===null||origin===home) && castle && b[home]?.p === 'k' && b[home].c === side && !inCheck(b, side)) {
-      for (const dir of [-1,1]) {
-        const right = (side === 'w' ? 'QK' : 'qk')[dir > 0 ? 1 : 0];
-        const rook = b[home + (dir > 0 ? 3 : -4)];
-        if (!castle.includes(right) || rook?.p !== 'r' || rook.c !== side || b[home+dir] ||
-            b[home+2*dir] || (dir < 0 && b[home-3])) continue;
-        if (!inCheck(applyMove(state, {from:home,to:home+dir}).b,side))
-          moves.push({from:home,to:home+2*dir,castle:right,cap:false});
-      }
-    }
-    return moves.filter(m => (target===null||target===m.to)&&!inCheck(applyMove(state, m).b, side));
-  }
-
-  function applyMove(state, m) {
-    const b = state.b.slice(), {from,to} = m, p = b[from];
-    b[from] = null; b[to] = m.promo ? {p:m.promo,c:p.c} : p;
-    if (m.ep) b[to + (p.c === 'w' ? 8 : -8)] = null;
-    if (m.castle) {
-      const rook = from + (to > from ? 3 : -4);
-      b[(from+to)/2] = b[rook]; b[rook] = null;
-    }
-    let castle = state.castle || '';
-    if (p.p === 'k') castle = castle.replace(p.c === 'w' ? /[KQ]/g : /[kq]/g, '');
-    for (const sq of [from,to]) castle = castle.replace(({63:'K',56:'Q',7:'k',0:'q'})[sq] || '', '');
-    return {b,side:opp(p.c),ep:m.double ? (from+to)/2 : null,castle};
-  }
-
   const square = n => FILES[n & 7] + (8-(n >> 3));
   const index = s => (8-Number(s[1]))*8 + FILES.indexOf(s[0]);
-  const uci = m => square(m.from)+square(m.to)+(m.promo || '');
   const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
   const pieceChar = p => !p ? '.' : p.c === 'w' ? p.p.toUpperCase() : p.p;
   const placement = b => b.map(pieceChar).join('').match(/.{8}/g).join('/').replace(/\.+/g,s=>s.length);
@@ -566,13 +474,26 @@
       const turn = board.dataset.turn || board.getAttribute('turn');
       side = ({w:'w',white:'w',b:'b',black:'b'})[turn] || color(document.querySelector('.clock-player-turn,[class*="clock"][class*="turn"]'));
       if (previous?.id === id && previous.layout === layout && (!side || side === previous.side)) return previous;
+      // A premove can finish between two DOM updates. On boards without
+      // full FEN metadata, recover the matching state supplied by the server.
+      if(plan?.board===board&&plan.id===id){
+        const matched=plan.frames.flatMap(f=>f.positions).filter(fen=>{
+          if(!fen.startsWith(layout+' '))return false;
+          const [,turn,,,,number]=fen.split(' ');
+          return (!side||side===turn)&&(!ply||ply===2*(Number(number)-1)+Number(turn==='b'));
+        });
+        if(matched.length===1)return parsePosition(board,id,matched[0]);
+      }
       const last = previous?.id === id ? previous : null;
-      const move = last && genMoves(last).find(m=>placement(applyMove(last,m).b) === layout);
+      const move = last && observed(last,b);
       if (move) {
-        const next = applyMove(last,move);
-        if (side && side !== next.side) return;
-        side = next.side; castle = next.castle; ep = next.ep === null ? '-' : square(next.ep);
-        half = move.cap || last.b[move.from].p === 'p' ? 0 : last.half+1;
+        if (side && side !== opp(last.side)) return;
+        side = opp(last.side);
+        castle = last.castle;
+        if(move.piece==='k')castle=castle.replace(last.side==='w'?/[KQ]/g:/[kq]/g,'');
+        for(const n of [move.from,move.to])castle=castle.replace(({63:'K',56:'Q',7:'k',0:'q'})[n]||'','');
+        ep = move.piece==='p'&&Math.abs(move.from-move.to)===16?square((move.from+move.to)/2):'-';
+        half = last.b[move.to] || move.piece === 'p' ? 0 : last.half+1;
         full = last.full + Number(last.side === 'b');
       } else {
         side ||= ply ? (ply%2 ? 'b':'w') : layout === start ? 'w' : null;
@@ -585,24 +506,30 @@
         !/^\d+$/.test(half) || !/^[1-9]\d*$/.test(full)) return;
     const fen = [layout,side,castle || '-',ep || '-',half,full].join(' ');
     if(previous?.id===id && previous.fen===fen)return previous;
-    const trail=recentMoves(previous,{id,layout,side,castle:castle||'-',ep,half:+half,full:+full});
+    const trail=recentMoves(previous,{id,b,side,full:+full});
     return previous = {id,layout,fen,b,side,trail,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
   }
 
-  // Only keep contiguous, observed moves. A new game or missed ply starts fresh.
-  function recentMoves(last, now){
-    if(!last || last.id!==now.id || last.side===now.side ||
-       now.full!==last.full+Number(last.side==='b'))return [];
-    for(const move of genMoves(last)){
-      const next=applyMove(last,move);
-      if(placement(next.b)!==now.layout || (next.castle||'-')!==now.castle)continue;
-      const half=move.cap || last.b[move.from].p==='p' ? 0 : last.half+1;
-      if(half!==now.half || (now.ep!=='-' && (next.ep===null || square(next.ep)!==now.ep)))continue;
-      // python-chess compares FENs using only legal en passant targets.
-      if(now.ep==='-' && next.ep!==null && genMoves(next).some(reply=>reply.ep))continue;
-      return [...last.trail,{fen:last.fen,move:uci(move)}].slice(-600);
+  // Read only what changed on the board. The service replays and validates
+  // the recorded history. Never enumerate possible moves in the browser.
+  function observed(last,b){
+    const from=[],to=[];
+    for(let i=0;i<64;i++){
+      if(pieceChar(last.b[i])===pieceChar(b[i]))continue;
+      if(last.b[i]?.c===last.side)from.push(i);
+      if(b[i]?.c===last.side)to.push(i);
     }
-    return [];
+    const a=from.length===1?from[0]:from.find(i=>last.b[i].p==='k');
+    const z=to.length===1?to[0]:to.find(i=>b[i].p==='k');
+    if(a===undefined||z===undefined)return null;
+    const piece=last.b[a].p;
+    const promo=piece==='p'&&b[z].p!=='p'?b[z].p:'';
+    return {from:a,to:z,piece,token:square(a)+square(z)+promo};
+  }
+  function recentMoves(last,now){
+    if(!last||last.id!==now.id||last.side===now.side||now.full!==last.full+Number(last.side==='b'))return [];
+    const move=observed(last,now.b);
+    return move?[...last.trail,{fen:last.fen,move:move.token}].slice(-600):[];
   }
 
   function updateSession(){
@@ -628,6 +555,9 @@
       const result = await fetch(url,{...options,signal:controller.signal,credentials:'omit',redirect:'error'});
       if (!result.ok) {
         const error=new Error(String(result.status));
+        if(result.status===422){
+          try{const detail=(await result.json()).detail;if(typeof detail==='string')error.detail=detail}catch{}
+        }
         if(result.status===429)error.retryAfter=result.headers.get('Retry-After');
         throw error;
       }
@@ -677,17 +607,14 @@
        prev.profile!==settings.personality)return;
     const entry=snap.state.trail.at(-1);
     let played=entry?.fen===prev.state.fen?entry.move:null;
-    if(!played&&snap.mine&&snap.state.full===prev.state.full+1){
-      // A quick pair of moves may have landed between observations.
-      const hits=genMoves(prev.state).filter(m=>{
-        const next=project(prev.state,m);
-        return genMoves(next).some(reply=>samePosition(project(next,reply),snap.state));
-      });
-      if(hits.length===1)played=uci(hits[0]);
-    }
-    if(!played)return;
-    const key=bookId(prev.profile,prev.state.fen);
-    delete recentBooks[key];recentBooks[key]=played;
+    if(!played&&snap.mine&&snap.state.full===prev.state.full+1)
+      played=observed(prev.state,snap.state.b)?.token;
+    if(!played||played.length!==4)return;
+    const keys=[bookId(prev.profile,prev.state.fen)];
+    // The server can list both FEN spellings of a double pawn push.
+    const normalized=prev.state.fen.replace(/ [a-h][36] /,' - ');
+    if(plan?.frames[0].positions.includes(normalized))keys.push(bookId(prev.profile,normalized));
+    for(const key of keys){delete recentBooks[key];recentBooks[key]=played}
     recentBooks=Object.fromEntries(Object.entries(recentBooks).slice(-128));
     try{localStorage.setItem('hk_openings50',JSON.stringify(recentBooks))}catch{}
   }
@@ -699,7 +626,6 @@
       if(typeof move==='string'&&/^[a-h][1-8][a-h][1-8]$/.test(move))recent[key]=move;
     }
     if(snap.mine)prior('now',snap.state);
-    else for(const m of genMoves(snap.state))prior(uci(m),project(snap.state,m));
     return Object.keys(recent).length?recent:undefined;
   }
   function moveBody(snap,personality){
@@ -712,416 +638,6 @@
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }
 
-  function findPremove(state,move,trigger){
-    for(const reply of genMoves(state)){
-      if(trigger && uci(reply)!==trigger)continue;
-      const response=genMoves(applyMove(state,reply)).find(m=>uci(m)===move);
-      if(response)return response;
-    }
-  }
-
-  let savedAt=null, arrowKind='', savedTrigger='', continuation=[];
-  function savePremove(move,snap,trigger='',tail=[]){
-    savedAt={...snap,profile:settings.personality,mode:settings.mode};
-    savedMove=move;savedTrigger=trigger;
-    continuation=tail;
-    savedInput.value=[trigger,move,...tail].filter(Boolean).join(' ');
-    savedInput.setCustomValidity('');
-  }
-  function clearPremove(){
-    savedAt=null;continuation=[];savedMove='';savedTrigger='';savedInput.value='';savedInput.setCustomValidity('');
-  }
-  function fastReply(previous,snap){
-    // A fast computer reply may arrive before the next polling tick.
-    if(!previous.mine||!snap.mine||continuation.length<2||previous.board!==snap.board||
-       previous.side!==snap.side||previous.state.id!==snap.state.id||
-       previous.state.full+1!==snap.state.full)return false;
-    const ours=genMoves(previous.state).find(m=>uci(m)===savedMove);
-    if(!ours)return false;
-    const next=project(previous.state,ours);
-    const theirs=genMoves(next).find(m=>uci(m)===continuation[0]);
-    return theirs&&samePosition(project(next,theirs),snap.state);
-  }
-  function followedLine(previous,snap){
-    return continuation.length>=2&&previous.mine&&!snap.mine&&previous.board===snap.board&&
-      previous.state.id===snap.state.id&&previous.side===snap.side&&
-      genMoves(previous.state).some(m=>uci(m)===savedMove&&samePosition(project(previous.state,m),snap.state));
-  }
-  function isReply(previous,snap){
-    return previous.board===snap.board && previous.state.id===snap.state.id &&
-      previous.side===snap.side && !previous.mine && snap.mine &&
-      genMoves(previous.state).some(m=>(!savedTrigger || uci(m)===savedTrigger) &&
-        samePosition(project(previous.state,m),snap.state));
-  }
-  // Project only one fully legal move. Handles promotions, castling, the
-  // halfmove counter and both common FEN conventions for en passant.
-  function project(state, move){
-    const next=applyMove(state,move);
-    const layout=placement(next.b), castle=next.castle||'-';
-    const half=move.cap||state.b[move.from].p==='p'?0:state.half+1;
-    const full=state.full+Number(state.side==='b');
-    const ep=next.ep!==null && genMoves(next).some(m=>m.ep)?next.ep:null;
-    const fen=[layout,next.side,castle,ep===null?'-':square(ep),half,full].join(' ');
-    const trail=[...state.trail,{fen:state.fen,move:uci(move)}].slice(-600);
-    return {...next,id:state.id,layout,castle,half,full,ep,fen,trail};
-  }
-  function samePosition(expected,actual){
-    if(expected.fen===actual.fen)return true;
-    if(expected.layout!==actual.layout||expected.side!==actual.side||
-       expected.castle!==actual.castle||expected.half!==actual.half||expected.full!==actual.full)return false;
-    return expected.ep===actual.ep||(!genMoves(expected).some(m=>m.ep)&&!genMoves(actual).some(m=>m.ep));
-  }
-  // A red prefix must work against the whole tree, not just one predicted line.
-  // Merge identical positions and stop *before* any unfinished level.
-  function queueStep(state,move){
-    const next=applyMove(state,move);
-    next.half=move.cap||state.b[move.from].p==='p'?0:state.half+1;
-    return next;
-  }
-  function queueKey(state){
-    return placement(state.b)+' '+state.side+' '+state.castle+' '+state.ep+' '+state.half;
-  }
-  function available(state,origin=null,target=null){
-    if(state.half>=100)return [];
-    const men=state.b.filter(p=>p&&p.p!=='k');
-    if(!men.length||men.length===1&&'bn'.includes(men[0].p))return [];
-    if(men.every(p=>p.p==='b')){
-      const colors=new Set();
-      state.b.forEach((p,i)=>{if(p?.p==='b')colors.add(((i>>3)+i)%2)});
-      if(colors.size===1)return [];
-    }
-    return genMoves(state,origin,target);
-  }
-  function allReplies(frontier,budget){
-    const turns=new Map();
-    for(const state of frontier){
-      const replies=available(state);
-      if(!replies.length||replies.length>budget.left)return null;
-      budget.left-=replies.length;
-      for(const move of replies){
-        const next=queueStep(state,move), key=queueKey(next);
-        if(!turns.has(key))turns.set(key,next);
-      }
-    }
-    return [...turns.values()];
-  }
-  function throughEvery(turns,token,automatic){
-    const frontier=[], from=index(token.slice(0,2)), to=index(token.slice(2,4));
-    // A single illegal branch rules out the idea. Check that first,
-    // before spending the bullet clock on exchanges in other branches.
-    const moves=[];
-    for(const turn of turns){
-      const move=available(turn,from,to).find(m=>uci(m)===token);
-      if(!move)return null;
-      moves.push(move);
-    }
-    for(let i=0;i<turns.length;i++){
-      const turn=turns[i],move=moves[i],after=queueStep(turn,move);
-      if(automatic){
-        const replies=genMoves(after);
-        if(!replies.length&&!inCheck(after.b,after.side))return null;
-        const gain=(move.cap?value[turn.b[move.to]?.p]||1:0)+(move.promo?8:0);
-        for(const reply of replies){
-          if(reply.promo||reply.ep)return null;
-          const counter=applyMove(after,reply);
-          if(inCheck(counter.b,counter.side)&&!genMoves(counter).length)return null;
-          // Allow a fair trade if a legal recapture exists. A defended
-          // minor piece isn't hanging simply because it can be exchanged.
-          if(reply.cap){
-            const loss=value[after.b[reply.to].p]-gain;
-            if(loss>0&&(reply.to===move.to||loss>1)){
-              if(value[after.b[reply.from].p]<loss||
-                 !genMoves(counter,null,reply.to).some(r=>r.cap))return null;
-            }
-          }
-        }
-      }
-      frontier.push(after);
-    }
-    return frontier;
-  }
-  const distance=(a,b)=>Math.max(Math.abs((a&7)-(b&7)),Math.abs((a>>3)-(b>>3)));
-  // Area behind the rook and queen barriers around a lone king. The king
-  // can't cross one of those ranks/files without taking the piece.
-  function boxArea(turn,enemy){
-    const king=turn.b.findIndex(p=>p?.c===enemy&&p.p==='k');
-    let area=1;
-    for(const axis of [sq=>sq&7,sq=>sq>>3]){
-      let lo=-1,hi=8;
-      turn.b.forEach((p,sq)=>{
-        if(!p||p.c===enemy||!'rq'.includes(p.p))return;
-        if(axis(sq)<axis(king))lo=Math.max(lo,axis(sq));
-        if(axis(sq)>axis(king))hi=Math.min(hi,axis(sq));
-      });
-      area*=hi-lo-1;
-    }
-    return area;
-  }
-  function ladderIdeas(turns){
-    const enemy=opp(turns[0].side);
-    const sizes=turns.map(turn=>boxArea(turn,enemy));
-    const ranked=[];
-    for(const m of available(turns[0])){
-      const piece=turns[0].b[m.from].p;
-      if(!'rqk'.includes(piece))continue;
-      let worst=64;
-      for(let i=0;i<turns.length;i++){
-        const turn=turns[i];
-        if(turn.b[m.to]||turn.b[m.from]?.p!==piece){worst=0;break}
-        if(piece==='k'){
-          // Bring the king up for mate only if every escape leaves it closer.
-          const target=turn.b.findIndex(p=>p?.c===enemy&&p.p==='k');
-          const gain=distance(m.from,target)-distance(m.to,target);
-          worst=Math.min(worst,gain);
-          if(worst<=0)break;
-          continue;
-        }
-        const after=applyMove(turn,m);
-        const win=inCheck(after.b,enemy)&&!genMoves(after).length;
-        worst=Math.min(worst,win?65:sizes[i]-boxArea(after,enemy));
-        if(worst<=0)break;
-      }
-      if(worst>0)ranked.push([worst,uci(m)]);
-    }
-    return ranked.sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
-  }
-  function ladder(state){
-    return state.b.filter(p=>p?.c===state.side).length===1&&
-      !state.b.some(p=>p?.p==='p')&&state.b.some(p=>p&&'rq'.includes(p.p));
-  }
-  function raceIdeas(turn){
-    const us=turn.side, dir=us==='w'?-1:1, ideas=[];
-    const pawns=[];
-    turn.b.forEach((p,sq)=>{if(p?.p==='p')pawns.push(sq)});
-    const passed=sq=>!pawns.some(other=>turn.b[other].c!==us&&
-      Math.abs((other&7)-(sq&7))<=1&&dir*((other>>3)-(sq>>3))>0);
-    for(const m of available(turn)){
-      if(m.cap||m.promo&&m.promo!=='q')continue;
-      const piece=turn.b[m.from].p;
-      if(piece==='p'&&passed(m.from)){
-        const left=us==='w'?m.to>>3:7-(m.to>>3);
-        ideas.push([100-left,uci(m)]);
-      }
-      if(piece==='k'&&!turn.b.some(p=>p&&'qr'.includes(p.p))){
-        // Escort our most advanced passer, or get in front of theirs.
-        for(const sq of pawns){
-          const ours=turn.b[sq].c===us;
-          if(ours&&!passed(sq))continue;
-          if(!ours&&pawns.some(other=>turn.b[other].c===us&&
-            Math.abs((other&7)-(sq&7))<=1&&dir*((other>>3)-(sq>>3))<0))continue;
-          const target=sq+(ours?dir:-dir)*8;
-          if(distance(m.to,target)>=distance(m.from,target))continue;
-          if(ours&&(m.to&7)===(sq&7))continue;
-          const cost=distance(m.to,target);
-          ideas.push([(ours?20:30)-cost,uci(m)]);
-        }
-      }
-    }
-    return [...new Set(ideas.sort((a,b)=>b[0]-a[0]).map(x=>x[1]))];
-  }
-  const value={p:1,n:3,b:3,r:5,q:9,k:100};
-  const centerCost=s=>Math.abs((s&7)-3.5)+Math.abs((s>>3)-3.5);
-  // Generate proposals only. No positional score can bypass throughEvery.
-  function practicalIdeas(state,turns){
-    const turn=turns[0], us=turn.side, dir=us==='w'?-1:1;
-    const ending=state.b.filter(Boolean).length<=14;
-    const ideas=new Map();
-    const add=(token,n)=>{if(n>0)ideas.set(token,Math.max(n,ideas.get(token)||0))};
-    const pieces=state.b.flatMap((p,i)=>p?[i]:[]);
-    const enemyKing=pieces.find(s=>state.b[s].p==='k'&&state.b[s].c!==us);
-    const pawns=pieces.filter(s=>state.b[s].p==='p');
-    const onlyKing=ladder(state);
-    if(onlyKing)ladderIdeas(turns).forEach((token,i)=>add(token,135-i));
-    else if(ending)raceIdeas(turn).forEach((token,i)=>add(token,115-i));
-    for(const m of available(turn)){
-      if(m.promo&&m.promo!=='q')continue;
-      const {from,to}=m, token=uci(m), kind=turn.b[from].p;
-      const central=centerCost(from)-centerCost(to);
-      const advance=dir*((to>>3)-(from>>3));
-      const progress=us==='w'?7-(to>>3):to>>3;
-      const closer=s=>distance(from,s)-distance(to,s);
-      // A capture on one hypothetical branch alone isn't a reason to commit.
-      if(m.cap&&turns.every(t=>t.b[to]?.c===state.side))
-        add(token,150+10*Math.min(...turns.map(t=>value[t.b[to].p]))-(kind==='k'?0:value[kind]));
-      if(m.promo)add(token,260);
-      if(m.castle)add(token,97);
-      if(kind==='p'&&!m.cap){
-        const file=to&7;
-        if(ending||file===3||file===4)add(token,35+progress*3+advance+central);
-        else if((file===1||file===6)&&progress===2&&turn.b[from-dir*8+(file===1?1:-1)]?.p==='b')add(token,18);
-      }
-      if(!onlyKing&&(kind==='b'||kind==='n')){
-        const develop=progress===advance&&advance>0;
-        if(develop||central>0||ending&&closer(enemyKing)>0)
-          add(token,(develop?72:22)+central*4+closer(enemyKing)+(develop&&kind==='n'&&(to&7)===5?5:0));
-      }
-      if(kind==='k'&&ending){
-        // Escort, blockade, opposition and king centralization, including
-        // diagonal approaches which gain a file without gaining a full tempo.
-        const targets=onlyKing?[enemyKing]:pawns.length?pawns:[enemyKing];
-        const approach=Math.max(...targets.map(s=>closer(s)));
-        const taxi=s=>Math.abs((s&7)-(enemyKing&7))+Math.abs((s>>3)-(enemyKing>>3));
-        if(onlyKing){
-          const gain=taxi(from)-taxi(to);
-          if(gain>0&&closer(enemyKing)>=0&&turns.every(t=>{
-            const king=t.b.findIndex(p=>p?.p==='k'&&p.c!==us);
-            return closer(king)>=0;
-          }))add(token,56+gain*5+central);
-        }else if(approach>0||central>0)
-          add(token,38+approach*10+central*2);
-      }
-      if(!onlyKing&&'rq'.includes(kind)){
-        const open=!pawns.some(s=>(s&7)===(to&7)&&state.b[s].c===us);
-        const fileChange=(to&7)!==(from&7);
-        if(kind==='r'&&open&&fileChange)add(token,34+central);
-        if(ending&&advance>0&&progress===6)add(token,52);
-        if(ending&&closer(enemyKing)>0)add(token,25+central+closer(enemyKing));
-      }
-      if(!onlyKing&&ending&&kind!=='k'&&inCheck(applyMove(turn,m).b,state.side)&&
-         turns.every(t=>t.b[from]?.c===us&&inCheck(applyMove(t,m).b,state.side)))add(token,125);
-    }
-    return [...ideas].sort((a,b)=>b[1]-a[1]).map(([token])=>token);
-  }
-  function proveQueue(state,tokens=null){
-    const sequence=[], budget={left:1800};
-    let frontier=[state];
-    for(let i=0;i<(tokens?.length??6);i++){
-      const turns=allReplies(frontier,budget);
-      if(!turns?.length)break;
-      if(!tokens){
-        // Try the most restrictive branches first. If one reply checks us,
-        // only its legal evasions are possible across the whole tree.
-        const check=turns.findIndex(t=>inCheck(t.b,t.side));
-        if(check>0)[turns[0],turns[check]]=[turns[check],turns[0]];
-      }
-      const candidates=tokens?[tokens[i]]:practicalIdeas(frontier[0],turns);
-      let next=null;
-      for(const token of candidates){
-        if(!tokens&&sequence.some(m=>m.slice(0,2)===token.slice(2,4)))continue;
-        next=throughEvery(turns,token,!tokens);
-        if(next){sequence.push(token);break}
-      }
-      if(!next)break;
-      frontier=next;
-      if(!tokens&&(sequence.at(-1).length===5||state.b.filter(Boolean).length>14))break;
-    }
-    return sequence;
-  }
-
-  let queue=null, mutedKey='';
-  function startQueue(snap,tokens,manual){
-    // Optional hints expire when the board changes. Keep explicit queues
-    // and the original pawn races / mating ladders across turns.
-    const state=snap.state;
-    const race=tokens.length>1&&tokens.every((token,i)=>i===0?
-      state.b[index(token.slice(0,2))]?.p==='p':tokens[i-1].slice(2,4)===token.slice(0,2));
-    const optional=!manual&&!ladder(state)&&!race;
-    queue={snap,tokens,manual,optional};
-    if(manual)savedInput.value=tokens.join(' ');
-  }
-  function stopQueue(){
-    if(queue?.manual)savedInput.value='';
-    queue=null;
-  }
-  function cancelQueue(){
-    mutedKey=queue.snap.key;
-    stopQueue();reset();tick();
-  }
-  function advanceQueue(snap){
-    const prev=queue.snap;
-    if(prev.board!==snap.board||prev.side!==snap.side||prev.state.id!==snap.state.id||
-       prev.profile!==snap.profile||prev.mode!==snap.mode||!queue.manual&&settings.prepare!=='on'){
-      stopQueue();return;
-    }
-    if(prev.key===snap.key)return;
-    if(queue.optional){stopQueue();return}
-    const token=queue.tokens[0];
-    const expected=(state,ours)=>genMoves(state).filter(m=>!ours||uci(m)===token)
-      .map(m=>project(state,m));
-    // Either one observed ply, or two plies between consecutive polls.
-    const first=expected(prev.state,prev.mine);
-    const hit=prev.mine!==snap.mine?first.some(s=>samePosition(s,snap.state)):
-      prev.state.full+1===snap.state.full&&first.some(s=>
-        expected(s,!prev.mine).some(t=>samePosition(t,snap.state)));
-    if(!hit){stopQueue();return}
-    if(prev.mine||!snap.mine)queue.tokens.shift();
-    if(!queue.tokens.length){stopQueue();return}
-    queue.snap=snap;
-    if(queue.manual)savedInput.value=queue.tokens.join(' ');
-  }
-  function drawQueue(snap){
-    const tokens=queue.tokens;
-    const head=tokens[0];
-    if(snap.mine&&!genMoves(snap.state).some(m=>uci(m)===head)){stopQueue();return false}
-    reset();lastKey=snap.key;
-    arrowKind=snap.mine?'queued-turn':'queue';
-    suggestion={from:index(head.slice(0,2)),to:index(head.slice(2,4))};
-    output.title=tokens.join(' → ')+' · Tap to cancel';
-    show('ready',formatMove(head),snap.mine?'Play now · '+tokens.length+' left':
-         tokens.length+' premove'+(tokens.length===1?'':'s')+' · all replies');
-    paint(snap);
-    return true;
-  }
-
-  let preview=null;
-  function cancelPreview(){
-    if(arrowKind==='ready'){reset();tick();return}
-    if(!preview)return;
-    const key=lastKey;
-    reset();lastKey=key;
-    show('idle','Waiting','Preview canceled');
-  }
-  window.addEventListener('keydown',e=>{
-    if(e.key!=='Escape'||dialog.open)return;
-    if(queue)cancelQueue();else if(savedAt){clearPremove();reset();tick()}else cancelPreview();
-  });
-  async function prepareReply(snap){
-    if(!canPlan()||!credential||busyWarm)return;
-    const profile=settings.personality, state=snap.state, legal=genMoves(state);
-    if(!legal.length)return;
-    const body={...moveBody(snap,profile),plan_version:4};
-    const job=pending=new AbortController();
-    try{
-      const data=await json(SERVER+'/premoves',{
-        method:'POST',cache:'no-store',
-        headers:{'Content-Type':'application/json','X-Move-Key':credential},
-        body:JSON.stringify(body)
-      },1750,job.signal);
-      if(pending!==job||job.signal.aborted||document.hidden||!allowed()||lastKey!==snap.key||
-         snapshot()?.key!==snap.key||findBoard()!==snap.board||savedMove||
-         data.player!==profiles[profile].player||data.plan_version!==4||data.fen!==state.fen)return;
-      const plan=data.lines?.[0];
-      if(!plan)return;
-      const trigger=legal.find(m=>uci(m)===plan.trigger);
-      if(!trigger)return;
-      const expected=project(state,trigger);
-      if(plan.fen!==expected.fen)return;
-      const reply=genMoves(expected).find(m=>uci(m)===plan.reply);
-      if(!reply)return;
-      preview={board:snap.board,expected,side:snap.side,reply:plan.reply,profile};
-      // Never replace a visible queue while the user is entering it.
-      // A different conditional response can be shown alongside a single red.
-      if(queue?.optional){
-        if(queue.tokens.length===1&&queue.tokens[0]!==plan.reply){
-          preview.alternative=reply;
-          output.title+=' · If '+plan.trigger+' then '+plan.reply;
-          show('ready',formatMove(queue.tokens[0]),'White if '+plan.trigger);
-          paint(snap);
-        }
-        return;
-      }
-      const turns=allReplies([state],{left:1800});
-      const forced=turns&&throughEvery(turns,plan.reply,true);
-      suggestion=reply;arrowKind=forced?'forced':'preview';drawing='';
-      output.title=forced?'All replies · Tap to cancel':'If '+formatMove(plan.trigger)+' then '+formatMove(plan.reply)+' · Tap to cancel';
-      show('ready',formatMove(plan.reply),forced?'All replies':'Only if '+plan.trigger);
-      paint(snap);
-    }catch{}finally{if(pending===job)pending=null}
-  }
-  function reset(){
-    preview=null;arrowKind='';
-    pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
-  }
   function snapshot(){
     if(!allowed())return;
     const board=findBoard();if(!board)return;
@@ -1132,49 +648,130 @@
     const mine=side==='auto'||side===state.side;
     return {board,state,mine,side,profile:settings.personality,mode:settings.mode,key:[id,state.fen,side,settings.personality,settings.mode].join('|')};
   }
-  function displayArrow(snap,move,kind){
-    suggestion=move;arrowKind=kind;drawing='';
-    output.title='Cancel saved move';
-    let label=savedTrigger && !snap.mine ? 'Saved if '+savedTrigger
-                                     : (snap.mine?'Saved · play':'Saved · cancel');
-    if(snap.mine && continuation.length){
-      label+=' · if '+continuation[0];
-      output.title='Next if '+formatMove(continuation[0])+': '+formatMove(continuation[1])+' · Tap to cancel';
+  // The server supplies the exact FENs for each step. No client-side move
+  // generation, scoring, legality search or substitute response.
+  let plan=null, mutedKey='', arrowKind='', submission=0;
+  const tokenOK=t=>typeof t==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(t);
+  const coords=t=>({from:index(t.slice(0,2)),to:index(t.slice(2,4))});
+  const formatMove=u=>u.slice(0,2)+' → '+u.slice(2,4)+(u.length===5?'='+u[4].toUpperCase():'');
+  function stopPlan(){
+    if(plan?.manual)savedInput.value='';
+    plan=null;
+  }
+  function cancelPlan(){
+    if(!plan)return;
+    mutedKey=plan.key;
+    stopPlan();reset();tick();
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!dialog.open)cancelPlan();
+  });
+  function bindPlan(snap,data,manual){
+    const frames=data.frames;
+    if(data.player!==profiles[snap.profile].player||data.plan_version!==5||data.fen!==snap.state.fen||
+       !Array.isArray(frames)||!frames.length||frames.length>12||
+       !frames.every((f,i)=>Array.isArray(f.positions)&&f.positions.length&&tokenOK(f.move)&&
+         ((i%2===0)===snap.mine?f.kind==='play':
+           (f.kind==='red'||f.kind==='white'&&tokenOK(f.trigger))&&frames[i+1]?.move===f.move))||
+       !frames[0].positions.includes(snap.state.fen))return false;
+    stopPlan();
+    plan={frames,manual,board:snap.board,id:snap.state.id,side:snap.side,profile:snap.profile,mode:snap.mode,key:snap.key};
+    return true;
+  }
+  function matchPlan(snap){
+    if(!plan)return false;
+    if(plan.board===snap.board&&plan.id===snap.state.id&&plan.side===snap.side&&
+       plan.profile===snap.profile&&plan.mode===snap.mode&&(plan.manual||settings.prepare==='on')){
+      // A premove may have run before the next browser repaint. Match the
+      // resulting position, including counters and rights, even across plies.
+      const offset=plan.frames.findIndex(f=>f.positions.includes(snap.state.fen));
+      if(offset>=0){
+        plan.frames.splice(0,offset);
+        plan.key=snap.key;
+        return true;
+      }
     }
-    show('ready',formatMove(uci(move)),label);
+    stopPlan();return false;
+  }
+  function drawPlan(snap){
+    reset();lastKey=snap.key;
+    const first=plan.frames[0];
+    const tokens=plan.frames.filter(f=>f.kind==='red').map(f=>f.move);
+    arrowKind=first.kind==='play'?'ready':first.kind==='red'?'queue':'preview';
+    suggestion=coords(first.move);
+    output.title=plan.frames.filter(f=>f.kind==='play').map(f=>f.move).join(' → ')+' · Tap to cancel';
+    const caption=first.kind==='red'?tokens.length+' premove'+(tokens.length===1?'':'s')+' · all replies':
+      first.kind==='white'?(plan.manual?'Saved if ':'Only if ')+first.trigger:
+      plan.manual?'Saved · play':'Prepared · play';
+    show('ready',formatMove(first.move),caption);
+    if(snap.mine)countGame(snap.state.id);
     paint(snap);
+  }
+  async function fetchPlan(snap,mode,moves,signal){
+    const body={...moveBody(snap,snap.profile),plan_version:5,plan_mode:mode,plan_moves:moves};
+    if(mode==='auto'&&snap.state.full<=4){
+      const prefix=snap.profile+' ';
+      body.past_openings=Object.fromEntries(Object.entries(recentBooks)
+        .filter(([k,v])=>k.startsWith(prefix)&&tokenOK(v)&&v.length===4)
+        .map(([k,v])=>[k.slice(prefix.length),v]));
+    }
+    return json(SERVER+'/premoves',{
+      method:'POST',cache:'no-store',
+      headers:{'Content-Type':'application/json','X-Move-Key':credential},
+      body:JSON.stringify(body)
+    },mode==='auto'?3000:6000,signal);
+  }
+  async function prepareReply(snap){
+    if(settings.prepare!=='on')return;
+    if(!credential){show('idle','Connect','Existing move key');return}
+    const job=pending=new AbortController();
+    const current=()=>pending===job&&!job.signal.aborted&&!document.hidden&&allowed()&&
+      lastKey===snap.key&&snapshot()?.key===snap.key&&findBoard()===snap.board&&!plan;
+    try{
+      // The service yields to live moves. Retry an empty speculative result
+      // once, only while still waiting with no plan on this exact board.
+      for(let attempt=0;attempt<2;attempt++){
+        const data=await fetchPlan(snap,'auto',[],job.signal);
+        if(!current())return;
+        if(bindPlan(snap,data,false)){drawPlan(snap);return}
+        if(attempt||data.frames?.length!==0)return;
+        await new Promise(resolve=>setTimeout(resolve,240));
+        if(!current())return;
+      }
+    }catch(err){
+      if(pending===job&&!job.signal.aborted&&lastKey===snap.key){
+        show('error','No plan',err.message==='401'?'Check key':'Server unavailable');
+      }
+    }finally{if(pending===job)pending=null}
+  }
+  function reset(){
+    arrowKind='';
+    pending?.abort();pending=null;lastKey='';suggestion=null;drawing='';output.title='';overlay.clear();
   }
   function paint({board}){
     if(!suggestion)return;
     const geometry=[board.getBoundingClientRect().width,flipped(board),board.getAttribute('orientation')].join('|');
-    const count=arrowKind==='queue'?queue.tokens.length+Number(!!preview?.alternative):arrowKind==='saved'&&!savedTrigger&&continuation.length?2:1;
+    const tokens=arrowKind==='queue'?plan.frames.filter(f=>f.kind==='red').map(f=>f.move):[];
+    const follow=arrowKind==='ready'&&plan?.frames[1]?.kind==='white'?plan.frames[1].move:null;
+    const count=tokens.length||1+Number(!!follow);
     if(drawing===geometry&&board===overlay.board&&overlay.svg?.isConnected&&overlay.svg.querySelectorAll('line').length===count)return;
     overlay.clear();drawing=geometry;
-    const saved=arrowKind==='saved';
-    if(arrowKind==='queue'){
-      const tokens=queue.tokens;
-      for(const token of tokens)overlay.arrow(index(token.slice(0,2)),index(token.slice(2,4)),'#ff4242');
-      if(preview?.alternative)overlay.arrow(preview.alternative.from,preview.alternative.to,'#ffffff',{dashed:true});
-      if(tokens.length>1)tokens.forEach((token,i)=>overlay.badge(index(token.slice(0,2)),i+1,token));
+    if(tokens.length){
+      for(const token of tokens){
+        const {from,to}=coords(token);
+        overlay.arrow(from,to,'#ff4242');
+      }
+      if(tokens.length>1)tokens.forEach((token,i)=>overlay.badge(coords(token).from,i+1,token));
       return;
     }
-    const conditional=arrowKind==='preview'||(saved&&savedTrigger);
-    const premove=arrowKind==='forced';
-    const color=conditional?'#ffffff':premove?'#ff4242':profiles[settings.personality].color;
-    // Show one follow-up to avoid drawing several turns over the same squares.
-    if(saved&&!savedTrigger&&continuation.length){
-      const next=continuation[1];
-      overlay.arrow(index(next.slice(0,2)),index(next.slice(2,4)),'#ffffff',{dashed:true});
-    }
-    overlay.arrow(suggestion.from,suggestion.to,color,{dashed:!!conditional});
+    if(follow)overlay.arrow(coords(follow).from,coords(follow).to,'#ffffff',{dashed:true});
+    const conditional=arrowKind==='preview';
+    overlay.arrow(suggestion.from,suggestion.to,conditional?'#ffffff':profiles[settings.personality].color,{dashed:conditional});
   }
-
-  const formatMove=u=>u.slice(0,2)+' → '+u.slice(2,4)+(u.length===5?'='+u[4].toUpperCase():'');
   let ourTurn=true, lastBoard=null;
   async function tick(){
     if(!allowed()){
-      stopQueue();seenOpening=null;
-      if(savedAt)clearPremove();
+      stopPlan();seenOpening=null;
       if(lastKey||pending)reset();
       host.hidden=true;
       return;
@@ -1183,69 +780,26 @@
     if(document.hidden)return;
     let snap;
     try{snap=snapshot()}catch{}
-    if(!snap){if(queue&&!queue.snap.board.isConnected)stopQueue();if(savedAt&&!savedAt.board.isConnected)clearPremove();if(lastKey)reset();show('idle','No board','Computer practice');return}
+    if(!snap){
+      if(plan&&!plan.board.isConnected)stopPlan();
+      if(lastKey||pending)reset();
+      show('idle','No board','Computer practice');return;
+    }
     const {state,mine,key}=snap;
     ourTurn=mine;
     observeOpening(snap);
     if(mutedKey!==key)mutedKey='';
-    if(queue)advanceQueue(snap);
     if(lastBoard!==snap.board||lastGame!==state.id)reset();
-    lastBoard=snap.board;
-    // Require an exact legal transition on this game and board.
-    if(savedAt){
-      if(savedAt.profile!==settings.personality || savedAt.mode!==settings.mode)clearPremove();
-      else if(isReply(savedAt,snap))savePremove(savedMove,snap,'',continuation);
-      else if(fastReply(savedAt,snap))savePremove(continuation[1],snap,'',continuation.slice(2));
-      else if(followedLine(savedAt,snap))savePremove(continuation[1],snap,continuation[0],continuation.slice(2));
-      else if(savedAt.board!==snap.board||savedAt.state.id!==state.id||
-              savedAt.side!==snap.side||savedAt.state.fen!==state.fen)clearPremove();
-    }
-    lastGame=state.id;
+    lastBoard=snap.board;lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
-    if(queue&&drawQueue(snap))return;
-    if(!mine && snap.side!=='auto'){
+    if(matchPlan(snap)){drawPlan(snap);return}
+    if(snap.side==='auto'){reset();show('idle','Set color','Settings');return}
+    if(!mine){
       reset();lastKey=key;
-      if(savedMove){
-        const move=findPremove(state,savedMove,savedTrigger);
-        if(move){displayArrow(snap,move,'saved');return;}
-        clearPremove();
-      }
-      if(!genMoves(state).length){show('idle','Game over',side);return}
       show('idle','Waiting',side+' to move');
-      if(mutedKey===key)return;
-      if(settings.prepare==='on'){
-        const tokens=proveQueue(state);
-        if(tokens.length){
-          startQueue(snap,tokens,false);
-          drawQueue(snap);
-          if(queue.optional)prepareReply(snap);
-          return;
-        }
-      }
-      prepareReply(snap);
+      if(mutedKey!==key)prepareReply(snap);
       return;
-    }
-    if(snap.side==='auto'){if(lastKey)reset();show('idle','Set color','Settings');return;}
-    const moves=genMoves(state);
-    if(!moves.length){clearPremove();reset();lastKey=key;show('idle','Game over',side);return;}
-    if(savedMove){
-      const saved=moves.find(m=>uci(m)===savedMove);
-      if(saved){
-        reset();lastKey=key;displayArrow(snap,saved,'saved');
-        return;
-      }
-      clearPremove();
-    }
-    if(preview&&canPlan()&&credential&&preview.profile===settings.personality&&preview.board===snap.board&&preview.side===snap.side&&
-       preview.expected.id===state.id&&samePosition(preview.expected,state)){
-      const reply=moves.find(m=>uci(m)===preview.reply);
-      if(reply){
-        reset();lastKey=key;suggestion=reply;arrowKind='ready';
-        output.title='Expected reply matched · Tap for a fresh move';
-        show('ready',formatMove(uci(reply)),'Prepared · play');
-        paint(snap);countGame(state.id);return;
-      }
     }
     if(lastKey)reset();
     if(!credential){show('idle','Connect','Existing move key');return;}
@@ -1282,8 +836,8 @@
       if(!current())return;
       const matches=d.backend_selector==='alter-ego-v1'&&d.player===p.player&&d.backend_model==='toby-2.1';
       if(!matches||d.personality!==personality||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
-      const move=moves.find(m=>uci(m)===d.uci);
-      if(!move)throw Error('Illegal move');
+      if(!tokenOK(d.uci))throw Error('Illegal move');
+      const move=coords(d.uci);
       drawing='';arrowKind='engine';suggestion=move;
       const ms=Math.round(performance.now()-started);
       const source=d.forced?'Only move':d.book_count>0?'Gaby':d.adapter?'Toby · '+p.name:'Toby 2.1';

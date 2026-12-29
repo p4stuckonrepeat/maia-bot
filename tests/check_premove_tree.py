@@ -1,37 +1,17 @@
-"""Cross-check the real userscript queue with python-chess, offline."""
+"""Replay server queue frames offline. Set TOBY_DIR to the installed worker."""
 from collections import Counter
-import json
+from contextlib import ExitStack
 from pathlib import Path
 import random
-import subprocess
+import sys
 
 import chess
+from fastapi import HTTPException
 
-SCRIPT = (Path(__file__).resolve().parents[1] / "hiraku.user.js").read_text()
-
-
-def run_js(items):
-    def section(start, end):
-        return SCRIPT[SCRIPT.index(start):SCRIPT.index(end, SCRIPT.index(start))]
-
-    program = ("const FILES='abcdefgh';\n" + section("  const opp = c", "  let previous;")
-               + section("  function queueStep(", "  let queue=null") + """
-const items=JSON.parse(require('fs').readFileSync(0,'utf8'));
-console.log(JSON.stringify(items.map(([state,tokens])=>{
-  const start=performance.now();
-  const result=proveQueue(state,tokens);
-  return [result,performance.now()-start,genMoves(state).map(uci).sort()];
-})));
-""")
-    cases = []
-    for board, tokens in items:
-        pieces = [None]*64
-        for sq, piece in board.piece_map().items():
-            pieces[chess.square_mirror(sq)] = dict(c="w" if piece.color else "b", p=piece.symbol().lower())
-        cases.append([dict(b=pieces, side="w" if board.turn else "b", castle=board.castling_xfen(),
-                           ep=chess.square_mirror(board.ep_square) if board.ep_square is not None else None,
-                           half=board.halfmove_clock), tokens])
-    return json.loads(subprocess.check_output(["node", "-e", program], input=json.dumps(cases), text=True))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from profiles.players import Players
+from profiles.server_plans import build
+from profiles.test_server_plans import request
 
 
 def verify(board, tokens):
@@ -85,23 +65,40 @@ def main():
             b = chess.Board()
         b.push(rng.choice(list(b.legal_moves)))
         items.append((b.copy(), ["g1f3"]))
-    results = run_js(items)
-    for i, (path, _, _) in enumerate(results[:8]):
-        print(i, path)
-    assert results[0][0] == ["a5a6","a6a7","a7a8q"]
-    assert results[1][0] == ["a4a3","a3a2","a2a1q"]
-    assert len(results[2][0]) < 3 and len(results[3][0]) >= 2
-    assert not any(r[0] for r in results[5:8])
-    assert results[8][0][:2] == ["d5d4","d4c4"]
-    assert results[9][0] == ["g1f3"] and results[10][0] == ["g8f6"]
-    assert all(len(results[i][0]) >= 2 for i in (11, 12))
-    edges = 0
-    for (board, _), (path, ms, moves) in zip(items, results, strict=True):
-        assert moves == sorted(m.uci() for m in board.legal_moves), board.fen()
-        edges += verify(board, path)
-    times = sorted(r[1] for r in results)
-    print(len(results), "positions", edges, "reply edges", Counter(len(r[0]) for r in results),
-          "timing (ms) p95 and max", times[int(.95*len(times))], times[-1])
+    counts, edges = Counter(), 0
+    random.seed(51)
+    with ExitStack() as stack:
+        players = Players(stack)
+        for i, (board, manual) in enumerate(items):
+            profile = "tal" if i % 2 else "hiraku"
+            req = request(board, profile, plan_mode="queue" if manual else "auto",
+                          plan_moves=manual or [])
+            try:
+                frames = build(players, req, board)
+            except HTTPException as error:
+                assert manual and error.status_code == 422
+                counts["rejected"] += 1
+                continue
+            assert i not in (2, 5, 6, 7), "accepted unsafe manual queue"
+            path = []
+            for hint, play in zip(frames[::2], frames[1::2], strict=True):
+                assert hint["move"] == play["move"] and play["kind"] == "play"
+                if hint["kind"] == "red":
+                    path.append(hint["move"])
+                for fen in hint["positions"]:
+                    parent = chess.Board(fen)
+                    replies = (list(parent.legal_moves) if hint["kind"] == "red"
+                               else [parent.parse_uci(hint["trigger"])])
+                    for reply in replies:
+                        parent.push(reply)
+                        assert parent.fen() in play["positions"]
+                        assert parent.is_legal(chess.Move.from_uci(play["move"]))
+                        parent.pop()
+            if i in (0,1,4):
+                assert len(path) >= 3, (i, path)
+            edges += verify(board, path)
+            counts[len(path) if path else "white" if frames else "empty"] += 1
+    print(len(items), "positions", edges, "reply edges", counts)
 
 
 if __name__ == "__main__":
