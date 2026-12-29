@@ -3,6 +3,7 @@ on:
   push:
     branches: [two-profile-calibration]
     paths:
+      - .github/workflows/profiles-fly.yml
       - profiles/fly.toml
       - 'profiles/*.py'
       - profiles/Dockerfile
@@ -18,7 +19,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Check existing capacity and recent response codes
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          APP=$(python -c 'import tomllib; print(tomllib.load(open("profiles/fly.toml","rb"))["app"])')
+          flyctl machines list -a "$APP" --json | jq -c '.[] | select(.state=="started") | {state, guest:.config.guest, updated_at}'
+          # Only publish aggregate counts. No raw access logs, board data or client IDs.
+          flyctl logs -a "$APP" --no-tail --json 2>/dev/null | python -c '
+          import sys, re, collections
+          counts = collections.Counter()
+          for line in sys.stdin:
+              m = re.search(r"POST /(move|premoves) HTTP/[0-9.]+[^0-9]{1,6}([1-5][0-9][0-9])", line)
+              if m:
+                  counts[m.groups()] += 1
+              for marker in ("out of memory", "oom kill", "traceback", "health check failed", "connection refused"):
+                  if marker in line.lower():
+                      counts[marker] += 1
+          print("Recent Fly sample", counts)'
       - name: Deploy and verify both machines
+        if: "!contains(github.event.head_commit.message, '[diagnostics only]')"
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           MOVE_KEY: ${{ secrets.PROFILES_MOVE_KEY }}
@@ -34,7 +56,7 @@ jobs:
           fi
           # Stage secrets for deployment.
           flyctl secrets set --stage -a "$APP" MOVE_KEY="$MOVE_KEY"
-          flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --build-arg APP_REVISION="$GITHUB_SHA" --remote-only --ha=false --strategy immediate
+          flyctl deploy . --app "$APP" --config profiles/fly.toml --dockerfile profiles/Dockerfile --build-arg APP_REVISION="$GITHUB_SHA" --remote-only --ha=false --strategy rolling
 
           python3 profiles/smoke.py
 
