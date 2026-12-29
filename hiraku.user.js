@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.7.0
+// @version      6.8.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -87,9 +87,15 @@
     }
     try{localStorage.setItem('hk_'+k,v)}catch{}
     if(['mode','personality','side'].includes(k)){stopPlan()}
-    if(k==='prepare'&&!plan?.manual)stopPlan();
+    highlight();
+    if(k==='position')return;
+    if(k==='prepare'){
+      if(plan?.manual)return;
+      stopPlan();
+      if(ourTurn)return; // A preview preference must never reroll a live move.
+    }
     mutedKey='';
-    highlight(); reset(); tick();
+    reset(); tick();
   }
   const host = document.createElement('div');
   host.id = 'hk-panel';
@@ -236,7 +242,7 @@
   const legend=add(sheet,'div','legend');
   add(legend,'span','red','➜  All replies');
   add(legend,'span','white','⇢  Conditional');
-  add(sheet,'small','note','Red means legal against every reply. White needs the shown reply. Your turn uses the profile color. Play manually. Tap the move or press Esc to cancel.');
+  add(sheet,'small','note','Red means legal against every reply. White needs the shown reply. On your turn the profile picks again unless you used Save or Queue. Play manually. Tap the move or press Esc to cancel.');
   for(const [k,title] of Object.entries({mode:'Time control',side:'Your color',position:'Toolbar',prepare:'Plan replies'})){
     const row=add(sheet,'div','row');add(row,'span','',title);group(row,title,k,choices[k]);
   }
@@ -306,7 +312,7 @@
   dialog.onclose=()=>{submission++};
   dialog.onclick=e=>{if(e.target===dialog)dismiss()};
   output.onclick=()=>{
-    if(plan){cancelPlan();return}
+    if(plan&&(plan.manual||plan.frames[0].kind!=='play')){cancelPlan();return}
     if(failed&&credential){reset();tick()}else openSettings();
   };
   form.onsubmit=e=>{
@@ -511,7 +517,7 @@
         !/^\d+$/.test(half) || !/^[1-9]\d*$/.test(full)) return;
     const fen = [layout,side,castle || '-',ep || '-',half,full].join(' ');
     if(previous?.id===id && previous.fen===fen)return previous;
-    const trail=recentMoves(previous,{id,b,side,full:+full});
+    const trail=recentPositions(previous,{id,side,full:+full});
     return previous = {id,layout,fen,b,side,trail,castle:castle || '-',ep:ep && ep !== '-' ? index(ep) : null,half:+half,full:+full};
   }
 
@@ -531,10 +537,13 @@
     const promo=piece==='p'&&b[z].p!=='p'?b[z].p:'';
     return {from:a,to:z,piece,token:square(a)+square(z)+promo};
   }
-  function recentMoves(last,now){
-    if(!last||last.id!==now.id||last.side===now.side||now.full!==last.full+Number(last.side==='b'))return [];
-    const move=observed(last,now.b);
-    return move&&tokenOK(move.token)?[...last.trail,{fen:last.fen,move:move.token}].slice(-600):[];
+  function recentPositions(last,now){
+    if(!last||last.id!==now.id)return [];
+    // The browser may miss one frame. Only the server can establish which
+    // moves actually connect these observations.
+    const gap=2*(now.full-last.full)+Number(now.side==='b')-Number(last.side==='b');
+    if(gap<1||gap>2)return [];
+    return [...last.trail,last.fen].slice(-600);
   }
 
   function updateSession(){
@@ -577,7 +586,7 @@
   function failureLabel(err){
     if(err.message==='422'){
       if(err.detail==='Game over')return 'Game over';
-      if(err.field==='history'||/history/i.test(err.detail||''))return 'Check history';
+      if(err.field==='history'||err.field==='observed_positions'||/history/i.test(err.detail||''))return 'Check history';
       if(err.detail==='Expected the computer to move')return 'Check color';
       return 'Check board';
     }
@@ -594,14 +603,7 @@
     if(reason==='Game over')show('idle',reason,'Computer practice');
     else show('error',reason,'Tap to retry'+code);
   }
-  function retryDelay(err,snap){
-    if(err.message==='422'){
-      if(snap.state.trail.length&&(err.field==='history'||/history/i.test(err.detail||''))){
-        snap.state.trail=[];
-        return 0;
-      }
-      return null;
-    }
+  function retryDelay(err){
     if(err.message==='429'){
       const wait=Number(err.retryAfter??1);
       return Number.isFinite(wait)&&wait>=0&&wait<=2?Math.max(250,wait*1000):null;
@@ -650,11 +652,9 @@
     if(!prev?.mine||prev.side==='auto'||prev.state.full>4||prev.side!==snap.side||
        prev.board!==snap.board||prev.state.id!==snap.state.id||prev.key===snap.key||
        prev.profile!==settings.personality)return;
-    const entry=snap.state.trail.at(-1);
-    let played=entry?.fen===prev.state.fen?entry.move:null;
-    if(!played&&snap.mine&&snap.state.full===prev.state.full+1)
-      played=observed(prev.state,snap.state.b)?.token;
-    if(!played||played.length!==4)return;
+    if(snap.state.trail.at(-1)!==prev.state.fen)return;
+    const played=observed(prev.state,snap.state.b)?.token;
+    if(!tokenOK(played)||played.length!==4)return;
     const keys=[bookId(prev.profile,prev.state.fen)];
     // The server can list both FEN spellings of a double pawn push.
     const normalized=prev.state.fen.replace(/ [a-h][36] /,' - ');
@@ -674,9 +674,7 @@
     return Object.keys(recent).length?recent:undefined;
   }
   function moveBody(snap,personality){
-    const trail=snap.state.trail;
-    const history=trail.length ? {root_fen:trail[0].fen,moves:trail.map(t=>t.move)} : undefined;
-    return {fen:snap.state.fen,history,personality,opening_recent:openingMemory(snap,personality),instant_book:true,time_control:settings.mode,
+    return {fen:snap.state.fen,observed_positions:snap.state.trail,personality,opening_recent:openingMemory(snap,personality),instant_book:true,time_control:settings.mode,
       clock_ms:bulletPreset()?remaining(snap.side):undefined,
       opponent_clock_ms:bulletPreset()?remaining(opp(snap.side)):undefined,
       target_elo:profiles[personality].target,
@@ -705,6 +703,8 @@
   }
   function cancelPlan(){
     if(!plan)return;
+    // A hidden automatic tail has no authority over the active /move.
+    if(!plan.manual&&plan.frames[0].kind==='play'){stopPlan();return}
     mutedKey=plan.key;
     stopPlan();reset();tick();
   }
@@ -719,7 +719,6 @@
          ((i%2===0)===snap.mine?f.kind==='play':
            (f.kind==='red'||f.kind==='white'&&tokenOK(f.trigger))&&frames[i+1]?.move===f.move))||
        !frames[0].positions.includes(snap.state.fen))return false;
-    if(data.history_reset)snap.state.trail=[];
     stopPlan();
     plan={frames,manual,board:snap.board,id:snap.state.id,side:snap.side,profile:snap.profile,mode:snap.mode,key:snap.key};
     return true;
@@ -748,7 +747,7 @@
     output.title=plan.frames.filter(f=>f.kind==='play').map(f=>f.move).join(' → ')+' · Tap to cancel';
     const caption=first.kind==='red'?tokens.length+' premove'+(tokens.length===1?'':'s')+' · all replies':
       first.kind==='white'?(plan.manual?'Saved if ':'Only if ')+first.trigger:
-      plan.manual?'Saved · play':'Prepared · play';
+      'Saved · play';
     show('ready',formatMove(first.move),caption);
     if(snap.mine)countGame(snap.state.id);
     paint(snap);
@@ -781,12 +780,11 @@
         try{
           const data=await fetchPlan(snap,'auto',[],job.signal);
           if(!current())return;
-          if(data.history_reset)snap.state.trail=[];
           if(bindPlan(snap,data,false)){drawPlan(snap);return}
           if(attempt||data.frames?.length!==0)return;
         }catch(error){
           if(!current())return;
-          if(attempt||(delay=retryDelay(error,snap))===null)throw error;
+          if(attempt||(delay=retryDelay(error))===null)throw error;
         }
         await new Promise(resolve=>setTimeout(resolve,delay));
         if(!current())return;
@@ -824,7 +822,7 @@
   let ourTurn=true, lastBoard=null;
   async function tick(){
     if(!allowed()){
-      stopPlan();seenOpening=null;
+      stopPlan();seenOpening=null;previous=null;parsed=null;
       if(lastKey||pending)reset();
       host.hidden=true;
       return;
@@ -846,7 +844,12 @@
     lastBoard=snap.board;lastGame=state.id;
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
-    if(matchPlan(snap)){drawPlan(snap);return}
+    if(matchPlan(snap)){
+      if(!mine||plan.manual){drawPlan(snap);return}
+      // Automatic forecasts never replace a live turn. Keep a multi-step
+      // tail only while the board follows its verified continuation.
+      if(plan.frames.length===1)stopPlan();
+    }
     if(snap.side==='auto'){reset();show('idle','Set color','Settings');return}
     if(!mine){
       reset();lastKey=key;
@@ -874,7 +877,7 @@
       try{d=await request()}
       catch(error){
         if(!current())return;
-        const wait=retryDelay(error,snap);
+        const wait=retryDelay(error);
         if(wait===null)throw error;
         show('busy','Retrying…',error.message==='429'?'Player busy':failureLabel(error));
         await new Promise(resolve=>setTimeout(resolve,wait));
@@ -883,7 +886,6 @@
         d=await request();
       }
       if(!current())return;
-      if(d.history_reset)state.trail=[];
       const matches=d.backend_selector==='alter-ego-v1'&&d.player===p.player&&d.backend_model==='toby-2.1';
       if(!matches||d.personality!==personality||d.style_version!=='tuned-v1')throw Error('Profile mismatch');
       if(!tokenOK(d.uci))throw Error('Illegal move');

@@ -1,4 +1,4 @@
-# Toby Alter Ego 6.7.0
+# Toby Alter Ego 6.8.0
 
 Tal Rapid and Hikaru Bullet use Gaby openings and Toby 2.1. From move 11, outside the opening book, a small neural network adjusts the distribution using the selected player's historical decisions.
 
@@ -15,9 +15,9 @@ For an existing unpacked installation, replace the files in the same folder and 
 Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → Hikaru. If orientation is ambiguous, set your side in Settings. Play moves manually.
 
 - **Red means you can premove against every legal reply.** Follow the numbered arrows in order. Each later step assumes you played the earlier steps. This checks legality, not whether the move wins. The game must still be running.
-- **Dashed white** is an exact plan. Wait for the opposing move in the toolbar. On your turn, the move appears in Tal’s peach or Hikaru’s mint. Red never means confirmation.
-- **Settings → Plan replies** is on by default for both players. The server chooses and checks every premove. The extension records observed moves and displays the returned plan. An unavailable server means no new arrows. The browser never substitutes a move.
-- **The move stays the same on your turn.** The server sends the positions that match each step. A red arrow carries over for every reply. A white arrow carries over only if the expected move happens. An unexpected reply to a white plan or a different move by you clears that line. Tap the toolbar move or press Escape to cancel.
+- **Dashed white** applies only after the opposing move shown in the toolbar.
+- **Settings → Plan replies** is on by default for both players. The server chooses and checks every premove. The browser displays the plan and never substitutes a move if the service is unavailable.
+- **On your turn**, Tal (peach) or Hikaru (mint) makes a fresh choice from the actual position and history. It can differ from the automatic preview even when the expected reply arrives. Following a numbered queue keeps the remaining arrows available on the opponent’s turn. Save or Queue a line yourself to keep its moves fixed. Tap a displayed plan or press Escape to cancel.
 - **Opening and endgame choices** use the selected profile. A move conflicting with a recorded book response cannot be red. In positions with 14 or fewer pieces, the service tries up to six steps. It stops before any step it cannot verify. Each red move must be played in order.
 - **Settings → Saved move → Queue** checks up to six of your moves against every possible reply. Include your current move first if it is your turn. For example, enter `a5a6 a6a7 a7a8q`. Promotion letters are required. If the checker cannot finish or a move can be stopped, shorten the queue. A manual queue is never silently shortened.
 - **Save** is for exact lines with both sides, such as `e2e4 c7c5 g1f3` as White. Any deviation clears the rest. A single move saved while waiting must pass the same check as Queue. Tap the toolbar move or press Escape to cancel.
@@ -28,7 +28,7 @@ Open https://www.chess.com/play/computer and select Rapid → Tal or Bullet → 
 
 ## Connection and recovery
 
-Version 6.7.0 starts move requests without waiting for the Settings connection check. If a board update was missed, the service can validate the current position and start a fresh history. Some move context can be lost until more turns are observed. A temporary network or service error gets one retry while the position is unchanged. Check board (422) means the position was rejected. Check key (401) means the saved Move Key was rejected. Tap the toolbar to retry after correcting the issue.
+Version 6.8.0 sends up to 600 previous board positions from the current game. The server replays legal moves, including a missed board update when only one sequence fits. If the gap is larger or ambiguous, the server uses the verifiable portion after the gap. Move requests can start during the Settings connection check. A temporary network or service error gets one retry while the position is unchanged. Check board (422) means the position was rejected. Check key (401) means the saved Move Key was rejected. Tap the toolbar to retry after correcting the issue.
 
 ## Hosted practice
 

@@ -306,3 +306,9 @@ A missed board update can make the recorded trail inconsistent with the visible 
 Live Tal and Hikaru requests have priority for the shared Toby worker. A watchdog restarts an exited or unresponsive worker. During recovery the health endpoint reports HTTP 503 so Fly can route traffic to a healthy replica. Deployments use rolling updates. The deploy job reports aggregate response codes and error categories without request bodies or Move Keys.
 
 The client distinguishes board validation errors, finished games, missing credentials and network failures. On a transient error it retries once if the board and settings still match. No browser move search or substitute planner is used.
+
+### Revision 53 — independent live decisions in 6.8.0
+
+Automatic previews use separate random draws and appear while waiting. A matching reply still triggers the normal `/move` decision with the latest clocks and history. Explicitly saved lines and manual queues stay locked. If a queued move is already played between repaints, the extension matches the resulting board to the remaining verified steps.
+
+The extension sends prior FENs in `observed_positions` on each request. The server validates unique one- or two-ply links and replays the connected suffix. This works across replicas and avoids inferring moves from suggestions. Older clients can still send `history`. The two formats are mutually exclusive.

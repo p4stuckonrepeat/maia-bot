@@ -68,7 +68,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         calls.append((req.url, body))
         assert req.url == server + "/move"
         route.fulfill(json={"player":"hikaru","backend_model":"toby-2.1","backend_selector":"alter-ego-v1",
-                            "personality":"hiraku","style_version":"tuned-v1","book_count":40,"uci":"g1f3"}, headers=headers)
+                            "personality":"hiraku","style_version":"tuned-v1","book_count":40,"uci":"b1c3"}, headers=headers)
 
     page.route(origin + "/**", lambda r: r.fulfill(content_type="text/html", body=
         f'<wc-chess-board orientation="white" fen="{fen}" style="display:block;width:500px;height:500px"></wc-chess-board>'))
@@ -84,11 +84,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
     page.locator('svg.bot-overlay line[stroke="#87e4d2"]').wait_for()
     assert not page.locator('svg.bot-overlay line[stroke="#ff4242"]').count()
-    assert not calls
+    assert len(calls)==1
+    assert page.locator('svg.bot-overlay line[stroke="#87e4d2"]').get_attribute("data-move")=="b1c3"
     page.keyboard.press("Escape")
     page.locator('svg.bot-overlay line[stroke="#87e4d2"]').wait_for()
     page.wait_for_timeout(250)
-    assert len(calls) == 1 and calls[-1][1]["history"]["moves"][-1] == "c7c5"
+    assert len(calls) == 1 and calls[-1][1]["observed_positions"] == [fen]
     page.goto(origin + "/play/online")
     page.add_script_tag(path=str(script))
     page.wait_for_timeout(250)

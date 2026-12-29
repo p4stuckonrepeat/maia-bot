@@ -71,7 +71,7 @@ with sync_playwright() as p:
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
     if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
-    const uci=body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
+    const uci=body.fen.startsWith('8/6k1/8/P7/')?'e1d2':body.fen.includes('/3pP3/5N2/')?'c2c3':body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'hikaru';
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
@@ -94,6 +94,10 @@ with sync_playwright() as p:
  assert 'opponent_clock_ms' not in first[0]['body']
  assert first[0]['body']['instant_book'] and first[0]['body']['time_control']=='rapid'
  wait_button('Settings').click()
+ # A display or preview preference must never reroll a live decision.
+ for name in ('Off','On','Bottom','Top'):
+  wait_button(name).click()
+ assert page.evaluate("calls.filter(c=>c.type==='move').length")==1
  wait_button('Bullet').click()
  wait_button('Close').click()
  page.wait_for_function("calls.filter(x=>x.type==='move'&&x.body.personality==='hiraku').length===1")
@@ -155,21 +159,23 @@ with sync_playwright() as p:
  assert page.evaluate("calls.length")==count
  set_fen(FEN)
  caption('Gaby')
- # An invalid trail gets discarded exactly once. Never label 422 as an outage.
+ # History errors do not silently drop observations or reroll a decision.
  page.evaluate("window.planFailure={status:422,detail:'Invalid position history'}")
  start_plans=page.evaluate('planCalls')
  set_fen(before)
- page.wait_for_function("n=>planCalls>=n+2&&!prep.history",arg=start_plans)
+ dock.locator('.move').filter(has_text='Check history').wait_for()
+ assert page.evaluate('planCalls')==start_plans+1
+ assert page.evaluate('prep.observed_positions')==[FEN]
  assert 'Server unavailable' not in dock.locator('.caption').inner_text()
  page.evaluate("window.resetHistory=true")
  set_fen(e5)
  caption('Gaby')
- assert page.evaluate('calls.at(-1).body.history.moves')==['e7e5']
+ assert page.evaluate('calls.at(-1).body.observed_positions')==[FEN,before]
  next_pos=chess.Board(e5)
  next_pos.push_san("Nf3")
  set_fen(next_pos.fen())
  page.wait_for_function('fen=>prep.fen===fen',arg=next_pos.fen())
- assert page.evaluate('prep.history.moves')==['g1f3']
+ assert page.evaluate('prep.observed_positions')==[FEN,before,e5]
  set_fen(FEN)
  caption('Gaby')
  for code in (503,'network'):
@@ -178,6 +184,7 @@ with sync_playwright() as p:
   set_fen(e5)
   page.wait_for_function("n=>calls.filter(x=>x.type==='move').length===n+2",arg=count)
   caption('Gaby')
+  assert page.evaluate('calls.at(-1).body.observed_positions')==[FEN]
   set_fen(FEN)
   caption('Gaby')
  for status,detail,label in [(422,'Invalid board position','Check board'),(401,'Invalid key','Check key'),(422,'Game over','Game over')]:
@@ -192,14 +199,16 @@ with sync_playwright() as p:
  # Reproduce a full observed trail, then a takeback, a branch and a reset.
  page.evaluate('window.prep=null')
  board=chess.Board()
+ prior=[]
  for san in 'e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6'.split():
+  prior.append(board.fen())
   board.push_san(san)
   set_fen(board.fen())
   if board.turn:
    page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=board.fen())
   else:
    page.wait_for_function('fen=>window.prep?.fen===fen',arg=board.fen())
- assert page.evaluate('calls.at(-1).body.history')==dict(root_fen=FEN,moves=[m.uci() for m in board.move_stack])
+ assert page.evaluate('calls.at(-1).body.observed_positions')==prior
  board.pop()
  page.evaluate('window.prep=null')
  set_fen(board.fen())
@@ -207,10 +216,10 @@ with sync_playwright() as p:
  board.push_san('O-O')
  set_fen(board.fen())
  page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=board.fen())
- assert page.evaluate('calls.at(-1).body.history.moves')==['e8g8']
+ assert page.evaluate('calls.at(-1).body.observed_positions')==[prior[-1]]
  set_fen(FEN)
  page.wait_for_function("fen=>calls.at(-1).body.fen===fen",arg=FEN)
- assert page.evaluate('!calls.at(-1).body.history')
+ assert page.evaluate('!calls.at(-1).body.history && !calls.at(-1).body.observed_positions.length')
  # An exact saved line advances only after the user and computer both follow it.
  wait_button('Settings').click()
  dock.get_by_label('Saved move').fill('e2e4 c7c5 g1f3 d7d6 d2d4')
@@ -236,7 +245,7 @@ with sync_playwright() as p:
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=board.fen())
  set_fen(FEN)
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=FEN)
- # An exact, independently replayed server line. No second request on hit.
+ # An automatic preview must yield to the real decision even on an exact hit.
  board=chess.Board()
  for san in 'e4 c5 Nf3 d6'.split(): board.push_san(san)
  base=board.fen()
@@ -263,9 +272,10 @@ with sync_playwright() as p:
  assert page.evaluate('calls.at(-1).body.opponent_clock_ms')==11200
  count=page.evaluate('calls.length')
  set_fen(after)
- caption('Prepared · play')
+ caption('Gaby')
  assert red.count()==0 and ordinary.count()==1
- assert preview.count()==0 and page.evaluate('calls.length')==count
+ assert preview.count()==0 and page.evaluate('calls.length')==count+1
+ assert ordinary.get_attribute('data-move')=='c2c3'
  # A different move must use the live policy, even when Nxd4 looks possible.
  set_fen(base)
  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=base)
@@ -320,8 +330,8 @@ with sync_playwright() as p:
  assert white.count()==1 and white.get_attribute('data-move')=='g1f3' and red.count()==0
  count=page.evaluate('calls.length')
  set_fen(e5)
- caption('Prepared · play')
- assert red.count()==0 and white.count()==0 and page.evaluate('calls.length')==count
+ caption('Gaby')
+ assert red.count()==0 and white.count()==0 and page.evaluate('calls.length')==count+1
  # A replacement board with the same FEN must drop the old prepared move.
  page.evaluate("""() => {
    const b=document.querySelector('wc-chess-board');
@@ -385,8 +395,8 @@ with sync_playwright() as p:
  assert red.count()==3
  race.push_san('Kg7')
  set_fen(race.fen())
- caption('Prepared · play')
- assert page.locator('svg.bot-overlay line').get_attribute('data-move')=='a5a6'
+ caption('Gaby')
+ assert page.locator('svg.bot-overlay line').get_attribute('data-move')=='e1d2'
  assert red.count()==0
  race.push_san('a6')
  set_fen(race.fen())
