@@ -361,3 +361,22 @@ In a separate replay of historical positions, the most likely move changed in 24
 [Four comparison games](analysis/v57-v56.pgn) pair v56 and v57 with each color for both profiles. The openings were sampled independently. Bullet used estimated clocks. No external engine selected the moves.
 
 Hikaru v57 won as White in 73 moves. The other three games ended when a threefold draw could be claimed, including by announcing a move. Games 2 and 3 ended with repeated queen checks. Game 4 ended in an opposite-colored bishop ending with a king and bishop shuttle. In a separate Stockfish 15.1 review at depth 14 with two principal variations, the top line scored level before the last move in each of the three draws. Four games are too few to estimate strength or draw rate.
+
+### Revision 58 — calibration after model inference
+
+The same Toby network and profile weights feed both releases. Tal Rapid had been sharpening the odds a second time even in quiet positions. For example, in the [historical replay](analysis/replay-v58.csv), Tal's recorded 14.Nf4 attacks d5 and e6. Its probability went from 12.11% to 23.18%. Castling still leads at 76.42%.
+
+Tal now reduces that extra sharpening when a quiet move leads among several reviewed choices and no immediate danger was found. The very weak tail still falls off steeply. When in check or when a capture, promotion or check leads the reviewed pool, the previous rule remains. Hikaru sometimes had the opposite problem. Quiet secondary moves with less than half the favorite's starting weight now receive a smaller bonus, tapering back to the full bonus during a scramble. The new adjustment excludes direct threats, defensive moves, passed pawns, checks and captures. The opening book, clock inputs, premove planner and sampling method are unchanged.
+
+Each replay compares the same off-book position, history, clock features and network output. The Brier score sums the squared probability error over all legal moves against the move played. Lower is better. The disagreement rate is the probability that two independent draws differ, averaged across positions.
+
+| Profile | Positions | Mean leading probability | Mean probability of recorded move | Brier | Disagreement |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Tal Rapid | 1,188 | 74.38% → 68.77% | 59.94% → 57.27% | .46832 → .46093 | 33.30% → 39.36% |
+| Hikaru Bullet | 1,201 | 61.10% → 62.44% | 50.68% → 51.21% | .50498 → .50317 | 48.13% → 47.26% |
+
+The replay informed calibration. It cannot establish how human the games feel. Cached engine scores for a subset of 399 Tal and 401 Hikaru positions showed a trade-off. Estimated probability of losing at least 150 centipawns rose from 3.33% to 3.93% for Tal and fell from 7.04% to 6.93% for Hikaru. Less than 0.03% of probability mass per profile lacked scores. The engine played no role in move selection. The first 15 [tactical comparisons](analysis/probes-v58.csv) retained identical distributions across releases.
+
+[Additional positions](analysis/validation-v58.csv) came from games excluded from the calibration replay. Tal's average Brier score went from .52733 to .51369 on 83 positions from 80 games. Only eight qualifying Hikaru positions from two other games remained. They are too few to assess generalization.
+
+[Four comparison games](analysis/v58-v57.pgn) used the same network with independently sampled openings and both colors for each profile. Bullet used clock estimates. V58 drew two and lost two. These games do not establish strength. In game 3, Hikaru's 35...a5 allowed a dangerous passed pawn. Its probability fell from 19.10% to 12.83%. In game 4, Tal's 25.Qc1 defended the bishop on c2 but allowed ...c3. Its probability rose from 11.37% to 15.50%. The final 35.Qxb2 allowed mate in one and had the same 1.48% probability in both versions.

@@ -1,0 +1,72 @@
+[Event "Hikaru bullet comparison, seed 5801"]
+[Site "Local"]
+[Date "2026.12.29"]
+[Round "1"]
+[White "Hikaru v58"]
+[Black "Hikaru v57"]
+[Result "1/2-1/2"]
+
+{ No live clocks. Bullet uses estimated time. Both versions use the same Toby network and repertoire. }
+1. e4 e5 2. Nc3 Nc6 3. Nge2 Bc5 4. Ng3 Nf6 5. Bc4 d6 6. h3 a6 7. a3 b5 8. Ba2 b4 9.
+axb4 Nxb4 10. Bc4 O-O 11. d3 h6 12. O-O Be6 13. Kh1 Qd7 14. Kh2 Kh7 15. Be3 Qc6 16.
+b3 a5 17. Na4 Bxe3 18. fxe3 d5 19. exd5 Bxd5 20. c3 Bxc4 21. bxc4 Na6 22. d4 Qxc4
+23. Nb2 Qe6 24. Rxa5 e4 25. Re5 Qd6 26. Nc4 Qc6 27. Qe2 Nd7 28. Rxe4 Nab8 29. Qd3
+Kg8 30. Nf5 Kh8 31. Ne7 Qb5 32. Ref4 Qg5 33. Rxf7 Rxf7 34. Rxf7 Ra2 35. Ng6+ Kg8
+36. Qe4 Kxf7 37. Nce5+ Nxe5 38. Nxe5+ Kf8 39. Qf3+ Qf6 40. Qd5 Ra7 41. Qb3 Ra8 42.
+Qb7 Ra6 43. Qxb8+ Ke7 44. Qxc7+ Ke8 45. c4 Ra3 46. Qd7+ Kf8 47. Qc8+ Ke7 48. Qb7+
+Ke8 49. Qc8+ Qd8 50. Qc6+ Ke7 51. Qc5+ Qd6 52. Qxd6+ Kxd6 53. c5+ Ke6 54. Nc4 Rb3
+55. Kg1 Rc3 56. Nb6 Rxe3 57. d5+ Kf7 58. c6 Rc3 59. Nc8 Kf6 60. d6 Rxc6 61. d7 Rc1+
+62. Kh2 Rd1 63. Nb6 Rd6 64. Kg3 Ke7 65. d8=Q+ Kxd8 66. Nc4 Rd4 67. Ne3 Ke8 68. Nf5
+Rd3+ 69. Kf4 Kf7 70. Ne3 Ke6 71. h4 h5 72. g4 Rxe3 73. Kxe3 hxg4 74. Kf4 g3 75.
+Kxg3 g5 76. Kg4 gxh4 77. Kxh4 1/2-1/2
+
+[Event "Tal rapid comparison, seed 5802"]
+[Site "Local"]
+[Date "2026.12.29"]
+[Round "2"]
+[White "Tal v57"]
+[Black "Tal v58"]
+[Result "1/2-1/2"]
+
+{ No live clocks. Bullet uses estimated time. Both versions use the same Toby network and repertoire. }
+1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Nge7 6. Na3 Bd7 7. Nc2 Qa5 8. Bd2 Qb6
+9. Bd3 c4 10. Be2 Qxb2 11. O-O Nf5 12. g4 Nfe7 13. Nfe1 f6 14. f4 h5 15. gxh5 Nf5
+16. Ng2 O-O-O 17. Bg4 Be8 18. Nge3 Nxe3 19. Bxe6+ Kb8 20. Nxe3 Bxh5 21. Qc1 Qb5 22.
+Rb1 Qa5 23. Qb2 b6 24. Qb5 Qxb5 25. Rxb5 fxe5 26. fxe5 Ne7 27. Nxd5 Be8 28. Nxe7
+Bxb5 29. Ng6 Ba3 30. Nxh8 Rxh8 31. Rf7 Re8 32. Bd5 Re7 33. e6 Rxf7 34. exf7 Kc7 35.
+Bf4+ Kd7 36. Be5 Bf8 37. Kf2 a5 38. Ke3 Ba6 39. Kf4 b5 40. Kf5 b4 41. Be6+ Kd8 42.
+d5 b3 43. axb3 cxb3 44. c4 Bxc4 45. d6 Bd3+ 46. Kg5 a4 47. d7 Bb5 48. Kg6 Bd3+ 49.
+Kg5 Bb5 50. Kg6 Bd3+ 1/2-1/2
+
+[Event "Hikaru bullet comparison, seed 5803"]
+[Site "Local"]
+[Date "2026.12.29"]
+[Round "3"]
+[White "Hikaru v57"]
+[Black "Hikaru v58"]
+[Result "1-0"]
+
+{ No live clocks. Bullet uses estimated time. Both versions use the same Toby network and repertoire. }
+1. d4 Nf6 2. c4 g6 3. Nf3 Bg7 4. Nc3 O-O 5. e4 d6 6. Bd3 Nc6 7. d5 Nb4 8. Be2 c6 9.
+Be3 e6 10. a3 Na6 11. O-O exd5 12. exd5 cxd5 13. cxd5 Nc5 14. Rc1 Bd7 15. Nd2 Re8
+16. Nc4 Nfe4 17. Nxe4 Nxe4 18. Bd4 Ba4 19. Qd3 Bxd4 20. Qxd4 Nc5 21. Rce1 Bb5 22.
+Ne3 Bxe2 23. Rxe2 Nd7 24. Rfe1 Qb6 25. Nf5 Re5 26. Qxb6 Nxb6 27. Rxe5 dxe5 28. Nd6
+Rd8 29. Nxb7 Rxd5 30. b4 Rd3 31. g3 Rxa3 32. Rxe5 Rb3 33. Rb5 Nc4 34. Nc5 Rb2 35.
+Rb7 a5 36. bxa5 Rc2 37. a6 Nd2 38. a7 Nf3+ 39. Kg2 Ne1+ 40. Kf1 Nf3 41. a8=Q+ Kg7
+42. Rxf7+ Kxf7 43. Qxf3+ Kg7 44. Ne6+ Kh6 45. Qf4+ Kh5 46. Ng7# 1-0
+
+[Event "Tal rapid comparison, seed 5804"]
+[Site "Local"]
+[Date "2026.12.29"]
+[Round "4"]
+[White "Tal v58"]
+[Black "Tal v57"]
+[Result "0-1"]
+
+{ No live clocks. Bullet uses estimated time. Both versions use the same Toby network and repertoire. }
+1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. d4 exd4 5. Nxd4 Bb4 6. Nxc6 bxc6 7. Bd3 d5 8.
+exd5 cxd5 9. O-O O-O 10. Bg5 Be6 11. Ne2 h6 12. Bh4 Rb8 13. Nf4 Bd6 14. Nxe6 fxe6
+15. c4 Rxb2 16. cxd5 exd5 17. Bc2 Be5 18. Bg3 Bxg3 19. hxg3 c5 20. Re1 Qb6 21. Re2
+c4 22. Qc1 Kh8 23. Qe1 d4 24. Re6 Qc5 25. Qc1 c3 26. Rb1 Qd5 27. Re7 d3 28. Bb3 Qd4
+29. Rxb2 cxb2 30. Qb1 Ng4 31. Kh1 Nxf2+ 32. Kh2 Ng4+ 33. Kh3 Ne3 34. Be6 Qc5 35.
+Qxb2 Qh5# 0-1
