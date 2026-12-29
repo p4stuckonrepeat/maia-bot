@@ -106,7 +106,7 @@ class BulletHistory(unittest.TestCase):
                 self.assertEqual(reply.json()['plan_version'], 4)
                 args = players.return_value.plan_reply.call_args.args
                 self.assertEqual((args[0], args[3]), (profile, base))
-                for wrong in (dict(side='b'), dict(plan_version=5), dict(strength_mode='custom')):
+                for wrong in (dict(side='b'), dict(plan_version=6), dict(strength_mode='custom')):
                     self.assertEqual(client.post('/premoves', headers=KEY, json=plan | wrong).status_code, 422)
             tal = data | dict(personality="tal", target_elo=2720, time_control="rapid")
             self.assertEqual(client.post('/move', headers=KEY, json=tal).json()["plies"], len(line))

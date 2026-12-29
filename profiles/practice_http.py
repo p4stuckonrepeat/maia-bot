@@ -51,7 +51,10 @@ class Request(BaseModel):
 
 
 class PremoveRequest(Request):
-    plan_version: Literal[3, 4] = 3
+    plan_version: Literal[3, 4, 5] = 3
+    plan_mode: Literal["auto", "queue", "line"] = "auto"
+    plan_moves: list[Annotated[str, Field(pattern=r"^[a-h][1-8][a-h][1-8][qrbn]?$")]] = Field(default_factory=list, max_length=12)
+    past_openings: dict[Annotated[str, Field(max_length=100)], OpeningMove] = Field(default_factory=dict, max_length=128)
     plan_depth: Literal[1, 2, 3] = 1
 
 

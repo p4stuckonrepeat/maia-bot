@@ -716,6 +716,15 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
     @service.post("/premoves")
     async def premoves(req: PremoveRequest, response: Response, x_move_key: str | None = Header(None)):
         move_key(x_move_key)
+        if req.plan_version == 5:
+            from .server_plans import build
+            if not players or not preset(req) or not req.time_control or not req.side:
+                raise HTTPException(422, "Expected player, side and time control")
+            board = position(req, bullet_history=True)
+            response.headers["Cache-Control"] = "no-store"
+            frames = await run_in_threadpool(build, players, req, board)
+            return dict(player=PLAYERS[req.personality], fen=req.fen, frames=frames,
+                        plan_version=5, revision=REVISION, history_plies=len(board.move_stack))
         rapid = req.personality == "tal" and req.plan_version == 4 and req.time_control == "rapid"
         bullet = req.personality == "hiraku" and context(req) == "bullet"
         if not players or not preset(req) or not (rapid or bullet):

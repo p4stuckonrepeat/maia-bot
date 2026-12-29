@@ -35,8 +35,8 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
-                    and health.get("tal_revision") == 50
-                    and health.get("bullet_revision") == 50 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("tal_revision") == 51
+                    and health.get("bullet_revision") == 51 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
@@ -85,6 +85,18 @@ def check():
             last = draw["uci"]
         print("verified opening rotation", player)
         opening = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+        for fen,kind in ((opening,"white"), ("7k/8/8/P7/8/8/8/4K3 b - - 0 42","red")):
+            with request("/premoves", body | dict(fen=fen, side="w", plan_version=5),
+                         key=os.environ["MOVE_KEY"]) as r:
+                v5 = json.load(r)
+            frames = v5["frames"]
+            assert v5["revision"] == health["revision"] and v5["player"] == player
+            assert frames[0]["kind"] == kind and frames[0]["move"] == frames[1]["move"]
+            if kind == "white":
+                assert frames[0]["trigger"] == "c7c5"
+            else:
+                assert [f["move"] for f in frames[::2]] == ["a5a6", "a6a7", "a7a8q"]
+            print("verified server plan", player, kind, frames[0]["move"], len(frames)//2)
         with request("/premoves", body | dict(fen=opening, side="w", plan_version=4),
                      key=os.environ["MOVE_KEY"]) as r:
             plan = json.load(r)
@@ -132,7 +144,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 50
+                assert reply["bullet_revision"] == 51
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -156,7 +168,7 @@ def check():
         tal = json.load(r)
         assert tal["time_control"] == "rapid" and tal["gameplay"] == "tal-rapid-2"
         assert tal["revision"] == health["revision"] and tal["uses_stockfish"] is False
-        print("verified Tal v50 rapid default", tal["response_ms"])
+        print("verified Tal v51 rapid default", tal["response_ms"])
 
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
@@ -291,14 +303,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 50
+            assert reply["revision"] == revision and reply["bullet_revision"] == 51
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v50", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v51", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 
