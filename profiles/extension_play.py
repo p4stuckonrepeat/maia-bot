@@ -9,8 +9,8 @@ from .tal_rapid import concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
-VERSION = "continuation-8"
-TAL_RAPID_VERSION = "tal-rapid-4"
+VERSION = "continuation-9"
+TAL_RAPID_VERSION = "tal-rapid-5"
 PLAN_START_PLY = 8
 REVIEW_FLOOR = .006
 FEATURES = {
@@ -345,6 +345,21 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
         excess = max(0., result[i] - 1.65 * weights[i]) * fade_out
         result[i] -= excess
         result[first] += excess
+    # In calm positions keep the profile's natural first idea competitive.
+    # Only temper added weight for secondary quiet plans. Leave checks,
+    # captures, direct threats and last-second scrambles alone.
+    if name == "hikaru" and not forcing and hurry < 1.:
+        for i in pool:
+            if i == first or result[i] <= weights[i] or weights[i] >= .5 * weights[first]:
+                continue
+            if reasons[i] not in ("prepared", "king attack", "development", "rook file", "castle", "pawn break", "knight post"):
+                continue
+            if board.is_capture(moves[i]) or board.gives_check(moves[i]):
+                continue
+            taper = min(1., (.5 - weights[i] / weights[first]) * 4.)
+            refund = .65 * (1. - hurry) * taper * (result[i] - weights[i])
+            result[i] -= refund
+            result[first] += refund
     return result
 
 

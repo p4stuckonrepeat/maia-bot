@@ -159,9 +159,22 @@ def concentrate(board, moves, weights, reviewed, risky):
     top = max(result[i] for i in pool)
     confidence = top / total
     power = .60 + .50 * min(1., confidence / .60)
+    original_power = power
+    # Confidence is already encoded by Toby and the style head. Avoid
+    # squaring their odds again when several plans are still playable.
+    if not dangers and not board.is_check() and len(pool) > 1:
+        leader = min(pool, key=lambda i: (-result[i], moves[i].uci()))
+        best = moves[leader]
+        if not best.promotion and not board.is_capture(best) and not board.gives_check(best):
+            power *= .24
     mass = sum(weights[i] for i in pool)
     for i in pool:
-        result[i] *= (result[i] / top) ** power
+        ratio = result[i] / top
+        result[i] *= ratio ** power
+        # Below 5% of the leading weight retain the old, steeper falloff.
+        # This keeps weak continuations in order without lifting the whole tail.
+        if ratio < .05 and power < original_power:
+            result[i] *= (ratio / .05) ** (original_power - power)
     scale = mass / sum(result[i] for i in pool)
     for i in pool:
         result[i] *= scale

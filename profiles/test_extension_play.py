@@ -67,6 +67,29 @@ class Gameplay(unittest.TestCase):
         self.assertEqual(board.fen(), before)
         self.assertEqual(play.finishes(board, moves[::-1], prior[::-1], 3)[0][::-1], scores)
 
+    def test_tal_quiet_plans_keep_weight_without_reviving_the_tail(self):
+        board = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
+        moves = [board.parse_san(m) for m in ('Nc3', 'Re1', 'a3', 'h3', 'a4')]
+        prior = [.68, .16, .12, .04, 0.]
+        result = play.adjust('tal', board, moves, prior, None, control='rapid')
+        self.assertGreater(result[0], result[1])
+        self.assertGreater(result[1], .20)
+        self.assertLess(result[3], .01)
+        self.assertEqual(result[4], 0.)
+        self.assertAlmostEqual(sum(result), 1.)
+
+    def test_hikaru_secondary_preparation_scales_with_pressure(self):
+        board = line('e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3 Be6 f3 Nbd7 Qd2 b5 g4 h6')
+        moves = [board.parse_san(m) for m in ('Nd5', 'Bg2')]
+        rows = play.features('hikaru', board, moves)
+        calm, rushed = [play.alternatives('hikaru', board, moves, [.85, .15],
+                        clock, rows, {0, 1}, bullet=True) for clock in (40, 2)]
+        self.assertTrue(.15 < calm[1] < .21)
+        self.assertGreater(rushed[1], calm[1] + .05)
+        for scores in (calm, rushed):
+            self.assertAlmostEqual(sum(scores), 1.)
+            self.assertGreater(scores[0], scores[1])
+
     def test_personal_plans_take_from_favorite_only(self):
         reasons = {0: 'development', 1: 'king attack', 2: 'prepared', 3: 'check', 4: 'reversal', 5: 'fork'}
         start = [.6, .13, .13, .07, .06, .01]
