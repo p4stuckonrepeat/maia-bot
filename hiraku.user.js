@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.8.0
+// @version      6.9.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -89,6 +89,7 @@
     if(['mode','personality','side'].includes(k)){stopPlan()}
     highlight();
     if(k==='position')return;
+    discardAhead();
     if(k==='prepare'){
       if(plan?.manual)return;
       stopPlan();
@@ -317,11 +318,11 @@
   };
   form.onsubmit=e=>{
     e.preventDefault();if(!input.value.trim())return;
-    credential=input.value.trim();
+    discardAhead();credential=input.value.trim();
     try{if(typeof GM_setValue==='function')GM_setValue(KEY_NAME,credential)}catch{}
     dismiss();highlight();reset();tick();
   };
-  forget.onclick=()=>{stopPlan();credential='';try{if(typeof GM_deleteValue==='function')GM_deleteValue(KEY_NAME)}catch{}failed=false;input.value='';connection.textContent='Disconnected';highlight();reset();tick()};
+  forget.onclick=()=>{discardAhead();stopPlan();credential='';try{if(typeof GM_deleteValue==='function')GM_deleteValue(KEY_NAME)}catch{}failed=false;input.value='';connection.textContent='Disconnected';highlight();reset();tick()};
   highlight();
   let drag = null;
   header.onpointerdown = e => {
@@ -702,6 +703,7 @@
     plan=null;
   }
   function cancelPlan(){
+    discardAhead();
     if(!plan)return;
     // A hidden automatic tail has no authority over the active /move.
     if(!plan.manual&&plan.frames[0].kind==='play'){stopPlan();return}
@@ -719,6 +721,7 @@
          ((i%2===0)===snap.mine?f.kind==='play':
            (f.kind==='red'||f.kind==='white'&&tokenOK(f.trigger))&&frames[i+1]?.move===f.move))||
        !frames[0].positions.includes(snap.state.fen))return false;
+    if(manual)discardAhead();
     stopPlan();
     plan={frames,manual,board:snap.board,id:snap.state.id,side:snap.side,profile:snap.profile,mode:snap.mode,key:snap.key};
     return true;
@@ -754,6 +757,7 @@
   }
   async function fetchPlan(snap,mode,moves,signal){
     const body={...moveBody(snap,snap.profile),plan_version:5,plan_mode:mode,plan_moves:moves};
+    if(mode==='auto')body.preview_clock_ms=remaining(snap.side);
     if(mode==='auto'&&snap.state.full<=4){
       const prefix=snap.profile+' ';
       body.past_openings=Object.fromEntries(Object.entries(recentBooks)
@@ -765,6 +769,58 @@
       headers:{'Content-Type':'application/json','X-Move-Key':credential},
       body:JSON.stringify(body)
     },mode==='auto'?3000:6000,signal);
+  }
+  // The server supplies the exact successor FEN. Fetch while the player is still
+  // considering the live arrow, without changing that arrow or its request.
+  let staged=null;
+  function discardAhead(){
+    staged?.job.abort();
+    staged=null;
+  }
+  function stageAhead(snap,d){
+    const future=d.ahead;
+    if(settings.prepare!=='on'||!future||plan?.manual||document.hidden)return;
+    if(plan?.frames[0].move===d.uci&&plan.frames.length>1)return;
+    const positions=future.positions;
+    if(!Array.isArray(positions)||!positions.length||positions.length>2||
+       !positions.every(f=>typeof f==='string'&&f.split(' ').length===6))return;
+    discardAhead();
+    const fen=positions[0];
+    const state={id:snap.state.id,fen,full:Number(fen.split(' ')[5]),
+      trail:[...snap.state.trail,snap.state.fen].slice(-600)};
+    const job=new AbortController();
+    const entry=staged={job,snap,positions,first:future.frames,fen};
+    entry.promise=fetchPlan({...snap,mine:false,state},'auto',[],job.signal)
+      .then(data=>entry.data=data).catch(()=>null);
+  }
+  function useAhead(snap){
+    const entry=staged;
+    if(!entry)return false;
+    const prev=entry.snap;
+    if(settings.prepare!=='on'||prev.board!==snap.board||prev.state.id!==snap.state.id||prev.mode!==snap.mode||
+       prev.profile!==snap.profile||prev.side!==snap.side||!entry.positions.includes(snap.state.fen)||
+       snap.state.trail.at(-1)!==prev.state.fen){
+      discardAhead();return false;
+    }
+    const first=entry.first;
+    function apply(data){
+      if(!data||data.fen!==entry.fen)return false;
+      // A late response can add steps, but can never swap an announced move.
+      if(first?.length&&(data.frames?.[0]?.kind!=='red'||data.frames[0].move!==first[0].move))return false;
+      if(!bindPlan(snap,{...data,fen:snap.state.fen},false))return false;
+      drawPlan(snap);return true;
+    }
+    if(entry.data&&apply(entry.data)){discardAhead();return true}
+    if(first?.length)apply({fen:entry.fen,player:profiles[snap.profile].player,plan_version:5,frames:first});
+    const shown=plan;
+    entry.promise.then(data=>{
+      if(staged!==entry)return;
+      staged=null;
+      if(entry.job.signal.aborted||document.hidden||!allowed()||lastKey!==snap.key||
+         plan!==shown||snapshot()?.key!==snap.key||findBoard()!==snap.board)return;
+      if(!apply(data)&&!shown)prepareReply(snap);
+    });
+    return true;
   }
   async function prepareReply(snap){
     if(settings.prepare!=='on')return;
@@ -822,7 +878,7 @@
   let ourTurn=true, lastBoard=null;
   async function tick(){
     if(!allowed()){
-      stopPlan();seenOpening=null;previous=null;parsed=null;
+      discardAhead();stopPlan();seenOpening=null;previous=null;parsed=null;
       if(lastKey||pending)reset();
       host.hidden=true;
       return;
@@ -833,6 +889,7 @@
     try{snap=snapshot()}catch{}
     if(!snap){
       if(plan&&!plan.board.isConnected)stopPlan();
+      if(staged&&!staged.snap.board.isConnected)discardAhead();
       if(lastKey||pending)reset();
       show('idle','No board','Computer practice');return;
     }
@@ -845,16 +902,17 @@
     const side=state.side==='w'?'White':'Black';
     if(lastKey===key){paint(snap);return}
     if(matchPlan(snap)){
-      if(!mine||plan.manual){drawPlan(snap);return}
+      if(!mine||plan.manual){discardAhead();drawPlan(snap);return}
       // Automatic forecasts never replace a live turn. Keep a multi-step
       // tail only while the board follows its verified continuation.
       if(plan.frames.length===1)stopPlan();
     }
+    if(mine)discardAhead();
     if(snap.side==='auto'){reset();show('idle','Set color','Settings');return}
     if(!mine){
       reset();lastKey=key;
       show('idle','Waiting',side+' to move');
-      if(mutedKey!==key)prepareReply(snap);
+      if(mutedKey!==key&&!useAhead(snap))prepareReply(snap);
       return;
     }
     if(lastKey)reset();
@@ -871,7 +929,8 @@
       const request=()=>json(SERVER+'/move',{
         method:'POST',cache:'no-store',
         headers:{'Content-Type':'application/json','X-Move-Key':credential},
-        body:JSON.stringify(moveBody(snap,personality))
+        body:JSON.stringify({...moveBody(snap,personality),plan_ahead:settings.prepare==='on',
+          preview_clock_ms:settings.prepare==='on'?remaining(snap.side):undefined})
       },requestMode==='bullet'?4200:12000,job.signal);
       let d;
       try{d=await request()}
@@ -897,6 +956,7 @@
       output.title=p.name+' · '+source+' · '+d.uci+' · '+ms+' ms total';
       show('ready',formatMove(d.uci),source+' · '+ms+' ms');
       paint(snap);countGame(state.id);
+      stageAhead(snap,d);
     }catch(err){
       if(!current())return;
       reportFailure(err);
@@ -906,8 +966,13 @@
   }
 
   window.addEventListener('storage',e=>{if(e.key?.startsWith('hk_')&&(Object.hasOwn(settings,e.key.slice(3))||e.key.startsWith('hk_profile_'))){restore();restoreProfile();highlight();reset();tick()}});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else if(pending&&!ourTurn)reset()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else if((pending||staged)&&!ourTurn){discardAhead();reset()}});
   setInterval(()=>{if(dialog.open)updateSession()},1000);
-  function loop(){tick();setTimeout(loop,settings.mode==='bullet'?(ourTurn?70:65):(ourTurn?120:260))}
+  function loop(){
+    tick();
+    // Some boards update the game object before they mutate the piece tiles.
+    const quick=!document.hidden&&(staged||plan?.frames.length>2);
+    setTimeout(loop,quick?32:settings.mode==='bullet'?(ourTurn?70:65):(ourTurn?120:260));
+  }
   loop();
 })();

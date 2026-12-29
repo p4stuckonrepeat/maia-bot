@@ -312,3 +312,11 @@ The client distinguishes board validation errors, finished games, missing creden
 Automatic previews use separate random draws and appear while waiting. A matching reply still triggers the normal `/move` decision with the latest clocks and history. Explicitly saved lines and manual queues stay locked. If a queued move is already played between repaints, the extension matches the resulting board to the remaining verified steps.
 
 The extension sends prior FENs in `observed_positions` on each request. The server validates unique one- or two-ply links and replays the connected suffix. This works across replicas and avoids inferring moves from suggestions. Older clients can still send `history`. The two formats are mutually exclusive.
+
+### Revision 54 — endgame queues in 6.9.0
+
+The extension opts in with `plan_ahead`. The normal selector runs first. If its move leaves 14 pieces or fewer, the server returns the resulting FEN variants and the client requests the continuation immediately. It binds that response only to the same board, source position, successor, side, profile and mode. A different move discards the prepared response. Saved lines take priority.
+
+Bullet and Rapid with at most 15 seconds showing use a server-side search for universal moves before speculative inference. The preview clock is independent of the model inputs. Starting at ply 40, a first-step check with an 8 ms target can accompany the live response. The separate planner checks up to six steps with a 1,800-reply budget. A timeout preserves completed steps only. The planning limits are cooperative, so scheduling and serialization can add time.
+
+Every red step is tested after every legal opposing reply from the current set of positions. Terminal replies stop the queue. The service checks immediate material losses, mate threats, stalemates and opposing promotions. These checks do not prove a win. The live Tal and Hikaru selections use their existing models, probability weights and separate random draws.

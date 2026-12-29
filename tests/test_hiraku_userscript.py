@@ -47,6 +47,10 @@ with sync_playwright() as p:
     if(url.endsWith('/premoves')){
       window.prep=body;
       window.planCalls=(window.planCalls||0)+1;
+      if(window.holdPlan){
+        window.holdPlan=false;
+        await new Promise(resolve=>window.releasePlan=resolve);
+      }
       if(window.planFailure){
         const {status,detail}=window.planFailure;
         window.planFailure=null;
@@ -71,13 +75,14 @@ with sync_playwright() as p:
     if(window.slowMove)await new Promise(r=>setTimeout(r,1100));
     if(window.rejectOnce){window.rejectOnce=false;return new Response('{}',{status:429,headers:{'Retry-After':'1'}})}
     if(reject)return new Response('{}',{status:429});
-    const uci=body.fen.startsWith('8/6k1/8/P7/')?'e1d2':body.fen.includes('/3pP3/5N2/')?'c2c3':body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
+    const ahead=body.plan_ahead&&body.fen===window.earlyFen?window.early:null;
+    const uci=ahead?'a4a5':body.fen.startsWith('8/6k1/8/P7/')?'e1d2':body.fen.includes('/3pP3/5N2/')?'c2c3':body.fen.endsWith(' w KQkq - 0 3')?'d2d4':body.fen.includes('4p3/4P3')||body.fen.includes(' w KQkq - 0 2')?'g1f3':'e2e4';
     const player=body.personality==='tal'?'tal':'hikaru';
     const meta=body.strength_mode==='custom'?
       {backend_selector:'chessds-dsc-v1',effective_target:body.target_elo}:
       {backend_selector:'alter-ego-v1',player,backend_model:'toby-2.1',book_count:42};
     const history_reset=!!window.resetHistory;window.resetHistory=false;
-    return new Response(JSON.stringify({...meta,history_reset,personality:body.personality,style_version:'tuned-v1',uci}),{status:200});
+    return new Response(JSON.stringify({...meta,ahead,history_reset,personality:body.personality,style_version:'tuned-v1',uci}),{status:200});
  };
  ''')
  # Only the new sanitized script is executed. Expose its local shadow DOM for assertions.
@@ -386,6 +391,50 @@ with sync_playwright() as p:
  caption('Gaby')
  # The invalid server forecast did not get cached on the matching board.
  assert page.evaluate('calls.at(-1).body.fen')==e5
+ # An endgame request can be pending before the player moves. A verified
+ # first step must appear even if we hold the deeper response indefinitely.
+ early=chess.Board('7k/8/8/8/P7/8/8/4K3 w - - 0 42')
+ root=early.fen()
+ early.push_uci('a4a5')
+ req=PremoveRequest(personality='tal',target_elo=2720,fen=early.fen(),side='w',
+                    plan_mode='queue',plan_version=5,plan_moves=['a5a6'])
+ inline=dict(positions=[early.fen()],frames=manual_plan(req,early))
+ for case in ('extend','deviate','cancel'):
+  page.evaluate("""([fen,first])=>{
+    window.earlyFen=fen;window.early=first;window.holdPlan=true;
+    window.releasePlan=null;window.prep=null;
+  }""",[root,inline])
+  count=page.evaluate('planCalls')
+  set_fen(root)
+  page.wait_for_function('()=>!!window.releasePlan')
+  assert page.evaluate('prep.fen')==early.fen()
+  assert page.evaluate('prep.observed_positions.at(-1)')==root
+  assert page.evaluate('prep.preview_clock_ms')==4500
+  assert page.evaluate('calls.at(-1).body.plan_ahead')
+  assert red.count()==0 and page.locator('svg.bot-overlay line[stroke="#ffbc88"]').get_attribute('data-move')=='a4a5'
+  if case=='deviate':
+   other=chess.Board(root)
+   other.push_uci('e1d1')
+   set_fen(other.fen())
+   page.wait_for_function('fen=>prep.fen===fen',arg=other.fen())
+   page.evaluate('window.releasePlan()')
+   page.wait_for_timeout(300)
+   assert red.count()==0
+  else:
+   set_fen(early.fen())
+   caption('1 premove')
+   assert red.count()==1 and red.first.get_attribute('data-move')=='a5a6'
+   if case=='cancel':page.keyboard.press('Escape')
+   page.evaluate('window.releasePlan()')
+   if case=='extend':
+    caption('3 premoves')
+    assert red.count()==3
+   else:
+    page.wait_for_timeout(300)
+    assert red.count()==0
+   assert page.evaluate('planCalls')==count+1
+  set_fen(FEN)
+  page.wait_for_function('fen=>calls.at(-1).body.fen===fen',arg=FEN)
  # A pawn race queues three moves on the opponent turn, never on our turn.
  race=chess.Board('7k/8/8/P7/8/8/8/4K3 b - - 0 42')
  set_fen(race.fen())
