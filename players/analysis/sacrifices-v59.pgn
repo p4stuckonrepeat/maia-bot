@@ -1,0 +1,55 @@
+[Event "Live Chess (excerpt)"]
+[Site "Chess.com"]
+[Date "2025.08.09"]
+[Round "-"]
+[White "Little_Skib"]
+[Black "Hikaru"]
+[Result "*"]
+[FEN "8/4bpk1/1p1n2p1/2pPp3/2P1P3/3B1P1P/r2B2P1/2RK4 b - - 7 40"]
+[SetUp "1"]
+
+40... Rxd2+
+{ The rook gives itself up for the bishop. The king steps onto the diagonal connecting g5 to the rook on c1. Probability of this move in v58 20.86% and in v59 25.33%. }
+41. Kxd2 Bg5+ { Probability of this move in v58 100.00% and in v59 100.00%. } *
+
+[Event "Live Chess (excerpt)"]
+[Site "Chess.com"]
+[Date "2025.08.09"]
+[Round "-"]
+[White "mitrabhaa"]
+[Black "Hikaru"]
+[Result "*"]
+[FEN "r2r2k1/1pq2pb1/p4np1/2p1nb2/2P1p2p/1PN1P2P/PBQ1BPP1/R3RNK1 b - - 5 19"]
+[SetUp "1"]
+
+19... Nf3+
+{ The knight draws the g-pawn away. The e-pawn recaptures on f3 and attacks the bishop on e2. Probability of this move in v58 16.44% and in v59 21.65%. }
+20. gxf3 exf3 { Probability of this move in v58 100.00% and in v59 100.00%. } *
+
+[Event "EU-chT (excerpt)"]
+[Site "Vienna"]
+[Date "1957.??.??"]
+[Round "2"]
+[White "Tal, Mihail"]
+[Black "Teschner, Rudolf"]
+[Result "*"]
+[FEN "1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23"]
+[SetUp "1"]
+
+23. Ne4
+{ The knight attacks the queen and vacates d2. After the capture, a rook takes the open part of the c-file with tempo. Probability of this move in v58 25.51% and in v59 30.32%. }
+23... dxe4 24. Rac1 { Probability of this move in v58 29.61% and in v59 43.73%. } *
+
+[Event "URS-ch25 (excerpt)"]
+[Site "Riga"]
+[Date "1958.??.??"]
+[Round "?"]
+[White "Tal, Mihail"]
+[Black "Kortschnoj, Viktor"]
+[Result "*"]
+[FEN "8/6k1/4ppPr/p3q3/3p1Q2/P1p3R1/2P2P2/6K1 w - - 0 34"]
+[SetUp "1"]
+
+34. Qxh6+
+{ The queen takes the rook and draws the king away from g7. The passed pawn then threatens to promote. Probability of this move in v58 16.83% and in v59 42.02%. }
+34... Kxh6 35. g7 { Probability of this move in v58 99.43% and in v59 99.43%. } *

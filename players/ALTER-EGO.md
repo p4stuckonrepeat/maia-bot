@@ -380,3 +380,15 @@ The replay informed calibration. It cannot establish how human the games feel. C
 [Additional positions](analysis/validation-v58.csv) came from games excluded from the calibration replay. Tal's average Brier score went from .52733 to .51369 on 83 positions from 80 games. Only eight qualifying Hikaru positions from two other games remained. They are too few to assess generalization.
 
 [Four comparison games](analysis/v58-v57.pgn) used the same network with independently sampled openings and both colors for each profile. Bullet used clock estimates. V58 drew two and lost two. These games do not establish strength. In game 3, Hikaru's 35...a5 allowed a dangerous passed pawn. Its probability fell from 19.10% to 12.83%. In game 4, Tal's 25.Qc1 defended the bishop on c2 but allowed ...c3. Its probability rose from 11.37% to 15.50%. The final 35.Qxb2 allowed mate in one and had the same 1.48% probability in both versions.
+
+### Revision 59 — playing through a sacrifice
+
+Both profiles previously discounted some attacks before the next move explained the material loss. The server now checks for a passed pawn reaching the seventh rank, a pawn recapture that attacks another piece near the king, a checking fork or skewer, and a rook continuing a chase against the same queen.
+
+This applies to offers with at least 4% support entering the exchange check and estimated losses of two to five pawns. A costly reply taking a different piece disqualifies the offer. Each costly acceptance needs a continuation and the offer must avoid immediate mate. The model still marks it as risky. No engine score enters the decision.
+
+After an actual acceptance, a second pass uses the two most recent moves to recover the plan. It can favor a reviewed continuation with at least 4% support if no move already holds 85%. This requires move history. A standalone FEN cannot show how the position arose.
+
+[Four annotated historical excerpts](analysis/sacrifices-v59.pgn) show measured move probabilities using the original game history. The second probability in each line is conditional on the opponent accepting as recorded. For example, after Tal's 23.Ne4 dxe4 against Teschner, 24.Rac1 attacks the queen again. It became the leading choice at 43.73%, up from 29.61%. These are selected examples from the calibration data.
+
+The [changed positions](analysis/replay-v59.csv) cover 8 of 2,389 off-book replays. The CSV lists the recorded move and the move gaining the most probability in each position, with one row when they coincide. All other distributions matched v58 exactly, as did the 15 tactical checks. This is a narrow correction. It does not evaluate every positional sacrifice or prove that a continuation wins.
