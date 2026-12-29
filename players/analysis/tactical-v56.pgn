@@ -1,0 +1,53 @@
+[Event "Hikaru v56 bullet self-play, seed 5601"]
+[Site "Local"]
+[Date "2026.12.29"]
+[Round "1"]
+[White "Hikaru v56"]
+[Black "Hikaru v56"]
+[Result "0-1"]
+
+{ Self-play without live clock readings. Hikaru used the default Bullet clock estimates. Stockfish 15.1 reviewed the finished game at depth 12 on one thread. Each played alternative was searched separately. Notes mark estimated losses of at least 50 centipawns, counting a mate as 10000 minus its distance. Scores are from the viewpoint of the player who just moved. }
+1. e4 c5 2. Nc3 e6 3. Nf3 a6 4. d4 cxd4 5. Nxd4 Qc7 6. Bd3 Be7 7. Qe2 d6 8. f4 Nd7 9. Bd2
+Ngf6 10. O-O { Preferred g4 (+64). Played O-O (-117). } 10... h5
+{ Preferred Qb6 (+130). Played h5 (-68). } 11. Kh1 Ng4 12. Rae1 Bf6 13. Nb3 b5 14. h3 Nh6
+15. e5 dxe5 16. Ne4 Be7 17. Ng5 Nf6 { Preferred Bxg5 (-163). Played Nf6 (-288). } 18.
+Qxe5 { Preferred fxe5 (+268). Played Qxe5 (+113). } 18... Bd6 19. Qe2 Bb7 20. Bc3 O-O-O
+{ Preferred Qe7 (-128). Played O-O-O (-188). } 21. Ba5 Qe7 22. Bxd8 Qxd8 23. Rd1
+{ Preferred Ne4 (+247). Played Rd1 (+169). } 23... Qc7 24. c4 Bxf4
+{ Preferred bxc4 (-200). Played Bxf4 (-257). } 25. Nxf7
+{ Preferred cxb5 (+238). Played Nxf7 (+24). } 25... Nxf7 26. cxb5 Ng4
+{ Preferred Kb8 (+4). Played Ng4 (-473). } 27. Be4
+{ Preferred Rc1 (+491). Played Be4 (+17). } 27... Be3
+{ Preferred Kb8 (-203). Played Be3 (-409). } 28. Bxb7+
+{ Preferred Rc1 (+412). Played Bxb7+ (+18). } 28... Kb8 29. g3 Qxb7+ 30. Qg2 Nf6 31. Rfe1
+{ Preferred Qxb7+ (+149). Played Rfe1 (+95). } 31... Ne4
+{ Preferred Qb6 (-40). Played Ne4 (-217). } 32. Na5
+{ The knight attacks the queen on b7. Black can ignore the attack with Nf2+, forking the king on h1 and the rook on d1. Preferred Kh2 (+273). Played Na5 (-344). }
+32... Nf2+ 33. Kh2 Qxg2+ 34. Kxg2 Nxd1 35. Rxd1 axb5 36. Rd7 Rf8
+{ Preferred Nd8 (+375). Played Rf8 (+323). } 37. Rb7+
+{ Preferred Nc6+ (-342). Played Rb7+ (-434). } 37... Kc8 38. Rxb5
+{ Preferred h4 (-433). Played Rxb5 (-548). } 38... Ng5 39. Nc4
+{ Preferred Rxg5 (-553). Played Nc4 (#-5). } 39... Rf2+ 40. Kh1 Nf3 41. Nd6+ Kd7 42. Rb7+
+Kc6 43. g4 Rh2# 0-1
+
+[Event "Tal v56 rapid self-play, seed 5602"]
+[Site "Local"]
+[Date "2026.12.29"]
+[Round "2"]
+[White "Tal v56"]
+[Black "Tal v56"]
+[Result "1/2-1/2"]
+
+{ Self-play without live clock readings. Stockfish 15.1 reviewed the finished game at depth 12 on one thread. Each played alternative was searched separately. Notes mark estimated losses of at least 50 centipawns, counting a mate as 10000 minus its distance. Scores are from the viewpoint of the player who just moved. }
+1. e4 e5 2. Nf3 d6 3. d4 exd4 4. Nxd4 Nf6 5. Nc3 Be7 6. Be2 O-O 7. O-O Re8 8. Re1 Bf8 9.
+Bf1 c6 10. Bf4 b5 11. a3 Qc7 12. Qd2 Nbd7 13. Rad1 Ne5 14. Bg5 Be7 15. Nf5
+{ The knight attacks e7 and g7, but Black can trade it off with Bxf5 and break in the center with d5. Preferred Bf4 (+21). Played Nf5 (-55). }
+15... Bxf5 16. exf5 d5 17. h3 h6 18. Be3 a5 19. Bd4 Bd6 20. b3 b4 21. axb4 axb4 22. Na4
+Ne4 { Preferred c5 (+121). Played Ne4 (-45). } 23. Qc1
+{ Preferred Rxe4 (+222). Played Qc1 (-136). } 23... c5 24. Be3 Nf6
+{ Preferred Qc6 (+131). Played Nf6 (+78). } 25. Nb2
+{ Preferred c3 (-61). Played Nb2 (-149). } 25... d4
+{ Preferred Kh7 (+139). Played d4 (+58). } 26. Bd2 Nd5 27. Nc4 Nxc4 28. Bxc4 Nf6 29.
+Rxe8+ Rxe8 30. Re1 Rxe1+ 31. Qxe1 Bf4 32. Bxf4 Qxf4 33. Qe7
+{ Preferred Bd3 (+63). Played Qe7 (0). } 33... Qc1+ 34. Kh2 Qf4+ 35. Kg1 Qc1+ 36. Kh2
+Qf4+ 1/2-1/2
