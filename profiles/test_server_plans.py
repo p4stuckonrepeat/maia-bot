@@ -113,3 +113,60 @@ class ServerPlans(TestCase):
         valid, reset = extension_position(req)
         self.assertFalse(reset)
         self.assertEqual(valid.move_stack, board.move_stack)
+
+    def test_complete_replay_survives_skipped_updates(self):
+        from .practice_http import extension_position
+        for line in ("e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6",
+                     "e4 f6 d4 e5 dxe5 fxe5", "e4 c5 Nf3 d6 d4 cxd4",
+                     "e4 a6 e5 d5 exd6 cxd6"):
+            board = chess.Board()
+            seen = []
+            for token in line.split():
+                seen.append(board.fen(en_passant="fen"))
+                board.push_san(token)
+            for profile in ('tal', 'hiraku'):
+                for observations in (seen, seen[::2], [seen[0], "broken"] + seen[2:]):
+                    req = request(board, profile, instant_book=True, observed_positions=observations)
+                    restored, reset = extension_position(req)
+                    self.assertFalse(reset)
+                    self.assertEqual(restored.move_stack, board.move_stack)
+                    self.assertEqual(restored.fen(), board.fen())
+
+    def test_ambiguous_gap_retains_only_proven_tail(self):
+        from .practice_http import extension_position
+        b = chess.Board()
+        seen = []
+        for san in "e4 a6 e5 d5 exd6 cxd6".split():
+            if san != "exd6":
+                seen.append(b.fen())
+            b.push_san(san)
+        # ...d5 exd6 e.p. and ...d6 exd6 lead to the same position.
+        result, reset = extension_position(request(b, instant_book=True, observed_positions=seen))
+        self.assertFalse(reset)
+        self.assertEqual(result.move_stack, b.move_stack[-1:])
+
+    def test_history_rights_promotions_and_repetition(self):
+        from .practice_http import extension_position
+        b = chess.Board("7k/P7/8/8/8/8/4P3/7K w - - 0 42")
+        root = b.fen()
+        b.push_uci('a7a8n')
+        b.push_san('Kg7')
+        result, _ = extension_position(request(b, instant_book=True, observed_positions=[root]))
+        self.assertEqual(result.move_stack, b.move_stack)
+        b.halfmove_clock += 1
+        self.assertTrue(extension_position(request(b, instant_book=True, observed_positions=[root]))[1])
+        b = chess.Board()
+        seen = []
+        for san in "Nf3 Nf6 Ng1 Ng8".split()*4:
+            seen.append(b.fen())
+            b.push_san(san)
+        with self.assertRaises(HTTPException):
+            extension_position(request(b, instant_book=True, observed_positions=seen))
+
+    def test_preview_draw_does_not_consume_turn_randomness(self):
+        import random
+        b = chess.Board()
+        b.push_san("e4")
+        state = random.getstate()
+        build(self.p, request(b), b)
+        self.assertEqual(random.getstate(), state)

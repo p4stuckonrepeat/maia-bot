@@ -746,7 +746,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             from .server_plans import build
             if not players or not preset(req) or not req.time_control or not req.side:
                 raise HTTPException(422, "Expected player, side and time control")
-            board, reset = extension_position(req)
+            board, reset = await run_in_threadpool(extension_position, req)
             if reset:
                 LOG.info("practice_recovered premoves_history")
             response.headers["Cache-Control"] = "no-store"
@@ -781,7 +781,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         move_key(x_move_key)
         extended = players and preset(req)
         if extended:
-            board, reset = extension_position(req)
+            board, reset = await run_in_threadpool(extension_position, req)
             if reset:
                 LOG.info("practice_recovered move_history")
             # A bare Tal preset, like /players, defaults to rapid. Preserve
@@ -789,7 +789,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             control = (req.time_control or "rapid") if req.personality == "tal" else context(req)
             if os.getenv("FLY_MACHINE_ID"):
                 response.headers["X-Practice-Instance"] = os.environ["FLY_MACHINE_ID"]
-            if req.history is None and req.side == ("w" if board.turn else "b"):
+            if req.history is None and req.observed_positions is None and req.side == ("w" if board.turn else "b"):
                 # The installed client has no game ID. Scope observations to a
                 # process-local peer hash and verify every transition by replay.
                 peer = request.headers.get("fly-client-ip") or (request.client.host if request.client else "")

@@ -8,7 +8,7 @@ import chess
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from .history import HISTORY_PLIES, replay_position
+from .history import HISTORY_PLIES, replay_position, reconstruct
 
 BULLET_HISTORY_PLIES = 600
 TARGETS = {"tal": 2720, "hiraku": 3200}
@@ -44,6 +44,10 @@ class Request(BaseModel):
     previous_game_result: Literal["win", "loss", "draw"] | None = None
     session_game_number: int | None = Field(default=None, ge=0)
     history: HistoryRequest | None = None
+    # Instant Play Bots clients can send the actual prior positions instead
+    # of inferring UCI moves during animations. Empty means a fresh board.
+    observed_positions: list[Annotated[str, Field(max_length=128)]] | None = Field(
+        default=None, max_length=BULLET_HISTORY_PLIES)
     instant_book: bool = False
     # Current position or projected positions indexed by opponent move.
     opening_recent: dict[Literal["now"] | OpeningMove, OpeningMove] = Field(default_factory=dict, max_length=64)
@@ -94,6 +98,17 @@ def position(req, *, bullet_history=False):
 
 def extension_position(req):
     """The observed trail is optional context, never a substitute for the board."""
+    if req.observed_positions is not None:
+        if not req.instant_book or req.side is None or req.history is not None:
+            raise HTTPException(422, "Expected a single history format for Play Bots")
+        current = position(req, bullet_history=True)
+        try:
+            board = reconstruct(req.observed_positions, current, BULLET_HISTORY_PLIES)
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid reconstructed history") from exc
+        if board.is_game_over():
+            raise HTTPException(422, "Game over")
+        return board, bool(req.observed_positions and not board.move_stack)
     try:
         return position(req, bullet_history=True), False
     except HTTPException as error:

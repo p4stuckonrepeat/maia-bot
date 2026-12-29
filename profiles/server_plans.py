@@ -10,6 +10,8 @@ from .players import PLAYERS, opening_history, book_key, repertoire, opening_wei
 from .toby_style import VALUES
 
 MAX_EDGES = 1800
+# Speculative draws must not advance the normal turn selector's RNG.
+_PREVIEW_RANDOM = random.Random()
 
 
 def frame(positions, kind, move, **extra):
@@ -206,7 +208,7 @@ def build(players, req, board):
                     opponent_clock=other, previous=previous, speculative=True)
             except HTTPException:
                 break
-        choice = random.choices(moves, weights=weights)[0]
+        choice = _PREVIEW_RANDOM.choices(moves, weights=weights)[0]
         ranked = [choice]
         if ending and not count:
             # Search only meaningful alternatives from the actual profile.
