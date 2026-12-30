@@ -49,6 +49,8 @@ class Request(BaseModel):
     observed_positions: list[Annotated[str, Field(max_length=128)]] | None = Field(
         default=None, max_length=BULLET_HISTORY_PLIES)
     instant_book: bool = False
+    # Explicit opt-in from the packaged Chromium Play Bots client.
+    extension_policy: Literal["chrome-ideas-1"] | None = None
     plan_ahead: bool = False
     speculative_endgames: bool = False
     # Extra clock for previews only. Live Tal/Rapid model inputs stay unchanged.

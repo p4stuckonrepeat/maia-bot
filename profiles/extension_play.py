@@ -455,7 +455,8 @@ def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal
     return [w * scale for w in adjusted]
 
 
-def adjust(name, board, moves, weights, clock, *, control=None):
+def adjust(name, board, moves, weights, clock, *, control=None, extension=False):
+    prior = weights
     if len(moves) <= 1:
         return weights
     rows = features(name, board, moves) if board.ply() >= PLAN_START_PLY else None
@@ -476,6 +477,11 @@ def adjust(name, board, moves, weights, clock, *, control=None):
     weights = continue_offer(board, moves, weights, safe - risky)
     if rapid:
         weights = concentrate(board, moves, weights, safe, risky)
-    return tactical_focus(board, moves, weights, safe, risky, clock,
-                          bullet=control == "bullet" or (control is None and name == "hikaru"),
-                          tal_rapid=rapid)
+    bullet = control == "bullet" or (control is None and name == "hikaru")
+    focused = tactical_focus(board, moves, weights, safe, risky, clock,
+                             bullet=bullet, tal_rapid=rapid)
+    if extension and focused is weights and rows is not None and safe:
+        from .extension_intent import consider
+        return consider(name, board, moves, prior, weights, safe - risky,
+                        clock, bullet, recent(board))
+    return focused

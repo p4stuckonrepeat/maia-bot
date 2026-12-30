@@ -6,7 +6,7 @@ import chess
 from fastapi import HTTPException
 
 from . import prepared
-from .players import PLAYERS, opening_history, book_key, repertoire, opening_weights
+from .players import PLAYERS, chrome_policy, opening_history, book_key, repertoire, opening_weights
 from .toby_style import VALUES
 
 MAX_EDGES = 1800
@@ -395,7 +395,7 @@ def build(players, req, board):
             moves, weights, count = players._distribution(
                 profile, projected, clock=clock, base=base, control=control,
                 opponent_clock=other, previous=req.past_openings.get(book_key(projected)),
-                speculative=True)
+                speculative=True, extension=chrome_policy(req))
         except HTTPException:
             if ending and not fast:
                 return endgame_queue(data, req, board, time.monotonic()+.2)

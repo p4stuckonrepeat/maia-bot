@@ -32,6 +32,104 @@ def row(board, name, san):
 
 
 class Gameplay(unittest.TestCase):
+    def test_chrome_remembers_a_live_target_only(self):
+        from .extension_intent import live_memory, continuation
+        b = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
+        move = b.parse_san('Bxf6')
+        self.assertEqual(continuation(b, move, 'capture', live_memory(b, 3)), 1.)
+        self.assertFalse(live_memory(b.copy(stack=False), 3))
+        b.push_san('Nc3')
+        b.push_san('a6')
+        self.assertEqual(continuation(b, move, 'capture', live_memory(b, 3)), .65)
+        self.assertEqual(continuation(b, move, 'capture', live_memory(b, 1)), 0.)
+        b.pop()
+        b.push_san('Nd7')
+        self.assertFalse(any(t & chess.BB_F6 for _, _, t, _, _ in live_memory(b, 3)))
+        b.pop()
+        b.push_san('Bxf2+')
+        b.push_san('Rxf2')
+        b.push_san('h6')
+        self.assertEqual(continuation(b, move, 'capture', live_memory(b, 3)), .4)
+        b.push_san('Bh4')
+        b.push_san('a6')
+        self.assertFalse(any(s == chess.G5 for _, s, *_ in live_memory(b, 3)))
+
+    def test_chrome_continuation_does_not_require_a_new_threat(self):
+        from .extension_intent import consider
+        b = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
+        moves = [b.parse_san(m) for m in ('Nc3','Bxf6','a3','h3')]
+        prior = [.48,.08,.44,0.]
+        snapshot = b.fen(), list(b.move_stack)
+        def choose(board, clock, profile, pool={0,1,2,3}):
+            return consider(profile, board, moves, prior, prior, pool, clock,
+                            True, play.recent(board))
+        for name in ('tal','hikaru'):
+            calm = choose(b, 45, name)
+            rush = choose(b, 2, name)
+            self.assertGreater(calm[1], prior[1])
+            self.assertGreater(rush[1], calm[1])
+            self.assertAlmostEqual(sum(rush), 1.)
+            self.assertEqual(rush[2:], prior[2:])
+            self.assertEqual(choose(b.copy(stack=False), 2, name), prior)
+            self.assertEqual(choose(b, 2, name, {0,2,3}), prior)
+        self.assertEqual(snapshot, (b.fen(), b.move_stack))
+
+    def test_chrome_bullet_rush_prioritizes_direct_threats(self):
+        from .extension_intent import consider
+        b = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
+        moves = [b.parse_san(m) for m in ('Nc3','d4','a3')]
+        prior = [.85,.07,.08]
+        for name in ('tal','hikaru'):
+            scores = [consider(name, b, moves, prior, prior, {0,1,2}, clock,
+                               True, play.recent(b)) for clock in (50, 15, 2)]
+            self.assertTrue(.07 < scores[0][1] < scores[1][1] < scores[2][1])
+            self.assertEqual([x[2] for x in scores], [.08] * 3)
+            self.assertEqual(consider(name, b, moves, prior, prior, {0,1,2},
+                                      2, False, play.recent(b)), scores[0])
+
+    def test_chrome_keeps_mates_and_recaptures(self):
+        for board, options in [
+            (chess.Board(BACK_RANK), ('Re8#', 'a4')),
+            (line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 h6 Bxf6'), ('Qxf6','gxf6')),
+            (chess.Board('3r1qk1/p1r1R2p/Bp4p1/3b4/3b4/P1B4P/5PP1/3QR1K1 b - - 1 27'),
+             ('Rxe7','Qxf2+'))]:
+            moves = [board.parse_san(m) for m in options]
+            for name in ('tal','hikaru'):
+                args = name, board, moves, [.74,.26], 3
+                for mode in ('bullet','rapid'):
+                    self.assertEqual(play.adjust(*args, control=mode),
+                                     play.adjust(*args, control=mode, extension=True))
+
+    @patch.dict(os.environ, {'TOBY_DIR': 'fixture'})
+    def test_chrome_only_and_bullet_clock(self):
+        from .extension_intent import VERSION
+        with patch('profiles.toby.Toby') as worker, ExitStack() as stack:
+            players = Players(stack)
+            b = line('e4 f6')
+            n = b.legal_moves.count()
+            predict = worker.return_value.predict
+            predict.return_value = [1/n]*n
+            for profile, target in [('tal',2720),('hiraku',3200)]:
+                req = Request(fen=b.fen(), personality=profile, target_elo=target,
+                              side='w', time_control='bullet', instant_book=True,
+                              observed_positions=[], clock_ms=0, opponent_clock_ms=4200)
+                with patch.object(play, 'adjust', wraps=play.adjust) as adjust:
+                    legacy = players.reply(req,b,Response(),'test','bullet')
+                    self.assertNotEqual(legacy['gameplay'], VERSION)
+                    self.assertFalse(adjust.call_args.kwargs['extension'])
+                    req.extension_policy = VERSION
+                    chrome = players.reply(req,b,Response(),'test','bullet')
+                    self.assertEqual(chrome['gameplay'], VERSION)
+                    self.assertTrue(adjust.call_args.kwargs['extension'])
+                    self.assertEqual(adjust.call_args.args[4], 0.)
+                    self.assertEqual(predict.call_args.args[3:], (0.,4.2))
+                    req.observed_positions = None
+                    players.reply(req,b,Response(),'test','bullet')
+                    self.assertFalse(adjust.call_args.kwargs['extension'])
+                    players.pick(profile,b,control='bullet')
+                    self.assertFalse(adjust.call_args.kwargs['extension'])
+                    self.assertEqual(adjust.call_count,4)
+
     def test_marginal_preparation_needs_more_than_incidental_support(self):
         board = line('g3 a6')
         moves = [board.parse_san(m) for m in ('f4', 'Bg2')]

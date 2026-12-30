@@ -15,7 +15,7 @@ from fastapi import HTTPException, Response
 
 from bot.timing import think_seconds
 from .history import connect_turns
-from . import extension_play, prepared, toby_style
+from . import extension_intent, extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
 BULLET_REVISION = 59
@@ -27,6 +27,12 @@ def preset(req: Request) -> bool:
     """Keep explicit difficulty and session requests on the calibrated backend."""
     return (req.target_elo == TARGETS[req.personality] and req.strength_mode is None
             and req.account_rating is None and req.session_id is None)
+
+
+def chrome_policy(req: Request) -> bool:
+    return (req.extension_policy == extension_intent.VERSION and req.instant_book
+            and req.observed_positions is not None and req.side in ("w", "b")
+            and req.time_control in ("bullet", "rapid") and preset(req))
 
 
 def opening_history(board: chess.Board) -> chess.Board:
@@ -209,7 +215,7 @@ class Players:
         return choose()
 
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                      control=None, increment=0, speculative=False, previous=None):
+                      control=None, increment=0, speculative=False, previous=None, extension=False):
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
@@ -226,7 +232,7 @@ class Players:
             count = 0
             # Fill gaps only for model conditioning. The real clock still controls
             # pacing, prep eligibility, confidence thresholds and request identity.
-            if profile == "hiraku" and control == "bullet" and base == 60 and not increment:
+            if (profile == "hiraku" or extension) and control == "bullet" and base == 60 and not increment:
                 clock, opponent_clock = extension_play.bullet_clocks(board.ply(), clock, opponent_clock)
             # A planner only gets idle capacity. Once a live turn queues,
             # another speculative step must yield, including for Tal Rapid.
@@ -254,13 +260,15 @@ class Players:
             style_clock = clock if profile == "hiraku" else None
             weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
             weights = extension_play.adjust(PLAYERS[profile], board, moves, weights,
-                                            style_clock, control=control)
+                                            clock if extension and control == "bullet" else style_clock,
+                                            control=control, extension=extension)
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, previous=None, **unused):
+                control=None, increment=0, previous=None, extension=False, **unused):
         moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
-            opponent_clock=opponent_clock, control=control, increment=increment, previous=previous)
+            opponent_clock=opponent_clock, control=control, increment=increment, previous=previous,
+            extension=extension)
         move = random.choices(moves, weights=weights)[0]
         think = random.uniform(.6, 2.) if count else 0.
         if profile == 'hiraku' and control in (None, 'bullet'):
@@ -355,14 +363,19 @@ class Players:
         clock = None if req.clock_ms is None else req.clock_ms / 1000
         other = None if req.opponent_clock_ms is None else req.opponent_clock_ms / 1000
         previous = req.opening_recent.get("now")
+        extension = chrome_policy(req)
         key = (board.root().fen(), tuple(board.move_stack), board.fen(), previous, base, clock, other, control)
+        if extension:
+            key = (extension_intent.VERSION, *key)
         move, info = self.pick(req.personality, board, request_key=key, clock=clock, base=base,
-                               opponent_clock=other, control=control, previous=previous)
+                               opponent_clock=other, control=control, previous=previous, extension=extension)
         elapsed = round((time.monotonic() - start) * 1000)
         name = PLAYERS[req.personality]
         data = self.profiles[name]
         gameplay = (extension_play.TAL_RAPID_VERSION if name == "tal" and control == "rapid"
                     else extension_play.VERSION)
+        if extension:
+            gameplay = extension_intent.VERSION
         response.headers.update({"Cache-Control": "no-store", "X-Pipeline": "alter-ego-v1",
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,

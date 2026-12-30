@@ -213,6 +213,13 @@ def check():
             assert reply["toby_used"] and reply["src"] == "toby" and not reply["book_count"]
             print("verified Gaby to Toby handoff", player, reply["year"], reply["rating"])
 
+        # Exercise the extension separately from the unchanged preset above.
+        with request("/move", body | dict(fen=outside, instant_book=True, observed_positions=[],
+                     extension_policy="chrome-ideas-1"), key=os.environ["MOVE_KEY"]) as r:
+            chrome = json.load(r)
+        assert chrome["gameplay"] == "chrome-ideas-1" and re.fullmatch(r"[a-h][1-8][a-h][1-8]", chrome["uci"])
+        assert chrome["uses_stockfish"] is False
+        print("verified Chrome plan memory", player)
     with request("/move", legacy | dict(personality="tal", target_elo=2720, fen=outside,
                                         instant_book=True), key=os.environ["MOVE_KEY"]) as r:
         tal = json.load(r)
