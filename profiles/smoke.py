@@ -35,6 +35,7 @@ def check():
                 health = json.load(r)
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
+                    and health.get("chrome_style_revision") == 2
                     and health.get("tal_revision") == 59
                     and health.get("bullet_revision") == 59 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
@@ -216,10 +217,23 @@ def check():
         # Exercise the extension separately from the unchanged preset above.
         with request("/move", body | dict(fen=outside, instant_book=True, observed_positions=[],
                      extension_policy="chrome-ideas-1"), key=os.environ["MOVE_KEY"]) as r:
+            assert r.headers.get("X-Chrome-Style") == "2"
             chrome = json.load(r)
         assert chrome["gameplay"] == "chrome-ideas-1" and re.fullmatch(r"[a-h][1-8][a-h][1-8]", chrome["uci"])
         assert chrome["uses_stockfish"] is False
         print("verified Chrome plan memory", player)
+        # Both examples occur after the opening, past the style activation ply.
+        fen, side = (("1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23", "w")
+                     if player == "tal" else
+                     ("r2r2k1/1pq2pb1/p4np1/2p1nb2/2P1p2p/1PN1P2P/PBQ1BPP1/R3RNK1 b - - 5 19", "b"))
+        with request("/move", body | dict(fen=fen, side=side, instant_book=True,
+                     observed_positions=[], extension_policy="chrome-ideas-1"),
+                     key=os.environ["MOVE_KEY"]) as r:
+            assert r.headers.get("X-Chrome-Style") == "2"
+            sample = json.load(r)
+            assert sample["player"] == player and sample["toby_used"] and not sample["book_count"]
+            assert sample["revision"] == health["revision"] and not sample["uses_stockfish"]
+            print("verified Chrome style 2", player, sample["uci"])
     with request("/move", legacy | dict(personality="tal", target_elo=2720, fen=outside,
                                         instant_book=True), key=os.environ["MOVE_KEY"]) as r:
         tal = json.load(r)

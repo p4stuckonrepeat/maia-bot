@@ -376,6 +376,7 @@ class Players:
                     else extension_play.VERSION)
         if extension:
             gameplay = extension_intent.VERSION
+            response.headers["X-Chrome-Style"] = str(extension_intent.STYLE_REVISION)
         response.headers.update({"Cache-Control": "no-store", "X-Pipeline": "alter-ego-v1",
                                  "X-Compute-Ms": str(elapsed)})
         return dict(uci=move.uci(), candidates=[move.uci()], personality=req.personality,

@@ -261,7 +261,7 @@ def knight_fork(board, earned):
     return 0
 
 
-def exchange_weights(board, moves, weights, *, player, attacks=()):
+def exchange_weights(board, moves, weights, *, player, attacks=(), supported=None):
     """Discourage uncompensated gifts without insisting every attack wins material."""
     work = board.copy(stack=False)
     total = sum(weights)
@@ -287,6 +287,10 @@ def exchange_weights(board, moves, weights, *, player, attacks=()):
             practical.add(i)
         work.pop()
         losses.append(loss)
+    # Keep the risk label for every safety check. The Chrome policy may
+    # separately recognize an offer with a tested reply after acceptance.
+    if supported is not None:
+        supported.update(practical)
     risky = {i for i, loss in enumerate(losses) if loss >= 2}
     # Don't swap a likely sacrifice or forced loss for a vanishingly rare sideline.
     if sum(w for w, loss in zip(weights, losses) if loss < 2) < .15 * total:

@@ -468,7 +468,9 @@ def adjust(name, board, moves, weights, clock, *, control=None, extension=False)
     if name == "tal" and rows:
         pressure = FEATURES[name].index("king_pressure")
         attacks = {i for i, row in enumerate(rows) if row[pressure]}
-    weights, risky = exchange_weights(board, moves, weights, player=name, attacks=attacks)
+    supported = set() if extension else None
+    weights, risky = exchange_weights(board, moves, weights, player=name, attacks=attacks,
+                                      supported=supported)
     rapid = name == "tal" and control in (None, "rapid")
     weights, safe = finishes(board, moves, weights, clock, rapid=rapid)
     if rows is not None:
@@ -481,7 +483,7 @@ def adjust(name, board, moves, weights, clock, *, control=None, extension=False)
     focused = tactical_focus(board, moves, weights, safe, risky, clock,
                              bullet=bullet, tal_rapid=rapid)
     if extension and focused is weights and rows is not None and safe:
-        from .extension_intent import consider
-        return consider(name, board, moves, prior, weights, safe - risky,
-                        clock, bullet, recent(board))
+        from .extension_intent import express
+        return express(name, board, moves, prior, weights, safe - risky,
+                       clock, bullet, recent(board), supported & safe)
     return focused

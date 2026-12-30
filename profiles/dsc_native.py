@@ -22,7 +22,7 @@ from . import dsc_behavior as human
 from fastapi import FastAPI, Header, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import dsc_budget
+from . import dsc_budget, extension_intent
 from .dsc_maia_prior import optional_maia_prior, prior_requested as wants_prior
 from .dsc_middlegame import (MAX_TILT, STYLE_VERSION, TAL_MIN_PROB, StyleFeatures, move_features,
                              profile_config, style_score, tal_conditional_weight, TAL_CONDITIONAL_VERSION)
@@ -514,6 +514,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
                     bullet_history_max_plies=BULLET_HISTORY_PLIES if players else None,
                     bullet_revision=BULLET_REVISION if players else None,
                     tal_revision=TAL_REVISION if players else None,
+                    chrome_style_revision=extension_intent.STYLE_REVISION if players else None,
                     bullet_toby_ready=worker_ok,
                     practice_controls_version=1, session_cp_enabled=evaluator is not None,
                     human_behavior_version=1, human_timing_enabled=os.getenv("DSC_HUMAN_TIMING", "1") == "1",

@@ -32,6 +32,65 @@ def row(board, name, san):
 
 
 class Gameplay(unittest.TestCase):
+    def test_chrome_sacrifice_preference_requires_a_continuation(self):
+        board = chess.Board('8/6k1/4ppPr/p3q3/3p1Q2/P1p3R1/2P2P2/6K1 w - - 0 34')
+        moves = [board.parse_san(m) for m in ('Qxh6+', 'Qc1')]
+        prior = [.3, .7]
+        snapshot = board.fen(), list(board.move_stack)
+        def share(name, chrome, clock):
+            scores = play.adjust(name, board, moves, prior, clock, control='bullet', extension=chrome)
+            self.assertTrue(all(w > 0 for w in scores))
+            return scores[0] / sum(scores)
+        tal = share('tal', True, 30)
+        self.assertGreater(tal, share('tal', False, 30) + .1)
+        self.assertGreater(tal, share('hikaru', True, 30))
+        self.assertGreater(tal, share('tal', True, 2))
+        self.assertEqual((board.fen(), board.move_stack), snapshot)
+        # Without the pawn that will promote, the same queen check loses its case.
+        board.set_piece_at(chess.G6, chess.Piece(chess.PAWN, chess.BLACK))
+        self.assertAlmostEqual(share('tal', True, 30), share('tal', False, 30))
+        self.assertEqual(play.adjust('tal', board, moves, [0., 1.], 30,
+                                     control='bullet', extension=True)[0], 0.)
+
+    def test_chrome_motifs_are_color_symmetric(self):
+        from .extension_intent import motif
+        for name, fen, san, label in [
+            ('tal', 'r2r2k1/pbq1ppbp/1pn3p1/3P4/4P3/3B1N2/P3QPPP/1RBR2K1 b - - 0 15',
+             'Nd4', 'challenge king defender'),
+            ('tal', 'r4rk1/1bqnppbp/p2p1np1/1p3P2/4P2Q/2NB1N2/PPP3PP/R1B2RK1 w - - 1 13',
+             'fxg6', 'shelter break'),
+            ('tal', '3r1r1k/1p1nqppp/p3b3/4P3/4N3/P2B2Q1/1PP2RPP/R6K w - - 5 23',
+             'Ng5', 'opened attacking line'),
+            ('hikaru', 'rn3rk1/ppp2pbp/3p1qp1/8/2P1P3/2N5/PP2QPPP/R1B2RK1 w - - 0 11',
+             'Nd5', 'supported major-piece threat'),
+            ('hikaru', 'rn2k2r/pp3pp1/1q2pnp1/3p4/1bPN1B2/1PN1P3/P4PPP/R2Q1RK1 w kq - 1 12',
+             'Na4', 'defense with tempo'),
+            ('hikaru', '8/5pk1/P5p1/8/2Q5/2P3P1/5P2/3rqBK1 b - - 0 53',
+             'Rd2', 'seventh-rank invasion'),
+            ('hikaru', '8/3n4/4k2p/1Pp4p/p1N5/P5P1/5P2/4K3 w - - 5 47',
+             'b6', 'supported passer'),
+        ]:
+            board = chess.Board(fen)
+            move = board.parse_san(san)
+            mirror = chess.Move(chess.square_mirror(move.from_square), chess.square_mirror(move.to_square))
+            for b, m in ((board, move), (board.mirror(), mirror)):
+                self.assertTrue(b.is_legal(m))
+                after = b.copy()
+                after.push(m)
+                self.assertEqual(motif(name, b, after, m), label, san)
+
+    def test_chrome_hikaru_prefers_supported_tempo(self):
+        board = chess.Board('rn3rk1/ppp2pbp/3p1qp1/8/2P1P3/2N5/PP2QPPP/R1B2RK1 w - - 0 11')
+        moves = [board.parse_san(m) for m in ('Nd5', 'Be3')]
+        def prob(name, chrome, reverse=False):
+            ms, prior = (moves[::-1], [.7, .3]) if reverse else (moves, [.3, .7])
+            scores = play.adjust(name, board, ms, prior, 30, control='bullet', extension=chrome)
+            return scores[int(reverse)] / sum(scores)
+        gain = prob('hikaru', True) - prob('hikaru', False)
+        self.assertGreater(gain, .1)
+        self.assertGreater(gain, prob('tal', True) - prob('tal', False))
+        self.assertAlmostEqual(prob('hikaru', True), prob('hikaru', True, True))
+
     def test_chrome_remembers_a_live_target_only(self):
         from .extension_intent import live_memory, continuation
         b = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
