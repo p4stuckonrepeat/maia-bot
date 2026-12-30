@@ -1,0 +1,60 @@
+[Event "Chrome 6.11.0 replay: Hikaru"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "1"]
+[White "White"]
+[Black "Hikaru profile"]
+[Result "*"]
+[FEN "1q6/4Qpkp/4Rnp1/8/P1pP4/2P3P1/1r3PB1/6K1 b - - 0 38"]
+[SetUp "1"]
+
+{ Historical lead-in. The final choices compare the previous extension with Chrome 6.11.0 on identical inputs. Black has 15.4 seconds left. }
+38... Rb1+ 39. Bf1 Ng4 40. Re4 h5 41. d5 Qb6
+{ After Rb1+ and Ng4, the queen joins the attack on f2. The white pawn on d5 is already threatening to run. Played in the historical game. Probability 13.94% to 15.10%. }
+( 41... Rd1 { Alternative. Probability 18.39% to 15.45%. } ) *
+
+[Event "Chrome 6.11.0 replay: Hikaru"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "2"]
+[White "White"]
+[Black "Hikaru profile"]
+[Result "*"]
+[FEN "2rr1bk1/1p2qp2/2n1bnpp/p3p3/3pP3/PP1B1NNP/1BP2PP1/R2QR1K1 b - - 3 19"]
+[SetUp "1"]
+
+{ Historical lead-in. The final choices compare the previous extension with Chrome 6.11.0 on identical inputs. Black has 48.9 seconds left. }
+19... Bg7 20. Bc1 Nd7 21. Re2 Nc5 22. Ne1 Nxd3
+{ The knight moved to c5 last turn. The bishop is still on d3 after Ne1, so Black can carry through the exchange. Played in the historical game. Probability 17.10% to 24.97%. }
+( 22... a4 { Alternative. Probability 56.96% to 49.09%. } ) *
+
+[Event "Chrome 6.11.0 replay: Hikaru"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "3"]
+[White "White"]
+[Black "Hikaru profile"]
+[Result "*"]
+[FEN "8/1r6/3p1k2/2p5/2P1N3/8/8/2nK4 b - - 1 47"]
+[SetUp "1"]
+
+{ Historical lead-in. The final choices compare the previous extension with Chrome 6.11.0 on identical inputs. Black has 6.2 seconds left. }
+47... Ke5 48. Nc3 Kd4 49. Kc2 Kxc4 50. Ne4 Re7
+{ The rook attacks the knight on e4. This creates a counterthreat while the black knight on c1 is under attack. Alternative. Probability 19.46% to 21.93%. }
+( 50... Kd5 { Alternative. Probability 70.82% to 68.36%. } ) ( 50... Rb6
+{ Played in the historical game. Probability 6.79% to 6.79%. } ) *
+
+[Event "Chrome 6.11.0 replay: Tal"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "4"]
+[White "White"]
+[Black "Tal profile"]
+[Result "*"]
+[FEN "r3kb1r/3b3p/3ppp2/qN2n3/1p2P3/8/PPPBQ2P/R3KB1R b KQkq - 3 18"]
+[SetUp "1"]
+
+{ Historical lead-in. The final choices compare the previous extension with Chrome 6.11.0 on identical inputs. Both clocks are omitted in the Tal replay. }
+18... Rc8 19. Nd4 Nc4 20. Nb3 Qe5 21. Bxb4 Bh6
+{ The knight on c4 controls d2. The bishop joins the attack on d2 along h6-g5-f4-e3-d2 while White still has a king on e1. Alternative. Probability 16.62% to 24.62%. }
+( 21... Nxb2 { Played in the historical game. Probability 81.09% to 73.09%. } ) *
