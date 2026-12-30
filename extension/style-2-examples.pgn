@@ -1,0 +1,134 @@
+[Event "EU-chT (historical excerpt)"]
+[Site "Vienna"]
+[Date "1957.??.??"]
+[Round "2"]
+[White "Tal, Mihail"]
+[Black "Teschner, Rudolf"]
+[Result "*"]
+[FEN "1r1nk2r/3nbp1p/p1pp2pB/1pq5/4PP2/1B1Q3P/PP1N2P1/R4R1K w k - 5 20"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Tal Rapid with no clock labels. } 20. e5 d5
+21. f5 gxf5 22. Qxf5 Nf8 23. Ne4
+{ The knight attacks the queen from e4. After the pawn takes, Tal brings a rook to c1 with tempo on the queen. Estimated move probability before 30.32% and after 44.61%. }
+23... dxe4 24. Rac1 Qb6 25. Rcd1 *
+
+[Event "URS-ch25 (historical excerpt)"]
+[Site "Riga"]
+[Date "1958.??.??"]
+[Round "?"]
+[White "Tal, Mihail"]
+[Black "Kortschnoj, Viktor"]
+[Result "*"]
+[FEN "7r/6k1/2q1ppP1/p6P/3p2Q1/P1p3R1/2P2PK1/8 w - - 0 31"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Tal Rapid with no clock labels. } 31. Kg1
+Qd5 32. Qf4 Qe5 33. h6+ Rxh6 34. Qxh6+
+{ The queen takes the rook. Accepting pulls the king away from g7 and lets White push the passed pawn. Estimated move probability before 42.02% and after 57.03%. }
+34... Kxh6 35. g7 Qxg3+ *
+
+[Event "Capablanca mem (historical excerpt)"]
+[Site "Havana"]
+[Date "1963.??.??"]
+[Round "5"]
+[White "Tal, Mihail"]
+[Black "Perez Perez, Francisco Jose"]
+[Result "*"]
+[FEN "3rr1k1/1p2qppp/p3bn2/8/4P3/P1N3Q1/1PP1BRPP/R6K w - - 3 20"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Tal Rapid with no clock labels. } 20. e5
+Nd7 21. Ne4 Rf8 22. Bd3 Kh8 23. Nf6
+{ The knight clears the diagonal from d3 to h7. After either ...gxf6 or ...Nxf6, exf6 would attack the queen on e7. Black declined with ...h6. Estimated move probability before 7.59% and after 14.03%. }
+23... h6 24. Re1 Nc5 25. Rf4 *
+
+[Event "Hastings7374 (historical excerpt)"]
+[Site "Hastings"]
+[Date "1973.??.??"]
+[Round "10"]
+[White "Tal, Mihail"]
+[Black "Hartston, William R"]
+[Result "*"]
+[FEN "4nrk1/2qrbp1p/p1b1p1p1/1p2P3/3B4/2NBQ3/PPP3PP/4RR1K w - - 4 20"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Tal Rapid with no clock labels. } 20. Bb6
+Qc8 21. Ne4 Bxe4 22. Bxe4 h5 23. Qh6
+{ The queen joins the bishop on e4 in attacking the pawn on g6. The rook sacrifice on f7 follows on the next turn. Estimated move probability before 23.78% and after 30.08%. }
+23... Ng7 24. Rxf7 Rxf7 25. Bxg6 *
+
+[Event "World Cup (historical excerpt)"]
+[Site "Reykjavik"]
+[Date "1988.??.??"]
+[Round "?"]
+[White "Ribli, Zoltan"]
+[Black "Tal, Mihail"]
+[Result "*"]
+[FEN "rnbr2k1/p1q1ppbp/1p4p1/2p5/3P4/2PBPN2/P3QPPP/1RBR2K1 b - - 1 12"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Tal Rapid with no clock labels. } 12... Bb7
+13. e4 cxd4 14. cxd4 Nc6 15. d5 Nd4
+{ The knight hits the queen on e2 and the knight on f3. After the exchange, the bishop takes over the central outpost. Estimated move probability before 18.14% and after 28.12%. }
+16. Nxd4 Bxd4 17. Bc4 Be5 *
+
+[Event "Live Chess (historical excerpt)"]
+[Site "Chess.com"]
+[Date "2025.08.09"]
+[Round "-"]
+[White "Hikaru"]
+[Black "rezamahdavi2008"]
+[Result "*"]
+[FEN "rn1q1rk1/ppp2pbp/3p1np1/4p3/2PPP1b1/2N2N2/PP2BPPP/R1BQ1RK1 w - - 0 8"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Hikaru Bullet with 55.3 seconds left on the player clock. }
+8. dxe5 Bxf3 9. exf6 Bxe2 10. Qxe2 Qxf6 11. Nd5
+{ The c4 pawn supports the knight as it hits the queen on f6. The queen retreats and White brings a rook to d1. Estimated move probability before 47.67% and after 59.32%. }
+11... Qd8 12. Rd1 Nd7 13. Be3 *
+
+[Event "Live Chess (historical excerpt)"]
+[Site "Chess.com"]
+[Date "2025.08.09"]
+[Round "-"]
+[White "mitrabhaa"]
+[Black "Hikaru"]
+[Result "*"]
+[FEN "r1b1r1k1/ppq2pb1/5np1/2p1n3/2P1p2p/NP2P2P/PB2BPP1/R2QRNK1 b - - 2 16"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Hikaru Bullet with 50.0 seconds left on the player clock. }
+16... a6 17. Nb1 Rd8 18. Qc2 Bf5 19. Nc3 Nf3+
+{ The checking knight draws the g-pawn away. The e-pawn recaptures on f3, threatening the bishop on e2. Estimated move probability before 21.65% and after 30.74%. }
+20. gxf3 exf3 21. e4 fxe2 *
+
+[Event "Live Chess (historical excerpt)"]
+[Site "Chess.com"]
+[Date "2025.08.09"]
+[Round "-"]
+[White "Oleksandr_Bortnyk"]
+[Black "Hikaru"]
+[Result "*"]
+[FEN "8/5pk1/6p1/8/P4Q2/2P3P1/3q1P2/3r1BK1 b - - 2 50"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Hikaru Bullet with 5.0 seconds left on the player clock. }
+50... Qe1 51. Qc4 Rc1 52. a5 Rd1 53. a6 Rd2
+{ The rook on the second rank attacks f2. The white pawn on a6 is close to promotion, so this is a race. Estimated move probability before 30.39% and after 42.39%. }
+54. Qc5 Rd1 55. Qc4 Rd2 *
+
+[Event "Live Chess (historical excerpt)"]
+[Site "Chess.com"]
+[Date "2025.07.11"]
+[Round "-"]
+[White "Hikaru"]
+[Black "Arash_Tahbaz"]
+[Result "*"]
+[FEN "8/1p1n3k/3N3p/1Pp4p/p7/P5P1/5P2/4K3 w - - 0 44"]
+[SetUp "1"]
+
+{ Historical moves. The comparison uses Hikaru Bullet with 24.4 seconds left on the player clock. }
+44. Nxb7 Kg6 45. Nd6 Kf6 46. Nc4 Ke6 47. b6
+{ The knight on c4 backs the passer. The advance gives Black an immediate problem on the queenside. Estimated move probability before 29.09% and after 30.55%. }
+47... Kd5 48. Ne3+ Kc6 49. Nf5 *

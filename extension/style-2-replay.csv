@@ -1,0 +1,208 @@
+profile,position,seconds,previous favorite,played,gaining move,idea,before,after,reference loss cp
+hikaru,rn3rk1/ppp2pbp/3p1qp1/8/2P1P3/2N5/PP2QPPP/R1B2RK1 w - - 0 11,55.3,Be3,Nd5,Nd5,supported major-piece threat,0.47675,0.59324,0
+tal,1rb1R3/p7/5pk1/1ppB3p/7P/8/PP1K1P2/8 w - - 0 28,,Ke3,Ke3,Be6,coordinated king attack,0.48637,0.60993,0
+tal,4r3/pp1r1k2/2n5/4P2p/3p1P2/5pR1/PP1B1K2/4R3 b - - 1 34,,d3,h4,h4,coordinated king attack,0.2801,0.33413,15
+hikaru,2rq1rk1/3nbp1p/p1b1p1pP/3pP3/3P4/4PN1N/PR2BKP1/3Q3R b - - 6 27,41.6,f6,Bb5,Rb8,supported major-piece threat,0.15653,0.18584,74
+tal,2rb1rk1/1q1n1p1p/p2p1npQ/3b4/1p1B1P2/PN1B2R1/1PP3PP/4R1K1 b - - 7 23,,Bb6,Nc5,Re8,challenge king defender,0.32147,0.43512,17
+hikaru,1q6/4Qpk1/6p1/3P3p/P1p1R1n1/2P3P1/5P2/1r3BK1 b - - 0 41,15.4,Qb2,Qb6,Nf6,supported major-piece threat,0.16362,0.17186,293
+hikaru,1q6/4Qpk1/6p1/3P3p/P1p1R1n1/2P3P1/5P2/1r3BK1 b - - 0 41,15.4,Qb2,Qb6,Rb7,supported major-piece threat,0.18327,0.19901,117
+hikaru,1q6/4Qpk1/6p1/3P3p/P1p1R1n1/2P3P1/5P2/1r3BK1 b - - 0 41,15.4,Qb2,Qb6,Rb2,seventh-rank invasion,0.0196,0.02136,67
+hikaru,8/5pk1/4b1p1/r6p/3R3P/5BK1/6P1/8 b - - 4 48,28.1,Ra3,f6,Ra2,seventh-rank invasion,0.06635,0.08591,1
+tal,r4rk1/1p1b1pbp/p2ppp2/n6B/4PP2/qNN2R2/P1PQ2PP/5RK1 w - - 10 16,,f5,Rh3,Rg3,coordinated king attack,0.156,0.19435,125
+hikaru,r2r2k1/5pbp/p1bpqnp1/Pp2p3/1P2P3/2P5/2B2PPP/R1BQRNK1 w - - 0 20,47.0,Bg5,Bg5,Bb3,supported major-piece threat,0.42067,0.50774,18
+tal,8/3q1p2/pkp3pQ/2p1P2p/K1P4P/PP4P1/8/8 b - - 4 73,,Qe7,Qd8,Qd3,coordinated king attack,0.05119,0.06535,75
+tal,8/1r3pkp/p5p1/3Np3/p6q/5P2/1bBQ2KP/4R3 b - - 7 32,,a3,a3,Bd4,coordinated king attack,0.38806,0.47123,131
+hikaru,3R1bk1/1p3rpp/4p1n1/8/p1r1B3/P3BPP1/1P4KP/3R4 w - - 3 35,26.8,Rb8,Rb8,R1d7,seventh-rank invasion,0.08767,0.11668,151
+hikaru,3R1bk1/1p3rpp/4p1n1/8/p1r1B3/P3BPP1/1P4KP/3R4 w - - 3 35,26.8,Rb8,Rb8,R1d4,supported major-piece threat,0.12061,0.14724,41
+hikaru,4r3/5q1k/7p/1r1pp3/1p3p1Q/2nR1P1P/2P2BP1/4R1K1 b - - 1 38,32.7,d4,d4,e4,supported major-piece threat,0.33121,0.39289,13
+hikaru,3q2k1/r5p1/2n1prPp/3pBp1P/p2P4/2PPQP2/3K4/RR6 b - - 1 28,38.1,Rf8,Rf8,f4,supported major-piece threat,0.3513,0.45246,61
+tal,6rk/7p/6q1/1p1pN3/3P1b2/2P5/1P5P/4RQ1K b - - 3 31,,Qf6,Bxe5,Qc2,opened attacking line,0.17916,0.24269,530
+tal,3r1rk1/1pp1b1pp/p1p2p2/2nqpP2/2N3Q1/3P4/PPP2PPP/R1B2RK1 w - - 3 14,,Bh6,Re1,Bh6,coordinated king attack,0.40906,0.46786,0
+hikaru,8/4kp1p/1PP5/4q1p1/4P2P/r5P1/P4Q1K/4R3 w - - 0 40,12.5,hxg5,Rf1,Re3,supported major-piece threat,0.14203,0.14968,42
+hikaru,8/4kp1p/1PP5/4q1p1/4P2P/r5P1/P4Q1K/4R3 w - - 0 40,12.5,hxg5,Rf1,c7,supported passer,0.23514,0.30345,285
+hikaru,8/4kp1p/1PP5/4q1p1/4P2P/r5P1/P4Q1K/4R3 w - - 0 40,12.5,hxg5,Rf1,b7,supported passer,0.14236,0.14996,196
+tal,8/6k1/4ppPr/p3q3/3p1Q2/P1p3R1/2P2P2/6K1 w - - 0 34,,Qc1,Qxh6+,Qxh6+,compensated offer,0.42025,0.57025,139
+hikaru,5R2/1p4pk/8/7p/pB6/Pr3PPK/7P/8 w - - 2 45,16.6,f4,f4,Rf7,seventh-rank invasion,0.05204,0.0739,38
+hikaru,8/6p1/4pk2/R2p4/8/P3r3/6PK/8 w - - 1 48,17.2,a4,Kg1,Ra7,seventh-rank invasion,0.14403,0.20453,4
+hikaru,8/7p/7P/2n5/p2k2p1/P1N3R1/KP4P1/5r2 b - - 3 49,13.9,Nb3,Nd3,Rf2,seventh-rank invasion,0.01461,0.02074,361
+hikaru,r2r2k1/1pq2pb1/p4np1/2p1nb2/2P1p2p/1PN1P2P/PBQ1BPP1/R3RNK1 b - - 5 19,50.0,Nd3,Nf3+,Nf3+,compensated offer,0.21651,0.30744,0
+hikaru,8/3k3p/7P/2nP4/p2N2p1/P3R3/KP4P1/5r2 b - - 1 46,15.4,Rd1,Kd6,Rf2,seventh-rank invasion,0.03449,0.04897,103
+hikaru,rn2k2r/pp3pp1/1q2pnp1/3p4/1bPN1B2/1PN1P3/P4PPP/R2Q1RK1 w kq - 1 12,54.1,Ncb5,Rc1,Na4,defense with tempo,0.26824,0.34986,68
+hikaru,8/1R6/6kp/p3r3/2B5/1P5P/P2b1KP1/8 w - - 0 48,20.9,Rd7,Bd3+,Rb5,supported major-piece threat,0.16514,0.18122,88
+tal,r1b1k2r/2q1Bppp/p3p3/1p2P3/3Q4/5B2/PPP3PP/2Kn3R w kq - 0 16,,Bd6,Bd6,Bc6+,coordinated king attack,0.21486,0.23689,242
+tal,r2r2k1/pbq1ppbp/1pn3p1/3P4/4P3/3B1N2/P3QPPP/1RBR2K1 b - - 0 15,,Ne5,Nd4,Nd4,challenge king defender,0.18139,0.28115,6
+tal,r2q1rk1/pb1nbpp1/1p2pn1p/2pp4/2PP3B/2NBPN2/PP2QPPP/R4RK1 w - - 0 11,,Rfd1,Rfd1,Bxf6,challenge king defender,0.06959,0.08647,36
+tal,r4rk1/pbqn1ppp/1p2pn2/8/3P4/P1PB1N2/3BQPPP/R4RK1 b - - 4 14,,Rfe8,Nd5,Ng4,coordinated king attack,0.05503,0.07214,107
+hikaru,3r4/1p2rpbk/3p1qpp/p2B4/1n2PP2/1P5P/P2Q1BP1/3RR1K1 w - - 3 27,37.2,Bc4,Bc4,Bd4,supported major-piece threat,0.13327,0.15888,542
+tal,2b2rk1/1p1qpp2/5bp1/r6p/8/1Q1PBBP1/4PP1P/1RR3K1 w - - 0 20,,Bxb7,Bh6,Bh6,challenge king defender,0.01804,0.02796,10
+tal,r3b1k1/2q3pp/2p1p2r/p1npPp2/5P2/1P2R1Q1/P1PNB1PP/3R3K b - - 1 21,,Qe7,Rd8,Ne4,challenge king defender,0.14557,0.19732,2
+hikaru,r7/1R5p/2p1K1pk/8/2Bb4/1P6/8/8 b - - 18 51,12.8,c5,Ra7,Ra7,supported major-piece threat,0.20152,0.26763,11
+hikaru,2r3k1/pp4p1/6p1/q2np3/3N4/2P2Q2/PP3PP1/K6R w - - 0 26,33.0,Nb3,Qh3,Rh8+,compensated offer,0.12231,0.17368,207
+tal,3r1r1k/1p1nqppp/p3b3/4P3/4N3/P2B2Q1/1PP2RPP/R6K w - - 5 23,,Re1,Nf6,Nf6,compensated offer,0.07586,0.14034,0
+hikaru,1k3r2/1pp5/p7/5pQB/2qnp3/7P/P4PP1/3R3K b - - 5 36,29.5,c5,Nc6,Rg8,supported major-piece threat,0.2055,0.24755,174
+hikaru,1k3r2/1pp5/p7/5pQB/2qnp3/7P/P4PP1/3R3K b - - 5 36,29.5,c5,Nc6,Ne6,supported major-piece threat,0.20971,0.25234,0
+tal,r2q1rk1/3bbppp/p2p1n2/1pp5/1n1PP3/1B3N2/PP3PPP/R1BQRNK1 w - - 0 13,,a3,a3,e5,challenge king defender,0.12627,0.16168,17
+hikaru,2rqr1k1/1b3pbp/1pp2np1/p2pB3/Q2P4/P1N1P2P/1P2BPP1/2RR2K1 b - - 0 16,47.3,Bf8,Nd7,b5,supported major-piece threat,0.21258,0.24067,0
+hikaru,2r2r1k/pp3pbp/2n1p3/3p4/3Pp2q/2P1N3/PP3PQ1/R1BBRK2 w - - 4 21,47.0,Ke2,Ke2,Qg4,supported major-piece threat,0.19599,0.23183,238
+hikaru,2r2r1k/pp3pbp/2n1p3/3p4/3Pp2q/2P1N3/PP3PQ1/R1BBRK2 w - - 4 21,47.0,Ke2,Ke2,Qg3,supported major-piece threat,0.26661,0.35077,158
+hikaru,3r4/8/bk5p/8/5r2/KP1p3P/R5R1/8 b - - 4 61,3.9,Rd6,Rc8,Bb7,supported major-piece threat,0.19457,0.24776,0
+hikaru,2rqr1k1/1b1n1pbp/1pp2np1/p2pN3/Q2P1B2/P1N1P2P/1P2BPP1/2RR2K1 b - - 0 15,48.0,Nf8,Nxe5,b5,supported major-piece threat,0.25081,0.34392,0
+hikaru,r4rk1/6p1/1R1Qp1Pp/n2p3P/3P1B2/p1PPKP2/6q1/R7 b - - 0 36,29.4,a2,Kh8,Rad8,supported major-piece threat,0.1409,0.16325,0
+hikaru,r1br2k1/1pq2pb1/p4np1/2p1n3/2P1p2p/1P2P2P/PBQ1BPP1/RN2RNK1 b - - 3 18,51.0,Bf5,Bf5,Nd3,supported major-piece threat,0.407,0.48922,1
+hikaru,r1q2rk1/p3bppp/bp2pn2/8/1nPP4/5NP1/1B1N1PBP/2RQR1K1 w - - 1 19,47.1,Qb3,Ne5,Ne5,supported major-piece threat,0.39903,0.51903,0
+tal,r4rk1/qp1b4/p1p1nn1p/3pNpp1/1P1P4/P5P1/1B3PBP/2RQ1RK1 w - - 2 24,,Qd3,Re1,Nxd7,challenge king defender,0.07339,0.08749,108
+hikaru,r2q2k1/2p1ppb1/2p3p1/2B1Pb1p/2P5/1P3N1P/P3QPP1/4R1K1 w - - 0 24,40.5,Nd4,Rd1,Rd1,supported major-piece threat,0.44627,0.54221,0
+hikaru,r4rk1/pp3pbp/1q2b1p1/2NnP3/5P2/2P1pN1P/PP4P1/R2RQBK1 w - - 1 21,42.5,b4,b4,Na4,defense with tempo,0.18951,0.23974,84
+tal,r1bq3r/2pp1kbp/p1p3p1/5n2/B4P2/8/PPP3PP/RNBQR1K1 w - - 2 12,,Nd2,Nc3,Bb3+,coordinated king attack,0.16452,0.18971,74
+tal,r1bq3r/2pp1kbp/p1p3p1/5n2/B4P2/8/PPP3PP/RNBQR1K1 w - - 2 12,,Nd2,Nc3,g4,challenge king defender,0.18557,0.24188,5
+tal,r4rk1/ppq3pp/4p3/1QB1b3/2P2p2/3P3P/PP3PP1/R4RK1 b - - 0 18,,Rf5,Rf5,f3,shelter break,0.07151,0.1161,392
+tal,5rk1/1R2Rpp1/3N2b1/3P3p/8/4KPP1/1Pr4P/8 w - - 5 36,,Re8,h4,Re8,opened attacking line,0.2966,0.33763,45
+tal,5rk1/1R2Rpp1/3N2b1/3P3p/8/4KPP1/1Pr4P/8 w - - 5 36,,Re8,h4,Ne8,coordinated king attack,0.05489,0.06253,7
+tal,8/5p1k/4p1pn/p1p1P2p/2P2P1P/PRb3PB/3pr3/5R1K b - - 1 63,,Re1,Re1,Bd4,coordinated king attack,0.18653,0.25587,13
+tal,2kr3r/1b1n1P1p/p3p1p1/1p6/2q1B2Q/P1N5/1PP2RPP/3R2K1 b - - 0 23,,Bxe4,Rhf8,Bxe4,coordinated king attack,0.24477,0.27861,60
+hikaru,1kr5/1pp5/p1n3B1/5p2/4p3/7P/P4qP1/Q4R1K b - - 1 40,26.0,Qe2,Qg3,Qg3,defense with tempo,0.17326,0.23003,118
+tal,5rk1/3nbrpp/p1qn4/1p2p3/8/2N2N2/PPPBQ1PP/4RR1K w - - 7 20,,Qd3,Bc1,Nxe5,opened attacking line,0.17764,0.22457,386
+hikaru,3r4/ppb2kp1/2p2pp1/8/1P2P1nP/P2r2P1/2R1NPK1/2B2R2 w - - 2 24,40.0,b5,b5,Nf4,supported major-piece threat,0.14798,0.18273,98
+hikaru,r6r/p4kbp/2pB2p1/2P2q2/2p4Q/2N5/PP3P1P/R5K1 b - - 2 24,35.7,Rhe8,Rhe8,Bf6,supported major-piece threat,0.17124,0.19265,82
+hikaru,r6r/p4kbp/2pB2p1/2P2q2/2p4Q/2N5/PP3P1P/R5K1 b - - 2 24,35.7,Rhe8,Rhe8,g5,supported major-piece threat,0.15679,0.176,162
+tal,2r1kb1r/3b3p/3ppp2/4q3/1Bn1P3/1N6/PPP1Q2P/R3KB1R b KQk - 0 21,,Nxb2,Nxb2,Bh6,coordinated king attack,0.24615,0.31615,72
+tal,r2r2k1/pp1bbppp/1qn1p3/8/8/1PB1PNP1/P4PBP/2RQ1RK1 w - - 2 15,,Qe2,Ne5,Qc2,coordinated king attack,0.07749,0.10182,61
+hikaru,1Q6/4rk2/p2P2p1/8/3BP1bq/P5N1/5PB1/6K1 b - - 0 49,11.4,Rd7,Re8,Re8,defense with tempo,0.24978,0.31295,258
+hikaru,3rr1k1/5ppp/3q4/p2p4/2nB4/P1Q1PP2/1R4PP/1R4K1 w - - 7 26,44.0,Rb3,Rb7,Rb7,seventh-rank invasion,0.32385,0.41858,28
+tal,r1b2rk1/pp3p1p/1np2np1/6N1/5P1q/7P/PPQBP1B1/R4RK1 w - - 3 21,,e4,e4,Qc3,challenge king defender,0.11394,0.13751,105
+tal,r3r1k1/pp3pb1/3p2pp/2pPn3/2P4q/1P1BB2P/P4PP1/1R1Q1RK1 b - - 0 18,,Re7,Nxd3,Nxd3,coordinated king attack,0.27999,0.34571,42
+hikaru,8/5pk1/P5p1/8/2Q5/2P3P1/5P2/3rqBK1 b - - 0 53,5.0,Ra1,Rd2,Rd2,seventh-rank invasion,0.30394,0.42394,6
+hikaru,2r2r2/pp4b1/1q1kp3/3pn1BQ/3n3P/3B4/PP3PP1/1R3RK1 w - - 3 23,46.3,Rbd1,Rbd1,Qh7,defense with tempo,0.19583,0.26345,
+hikaru,1k1q4/1p3Q2/1r1Np3/p1n1P3/3pP3/2bP3P/6PB/5RK1 b - - 6 28,34.8,a4,a4,Rb2,seventh-rank invasion,0.03037,0.04313,
+hikaru,8/2r5/2Nr1b1k/2RP4/4pRp1/1p2P3/1P4K1/8 b - - 5 52,16.5,Bxb2,Bxb2,Bg5,supported major-piece threat,0.14733,0.15974,
+hikaru,8/8/1R2b1pk/4p3/7p/p2p1P1P/5KP1/8 b - - 0 47,20.7,a2,Bc4,a2,supported passer,0.40918,0.46084,
+hikaru,r2q1rk1/pppb1p2/3pnbpB/1P1Np3/P1P5/3P2P1/4PPB1/1RQ1K2R b K - 3 18,44.5,Re8,Re8,Bg5,supported major-piece threat,0.29036,0.34743,
+hikaru,1r3rk1/3qbp1p/6p1/1p2P3/p2BB3/Pb2PQ2/5PPP/R1R3K1 w - - 0 21,42.3,h3,Bc5,Bc6,supported major-piece threat,0.18275,0.24376,
+hikaru,r4rk1/2p3b1/1p1p2pp/p1nPp3/2P1P1q1/2N2NP1/PP1Q1PK1/R6R w - - 2 22,44.3,Qe3,Qe3,Nh2,supported major-piece threat,0.32669,0.42552,
+hikaru,r4rk1/1Rp2pbp/2n1p1p1/2N1P3/1npP4/q1N2Q2/3BBPPP/4K2R w K - 3 20,34.5,O-O,O-O,Nb5,supported major-piece threat,0.19481,0.25134,
+tal,1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23,,Rac1,Ne4,Ne4,compensated offer,0.30324,0.44606,
+hikaru,3r1r2/1pq3pk/1n3n1p/1Pp1p3/p1P5/P4NP1/3NQP1P/R2R2K1 w - - 0 25,50.7,Ne4,Qxe5,Qxe5,supported major-piece threat,0.23329,0.28871,
+tal,6r1/p1qbpkrp/3p1pp1/1p3P2/3BP2P/6R1/P1P1QRP1/6K1 w - - 0 29,,Rc3,e5,h5,shelter break,0.19421,0.2497,
+tal,r2qr3/3b1pbk/p1np1npp/1p2p3/3PP3/1P2BNNP/P1B2PP1/R1Q1R1K1 w - - 1 20,,Qd2,Qd2,dxe5,challenge king defender,0.06128,0.08635,
+hikaru,rr4k1/3q1ppp/4p1b1/2Rp4/3P4/2B5/1P2QPPP/4R1K1 b - - 2 23,48.4,h6,Ra2,Ra2,seventh-rank invasion,0.0489,0.06944,
+tal,r2q1rk1/1bpnbpp1/p2p1n1p/1p2p1B1/3PP3/1BP2N1P/PP1N1PP1/R2QR1K1 w - - 0 13,,Bh4,Bh4,Bxf6,challenge king defender,0.30223,0.37223,
+tal,r4rk1/p2p1ppp/1q2p1n1/2b1P3/R4B2/1N3QP1/1PP2PKP/5R2 b - - 6 17,,Rac8,Rac8,Nxf4+,challenge king defender,0.12128,0.16608,
+hikaru,3q4/pk3r1p/1pp2P2/3b1Q2/1P6/P1BP3P/1KP5/4R3 b - - 4 33,20.1,Rd7,Rd7,Qc8,supported major-piece threat,0.10818,0.13364,
+hikaru,3q4/pk3r1p/1pp2P2/3b1Q2/1P6/P1BP3P/1KP5/4R3 b - - 4 33,20.1,Rd7,Rd7,Qd7,supported major-piece threat,0.09511,0.11611,
+tal,r4rk1/1bqnppbp/p2p1np1/1p3P2/4P2Q/2NB1N2/PPP3PP/R1B2RK1 w - - 1 13,,Bh6,Bh6,fxg6,shelter break,0.12218,0.19495,
+tal,4rrk1/5ppp/p1pb4/1p1n4/3P2b1/1BPQB1Pq/PP3P1P/RN2R1K1 w - - 5 17,,Nd2,Nd2,Bxd5,coordinated king attack,0.15677,0.23763,
+tal,2b1r1k1/1p2rpb1/1qpp1np1/p1n4p/2P1PP2/1PN1RBPP/P1NQ3K/B3R3 b - - 5 29,,Qa7,Be6,h4,shelter break,0.04979,0.07035,
+tal,3r3r/5p2/2PN1qk1/2Q4p/6p1/4P1P1/5PP1/5RK1 w - - 1 34,,Rd1,Rd1,Ne4,challenge king defender,0.23982,0.27196,
+hikaru,2r2rk1/pp1n1pbp/1qn1p1p1/2ppP3/3P4/2PBB1QP/PP2NPP1/1R3RK1 w - - 8 15,51.7,h4,h4,dxc5,supported major-piece threat,0.08975,0.11244,
+tal,r2q1b1r/1n1k1ppp/p2p1n2/3P2B1/1p1N4/8/PPP2PPP/R2QR1K1 w - - 1 15,,c3,c3,Nc6,challenge king defender,0.40491,0.535,
+hikaru,3rr3/1p1N1Qbk/2p3p1/2P1p1qp/1P2P3/8/3R1PP1/3R2K1 b - - 1 37,26.4,Kh6,Kh6,Re7,supported major-piece threat,0.35155,0.44913,
+hikaru,3rr3/1p1N1Qbk/2p3p1/2P1p1qp/1P2P3/8/3R1PP1/3R2K1 b - - 1 37,26.4,Kh6,Kh6,Qf4,supported major-piece threat,0.09682,0.10562,
+hikaru,r1bq1rk1/pp6/2p3pp/3nppN1/2PPN1nQ/1B6/PP4PP/R4RK1 b - - 0 17,39.0,Nde3,fxe4,Nde3,defense with tempo,0.2913,0.32995,
+hikaru,r1bq1rk1/pp6/2p3pp/3nppN1/2PPN1nQ/1B6/PP4PP/R4RK1 b - - 0 17,39.0,Nde3,fxe4,hxg5,supported major-piece threat,0.12183,0.12875,
+hikaru,r1b2rk1/pp4bp/2nqp1p1/2pp2B1/N3P3/1P1P1N2/1PP3PP/R3QRK1 w - - 5 15,52.4,Qh4,Nb6,e5,supported major-piece threat,0.0968,0.11529,
+tal,3r1r2/5pkp/pq4p1/1p2n3/2pNb2N/2P5/PP1Q2PP/R4R1K w - - 0 22,,Qf4,Qf4,Qg5,challenge king defender,0.14055,0.18135,
+hikaru,2r2rk1/pb1n1pp1/1p2pq1p/8/3PPQ2/3B1N1P/P4PP1/3RR1K1 w - - 3 17,54.4,Qg3,Qg3,Qd6,defense with tempo,0.19187,0.24006,
+tal,2rq1rk1/1p1bbppp/p1n2n2/1B1pN3/3P1B2/2N5/PP3PPP/R2QR1K1 w - - 0 13,,Ba4,Nxc6,Nxd7,challenge king defender,0.13171,0.15663,
+tal,2rq1rk1/1p1bbppp/p1n2n2/1B1pN3/3P1B2/2N5/PP3PPP/R2QR1K1 w - - 0 13,,Ba4,Nxc6,Bd3,coordinated king attack,0.1951,0.2398,
+hikaru,3r1rk1/1p3ppp/p1q1pnb1/8/1PP5/P1Q1B2P/4BPP1/R2R2K1 b - - 1 21,46.0,Nd5,Nd5,Ne4,supported major-piece threat,0.26084,0.34568,
+hikaru,1r1n1rk1/Rppqnpb1/3pb1pp/1P2p3/2P5/2NP1NP1/1B2PPBP/3Q1RK1 b - - 6 15,52.7,Bh3,f5,Nc8,supported major-piece threat,0.25329,0.31455,
+tal,8/5Rpk/4r2p/1pp1N2n/3p1P2/3P2P1/1PnB2K1/8 b - - 0 33,,Ne3+,Ne3+,Ne3+,coordinated king attack,0.45967,0.5279,
+tal,r1b4r/1p2kppp/p3p3/2b5/8/3BPN2/PP2KPPP/R6R b - - 3 15,,Bd6,Bd6,Rd8,coordinated king attack,0.07615,0.10206,
+tal,8/p5k1/1p1N4/2p5/P4q2/6p1/1P4B1/3R3K b - - 1 41,,Qh6+,Qh6+,Qh6+,coordinated king attack,0.34776,0.37834,
+tal,8/p5k1/1p1N4/2p5/P4q2/6p1/1P4B1/3R3K b - - 1 41,,Qh6+,Qh6+,Qh4+,coordinated king attack,0.18701,0.20603,
+tal,5rk1/p4ppp/Qp2p3/8/2Pb4/5BP1/P2q1P1P/5RK1 b - - 2 21,,g6,g6,Qd3,challenge king defender,0.14089,0.17823,
+hikaru,r2r2k1/p3pp1p/2Qq2p1/8/4P2P/1P6/2R2PP1/R5K1 b - - 0 23,47.5,Qe5,Qd3,Qd4,supported major-piece threat,0.23457,0.26964,
+hikaru,k2r3r/p2qp3/1p1p3p/2nP1pp1/2PN3P/Q3B1n1/P3P1K1/1R6 b - - 1 27,32.2,f4,f4,Qa4,supported major-piece threat,0.27613,0.30903,
+hikaru,2b2q2/6pk/2r2p1p/1pN1pP2/pP1pP1PP/3P2K1/Q1R5/8 w - - 3 45,22.3,g5,Ne6,Ne6,supported major-piece threat,0.09161,0.10481,
+hikaru,2b2q2/6pk/2r2p1p/1pN1pP2/pP1pP1PP/3P2K1/Q1R5/8 w - - 3 45,22.3,g5,Ne6,Qd5,supported major-piece threat,0.19203,0.25919,
+hikaru,1r1qrbk1/5p1p/pN4p1/Pb1Ppn2/8/1Q3P1P/1P3BP1/3RR1K1 b - - 2 25,45.1,Bd6,Nd4,Nd4,supported major-piece threat,0.35099,0.45528,
+hikaru,rn2qb1r/1p1kp3/p1p1b1pB/3pP3/3P4/3B4/PPPQNPP1/2KR3R b - - 6 17,45.2,Qf7,Kc7,Bxh6,supported major-piece threat,0.1328,0.15358,
+hikaru,4r1k1/p1Q2p2/1p4p1/1P3b2/P2q3p/3p3P/3R1PP1/3R3K b - - 1 34,37.8,Qxa4,Qxa4,Re2,seventh-rank invasion,0.08041,0.11418,
+tal,4rq2/1r4bk/p2p1pRp/2pP1P2/1pP1PQ2/5P2/PP6/1K1B3R w - - 1 30,,Ba4,Ba4,Rg2,coordinated king attack,0.10289,0.13225,
+tal,8/pp3p2/6p1/PP4n1/1r3kP1/4RP2/4K3/3B4 w - - 1 62,,Rb3,Rb3,Re7,coordinated king attack,0.08912,0.11779,
+hikaru,3q2k1/3n1r1p/r2p2pQ/p2PpNP1/1p2P1N1/5P2/Pn2K2R/6R1 b - - 1 26,38.0,Qc7,Qc8,Qb6,supported major-piece threat,0.13485,0.15109,
+tal,r7/3p3p/2kN4/8/2P5/5PP1/rP1RP2P/6K1 w - - 1 32,,Kf2,Nb5,Nf7,opened attacking line,0.09489,0.11501,
+tal,r7/3p3p/2kN4/8/2P5/5PP1/rP1RP2P/6K1 w - - 1 32,,Kf2,Nb5,Nb5,opened attacking line,0.25334,0.30274,
+tal,r7/3p3p/2kN4/8/2P5/5PP1/rP1RP2P/6K1 w - - 1 32,,Kf2,Nb5,Ne4,opened attacking line,0.25396,0.30355,
+tal,r2qr1k1/1b1n1ppp/pp2pn2/8/PbBP1B2/2NQ1N2/1P3PPP/2R2RK1 w - - 4 14,,Rfd1,Rfd1,Ne5,coordinated king attack,0.06714,0.0879,
+hikaru,8/6k1/3Np3/p6R/8/PP4rp/KP3r2/8 b - - 2 47,20.8,Rgg2,Rgg2,h2,supported passer,0.29418,0.32365,
+hikaru,r2q1rk1/pb2bppp/1p2p3/2p5/4PP2/2N1BR2/PPP3PP/R3Q1K1 w - - 1 14,53.3,Rh3,Rd1,Rd1,supported major-piece threat,0.17553,0.19487,
+tal,1r1q1rk1/2pn1ppp/p2p4/n3p3/Pp2P3/1B1PN1QP/1PP2PP1/R3R1K1 w - - 1 17,,Bd5,Bc4,Nf5,coordinated king attack,0.10113,0.13353,
+hikaru,8/3n4/4k2p/1Pp4p/p1N5/P5P1/5P2/4K3 w - - 5 47,24.4,Kd2,b6,b6,supported passer,0.29086,0.30553,
+hikaru,r2q1b1r/1ppk2p1/p3pnB1/3p3p/3PPBnP/2N2Q2/PPP2P2/2KR3R b - - 0 14,47.2,c6,c6,dxe4,supported major-piece threat,0.17391,0.21593,
+hikaru,4r3/pq2pk2/3pnpp1/3N3p/2R4P/1P1Q2P1/P3PP2/6K1 w - - 2 31,38.2,b4,b4,Rb4,supported major-piece threat,0.13745,0.18084,
+tal,3r4/1p3pk1/2p1bR1n/p3p1r1/2P5/1PK1N3/P1B4P/5R2 b - - 12 38,,Rd4,Rh5,b5,coordinated king attack,0.16568,0.20766,
+hikaru,r4rk1/pp2qppp/2p1pn2/8/4QB2/2P3PP/PPP2P2/R2R2K1 w - - 5 15,53.2,Qe2,Qe2,Qb4,defense with tempo,0.17614,0.23603,
+tal,r2q1rk1/pb1n1ppp/1p2pn2/8/1bBN4/2N1P3/PP1BQPPP/R2R2K1 b - - 0 12,,Ne5,Qb8,Qb8,coordinated king attack,0.18682,0.23082,
+hikaru,4r2k/pb2rq1p/1p3pnB/2pP4/2P5/2P2NPB/P4Q1P/5RK1 w - - 8 27,39.5,Ng5,Bg4,Be6,supported major-piece threat,0.31982,0.35534,
+tal,r1b2q2/p2nNk1p/1p1p2p1/2pP4/2P5/2Q3P1/PP3PBP/4R1K1 w - - 4 27,,Bh3,Bh3,Nxc8,opened attacking line,0.40767,0.47767,
+hikaru,3k4/8/R7/P7/1B4p1/3rnpK1/1P6/8 w - - 3 71,10.9,Rd6+,Rf6,Rd6+,supported major-piece threat,0.23372,0.26905,
+tal,4n3/6pp/p1kbp3/1p4PP/1P1BP1K1/3N4/P7/8 b - - 0 57,,Kd7,Be7,g6,coordinated king attack,0.4055,0.46284,
+hikaru,4rbk1/1q3p2/p2np1p1/n2pNb2/N2P1BP1/1P2PP2/1Q2B3/2R3K1 b - - 0 24,22.1,f6,g5,Nxb3,supported major-piece threat,0.23921,0.30114,
+hikaru,5k2/1p1r1pp1/p1p5/N6p/3P3P/1P4P1/1Pn2P2/3R1K2 b - - 7 32,37.6,Nxd4,Rxd4,Rxd4,supported major-piece threat,0.08208,0.10588,
+hikaru,2r2r2/pbqnbppk/1pn1p2p/2p1P2P/3p1BN1/3P1NP1/PPP2PB1/R2QR1K1 w - - 0 16,53.6,Qd2,Qd2,Nf6+,compensated offer,0.09061,0.12867,
+tal,r4rk1/1p1b1pp1/2p4p/p2p2q1/3P4/P1RBP3/1P3PPP/3Q1RK1 b - - 3 15,,Bg4,Rfe8,Bh3,coordinated king attack,0.03843,0.05528,
+hikaru,r2qk2r/1b1n1p1p/1n1Q1bpP/p2P2N1/4BP2/4B3/PpP1N1P1/1K1R3R b kq - 0 22,39.9,Nc4,Nc4,Be7,supported major-piece threat,0.12433,0.14572,
+hikaru,2b2rk1/5q2/p2p4/2pQb3/2P1P3/Pp1BP3/1P4p1/2KN2R1 b - - 3 39,18.2,Bh3,Bh3,Be6,supported major-piece threat,0.21463,0.24095,
+tal,6k1/1p4pp/p3p3/3n1p2/P4B2/3BP3/2rn1PPP/3R2K1 b - - 2 23,,Ra2,Ra2,Nxf4,coordinated king attack,0.09248,0.13796,
+tal,3r3r/kb3p2/p4p1p/3p4/N4P2/1R1Bb3/P1P3PP/5R1K b - - 3 22,,Bc6,Rb8,Rhg8,coordinated king attack,0.21782,0.27307,
+tal,3r3r/kb3p2/p4p1p/3p4/N4P2/1R1Bb3/P1P3PP/5R1K b - - 3 22,,Bc6,Rb8,d4,opened attacking line,0.0936,0.13224,
+tal,2q1nrk1/3rbp2/pB2p1p1/1p2P2p/4B3/4Q3/PPP3PP/4RR1K w - - 0 23,,Qf3,Qh6,Qh6,coordinated king attack,0.23779,0.30082,
+hikaru,4r1k1/pq2p3/3pnpp1/3N3p/2R4P/1P4P1/P2QPP2/6K1 w - - 0 30,43.5,e4,Qd3,Rb4,supported major-piece threat,0.1509,0.20542,
+hikaru,r1b2k1r/pp3Nbp/2n2np1/4p3/2Bq1B2/2N2Q2/PP3PPP/R3R1K1 w - - 1 15,47.9,Nxe5,Nxe5,Bxe5,supported major-piece threat,0.10669,0.13794,
+tal,8/p4k1p/1p6/1N3p2/1P2pP2/P3P3/bnB2K1P/8 b - - 3 37,,a6,a6,Bc4,coordinated king attack,0.0839,0.10467,
+hikaru,4rk2/N4pp1/1p6/2p3p1/4b3/8/PP4PP/3R2K1 w - - 0 27,39.1,Nb5,Nb5,Rd7,seventh-rank invasion,0.02274,0.03229,
+hikaru,r5k1/1b2qpb1/2p1nnpp/1p2p3/4P3/2NB1NBP/1PP1QPP1/4R1K1 b - - 3 19,49.2,Nh5,Nd7,Nf4,supported major-piece threat,0.2749,0.30885,
+hikaru,5r1q/p2k4/b1p1p3/2p1b1B1/4pnQ1/3PN3/PPPK1PP1/2R5 b - - 1 24,36.2,exd3,Bxb2,Bxb2,supported major-piece threat,0.23168,0.29168,
+hikaru,2r2k2/4bpp1/4p2p/8/1p2N1P1/1P6/P4P1P/3R2K1 w - - 2 26,37.6,Kg2,Rd2,Rd7,seventh-rank invasion,0.14972,0.2126,
+tal,2Nrk3/6pp/p1R3b1/3p2P1/4n2P/1P5B/P1P5/2K5 b - - 0 32,,d4,d4,Nf2,opened attacking line,0.42125,0.56743,
+hikaru,3r1rk1/1pq2pb1/p1n1b1pp/4p3/8/1NP1B2P/PPB1QPP1/3RR1K1 w - - 4 23,44.5,Nc5,Nc5,Bc5,supported major-piece threat,0.22929,0.24498,
+tal,2kr4/1p5p/p1prp3/2q3p1/2P5/1P6/P1Q3PP/R4R1K b - - 0 23,,h5,R8d7,Rd2,coordinated king attack,0.32247,0.40753,
+hikaru,3r4/p4k1p/1p3ppP/3P4/7R/1P1R4/4rPP1/6K1 b - - 0 31,30.3,Re5,Re5,g5,supported major-piece threat,0.20326,0.25156,
+hikaru,6r1/8/2N5/8/8/4nP2/3kb1PR/6K1 b - - 6 59,13.2,Bxf3,Rc8,Nf1,supported major-piece threat,0.13979,0.15375,
+hikaru,2rqk1r1/3npp2/p2p2p1/1p1P2Pn/3Q4/5P1N/PPP3B1/1K1R3R b - - 0 18,46.5,Qb6,Qb6,Rc4,supported major-piece threat,0.28828,0.32351,
+hikaru,3r3k/7p/6p1/2r5/p7/2q2B2/P1p1QPPP/2R1R1K1 w - - 6 37,24.2,h4,Qe7,Qe7,supported major-piece threat,0.28593,0.35963,
+tal,r2q1rk1/pp5p/1bp2np1/3pNn2/7B/2PQ4/PP1N1PPP/4RRK1 w - - 1 19,,Bg5,Bg5,Bxf6,challenge king defender,0.37006,0.51062,
+hikaru,4rk2/5pp1/1pb5/1Np3p1/8/8/PP4PP/3R2K1 w - - 2 28,37.9,Nc3,Nc3,Nc7,defense with tempo,0.03626,0.04787,
+hikaru,4rk2/5pp1/1pb5/1Np3p1/8/8/PP4PP/3R2K1 w - - 2 28,37.9,Nc3,Nc3,Na7,defense with tempo,0.06687,0.08727,
+hikaru,r6k/pb2rq1p/1p3pnB/2pP4/2P5/2P2NPB/P4Q1P/R5K1 w - - 6 26,40.3,Rf1,Rf1,Be6,supported major-piece threat,0.17843,0.21011,
+hikaru,5krr/pbpq1p2/3p1p1p/2pPP2Q/2Pp1P2/3B4/PP4PP/4RRK1 w - - 3 20,46.6,exf6,e6,Bf5,supported major-piece threat,0.1883,0.22781,
+hikaru,5krr/pbpq1p2/3p1p1p/2pPP2Q/2Pp1P2/3B4/PP4PP/4RRK1 w - - 3 20,46.6,exf6,e6,e6,supported major-piece threat,0.29589,0.35961,
+tal,5bk1/5p2/p6p/1p1P4/4pPp1/2P3P1/1PK1Q2P/q4B2 b - - 1 47,,f5,f5,b4,shelter break,0.16773,0.21622,
+tal,r3kb1r/2pbq1pp/p2p1n2/np2p3/4N3/1B1PBN2/PPP1QPPP/R4RK1 w kq - 2 12,,Nfg5,Bd2,Nxf6+,challenge king defender,0.1288,0.14204,
+tal,r3kb1r/2pbq1pp/p2p1n2/np2p3/4N3/1B1PBN2/PPP1QPPP/R4RK1 w kq - 2 12,,Nfg5,Bd2,Nfg5,coordinated king attack,0.25757,0.27806,
+tal,8/p5r1/8/3pp3/1P1k1p1R/6Pp/P3KP2/8 b - - 0 43,,Rc7,Rc7,e4,coordinated king attack,0.15958,0.19975,
+tal,4k3/3n3p/1pNR1pp1/pP6/P7/4PK1P/2r2PP1/8 b - - 1 47,,Ra2,Ra2,Nc5,coordinated king attack,0.46652,0.59342,
+tal,4k3/3n3p/1pNR1pp1/pP6/P7/4PK1P/2r2PP1/8 b - - 1 47,,Ra2,Ra2,f5,coordinated king attack,0.03737,0.05343,
+hikaru,r4rk1/p3qppp/2Q5/4b3/1p6/2P1B3/PP3PPP/R4RK1 b - - 1 17,45.3,bxc3,bxc3,Rfc8,supported major-piece threat,0.39288,0.49033,
+hikaru,r4rk1/p3qppp/2Q5/4b3/1p6/2P1B3/PP3PPP/R4RK1 b - - 1 17,45.3,bxc3,bxc3,Rac8,supported major-piece threat,0.18996,0.21252,
+hikaru,r2qr1k1/p4pbp/1np1bppB/1p6/3P4/2P2N1P/PP1QBPP1/R3R1K1 b - - 7 14,56.5,a5,a5,Nc4,supported major-piece threat,0.09568,0.11407,
+tal,5rk1/4n2p/p2p2pb/1p1Pp3/1P2P3/3Q4/P1N2qPP/1R3N1K b - - 3 23,,Rc8,Rc8,Bf4,coordinated king attack,0.08456,0.10794,
+tal,2b3k1/5p1p/p3pp2/8/8/1P3BP1/P1rr1P1P/R2R2K1 b - - 3 21,,Rxf2,e5,Rxd1+,opened attacking line,0.18638,0.24581,
+hikaru,r1b2rk1/pp1pnpp1/3b3p/3q4/2B1p1PN/8/PPP1QP1P/R1B1K1R1 b Q - 1 15,45.0,Qe5,Qe5,Qa5+,defense with tempo,0.02477,0.03518,
+hikaru,2rrq1k1/5pbp/4p1p1/1p1pP3/1PnB1P2/3QP1PP/4B1K1/R1R5 w - - 0 28,42.4,h4,Ra2,Ra7,seventh-rank invasion,0.14464,0.20029,
+hikaru,r4rk1/3n1ppb/2p1p2p/ppqp4/8/PP1P2P1/2PNNPBP/R2QR1K1 w - - 0 17,54.2,Nf1,a4,d4,supported major-piece threat,0.17423,0.22736,
+hikaru,2r3k1/5pp1/2B1p2p/1P6/n1PR2P1/6K1/7P/8 w - - 3 42,25.6,Kf4,Rd2,Rd7,seventh-rank invasion,0.32236,0.43081,
+tal,1r3r1k/3b2bp/p2pq1p1/2pN1p2/2P1P1n1/1P4PB/2QB1P1P/4RRK1 b - - 5 22,,Qf7,Bd4,Bd4,coordinated king attack,0.15522,0.18249,
+tal,1r3r1k/3b2bp/p2pq1p1/2pN1p2/2P1P1n1/1P4PB/2QB1P1P/4RRK1 b - - 5 22,,Qf7,Bd4,fxe4,opened attacking line,0.12999,0.19744,
+hikaru,r1b2rk1/p4ppp/8/qBbpN3/3n4/2N5/P2Q1PPP/1R3RK1 b - - 1 17,47.4,Bf5,Bf5,Bf5,supported major-piece threat,0.25786,0.29984,
+tal,r4qk1/3Q2b1/p2p2Pp/2pb4/1p2NP2/8/PP4PP/4R2K w - - 3 32,,f5,Ng3,Nxd6,coordinated king attack,0.24379,0.34072,
+hikaru,r4rk1/p2qbp1p/1pnnp1pP/3p4/3P1BQ1/1NPB4/PP3PP1/1K2R2R b - - 3 20,46.3,Nc4,Nf5,f5,supported major-piece threat,0.07954,0.09612,
+tal,3rr1k1/pp4pp/3qppn1/3b4/3P4/PB2R2Q/1P3PPP/2BR2K1 w - - 1 24,,Bc2,Ba4,Ba4,challenge king defender,0.33275,0.41121,
+tal,rnr3k1/pp1bqppp/1b2p3/8/5B2/2Q2NP1/PP2PPBP/R2R2K1 w - - 3 14,,Qd3,Qd3,Bd6,challenge king defender,0.26687,0.34515,
+tal,2q2r1k/pb3pbp/1pN2np1/2nP4/7Q/2N3P1/PP3P1P/R1B2RK1 w - - 0 20,,Bh6,Bh6,Ne7,coordinated king attack,0.12883,0.15668,
+hikaru,3r3k/7p/5qp1/2r5/p7/3Q1B2/P1p2PPP/2R1R1K1 w - - 4 36,25.6,Qe4,Qe2,Qe3,defense with tempo,0.27251,0.33446,
+hikaru,3r3k/7p/5qp1/2r5/p7/3Q1B2/P1p2PPP/2R1R1K1 w - - 4 36,25.6,Qe4,Qe2,Qa3,defense with tempo,0.19114,0.21745,
+hikaru,4rr1k/p6p/2nn3P/2p2q2/2PppNp1/P3P1P1/Q1R2PB1/5RK1 b - - 1 31,37.5,Rf6,Ne5,d3,supported passer,0.22043,0.26958,
+hikaru,8/5p1k/6p1/8/3Q4/6P1/r3qP1P/2R3K1 w - - 2 30,30.1,Rc8,Rc8,Rc7,seventh-rank invasion,0.01228,0.01744,
+hikaru,3r2k1/ppq1bpp1/4b2p/3p4/P7/1PBQPN1P/5PP1/3R2K1 w - - 1 24,44.5,Nd4,Nd4,Be5,supported major-piece threat,0.43055,0.55055,
+hikaru,5k1r/pbp2q2/3p1p1p/2pP1B1Q/2Pp1P2/8/PP4KP/5R2 w - - 2 24,35.7,Qh3,Qe2,Qxf7+,defense with tempo,0.13168,0.14318,
+hikaru,5k1r/pbp2q2/3p1p1p/2pP1B1Q/2Pp1P2/8/PP4KP/5R2 w - - 2 24,35.7,Qh3,Qe2,Bg6,defense with tempo,0.18234,0.23084,
+hikaru,8/1Rb4p/2Pk4/4p1p1/2BpP3/r4PP1/4K2P/8 w - - 3 39,33.4,Bd5,Rb5,Rb3,supported major-piece threat,0.16631,0.20084,
+hikaru,2b2rk1/6q1/p1Qp4/2p1b3/2P1P3/Pp1BP1p1/1P6/2KN3R b - - 5 37,20.5,Be6,g2,Bb7,supported major-piece threat,0.27238,0.31309,
+hikaru,2b2rk1/6q1/p1Qp4/2p1b3/2P1P3/Pp1BP1p1/1P6/2KN3R b - - 5 37,20.5,Be6,g2,Qb7,supported major-piece threat,0.12641,0.13108,
+hikaru,2b2rk1/6q1/p1Qp4/2p1b3/2P1P3/Pp1BP1p1/1P6/2KN3R b - - 5 37,20.5,Be6,g2,g2,supported passer,0.24578,0.2844,
+hikaru,8/p4p1p/P3pkp1/1PR5/7P/6PK/1r6/8 w - - 1 42,29.5,g4,Kg4,Rc7,seventh-rank invasion,0.09405,0.13355,
+tal,r1bqrbk1/1p1n1ppp/p1pp1n2/4p3/2PP4/1PN2NP1/PBQ1PPBP/R4RK1 w - - 0 11,,Rad1,Rfd1,dxe5,challenge king defender,0.11856,0.16402,
+tal,6k1/pPq1pp2/3b2p1/2pQ4/2Pp4/B2P1PPp/4P2P/6K1 b - - 2 34,,e6,e6,Bxg3,coordinated king attack,0.24949,0.36125,
+hikaru,2r2rk1/pp1b1pbp/1q2pnp1/3p2B1/3P4/2N3P1/PPRQ1P1P/2R2BK1 b - - 9 17,51.7,a6,Rc6,Ne4,supported major-piece threat,0.18845,0.22056,

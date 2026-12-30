@@ -2,6 +2,12 @@
 
 A human-like Lichess bot powered by [Maia-3](https://github.com/CSSLab/maia3) (79M model).
 
+## Chess.com Play Bots extension
+
+[Download Chrome or Edge 6.11.0](https://raw.githubusercontent.com/p4stuckonrepeat/maia-bot/two-profile-calibration/downloads/Toby-Alter-Ego-6.11.0-Chrome.zip) · [Server style revision 2 and examples](extension/STYLE-2.md)
+
+The extension displays server-generated Tal and Hikaru suggestions on Play Bots. Existing 6.11.0 installations receive the updated selection automatically.
+
 ## Start / stop
 - **Start:** Actions → *Run bot* → Run workflow (mode `play`, hours up to 5.5).
 - **Stop:** open the running workflow → *Cancel workflow run*.
