@@ -486,7 +486,55 @@ def adjust(name, board, moves, weights, clock, *, control=None, extension=False)
     result = _adjust(name, board, moves, weights, clock, control=control, extension=extension)
     if len(moves) <= 1:
         return result
-    return avoid_proven_mate(board, moves, weights, avoid_immediate_loss(board, moves, weights, result))
+    result = avoid_proven_mate(board, moves, weights, avoid_immediate_loss(board, moves, weights, result))
+    if board.occupied.bit_count() == 4 and board.pawns and board.rooks:
+        return rook_pawn_escape(board, moves, result)
+    return result
+
+
+def rook_pawn_escape(board, moves, weights):
+    """Keep the supported pawn capture and other chances against promotion."""
+    us = board.turn
+    last = chess.BB_RANK_1 if us else chess.BB_RANK_8
+    seventh = chess.BB_RANK_2 if us else chess.BB_RANK_7
+    if (not board.rooks & board.occupied_co[us]
+            or not board.pawns & board.occupied_co[not us] & seventh
+            or board.kings & board.occupied_co[not us] & last
+            or board.castling_rights or board.halfmove_clock >= 99):
+        return weights
+    pawn = chess.msb(board.pawns)
+    # Capturing the only pawn guarantees at least a draw, even if the
+    # enemy king recaptures. Never create support for that capture.
+    if not any(w and m.to_square == pawn for m, w in zip(moves, weights)):
+        return weights
+    target = pawn + (-8 if us else 8)
+    promote = chess.Move(pawn, target, chess.QUEEN)
+    work = board.copy()
+    kept = list(weights)
+    for i, move in enumerate(moves):
+        if not weights[i] or move.to_square == pawn:
+            continue
+        work.push(move)
+        if work.is_repetition(3):
+            work.pop()
+            continue
+        # The enemy king can take the rook and leave a winning KPK
+        # if it clears the promotion square and our king is too far.
+        king = work.king(us)
+        rook = chess.msb(work.rooks)
+        if (rook != target and chess.square_distance(king, target) > 2
+                and chess.square_distance(king, pawn) > 1
+                and work.is_legal(chess.Move(work.king(not us), rook))):
+            kept[i] = 0.
+        elif work.is_legal(promote):
+            work.push(promote)
+            # Exhaustively verified KQvKR subset: queen checks from its
+            # promotion rank, its king off that rank, no legal capture.
+            if work.is_check() and not any(work.generate_legal_captures()):
+                kept[i] = 0.
+            work.pop()
+        work.pop()
+    return kept
 
 
 def avoid_immediate_loss(board, moves, prior, result):
