@@ -3,7 +3,7 @@ import math
 
 import chess
 
-from .extension_plans import ideas, threats
+from .extension_plans import ideas, threats, passed
 from .extension_tactics import allows_mate, captures, continue_offer, exchange_weights, gain, mating_reply, recovery
 from .tal_rapid import checking_mate_next, avoid_forced_mate, concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
@@ -337,11 +337,27 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
             style = min(.55, bonus + .5 * preference)
             gap = math.log(weights[first]/weights[i])
             result[i] *= math.exp(fade * (style + spread * gap))
+    pawn_side = not board.turn
+    # In a sparse ending, a supported king capture of an advanced passer is
+    # a concrete objective. Do not double-reward a quiet preparation merely
+    # because the clock is low; ordinary plan weighting remains intact.
+    pawn_rank = chess.square_rank(best.to_square)
+    urgent_pawn_capture = (
+        name == "hikaru" and bullet and board.occupied.bit_count() <= 10
+        and board.piece_type_at(best.from_square) == chess.KING
+        and board.piece_type_at(best.to_square) == chess.PAWN
+        and board.is_capture(best)
+        and (pawn_rank if pawn_side else 7 - pawn_rank) >= 5
+        and passed(board, pawn_side, best.to_square)
+    )
     if hurry:
         # In a scramble a visible threat or an already prepared follow-up
         # can crowd out the most likely response. Close only part of the gap
         # to the favorite, without lifting the tail or scaling the whole policy.
         for i in pool:
+            if (urgent_pawn_capture and reasons[i] == "prepared"
+                    and not board.is_capture(moves[i]) and not board.gives_check(moves[i])):
+                continue
             if (reasons[i] in QUICK_IDEAS and weights[i] >= .015 * total
                     and weights[i] >= .025 * weights[first] and result[i] < result[first]):
                 gap = result[first] / result[i]
