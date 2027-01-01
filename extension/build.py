@@ -36,7 +36,6 @@ def chrome_only(original, replacement):
 
 chrome_only("return {fen:snap.state.fen,observed_positions:",
             "return {extension_policy:'chrome-ideas-1',fen:snap.state.fen,observed_positions:")
-chrome_only("settings.mode==='bullet' && settings.personality==='hiraku'", "settings.mode==='bullet'")
 chrome_only("if(!matches||d.personality", "if((d.toby_used&&d.gameplay!=='chrome-ideas-1')||!matches||d.personality")
 chrome_guide = (HERE / "README.md").read_text() + "\n## Chrome or Edge" + guide.split("## Chrome or Edge", 1)[1]
 chrome_guide = chrome_guide.replace("Version " + script_version, "Version " + version)

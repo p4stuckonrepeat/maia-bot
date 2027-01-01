@@ -79,19 +79,23 @@ def compensation(board, debt, sacrifice):
     return has_follow_up(board, mate_only=debt > 3 or not attack)
 
 
-def forcing_offer(board, square):
-    """Try accepting on the offered square. A check elsewhere before acceptance
-    says nothing about whether the attacker has a continuation afterwards.
-    """
+def forcing_offer(board, square, earned=0, *, strict=False):
+    """Check forcing offers; optionally reject a clean alternative acceptance."""
+    found = False
     for take in board.generate_legal_captures(to_mask=chess.BB_SQUARES[square]):
+        debt = gain(board, take) - earned
         board.push(take)
-        # A deflection can uncover a queen capture instead of a check.
-        queens = board.queens & board.occupied_co[not board.turn]
-        follows = any(board.generate_legal_captures(to_mask=queens)) or has_follow_up(board)
-        board.pop()
-        if follows:
-            return True
-    return False
+        try:
+            queens = board.queens & board.occupied_co[not board.turn]
+            if any(board.generate_legal_captures(to_mask=queens)) or has_follow_up(board):
+                if not strict:
+                    return True
+                found = True
+            elif strict and debt >= 2 and debt - recovery(board, debt) >= 2:
+                return False
+        finally:
+            board.pop()
+    return found
 
 
 def practical_follow_up(board, square, chase=0, *, candidate=None):
@@ -278,7 +282,7 @@ def exchange_weights(board, moves, weights, *, player, attacks=(), supported=Non
         loss = exposure(work, earned, attacking=plausible)
         if plausible and loss < 2:
             loss = max(loss, knight_fork(work, earned))
-        if loss >= 2 and weight >= .005 * total and forcing_offer(work, move.to_square):
+        if loss >= 2 and weight >= .005 * total and forcing_offer(work, move.to_square, earned, strict=player == "hikaru"):
             offers.add(i)
         if (2 <= loss <= 5 and weight >= .04 * total
                 and (work.is_check() or earned or i in offers

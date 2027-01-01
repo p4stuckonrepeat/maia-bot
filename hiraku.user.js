@@ -2,7 +2,7 @@
 // @name         Hiraku
 // @description  Tal and Hikaru for Chess.com Play Bots.
 // @namespace    local
-// @version      6.10.0
+// @version      6.12.0
 // @match        https://www.chess.com/play/computer*
 // @match        https://chess.com/play/computer*
 // @noframes
@@ -64,9 +64,6 @@
       } catch {}
     }
 
-  }
-  function bulletPreset(){
-    return settings.mode==='bullet' && settings.personality==='hiraku';
   }
   function restoreProfile(){
     const fallback=settings.mode==='rapid'?'tal':'hiraku';
@@ -465,9 +462,10 @@
     return raw;
   }
   function parsePosition(board,id,raw){
-    let [layout,side,castle,ep,half='0',full='1'] = typeof raw === 'string' ? raw.trim().split(/\s+/) : [];
+    const fields = typeof raw === 'string' ? raw.trim().split(/\s+/) : [];
+    let [layout,side,castle,ep,half='0',full='1'] = fields;
     let b = [];
-    if (layout && /^[wb]$/.test(side)) {
+    if (fields.length===6 && layout && /^[wb]$/.test(side)) {
       const rows = layout.split('/').map(r => r.replace(/[1-8]/g,n=>'.'.repeat(+n)));
       if (rows.length !== 8 || rows.some(r=> !/^[prnbqk.]{8}$/i.test(r))) return;
       b = [...rows.join('')].map(p=>p === '.' ? null : {c:p === p.toLowerCase()?'b':'w',p:p.toLowerCase()});
@@ -504,7 +502,8 @@
       const last = previous?.id === id ? previous : null;
       const move = last && observed(last,b);
       if (move) {
-        if (side && side !== opp(last.side)) return;
+        const expectedPly=2*(last.full-1)+Number(last.side==='b')+1;
+        if ((ply && ply!==expectedPly) || (side && side !== opp(last.side))) return;
         side = opp(last.side);
         castle = last.castle;
         if(move.piece==='k')castle=castle.replace(last.side==='w'?/[KQ]/g:/[kq]/g,'');
@@ -513,9 +512,10 @@
         half = last.b[move.to] || move.piece === 'p' ? 0 : last.half+1;
         full = last.full + Number(last.side === 'b');
       } else {
-        side ||= ply ? (ply%2 ? 'b':'w') : layout === start ? 'w' : null;
-        castle = layout === start && !ply ? 'KQkq' : '-';
-        full = 1+Math.floor(ply/2);
+        // A missed/unverified turn does not prove castling or EP rights.
+        // Wait for a complete position or a verified standard start.
+        if (layout!==start || ply || (side && side!=='w'))return;
+        side='w';castle='KQkq';ep='-';half='0';full='1';
       }
     }
     if (!side || (layout.match(/K/g)||[]).length !== 1 || (layout.match(/k/g)||[]).length !== 1) return;
@@ -681,8 +681,8 @@
   }
   function moveBody(snap,personality){
     return {fen:snap.state.fen,observed_positions:snap.state.trail,personality,opening_recent:openingMemory(snap,personality),instant_book:true,time_control:settings.mode,
-      clock_ms:bulletPreset()?remaining(snap.side):undefined,
-      opponent_clock_ms:bulletPreset()?remaining(opp(snap.side)):undefined,
+      clock_ms:remaining(snap.side),
+      opponent_clock_ms:remaining(opp(snap.side)),
       target_elo:profiles[personality].target,
       pipeline_version:'multipv_reweight',style_version:'tuned-v1',side:snap.side};
   }

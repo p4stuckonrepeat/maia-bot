@@ -91,6 +91,58 @@ class Gameplay(unittest.TestCase):
         self.assertGreater(gain, prob('tal', True) - prob('tal', False))
         self.assertAlmostEqual(prob('hikaru', True), prob('hikaru', True, True))
 
+    def test_unrelated_check_is_not_follow_through(self):
+        from .extension_intent import live_memory, continuation
+        b = chess.Board('4k3/pp6/8/6N1/8/8/1P5P/4KR2 w - - 0 1')
+        for u in ('g5e6', 'a7a6'):
+            b.push_uci(u)
+        memory = live_memory(b, 3)
+        unrelated, coordinated = (b.parse_uci(u) for u in ('e6c7', 'f1f8'))
+        self.assertTrue(b.gives_check(unrelated) and b.gives_check(coordinated))
+        self.assertEqual(continuation(b, unrelated, 'forcing check', memory), 0.)
+        self.assertEqual(continuation(b, coordinated, 'forcing check', memory), 1.)
+        b = chess.Board('4k3/pp6/8/8/6R1/8/1P5P/4K3 w - - 0 1')
+        for u in ('g4f4', 'a7a6'):
+            b.push_uci(u)
+        self.assertEqual(continuation(b, b.parse_uci('f4f8'), 'forcing check', live_memory(b, 3)), 1.)
+
+    def test_supported_immediate_mate_for_both_profiles(self):
+        b = chess.Board('7k/8/5KQ1/8/8/8/8/8 w - - 0 1')
+        moves = [b.parse_uci(s) for s in ('g6g7', 'g6g5')]
+        state = b.fen(), list(b.move_stack)
+        for name, control in (('tal', 'rapid'), ('hikaru', 'bullet')):
+            for clock in (None, 5., 35.):
+                for extension in (False, True):
+                    scores = play.adjust(name, b, moves, [.01, .99], clock, control=control, extension=extension)
+                    self.assertEqual(scores[0] / sum(scores), 1.)
+                    self.assertEqual(scores[1], 0.)
+                unsupported, _ = play.finishes(b, moves, [0., 1.], clock)
+                self.assertEqual(unsupported, [0., 1.])
+        self.assertEqual((b.fen(), b.move_stack), state)
+
+    def test_generic_motif_cannot_reward_clean_material_loss(self):
+        from .extension_intent import express, consider
+        cases = [
+            ('tal','6rk/7p/6q1/1p1pN3/3P1b2/2P5/1P5P/4RQ1K b - - 3 31', ('Qc2','Qf6'), .18, None, set(), False),
+            ('tal','8/6k1/4ppPr/p3q3/3p1Q2/P1p3R1/2P2P2/6K1 w - - 0 34', ('Qxh6+','Qc1'), .30, 30, {0}, True),
+            ('tal','1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23', ('Ne4','Qf6'), .30, None, {0}, True),
+            ('hikaru','rn3rk1/ppp2pbp/3p1qp1/8/2P1P3/2N5/PP2QPPP/R1B2RK1 w - - 0 11', ('Nd5','Be3'), .30, 30, set(), True),
+        ]
+        for name, fen, sans, p, clock, offers, uplift in cases:
+            with self.subTest(san=sans[0]):
+                b = chess.Board(fen)
+                ms = [b.parse_san(s) for s in sans]
+                w = [p, 1-p]
+                args = (name,b,ms,w,w,{0,1}-offers,clock,clock is not None,[],offers)
+                before = consider(*args[:-1])
+                after = express(*args)
+                if uplift:
+                    self.assertGreater(after[0], before[0])
+                else:
+                    self.assertEqual(after, before)
+                self.assertAlmostEqual(sum(after),sum(w))
+                self.assertEqual(b.fen(),fen)
+
     def test_chrome_remembers_a_live_target_only(self):
         from .extension_intent import live_memory, continuation
         b = line('e4 e5 Nf3 Nc6 Bc4 Bc5 O-O d6 d3 Nf6 Bg5 O-O')
@@ -402,9 +454,44 @@ class Gameplay(unittest.TestCase):
         board = chess.Board(BACK_RANK)
         moves = [board.parse_san(s) for s in ('Re8#', 'Re7', 'Rd1')]
         weights = play.adjust('tal', board, moves, [.0001, .9999, 0.], None)
-        self.assertGreater(weights[0] / sum(weights), .95)
+        self.assertEqual(weights[0] / sum(weights), 1.)
         self.assertEqual(weights[2], 0.)
-        self.assertGreater(weights[1], 0.)
+        self.assertEqual(weights[1], 0.)
+
+    def test_counterplay_mate_outweighs_first_material_fork(self):
+        board = chess.Board('8/6Q1/3b4/1n2r3/8/2q5/7k/3K2R1 b - - 0 1')
+        state = board.fen(), list(board.move_stack)
+        self.assertFalse(play.allows_mate(board))
+        for san, expected in [('Qd4+', 'fork'), ('Qd3+', 'mate')]:
+            board.push_san(san)
+            self.assertEqual(tal_rapid.forcing_result(board), expected)
+            board.pop()
+        self.assertEqual(tal_rapid.counterplay(board, 0), 'mate')
+        self.assertEqual((board.fen(), board.move_stack), state)
+
+    def test_proven_short_mate_can_override_material_risk_labels(self):
+        board = chess.Board('1k6/pb2n3/1p6/5p2/1R1n1P2/P2pp1P1/2r3BP/2BR1K2 w - - 0 28')
+        moves = [board.parse_san(s) for s in ('Bxb7', 'Rxd4', 'Bxe3', 'Rxd3')]
+        state = board.fen(), list(board.move_stack)
+        w = play.avoid_proven_mate(board, moves, [.64, .25, .08, .03], [.64, .25, .08, .03])
+        self.assertEqual(w[2:], [0., 0.])
+        self.assertGreater(w[0], w[1])
+        self.assertAlmostEqual(sum(w), 1.)
+        self.assertEqual((board.fen(), board.move_stack), state)
+
+    def test_proven_short_mate_restores_supported_escape_only(self):
+        board = chess.Board('r4k1r/pp2Rppp/6q1/2BQ4/8/8/PP3PPP/4R1K1 b - - 0 23')
+        moves = [board.parse_san(s) for s in ('Kg8', 'Qe6', 'Qxg2+', 'h5')]
+        state = board.fen(), list(board.move_stack)
+        w = play.avoid_proven_mate(board, moves, [.5, .01, .03, .46], [1., 0., 0., 0.])
+        self.assertEqual(w[0], 0.)
+        self.assertEqual(w[3], 0.)
+        self.assertAlmostEqual(w[1], .25)
+        self.assertAlmostEqual(w[2], .75)
+        # No invented policy support, even when the only supported line loses.
+        self.assertEqual(play.avoid_proven_mate(board, moves, [1., 0., 0., 0.], [1., 0., 0., 0.]),
+                         [1., 0., 0., 0.])
+        self.assertEqual((board.fen(), board.move_stack), state)
 
     def test_tal_rejects_mating_net_despite_tempting_pawn_threat(self):
         board = chess.Board('5Q2/p7/1p2p1p1/7k/3PPR2/2r5/P3q1PK/8 b - - 20 47')
@@ -478,7 +565,7 @@ class Gameplay(unittest.TestCase):
         self.assertFalse(eligible)
         self.assertEqual(a / b, 2.)
         self.assertGreater(b, 1.)
-        self.assertLess(draw, .1)
+        self.assertEqual(draw, 0.)
         self.assertEqual(zero, 0.)
 
     def test_do_not_donate_the_last_rook(self):
@@ -718,6 +805,30 @@ class Gameplay(unittest.TestCase):
             for clock in (None, 0., .1):
                 self.assertEqual(players.pick('tal', board, clock=clock)[1]['think'], 0.)
 
+    def test_cooperative_acceptance_does_not_preserve_a_clean_piece_gift(self):
+        board = chess.Board('rn1q1bnr/pb1pkp1Q/7p/1pp1p1p1/5P1P/2N1P3/PPPPN1PR/R1B1KB2 b Q - 1 9')
+        moves = [board.parse_san(s) for s in ('Be4', 'Rxh7')]
+        original = board.fen()
+        board.push(moves[0])
+        for san, expected in [('Nxe4', True), ('Qxe4', False)]:
+            reply = board.parse_san(san)
+            debt = tactics.gain(board, reply)
+            board.push(reply)
+            queens = board.queens & board.occupied_co[not board.turn]
+            follows = any(board.generate_legal_captures(to_mask=queens)) or tactics.has_follow_up(board)
+            self.assertEqual(follows, expected)
+            if not follows:
+                self.assertEqual(debt - tactics.recovery(board, debt), 3)
+            board.pop()
+        self.assertTrue(tactics.forcing_offer(board, chess.E4))
+        self.assertFalse(tactics.forcing_offer(board, chess.E4, strict=True))
+        board.pop()
+        (gift, safe), risky = tactics.exchange_weights(board, moves, [.20, .80], player='hikaru')
+        self.assertEqual(risky, {0})
+        self.assertLess(gift, .06)
+        self.assertEqual(safe, .80)
+        self.assertEqual(board.fen(), original)
+
     def test_hikaru_keeps_rook_deflection_but_does_not_promote_it(self):
         board = chess.Board('2k5/1p1r4/p1p1p3/Q2pBn2/8/8/PPP2q2/1K5R b - - 8 32')
         moves = [board.parse_san(s) for s in ('Rh7', 'Rd8')]
@@ -834,5 +945,5 @@ class Gameplay(unittest.TestCase):
                     mates = [i for i, move in enumerate(moves) if board.san(move).endswith('#')]
                     before, after = [sum(w[i] for i in mates)/sum(w) for w in (old, new)]
                     print('extension mate probability', name, fen, round(before, 4), round(after, 4))
-                    self.assertGreater(after, before)
-                    self.assertLess(after, 1.)
+                    self.assertGreaterEqual(after, before)
+                    self.assertAlmostEqual(after, 1.)

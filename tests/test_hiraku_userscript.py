@@ -412,6 +412,10 @@ with sync_playwright() as p:
   assert page.evaluate('prep.fen')==early.fen()
   assert page.evaluate('prep.observed_positions.at(-1)')==root
   assert page.evaluate('prep.preview_clock_ms')==4500
+  assert page.evaluate('prep.clock_ms')==4500
+  assert page.evaluate('prep.opponent_clock_ms')==11200
+  assert page.evaluate('calls.at(-1).body.clock_ms')==4500
+  assert page.evaluate('calls.at(-1).body.opponent_clock_ms')==11200
   assert page.evaluate('calls.at(-1).body.plan_ahead')
   assert red.count()==0 and page.locator('svg.bot-overlay line[stroke="#ffbc88"]').get_attribute('data-move')=='a4a5'
   if case=='deviate':

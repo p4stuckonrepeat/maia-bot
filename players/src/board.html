@@ -25,7 +25,9 @@ select,button{font:inherit;padding:8px 10px;border-radius:4px;border:1px solid #
 const $=i=>document.getElementById(i),TC={tal:[["10 min","600+0"],["15 min + 10 s","900+10"],["25 min + 10 s","1500+10"]],hikaru:[["1 min","60+0"],["1 min + 1 s","60+1"],["2 min + 1 s","120+1"]]};
 let G=null,sel=null,pre=null,down=null,gen=0;
 const api=async(p,d)=>{const r=await fetch('/players'+p,{method:'POST',headers:{'Content-Type':'application/json','X-Move-Key':$('key').value.trim()},body:JSON.stringify(d)}),j=await r.json();if(!r.ok)throw Object.assign(Error(j.detail||"Request failed"),{status:r.status});if(j.error)throw Error(j.error);return j};
-function pick(){const b=$('bot').value;$('tc').innerHTML=TC[b].map(x=>`<option value="${x[1]}">${x[0]}</option>`).join('');$('title').textContent=b=='tal'?'Mikhail Tal':'Hikaru Nakamura';$('sub').textContent=b=='tal'?'Alter Ego · 1958 · Rapid':'Alter Ego · 2015 · Bullet';}
+const playerName=bot=>bot==='hikaru'?'Hikaru Nakamura':'Mikhail Tal';
+function showPlayer(bot){$('title').textContent=playerName(bot);$('sub').textContent=bot==='tal'?'Alter Ego · 1958 · Rapid':'Alter Ego · 2015 · Bullet';}
+function pick(){const b=$('bot').value;$('tc').innerHTML=TC[b].map(x=>`<option value="${x[1]}">${x[0]}</option>`).join('');showPlayer(G&&!G.over?G.bot:b);}
 $('bot').onchange=pick;$('bot').value=new URLSearchParams(location.search).get('bot')=='hikaru'?'hikaru':'tal';pick();
 const sqn=(f,r)=>'abcdefgh'[f]+(r+1);
 function grid(fen){const g={};fen.split(' ')[0].split('/').forEach((row,i)=>{let f=0;for(const c of row)if(c>'0'&&c<'9')f+=+c;else g[sqn(f++,7-i)]=(c<'a'?'w':'b')+c.toUpperCase()});return g}
@@ -46,7 +48,8 @@ function draw(){
  o+=`<div class="${c}" data-s="${s}">${x==0?`<i>${r+1}</i>`:''}${y==7?`<i style="top:auto;bottom:1px;left:auto;right:3px">${s[0]}</i>`:''}${p?`<img src="/players/piece/${p}" alt="${p}">`:''}</div>`}
  $('board').innerHTML=o;if(G){let t='';G.s.san.forEach((m,i)=>t+=(i%2?' ':`${i?'<br>':''}${i/2+1}. `)+m);$('moves').innerHTML=t;$('moves').scrollTop=1e6}}
 const fmt=t=>{t=Math.max(0,t);return t<20?t.toFixed(1):Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
-function clocks(){if(!G)return;const now=performance.now(),b=G.me=='w'?'b':'w';let c={...G.clk};if(!G.over&&G.moves.length)c[G.s.turn]-=((G.submitted??now)-G.t0)/1000;
+function remaining(q,side,now=performance.now()){const used=!q.over&&q.moves.length&&q.s.turn===side?Math.max(0,((q.submitted??now)-q.t0)/1000):0;return Math.max(0,q.clk[side]-used)}
+function clocks(){if(!G)return;const now=performance.now(),b=G.me=='w'?'b':'w',c={w:remaining(G,'w',now),b:remaining(G,'b',now)};
  for(const[e,k]of[['cb',G.me],['ct',b]]){$(e).textContent=fmt(c[k]);$(e).className='clk'+(!G.over&&G.s.turn==k?' on':'')+(c[k]<10?' low':'')}
  if(!G.over&&c[G.s.turn]<=0)end(G.s.turn==G.me?'You lost on time.':'You won on time.',G.s.turn=='w'?'0-1':'1-0')}
 setInterval(clocks,50);
@@ -58,8 +61,9 @@ function openingKey(q){return 'opening50.'+q.bot+'.'+q.moves.join('.')}
 function payload(q,side){
  let lastOpening;
  if(q.moves.length<8)try{lastOpening=localStorage.getItem(openingKey(q))}catch{}
- return {bot:q.bot,moves:q.moves,lastOpening,clock:q.clk[side],base:q.base,increment:q.inc,
-         opponentClock:q.clk[q.me],pace:q.pace,oppLast:q.last[q.me]};
+ const now=performance.now(),other=side==='w'?'b':'w';
+ return {bot:q.bot,moves:q.moves,lastOpening,clock:remaining(q,side,now),base:q.base,increment:q.inc,
+         opponentClock:remaining(q,other,now),pace:q.pace,oppLast:q.last[other]};
 }
 function prepareReply(q,side){
  const n=q.moves.length;
@@ -157,8 +161,8 @@ $('board').onpointerdown=e=>{if(!G||G.over||e.button!==0)return;e.preventDefault
 addEventListener('pointermove',e=>{if(!down)return;const d=$('drag'),w=$('board').clientWidth/16;d.style.display='block';d.style.left=e.clientX-w+'px';d.style.top=e.clientY-w+'px'});
 addEventListener('pointerup',e=>{$('drag').style.display='none';if(!down)return;const a=down,b=at(e);down=null;if(b&&a!=b&&G&&!G.over){if(!tryMove(a,b))draw()}});
 $('new').onclick=async()=>{const g=++gen,bot=$('bot').value,[b,i]=$('tc').value.split('+').map(Number);$('retry').hidden=true;let me=$('col').value;if(me=='r')me=Math.random()<.5?'w':'b';$('msg').textContent='Loading the bot…';$('new').disabled=true;
- try{await api('/api/load',{bot});const s=await api('/api/pos',{moves:[],premoveFor:me==='b'?bot:null});if(g!=gen)return;$('accept').hidden=true;pre=sel=down=null;G={bot,me,base:b,inc:i,clk:{w:b,b:b},last:{},moves:[],s,t0:performance.now()};$('nt').textContent=$('title').textContent;$('msg').textContent=me=='w'?'Your move.':'';$('res').disabled=false;draw();if(me=='b')botMove()}catch(e){$('msg').textContent=e.message}finally{$('new').disabled=false}};
+ try{await api('/api/load',{bot});const s=await api('/api/pos',{moves:[],premoveFor:me==='b'?bot:null});if(g!=gen)return;$('accept').hidden=true;pre=sel=down=null;G={bot,me,base:b,inc:i,clk:{w:b,b:b},last:{},moves:[],s,t0:performance.now()};showPlayer(bot);$('nt').textContent=playerName(bot);$('msg').textContent=me=='w'?'Your move.':'';$('res').disabled=false;draw();if(me=='b')botMove()}catch(e){$('msg').textContent=e.message}finally{$('new').disabled=false}};
 $('res').onclick=()=>{if(G&&!G.over){gen++;end('You resigned.',G.me=='w'?'0-1':'1-0')}};
-$('pgn').onclick=()=>{if(!G)return;const n=$('title').textContent+' bot';navigator.clipboard.writeText(`[White "${G.me=='w'?'You':n}"]\n[Black "${G.me=='b'?'You':n}"]\n[TimeControl "${G.base}+${G.inc}"]\n[Result "${G.result||'*'}"]\n\n${G.s.san.map((m,i)=>i%2?m:i/2+1+'. '+m).join(' ')} ${G.result||'*'}`);$('msg').textContent='PGN copied.'};
+$('pgn').onclick=()=>{if(!G)return;const n=playerName(G.bot)+' bot';navigator.clipboard.writeText(`[White "${G.me=='w'?'You':n}"]\n[Black "${G.me=='b'?'You':n}"]\n[TimeControl "${G.base}+${G.inc}"]\n[Result "${G.result||'*'}"]\n\n${G.s.san.map((m,i)=>i%2?m:i/2+1+'. '+m).join(' ')} ${G.result||'*'}`);$('msg').textContent='PGN copied.'};
 draw();
 </script></html>

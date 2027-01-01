@@ -32,14 +32,17 @@ class ServerPlans(TestCase):
         expected.push_san("c5")
         for profile in ("tal", "hiraku"):
             req = request(b, profile, past_openings={book_key(expected): "g1f3"})
-            frames = build(self.p, req, b)
+            with patch.object(self.p, "_distribution", wraps=self.p._distribution) as distribution:
+                frames = build(self.p, req, b)
+                self.assertEqual(distribution.call_args.kwargs["previous"], "g1f3")
             hint, play = frames
             self.assertEqual(hint["kind"], "white")
             self.assertEqual(hint["trigger"], "c7c5")
             self.assertEqual(hint["move"], play["move"])
             self.assertIn(expected.fen(), play["positions"])
             self.assertIn(play["move"], repertoire(self.p.profiles[PLAYERS[profile]], expected)[1])
-            self.assertEqual(play["move"] == "g1f3", profile == "tal")
+            if profile == "tal":
+                self.assertEqual(play["move"], "g1f3")
         self.p.toby.predict.assert_not_called()
 
     def test_race_and_continuity(self):

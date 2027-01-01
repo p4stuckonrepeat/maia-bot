@@ -1,0 +1,31 @@
+case,profile,kind,history_scope,actual_uci,clock_input,opponent_clock_input,actual_move_mass_base,actual_move_mass_candidate,bad_candidate_mass_base,bad_candidate_mass_candidate,own_mate_mass_base,own_mate_mass_candidate,opp_mate_mass_base,opp_mate_mass_candidate,top_base,top_candidate,total_variation
+G01-0,tal,published development excerpt,excerpt only,d2e4,,,0.4411745636300844,0.4411745636300844,,,0.0,0.0,0.0,0.0,d2e4,d2e4,0.0
+G01-1,tal,published development excerpt,excerpt only,a1c1,,,0.30536215071067235,0.30536215071067235,,,0.0,0.0,0.0,0.0,a1d1,a1d1,0.0
+G01-2,tal,published development excerpt,excerpt only,c1d1,,,0.22129323716944171,0.22129323716944171,,,0.0,0.0,0.0,0.0,b3f7,b3f7,0.0
+G02-0,tal,published development excerpt,excerpt only,f4h6,,,0.5693549519196006,0.5693549519196006,,,0.0,0.0,0.0002227171608518843,0.0002227171608518843,f4h6,f4h6,0.0
+G02-1,tal,published development excerpt,excerpt only,g6g7,,,0.9935625113719743,0.9935625113719743,,,0.0,0.0,0.0,0.0,g6g7,g6g7,0.0
+G03-0,tal,published development excerpt,excerpt only,e4f6,,,0.14254783832548518,0.14254783832548518,,,0.0,0.0,0.0,0.0,a1e1,a1e1,0.0
+G03-1,tal,published development excerpt,excerpt only,a1e1,,,0.041197248094455616,0.041197248094455616,,,0.0,0.0,0.0,0.0,f6d7,f6d7,0.0
+G03-2,tal,published development excerpt,excerpt only,f2f4,,,0.13346003024491826,0.13346003024491826,,,0.0,0.0,0.0,0.0,d3f1,d3f1,0.0
+G04-0,tal,published development excerpt,excerpt only,e3h6,,,0.29694686270081244,0.29694686270081244,,,0.0,0.0,0.0,0.0,e3h6,e3h6,0.0
+G04-1,tal,published development excerpt,excerpt only,f1f7,,,0.07649300530153116,0.07649300530153116,,,0.0,0.0,0.0,0.0,f1f3,f1f3,0.0
+G04-2,tal,published development excerpt,excerpt only,e4g6,,,0.7859438313961531,0.7859438313961531,,,0.0,0.0,0.0,0.0,e4g6,e4g6,0.0
+G05-0,tal,published development excerpt,excerpt only,c6d4,,,0.26000787367448475,0.26000787367448475,,,0.0,0.0,0.0,0.0,c6e5,c6e5,0.0
+G05-1,tal,published development excerpt,excerpt only,g7d4,,,1.0,1.0,,,0.0,0.0,0.0,0.0,g7d4,g7d4,0.0
+G05-2,tal,published development excerpt,excerpt only,d4e5,,,0.3732351521289013,0.3732351521289013,,,0.0,0.0,0.0,0.0,d4e5,d4e5,0.0
+G06-0,hikaru,published development excerpt,excerpt only,c3d5,55.3,53.0,0.5912194303181602,0.5912194303181602,,,0.0,0.0,0.0,0.0,c3d5,c3d5,0.0
+G06-1,hikaru,published development excerpt,excerpt only,f1d1,55.09,52.08,0.0958777200177161,0.0958777200177161,,,0.0,0.0,0.0,0.0,c1e3,c1e3,0.0
+G06-2,hikaru,published development excerpt,excerpt only,c1e3,54.43,51.160000000000004,0.5921222099268765,0.5921222099268765,,,0.0,0.0,0.0,0.0,c1e3,c1e3,0.0
+G07-0,hikaru,published development excerpt,excerpt only,e5f3,50.0,43.12,0.28677555639736557,0.28677555639736557,,,0.0,0.0,0.0,0.0,e5d3,e5d3,9.347771403463352e-05
+G07-1,hikaru,published development excerpt,excerpt only,e4f3,47.46,41.739999999999995,1.0,1.0,,,0.0,0.0,0.0,0.0,e4f3,e4f3,0.0
+G07-2,hikaru,published development excerpt,excerpt only,f3e2,46.44,40.36,0.9709994204505414,0.9709994204505414,,,0.0,0.0,0.0,0.0,f3e2,f3e2,0.0
+G08-0,hikaru,published development excerpt,excerpt only,d1d2,5.0,9.3,0.42512746641989707,0.42512746641989707,,,0.0,0.0,0.0,0.0,d1d2,d1d2,0.0
+G08-1,hikaru,published development excerpt,excerpt only,d2d1,15.270000000000003,8.800000000000002,0.5289987946655379,0.5446742247453901,,,0.0,0.0,0.0,0.0,d2d1,d2d1,0.0156754300798522
+G08-2,hikaru,published development excerpt,excerpt only,d1d2,14.639999999999999,8.299999999999999,0.42859726948906796,0.42859726948906796,,,0.0,0.0,0.0,0.0,d1d2,d1d2,0.0
+G09-0,hikaru,published development excerpt,excerpt only,b5b6,24.4,12.840000000000002,0.27343428676835346,0.27343428676835346,,,0.0,0.0,0.0,0.0,e1d2,e1d2,0.0
+G09-1,hikaru,published development excerpt,excerpt only,c4e3,19.49,12.28,0.9745964763390527,0.9745964763390527,,,0.0,0.0,0.0,0.0,c4e3,c4e3,0.0
+G09-2,hikaru,published development excerpt,excerpt only,e3f5,18.78,11.73,0.2870252410520732,0.2870252410520732,,,0.0,0.0,0.0,0.0,b6b7,b6b7,0.0
+R1,tal,published bad-uplift FEN,"bare FEN, not original full game",f4e5,,,0.1704273489607507,0.1704273489607507,0.2416826828245612,0.1796225578106284,0.0,0.0,0.0,0.0,g6f6,g6f6,0.062060125013932835
+R2,hikaru,published bad-uplift FEN,"bare FEN, not original full game",e1f1,12.5,17.599999999999998,0.15185727900440688,0.15185727900440688,0.06375028446361952,0.06375028446361952,0.0,0.0,0.0,0.0,b6b7,b6b7,0.0
+M-tal,tal,synthetic mate regression,bare FEN,g6g7,5.0,,0.9993465267334201,1.0,4.544147546050572e-05,0.0,0.9993465267334201,1.0,0.0,0.0,g6g7,g6g7,0.000653473266579948
+M-hikaru,hikaru,synthetic mate regression,bare FEN,g6g7,5.0,60.0,0.9938987804250264,1.0,0.0003832146960159167,0.0,0.9938987804250264,1.0,0.0,0.0,g6g7,g6g7,0.00610121957497355

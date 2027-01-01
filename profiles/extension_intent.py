@@ -2,7 +2,7 @@
 import chess
 
 from .extension_plans import ideas, passed, threats
-from .extension_tactics import gain
+from .extension_tactics import gain, recovery
 from .tal_style import _pressure
 from .tal_rapid import counterplay, forcing_result
 
@@ -34,7 +34,7 @@ def live_memory(board, depth):
             still = board.attacks_mask(t) & board.pin_mask(us, t)
             targets &= added & still & ~touched & board.occupied_co[enemy]
             zone = chess.BB_KING_ATTACKS[king]
-            attack = (king == board.king(enemy) and bool(added & zone & still))
+            attack = added & zone & still if king == board.king(enemy) else 0
             runner = (piece.piece_type == chess.PAWN and passed(board, us, t)
                       and (t // 8 if us else 7 - t // 8) >= 4)
             if targets or attack or runner:
@@ -56,7 +56,19 @@ def continuation(board, move, reason, plans):
                          & work.pin_mask(board.turn, move.to_square)
                          & ~board.attacks_mask(move.from_square)
                          & work.attacks_mask(square) & work.pin_mask(board.turn, square))
-        press = attack and (reason == "king attack" or board.gives_check(move))
+        press = False
+        if attack and (reason == "king attack" or board.gives_check(move)):
+            # An unrelated check is not a continuation of a prepared attack.
+            work = board.copy(stack=False)
+            work.push(move)
+            reached = attack & chess.BB_SQUARES[move.to_square]
+            now = work.attacks_mask(move.to_square) & work.pin_mask(board.turn, move.to_square)
+            if square == move.from_square:
+                press = reached or (attack & now)
+            else:
+                held = attack & work.attacks_mask(square) & work.pin_mask(board.turn, square)
+                before = board.attacks_mask(move.from_square)
+                press = held & (reached | (now & ~before))
         advance = runner and square == move.from_square and reason == "passed pawn"
         if hit or reinforce or press or advance:
             best = max(best, (1., .65, .4)[age])
@@ -244,7 +256,11 @@ def express(name, board, moves, prior, weights, reviewed, clock, bullet, prepara
                 strength = .85 if name == "tal" else .42
             else:
                 idea = motif(name, board, work, m)
-                if not idea:
+                # A generic visual motif is not compensation for a clean
+                # immediate material loss. Keep the existing policy weight;
+                # withhold only the extra motif transfer, not supported offers.
+                earned = gain(board, m)
+                if not idea or recovery(work, earned + 3) - earned >= 3:
                     continue
                 strength = .55 if name == "tal" else .42
                 if idea in ("shelter break", "opened attacking line"):

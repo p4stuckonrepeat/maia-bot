@@ -18,8 +18,8 @@ from .history import connect_turns
 from . import extension_intent, extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 59
-TAL_REVISION = 59
+BULLET_REVISION = 60
+TAL_REVISION = 60
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -150,10 +150,10 @@ def opening_weights(board, moves, choices, previous=None):
     for i in regular:
         weights[i] = peak * (weights[i] / peak) ** power
     if previous and len(regular) > 1:
-        # Removing the main move must not turn a tiny sideline into a favorite.
-        for i, move in enumerate(moves):
-            if move.uci() == previous or i not in regular:
-                weights[i] = 0.
+        # A soft novelty preference keeps every historical move possible.
+        for i in regular:
+            if moves[i].uci() == previous:
+                weights[i] *= .8
     return weights
 
 
@@ -216,6 +216,7 @@ class Players:
 
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
                       control=None, increment=0, speculative=False, previous=None, extension=False):
+        observed_clock = clock
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
@@ -256,21 +257,22 @@ class Players:
                         self.live_requests -= 1
             if policy is None:
                 raise HTTPException(503, "Toby prediction unavailable")
-            # Tal's historical archive has no reliable per-move clock labels.
-            style_clock = clock if profile == "hiraku" else None
+            # Tal's archive lacks reliable clock labels; Hikaru's learned clock
+            # feature was trained on Bullet. Keep the model's 1+0 fallback for
+            # conditioning, but only real observed clocks drive play heuristics.
+            style_clock = clock if profile == "hiraku" and control == "bullet" else None
             weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
-            weights = extension_play.adjust(PLAYERS[profile], board, moves, weights,
-                                            clock if extension and control == "bullet" else style_clock,
+            weights = extension_play.adjust(PLAYERS[profile], board, moves, weights, observed_clock,
                                             control=control, extension=extension)
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, previous=None, extension=False, **unused):
+                control=None, increment=0, previous=None, extension=False, rng=random, **unused):
         moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
             opponent_clock=opponent_clock, control=control, increment=increment, previous=previous,
             extension=extension)
-        move = random.choices(moves, weights=weights)[0]
-        think = random.uniform(.6, 2.) if count else 0.
+        move = rng.choices(moves, weights=weights)[0]
+        think = rng.uniform(.6, 2.) if count else 0.
         if profile == 'hiraku' and control in (None, 'bullet'):
             # Total board time includes inference. No wait is added to /move.
             exchange = (board.move_stack and move.to_square == board.peek().to_square

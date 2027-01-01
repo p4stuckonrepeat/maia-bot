@@ -463,6 +463,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         if error.status_code == 422 and request.url.path in ("/move", "/premoves"):
             reason = {"Malformed FEN":"fen", "Invalid board position":"position",
                       "Game over":"finished", "Expected the computer to move":"turn",
+                      "Expected your side to move":"turn",
                       "Invalid position history":"history",
                       "History does not reach the requested FEN":"history_end"}.get(error.detail, "other")
             LOG.warning("practice_reject %s", reason)
@@ -783,6 +784,8 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
         extended = players and preset(req)
         if extended:
             board, reset = await run_in_threadpool(extension_position, req)
+            if req.instant_book and req.side is not None and req.side != ("w" if board.turn else "b"):
+                raise HTTPException(422, "Expected your side to move")
             if reset:
                 LOG.info("practice_recovered move_history")
             # A bare Tal preset, like /players, defaults to rapid. Preserve
@@ -874,7 +877,7 @@ def create_app(policy=None, personality_prior=None, evaluator=None):
             raise PracticeUnavailable()
         if players:
             try:
-                return players.pick("hiraku", board, practice=True, control="bullet", **timing)
+                return players.pick("hiraku", board, practice=True, control="bullet", rng=rng, **timing)
             except HTTPException as exc:
                 if exc.status_code == 429:
                     raise PracticeBusy() from exc

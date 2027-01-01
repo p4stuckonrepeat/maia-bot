@@ -40,8 +40,6 @@ class AlterEgos(unittest.TestCase):
                     lead = max(moves, key=lambda m: choices.get(m.uci(), 0.))
                     if board.is_check() or board.is_capture(lead):
                         self.assertEqual(weights, [choices.get(m.uci(), 0.) for m in moves])
-                    elif previous and len(regular) > 1:
-                        self.assertEqual(allowed, regular - {previous})
                     else:
                         self.assertEqual(allowed, choices.keys())
         b = chess.Board()
@@ -61,16 +59,30 @@ class AlterEgos(unittest.TestCase):
                         board.push_san(first)
                     last = None
                     for _ in range(10):
-                        move, _ = players.pick(profile, board, previous=last)
-                        self.assertNotEqual(move.uci(), last)
+                        with patch("profiles.players.opening_weights", wraps=opening_weights) as rotation:
+                            move, _ = players.pick(profile, board, previous=last)
+                            self.assertEqual(rotation.call_args.args[-1], last)
                         last = move.uci()
             board = chess.Board()
             board.push_san('e4')
             # Tal has one recorded reply after the Sicilian. Hikaru has three.
             prior = {'c7c5':'g1f3'}
-            self.assertNotEqual(players.plan_reply('hiraku', board, None, 60, None, prior).reply, 'g1f3')
+            with patch("profiles.players.opening_weights", wraps=opening_weights) as rotation:
+                self.assertIsNotNone(players.plan_reply('hiraku', board, None, 60, None, prior))
+                self.assertEqual(rotation.call_args.args[-1], 'g1f3')
             self.assertEqual(players.plan_reply('tal', board, None, 600, None, prior).reply, 'g1f3')
             worker.return_value.predict.assert_not_called()
+
+    def test_repeat_discount_does_not_force_alternation(self):
+        board = chess.Board()
+        moves = [board.parse_uci(u) for u in ('e2e4', 'd2d4')]
+        choices = {'e2e4': 90., 'd2d4': 10.}
+        initial = opening_weights(board, moves, choices)
+        repeat = opening_weights(board, moves, choices, 'e2e4')
+        self.assertAlmostEqual(repeat[0], .8 * initial[0])
+        self.assertAlmostEqual(repeat[1], initial[1])
+        self.assertGreater(repeat[0], repeat[1])
+        self.assertTrue(all(w > 0 for w in repeat))
 
     def test_stays_out_of_book_on_transposition(self):
         board = chess.Board()

@@ -5,7 +5,7 @@ import chess
 
 from .extension_plans import ideas, threats
 from .extension_tactics import allows_mate, captures, continue_offer, exchange_weights, gain, mating_reply, recovery
-from .tal_rapid import concentrate, counterplay, forcing_result
+from .tal_rapid import checking_mate_next, avoid_forced_mate, concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
 
@@ -121,10 +121,18 @@ def features(name, board, moves):
     return rows
 
 
-def finishes(board, moves, weights, clock, *, rapid=False):
-    """Keep multiple mating choices and leave room for misses."""
+def finishes(board, moves, weights, clock, *, rapid=False, conversion=False, urgent=False):
+    """Keep multiple supported mating choices and avoid immediate losses."""
     defender = not board.turn
     lone = board.occupied_co[defender].bit_count() == 1
+    three = conversion and board.occupied.bit_count() == 3
+    major = three and bool(board.queens or board.rooks)
+    if major and not lone:
+        # A bare king cannot win. Taking the last enemy rook or queen
+        # secures the draw, even outside the shortlist.
+        draws = [w if board.is_capture(m) else 0. for m, w in zip(moves, weights)]
+        if any(draws):
+            return draws, set()
     work = board.copy(stack=12 if lone else False)
     total = sum(weights)
     mates, risks, safe = [], [], []
@@ -179,16 +187,29 @@ def finishes(board, moves, weights, clock, *, rapid=False):
                 work.pop()
         for i in risks:
             result[i] *= .06
-    if rapid and mates:
-        # Even a low-prior supported mate should beat an ordinary capture.
+    if mates:
+        # An immediate legal mate already in the policy support ends the game.
+        # Preserve its relative weights when several mates are available.
         mate_mass = sum(weights[i] for i in mates)
-        for i in mates:
-            result[i] = 25. * total * (weights[i] / mate_mass)
-        return result, set()
-    for i in mates:
-        result[i] *= 8. if clock is not None and clock <= 5 else 14.
-    # Never spread a mating line or an elementary lone-king finish.
-    return result, set() if mates or lone else set(safe)
+        mating = set(mates)
+        return [total * (w / mate_mass) if i in mating else 0.
+                for i, w in enumerate(weights)], set()
+    if three and lone and board.pawns:
+        # Against a bare king, prefer an immediately safe major promotion.
+        # "safe" excludes stalemate and legal king captures (including a
+        # capture of the promoted piece), even for a tiny supported prior.
+        promote = {i for i in safe if moves[i].promotion in (chess.QUEEN, chess.ROOK)}
+        # In a Bullet scramble favor the safe queen for faster conversion.
+        # Never override an immediate mate or a necessary underpromotion.
+        if urgent:
+            promote = {i for i in promote if moves[i].promotion == chess.QUEEN} or promote
+        if promote:
+            return [w if i in promote else 0. for i, w in enumerate(result)], set()
+    if major and lone and safe:
+        # Avoid stalemate or donating the only major.
+        for i in risks:
+            result[i] = 0.
+    return result, set() if lone else set(safe)
 
 
 def intent(name, row, capture):
@@ -400,6 +421,7 @@ def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal
         last_loss = gain(work, last)
         work.push(last)
     mates, wins, danger = set(), {}, {}
+    screened = set()
     for rank, i in enumerate(candidates):
         move = moves[i]
         earned = gain(board, move)
@@ -414,6 +436,7 @@ def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal
             # Don't reward a material grab that walks into a forcing reply.
             # Tal Rapid has already applied its defensive penalties.
             if earned >= 3 or result == 'fork' or (not tal_rapid and rank < 3 and weights[i] >= .06 * total):
+                screened.add(i)
                 threat = counterplay(work, earned)
                 if threat:
                     if not tal_rapid:
@@ -431,6 +454,10 @@ def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal
     best = mates or wins.keys()
     if not best and not danger:
         return weights
+    if not best and set(danger.values()) == {"mate"}:
+        protected = avoid_forced_mate(weights, danger, screened, hurry)
+        if protected is not weights:
+            return protected
     adjusted = list(weights)
     reliable = set(candidates) - risky - danger.keys()
     if not mates and danger and sum(weights[i] for i in reliable) >= .25 * total:
@@ -456,6 +483,63 @@ def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal
 
 
 def adjust(name, board, moves, weights, clock, *, control=None, extension=False):
+    result = _adjust(name, board, moves, weights, clock, control=control, extension=extension)
+    if len(moves) <= 1:
+        return result
+    return avoid_proven_mate(board, moves, weights, avoid_immediate_loss(board, moves, weights, result))
+
+
+def avoid_immediate_loss(board, moves, prior, result):
+    """Preserve final odds among escapes. Search the pruned tail only if needed."""
+    work = board.copy(stack=False)
+
+    def loses(move):
+        work.push(move)
+        reply = mating_reply(work)
+        work.pop()
+        return reply is not None
+
+    rejected = {i for i, w in enumerate(result) if w and loses(moves[i])}
+    if not rejected:
+        return result
+    kept = [0. if i in rejected else w for i, w in enumerate(result)]
+    if not any(kept):
+        # The shortlist can omit the only defense. Restore supported
+        # escapes from the incoming policy without inventing new moves.
+        kept = [w if w and i not in rejected and not loses(moves[i]) else 0.
+                for i, w in enumerate(prior)]
+    if not any(kept):
+        return result
+    total = sum(result)
+    mass = sum(kept)
+    return [total * (w / mass) for w in kept]
+
+
+def avoid_proven_mate(board, moves, prior, result):
+    """Do not sacrifice into a proven short mate when a supported escape exists."""
+    work = board.copy(stack=False)
+
+    def loses(move):
+        work.push(move)
+        try:
+            return mating_reply(work) is not None or checking_mate_next(work)
+        finally:
+            work.pop()
+
+    rejected = {i for i, w in enumerate(result) if w and loses(moves[i])}
+    if not rejected:
+        return result
+    kept = [0. if i in rejected else w for i, w in enumerate(result)]
+    if not any(kept):
+        kept = [w if w and i not in rejected and not loses(moves[i]) else 0.
+                for i, w in enumerate(prior)]
+    if not any(kept):
+        return result
+    mass, total = sum(kept), sum(result)
+    return [total * w / mass for w in kept]
+
+
+def _adjust(name, board, moves, weights, clock, *, control=None, extension=False):
     prior = weights
     if len(moves) <= 1:
         return weights
@@ -472,7 +556,9 @@ def adjust(name, board, moves, weights, clock, *, control=None, extension=False)
     weights, risky = exchange_weights(board, moves, weights, player=name, attacks=attacks,
                                       supported=supported)
     rapid = name == "tal" and control in (None, "rapid")
-    weights, safe = finishes(board, moves, weights, clock, rapid=rapid)
+    urgent = control == "bullet" and clock is not None and 0 <= clock <= 3
+    weights, safe = finishes(board, moves, weights, clock, rapid=rapid,
+                             conversion=True, urgent=urgent)
     if rows is not None:
         weights = alternatives(name, board, moves, weights, clock, rows, safe - risky,
                                bullet=control in (None, "bullet"))

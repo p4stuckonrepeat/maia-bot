@@ -108,8 +108,33 @@ def loses_blockade(board):
     return False
 
 
+def checking_mate_next(board):
+    """Prove a checking mate in two over all legal evasions (bounded to three)."""
+    for check in board.legal_moves:
+        if not board.gives_check(check):
+            continue
+        board.push(check)
+        try:
+            replies = list(islice(board.legal_moves, 4))
+            if not replies or len(replies) == 4:
+                continue
+            for reply in replies:
+                board.push(reply)
+                try:
+                    if not allows_mate(board):
+                        break
+                finally:
+                    board.pop()
+            else:
+                return True
+        finally:
+            board.pop()
+    return False
+
+
 def counterplay(board, earned):
-    """Look for a forcing check after a candidate that survived the first pass."""
+    """Look for forcing replies, prioritizing mate over a material fork."""
+    material_threat = None
     for reply in board.legal_moves:
         if not board.gives_check(reply):
             continue
@@ -117,11 +142,32 @@ def counterplay(board, earned):
         board.push(reply)
         danger = forcing_result(board, margin)
         board.pop()
-        if danger:
+        if danger == "mate":
             return danger
+        if danger:
+            material_threat = danger
+    if material_threat:
+        return material_threat
     if not earned and loses_blockade(board):
         return "promotion"
     return None
+
+
+def avoid_forced_mate(weights, dangers, screened, hurry=0.):
+    """Move mass only to alternatives checked for the same forcing replies."""
+    losses = [i for i, threat in dangers.items() if threat == "mate"]
+    survivors = sorted(screened - dangers.keys())
+    pool = sum(weights[i] for i in survivors)
+    if not losses or pool <= 0 or pool < .08 * sum(weights):
+        return weights
+    result = list(weights)
+    retain = .06 + .28 * hurry
+    transfer = (1. - retain) * sum(weights[i] for i in losses)
+    for i in losses:
+        result[i] *= retain
+    for i in survivors:
+        result[i] += transfer * weights[i] / pool
+    return result
 
 
 def concentrate(board, moves, weights, reviewed, risky):
@@ -149,7 +195,7 @@ def concentrate(board, moves, weights, reviewed, risky):
     pool = reviewed - risky
     reliable = pool - dangers.keys()
     if sum(weights[i] for i in reliable) < .20 * total:
-        return weights
+        return avoid_forced_mate(weights, dangers, {i for i in pool if weights[i] >= .01 * total})
     result = list(weights)
     for i, danger in dangers.items():
         result[i] *= .015 if danger == "mate" else .18

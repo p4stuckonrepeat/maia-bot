@@ -76,7 +76,7 @@ class StyleTests(unittest.TestCase):
                 moves, weights, count = players._distribution(tag, board, clock=5)
                 control = 'rapid' if tag=='tal' else 'bullet'
                 expected = toby_style.weights(board, moves, p, 5 if name == "hikaru" else None, control, players.heads[name])
-                expected = extension_play.adjust(name, board, moves, expected, 5 if name == "hikaru" else None)
+                expected = extension_play.adjust(name, board, moves, expected, 5, control=control)
                 self.assertEqual(weights, expected)
                 self.assertEqual(count, 0)
                 self.assertEqual(players.pick(tag, board)[1]['adapter'], toby_style.VERSION)

@@ -42,6 +42,63 @@ class Probe:
 
 
 class DSCNative(unittest.TestCase):
+    def test_isolated_player_samples_from_game_rng(self):
+        from .players import Players
+
+        env = ENV | {"PRACTICE_PLAYERS": "1", "TOBY_DIR": "fixture", "DSC_MAIA_PRIOR": "0"}
+        with patch.dict(os.environ, env), patch("profiles.toby.Toby"), \
+                TestClient(create_app(Probe())) as client:
+            start = client.post("/practice/api/start", headers=KEY, json={})
+            self.assertEqual(start.status_code, 200)
+            state = start.json()
+            body = {k: state[k] for k in ("session_id", "revision")}
+            body["move"] = "e2e4"
+            # A global draw would couple this turn to unrelated practice games.
+            with patch("profiles.players.random.choices", side_effect=AssertionError), \
+                    patch("profiles.players.random.uniform", side_effect=AssertionError), \
+                    patch.object(Players, "prepare", return_value=None):
+                reply = client.post("/practice/api/move", json=body)
+            self.assertEqual(reply.status_code, 200, reply.text)
+            self.assertEqual(reply.json()["revision"], state["revision"] + 1)
+            board = chess.Board()
+            board.push_uci(body["move"])
+            self.assertTrue(board.parse_uci(reply.json()["last_move"]))
+
+    def test_instant_practice_move_requires_requested_turn(self):
+        from .players import Players
+        from . import server_plans
+        env = ENV | {"PRACTICE_PLAYERS":"1", "TOBY_DIR":"fixture", "DSC_MAIA_PRIOR":"0"}
+        with patch.dict(os.environ, env), patch("profiles.toby.Toby"), TestClient(create_app(Probe())) as client:
+            board = chess.Board()
+            body = {"fen":board.fen(), "personality":"tal", "target_elo":2720,
+                    "instant_book":True, "time_control":"rapid", "observed_positions":[],
+                    "extension_policy":"chrome-ideas-1"}
+            info = dict(known=1,think=0,pace=None,toby_used=False,adapter=None)
+            with patch.object(Players,"pick",autospec=True,return_value=(chess.Move.from_uci("e2e4"),info)) as pick:
+                self.assertEqual(client.post("/move",headers=KEY,json=body|{"side":"b"}).status_code,422)
+                pick.assert_not_called()
+                r = client.post("/move",headers=KEY,json=body|{"side":"w"})
+                self.assertEqual(r.status_code,200,r.text)
+                self.assertEqual(r.json()["uci"],"e2e4")
+                pick.assert_called_once()
+                with patch.object(server_plans,"build",return_value=[]) as build:
+                    r = client.post("/premoves",headers=KEY,json=body|{"side":"b","plan_version":5})
+                    self.assertEqual(r.status_code,200,r.text)
+                    build.assert_called_once()
+                del body["observed_positions"]
+                self.assertEqual(client.post("/move",headers=KEY,json=body|{"side":"b","instant_book":False}).status_code,200)
+                self.assertEqual(client.post("/move",headers=KEY,json=body).status_code,200)
+                pick.reset_mock()
+                board.push_san("e4")
+                body.update(fen=board.fen(),observed_positions=[chess.STARTING_FEN])
+                pick.return_value = (chess.Move.from_uci("e7e5"),info)
+                self.assertEqual(client.post("/move",headers=KEY,json=body|{"side":"w"}).status_code,422)
+                pick.assert_not_called()
+                r = client.post("/move",headers=KEY,json=body|{"side":"b"})
+                self.assertEqual(r.status_code,200,r.text)
+                self.assertEqual(r.json()["uci"],"e7e5")
+                pick.assert_called_once()
+
     def test_auth_history_control_and_cors(self):
         probe = Probe()
         with patch.dict(os.environ, ENV), TestClient(create_app(probe)) as client:
