@@ -351,7 +351,7 @@ def ahead(players, req, board, uci):
         return None
     positions = sorted({child.fen(), child.fen(en_passant="fen")})
     frames = []
-    if hurry(req) and child.ply() >= 40:
+    if not chrome_policy(req) and hurry(req) and child.ply() >= 40:
         # No model call on the live path. Return at most one fully checked
         # step now. Deeper work runs independently via /premoves.
         data = players.profiles[PLAYERS[req.personality]]
@@ -371,9 +371,12 @@ def build(players, req, board):
     base = (req.initial_clock_ms or (60000 if control == 'bullet' else 600000))/1000
     board = opening_history(board)
     ending = board.occupied.bit_count() <= 14
+    # Chrome automatic hints should reflect the chosen profile. A legal
+    # geometry-only fallback is not the same as a Toby policy choice.
+    geometric = ending and not chrome_policy(req)
     if finished(board):
         return []
-    fast = ending and (hurry(req) or players.bullet.busy.is_set())
+    fast = geometric and (hurry(req) or players.bullet.busy.is_set())
     if fast:
         frames = endgame_queue(data, req, board, time.monotonic()+.2)
         if frames:
@@ -384,7 +387,7 @@ def build(players, req, board):
     projected = board.copy()
     projected.push(trigger)
     if finished(projected):
-        if ending and not fast and req.speculative_endgames:
+        if geometric and not fast and req.speculative_endgames:
             return endgame_queue(data, req, board, time.monotonic()+.2)
         return []
     legal = list(projected.legal_moves)
@@ -397,11 +400,11 @@ def build(players, req, board):
                 opponent_clock=other, previous=req.past_openings.get(book_key(projected)),
                 speculative=True, extension=chrome_policy(req))
         except HTTPException:
-            if ending and not fast:
+            if geometric and not fast:
                 return endgame_queue(data, req, board, time.monotonic()+.2)
             return []
     choice = _PREVIEW_RANDOM.choices(moves, weights=weights)[0]
-    if ending:
+    if geometric:
         ranked = sorted(zip(moves, weights), key=lambda x:-x[1])
         if not count:
             choice = ranked[0][0]
@@ -410,7 +413,7 @@ def build(players, req, board):
             frames = endgame_queue(data, req, board, time.monotonic()+.24, preferred)
             if frames:
                 return frames
-    else:
+    elif not ending:
         turns = expand([board], MAX_EDGES)
         if prove(turns, choice, auto=True) and compatible(data, turns, choice, req.past_openings):
             return [frame([board], 'red', choice), frame(turns, 'play', choice)]

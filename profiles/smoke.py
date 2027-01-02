@@ -123,6 +123,20 @@ def check():
             else:
                 assert [f["move"] for f in frames[::2]] == ["a5a6", "a6a7", "a7a8q"]
             print("verified server plan", player, kind, frames[0]["move"], len(frames)//2)
+        # Chrome Play Bots automatic ending previews are conditioned on one
+        # projected reply and sampled from the same existing profile policy.
+        ending = "7k/8/8/P7/8/8/8/4K3 b - - 0 42"
+        with request("/premoves", body | dict(fen=ending, side="w", plan_version=5,
+                     instant_book=True, observed_positions=[], extension_policy="chrome-ideas-1",
+                     clock_ms=2500, speculative_endgames=True), key=os.environ["MOVE_KEY"]) as r:
+            predicted = json.load(r)
+        assert predicted["revision"] == health["revision"] and predicted["player"] == player
+        hint, playable = predicted["frames"]
+        assert (hint["kind"], playable["kind"]) == ("white", "play")
+        assert hint["move"] == playable["move"] and hint["positions"] == [ending]
+        assert re.fullmatch(r"[a-h][1-8][a-h][1-8][qrbn]?", hint["trigger"])
+        assert playable["positions"]
+        print("verified Chrome model-backed endgame preview", player)
         with request("/premoves", body | dict(fen=opening, side="w", plan_version=4),
                      key=os.environ["MOVE_KEY"]) as r:
             plan = json.load(r)

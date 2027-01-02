@@ -55,7 +55,7 @@ COPY calibration/pilot/settings.json calibration/pilot/
 COPY bot/__init__.py bot/timing.py bot/session.py bot/quality.py bot/blunder.py bot/memory.py bot/style_memory.py bot/
 COPY profiles/toby_style.py profiles/toby_style.json profiles/prepared.py profiles/test_toby_style.py profiles/
 COPY profiles/extension_intent.py profiles/tal_rapid.py profiles/extension_plans.py profiles/extension_tactics.py profiles/extension_play.py profiles/test_extension_play.py profiles/
-COPY profiles/server_plans.py profiles/test_server_plans.py profiles/players.py profiles/alter_egos.json profiles/test_alter_egos.py profiles/
+COPY profiles/server_plans.py profiles/test_server_plans.py profiles/players.py profiles/alter_egos.json profiles/test_alter_egos.py profiles/test_chrome_preview_policy.py profiles/
 COPY profiles/dsc_behavior.py profiles/test_dsc_behavior.py profiles/
 COPY profiles/dsc_budget.py profiles/test_dsc_budget.py profiles/
 COPY profiles/__init__.py profiles/history.py profiles/practice_http.py profiles/dsc_native.py profiles/dsc_policy.py profiles/dsc_personality.py profiles/dsc_session.py profiles/dsc_middlegame.py profiles/tal_style.py profiles/dsc_maia_prior.py profiles/policy.py profiles/test_dsc_native.py profiles/test_dsc_policy.py profiles/test_dsc_personality.py profiles/test_dsc_middlegame.py profiles/
@@ -70,7 +70,7 @@ RUN if [ "$DSC_INCLUDE_MAIA_PRIOR" = "1" ]; then \
       python -c 'import chess; from profiles.dsc_maia_prior import optional_maia_prior; p=optional_maia_prior(); assert p is not None; b=chess.Board(); assert all(len(p.predict(b,profile=s,time_control="bullet"))==20 for s in ("tal","hiraku"))'; \
     fi
 ENV PRACTICE_PLAYERS=1 TOBY_DIR=/toby
-RUN test ! -e /usr/games/stockfish && REAL_DSC=1 python -m unittest profiles.test_isolated_board profiles.test_alter_egos profiles.test_server_plans profiles.test_toby_style profiles.test_extension_play
+RUN test ! -e /usr/games/stockfish && REAL_DSC=1 python -m unittest profiles.test_isolated_board profiles.test_alter_egos profiles.test_server_plans profiles.test_toby_style profiles.test_extension_play profiles.test_chrome_preview_policy
 RUN python -m unittest profiles.test_toby && python -c "from profiles.toby import Toby; Toby('/toby').close()"
 ARG APP_REVISION=local
 ENV APP_REVISION=$APP_REVISION
