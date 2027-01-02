@@ -37,6 +37,19 @@ def chrome_only(original, replacement):
 chrome_only("return {fen:snap.state.fen,observed_positions:",
             "return {extension_policy:'chrome-ideas-1',fen:snap.state.fen,observed_positions:")
 chrome_only("if(!matches||d.personality", "if((d.toby_used&&d.gameplay!=='chrome-ideas-1')||!matches||d.personality")
+# Same-ply EP metadata correction may reflect a different FEN spelling.
+# Preserve raw prior snapshots only; the server decides legal EP and verifies
+# every transition. Never treat the old FEN as an additional observed move.
+chrome_only("const trail=recentPositions(previous,{id,side,full:+full});",
+            "const trail=recentPositions(previous,{id,side,full:+full,fen});")
+chrome_only("    if(gap<1||gap>2)return [];",
+            """    if(gap===0){
+      const fields=last.fen.split(' ');
+      const updated=now.fen.split(' ');
+      if((fields[3]==='-')!==(updated[3]==='-')&&fields.every((v,i)=>i===3||v===updated[i]))
+        return last.trail;
+    }
+    if(gap<1||gap>2)return [];""")
 chrome_guide = (HERE / "README.md").read_text() + "\n## Chrome or Edge" + guide.split("## Chrome or Edge", 1)[1]
 chrome_guide = chrome_guide.replace("Version " + script_version, "Version " + version)
 out = ROOT / "downloads"
