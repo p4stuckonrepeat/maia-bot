@@ -5,7 +5,7 @@ import time
 import chess
 from fastapi import HTTPException
 
-from . import prepared
+from . import chrome_openings, prepared
 from .players import PLAYERS, chrome_policy, opening_history, book_key, repertoire, opening_weights
 from .toby_style import VALUES
 
@@ -144,13 +144,19 @@ def manual_plan(req, board):
     return frames
 
 
-def forecast(board, data, clock):
+def forecast(board, data, clock, book_lookup=None):
     candidate = prepared.anticipate(board, clock)
     if candidate:
         return candidate[0]
-    entry = repertoire(data, board)
-    if entry:
-        return max(board.legal_moves, key=lambda m: entry[1].get(m.uci(), 0))
+    if book_lookup is None:
+        entry = repertoire(data, board)
+        if entry:
+            return max(board.legal_moves, key=lambda m: entry[1].get(m.uci(), 0))
+    else:
+        legal = list(board.legal_moves)
+        entry = book_lookup(board, legal, None)
+        if entry:
+            return max(zip(legal, entry[1]), key=lambda pair: pair[1])[0]
     tactic = prepared.tactical_trigger(board)
     if tactic:
         return tactic[0]
@@ -162,14 +168,29 @@ def forecast(board, data, clock):
     return max(board.legal_moves, key=score)
 
 
-def compatible(data, turns, move, recent):
+def compatible(data, turns, move, recent, *, book_lookup=None, parent=None):
     for turn in turns:
-        entry = repertoire(data, turn)
-        if entry:
-            legal = list(turn.legal_moves)
-            weights = opening_weights(turn, legal, entry[1], recent.get(book_key(turn)))
-            if weights[legal.index(move)] <= 0:
+        if book_lookup is not None:
+            # The opening check needs the complete causal prefix, unlike the
+            # truncated stack used solely for geometric proof. This branch is
+            # only the first projected reply from the current parent.
+            full = parent.copy()
+            if not turn.move_stack or not full.is_legal(turn.peek()):
                 return False
+            full.push(turn.peek())
+            if full.fen() != turn.fen():
+                return False
+            legal = list(full.legal_moves)
+            entry = book_lookup(full, legal, recent.get(book_key(full)))
+            if entry and entry[1][legal.index(move)] <= 0:
+                return False
+        else:
+            entry = repertoire(data, turn)
+            if entry:
+                legal = list(turn.legal_moves)
+                weights = opening_weights(turn, legal, entry[1], recent.get(book_key(turn)))
+                if weights[legal.index(move)] <= 0:
+                    return False
     return True
 
 
@@ -383,7 +404,12 @@ def build(players, req, board):
             return frames
     if players.bullet.busy.is_set():
         return []
-    trigger = forecast(board, data, clock)
+    book_lookup = None
+    if board.ply() < 40 and chrome_openings.enabled(profile, control, base, 0, extension=chrome_policy(req)):
+        def book_lookup(turn, legal, previous):
+            return players.opening_selection(profile, turn, legal, base=base, control=control,
+                                             previous=previous, extension=True)
+    trigger = forecast(board, data, clock, book_lookup)
     projected = board.copy()
     projected.push(trigger)
     if finished(projected):
@@ -415,6 +441,7 @@ def build(players, req, board):
                 return frames
     elif not ending:
         turns = expand([board], MAX_EDGES)
-        if prove(turns, choice, auto=True) and compatible(data, turns, choice, req.past_openings):
+        if prove(turns, choice, auto=True) and compatible(data, turns, choice, req.past_openings,
+                                                                  book_lookup=book_lookup, parent=board):
             return [frame([board], 'red', choice), frame(turns, 'play', choice)]
     return [frame([board], 'white', choice, trigger=trigger.uci()), frame([projected], 'play', choice)]

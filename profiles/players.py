@@ -15,11 +15,11 @@ from fastapi import HTTPException, Response
 
 from bot.timing import think_seconds
 from .history import connect_turns
-from . import extension_intent, extension_play, prepared, toby_style
+from . import chrome_openings, extension_intent, extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 63
-TAL_REVISION = 63
+BULLET_REVISION = 64
+TAL_REVISION = 64
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -164,6 +164,8 @@ class Players:
         from .toby import Toby
         self.turns = RecentTurns()
         self.profiles = json.loads(Path(__file__).with_name("alter_egos.json").read_text())
+        self.chrome_tal = chrome_openings.load_tal(self.profiles["tal"])
+        self.chrome_hikaru = chrome_openings.load_hikaru(self.profiles["hikaru"])
         self.heads = toby_style.load_heads()
         self.directory = os.environ["TOBY_DIR"]
         self.toby = Toby(self.directory)
@@ -214,19 +216,34 @@ class Players:
             return self.bullet.run(request_key if request_key is not None else object(), choose)
         return choose()
 
+    def opening_selection(self, profile, board, moves, *, base, control, increment=0,
+                          previous=None, extension=False, practice=False):
+        """One shared actual/conditional book selection. No model call."""
+        data = self.profiles[PLAYERS[profile]]
+        if chrome_openings.enabled(profile, control, base, increment, extension=extension, practice=practice):
+            selected = (chrome_openings.select_tal(data, self.chrome_tal, board, moves, previous)
+                        if profile == "tal" else
+                        chrome_openings.select_hikaru(data, self.chrome_hikaru, board, moves, previous))
+            if selected is not None:
+                return selected
+        entry = repertoire(data, board)
+        if entry:
+            return entry[0], opening_weights(board, moves, entry[1], previous)
+        return None
+
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
                       control=None, increment=0, speculative=False, previous=None, extension=False, practice=False):
         observed_clock = clock
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
         base = base or (60 if control == "bullet" else 600)
-        entry = repertoire(data, board)
         moves = list(board.legal_moves)
         if not moves:
             raise HTTPException(422, "Finished position")
+        entry = self.opening_selection(profile, board, moves, base=base, control=control,
+            increment=increment, previous=previous, extension=extension, practice=practice)
         if entry:
-            count, choices = entry
-            weights = opening_weights(board, moves, choices, previous)
+            count, weights = entry
             if not any(weights):
                 raise HTTPException(503, "Invalid repertoire entry")
         else:

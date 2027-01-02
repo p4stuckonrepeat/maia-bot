@@ -36,8 +36,8 @@ def check():
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
                     and health.get("chrome_style_revision") == 2
-                    and health.get("tal_revision") == 63
-                    and health.get("bullet_revision") == 63 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("tal_revision") == 64
+                    and health.get("bullet_revision") == 64 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
@@ -86,6 +86,24 @@ def check():
             assert re.fullmatch(r"([a-h])2\1[34]|[bg]1[acfh]3", draw["uci"])
             last = draw["uci"]
         print("verified supported opening draws", player)
+        # Exact Chrome opt-in preserves legitimate root support and old
+        # historic book-count metadata. Scope: synthetic computer practice.
+        previous = None
+        allowed = ({"e2e4","d2d4","c2c4","g1f3","g2g3"} if profile == "tal" else
+                   {"e2e4","d2d4","c2c4","g1f3","b2b3","d2d3","e2e3"})
+        for _ in range(3):
+            with request("/move", body | dict(fen=start, side="w", instant_book=True,
+                         observed_positions=[], extension_policy="chrome-ideas-1",
+                         initial_clock_ms=base*1000,
+                         opening_recent={"now": previous} if previous else {}),
+                         key=os.environ["MOVE_KEY"]) as r:
+                assert r.headers.get("X-Chrome-Style") == "2"
+                opening_draw = json.load(r)
+            assert opening_draw["revision"] == health["revision"]
+            assert opening_draw["book_count"] == (942 if profile == "hiraku" else 228)
+            assert not opening_draw["toby_used"] and opening_draw["uci"] in allowed
+            previous = opening_draw["uci"]
+        print("verified Chrome expanded repertoire", player)
         opening = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
         # Skip the position after 1.e4, as happens during a fast premove.
         game = ["e2e4", "c7c5", "g1f3", "d7d6"]
@@ -210,7 +228,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 63
+                assert reply["bullet_revision"] == 64
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -273,7 +291,7 @@ def check():
         tal = json.load(r)
         assert tal["time_control"] == "rapid" and tal["gameplay"] == "tal-rapid-6"
         assert tal["revision"] == health["revision"] and tal["uses_stockfish"] is False
-        print("verified Tal v62 rapid default", tal["response_ms"])
+        print("verified Tal v64 rapid default", tal["response_ms"])
 
     # Verify that the installed board-only client can recover both real plies.
     bullet = legacy | dict(personality="hiraku", target_elo=3200, time_control="bullet",
@@ -408,14 +426,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 63
+            assert reply["revision"] == revision and reply["bullet_revision"] == 64
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v63", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v64", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 
