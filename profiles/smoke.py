@@ -36,8 +36,8 @@ def check():
             if (health.get("revision") == os.environ["GITHUB_SHA"] and health.get("ok")
                     and health.get("selector") == "chessds-dsc-v1"
                     and health.get("chrome_style_revision") == 2
-                    and health.get("tal_revision") == 62
-                    and health.get("bullet_revision") == 62 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
+                    and health.get("tal_revision") == 63
+                    and health.get("bullet_revision") == 63 and health.get("bullet_toby_ready") and health.get("bullet_history_max_plies") == 600
                     and health.get("preset_adapter") == "toby-style-1"
                     and health.get("practice_controls_version") == 1
                     and health.get("personality_style") == "dsc-phase-v2"
@@ -196,7 +196,7 @@ def check():
             assert reply["time_control"] == control and reply["think_time_ms"] >= 0
             if control == "bullet":
                 assert reply["think_time_ms"] == 0
-                assert reply["bullet_revision"] == 62
+                assert reply["bullet_revision"] == 63
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
             assert reply["player"] == player and reply["backend_model"] == "toby-2.1"
             assert reply["policy_family"] == "alter-ego-prime"
@@ -223,6 +223,25 @@ def check():
         assert chrome["gameplay"] == "chrome-ideas-1" and re.fullmatch(r"[a-h][1-8][a-h][1-8]", chrome["uci"])
         assert chrome["uses_stockfish"] is False
         print("verified Chrome plan memory", player)
+        # Synthetic computer-practice positions only: verify the exact
+        # textbook draw traps addressed by the new endgame guards.
+        fixture_clock = 3000 if control == "bullet" else 90000
+        fixture_base = 60000 if control == "bullet" else 600000
+        for fen, forbidden, expected in (
+                ("5K2/8/4Pk2/8/8/8/8/8 w - - 0 51", set(), "e6e7"),
+                ("8/7P/8/3K4/8/8/1R6/k7 w - - 0 51",
+                 {"h7h8q", "h7h8b", "h7h8n", "b2b1"}, None)):
+            fixture = body | dict(fen=fen, side="w", instant_book=True,
+                observed_positions=[], extension_policy="chrome-ideas-1",
+                clock_ms=fixture_clock, opponent_clock_ms=fixture_clock,
+                initial_clock_ms=fixture_base)
+            with request("/move", fixture, key=os.environ["MOVE_KEY"]) as r:
+                verified = json.load(r)
+            assert verified["revision"] == health["revision"]
+            assert verified["gameplay"] == "chrome-ideas-1" and verified["uci"] not in forbidden
+            if expected is not None:
+                assert verified["uci"] == expected
+        print("verified practice ending safeguards", player)
         # Both examples occur after the opening, past the style activation ply.
         fen, side = (("1r1nkn1r/4bp1p/p1p4B/1pqpPQ2/8/1B5P/PP1N2P1/R4R1K w k - 1 23", "w")
                      if player == "tal" else
@@ -375,14 +394,14 @@ def check_bullet_contract(bullet, start, revision):
             service.append(reply["response_ms"])
             if reply["toby_used"]:
                 toby_times.append(reply["response_ms"])
-            assert reply["revision"] == revision and reply["bullet_revision"] == 62
+            assert reply["revision"] == revision and reply["bullet_revision"] == 63
             assert reply["history_plies"] == len(body["history"]["moves"]) and reply["uci"] in legal
             assert reply["player"] == "hikaru" and reply["backend_selector"] == "alter-ego-v1"
             assert reply["uses_stockfish"] is False and reply["search_calls"] == 0
         print("Toby predictions used", len(toby_times), "server ms", toby_times)
         assert toby_times
         # Nearest rank p95 is the sample maximum for twelve observations.
-        print("verified Bullet v62", clock, "ms remaining, 12 legal, server median/p95/max",
+        print("verified Bullet v63", clock, "ms remaining, 12 legal, server median/p95/max",
               median(service), max(service), max(service), "runner round trip",
               median(elapsed), max(elapsed), max(elapsed))
 

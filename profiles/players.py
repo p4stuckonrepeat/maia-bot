@@ -18,8 +18,8 @@ from .history import connect_turns
 from . import extension_intent, extension_play, prepared, toby_style
 from .practice_http import Request, TARGETS
 
-BULLET_REVISION = 62
-TAL_REVISION = 62
+BULLET_REVISION = 63
+TAL_REVISION = 63
 PLAYERS = {"tal": "tal", "hiraku": "hikaru"}
 
 
@@ -215,7 +215,7 @@ class Players:
         return choose()
 
     def _distribution(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                      control=None, increment=0, speculative=False, previous=None, extension=False):
+                      control=None, increment=0, speculative=False, previous=None, extension=False, practice=False):
         observed_clock = clock
         data = self.profiles[PLAYERS[profile]]
         control = control or ("rapid" if profile == "tal" else "bullet")
@@ -263,14 +263,14 @@ class Players:
             style_clock = clock if profile == "hiraku" and control == "bullet" else None
             weights = toby_style.weights(board, moves, policy, style_clock, control, self.heads[PLAYERS[profile]])
             weights = extension_play.adjust(PLAYERS[profile], board, moves, weights, observed_clock,
-                                            control=control, extension=extension)
+                                            control=control, extension=extension, practice=practice)
         return moves, weights, count
 
     def _choose(self, profile, board, *, clock=None, base=None, opponent_clock=None,
-                control=None, increment=0, previous=None, extension=False, rng=random, **unused):
+                control=None, increment=0, previous=None, extension=False, rng=random, practice=False, **unused):
         moves, weights, count = self._distribution(profile, board, clock=clock, base=base,
             opponent_clock=opponent_clock, control=control, increment=increment, previous=previous,
-            extension=extension)
+            extension=extension, practice=practice)
         move = rng.choices(moves, weights=weights)[0]
         think = rng.uniform(.6, 2.) if count else 0.
         if profile == 'hiraku' and control in (None, 'bullet'):

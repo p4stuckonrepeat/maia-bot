@@ -4,7 +4,7 @@ import math
 import chess
 
 from .extension_plans import ideas, threats, passed
-from .extension_tactics import allows_mate, captures, continue_offer, exchange_weights, gain, mating_reply, recovery
+from .extension_tactics import allows_mate, captures, continue_offer, exchange_weights, exposure, gain, mating_reply, recovery
 from .tal_rapid import checking_mate_next, avoid_forced_mate, concentrate, counterplay, forcing_result
 from .tal_style import _material, _pressure
 from .toby_style import START_PLY
@@ -127,6 +127,8 @@ def finishes(board, moves, weights, clock, *, rapid=False, conversion=False, urg
     lone = board.occupied_co[defender].bit_count() == 1
     three = conversion and board.occupied.bit_count() == 3
     major = three and bool(board.queens or board.rooks)
+    four = (conversion and lone and board.occupied.bit_count() == 4
+            and bool(board.queens or board.rooks))
     if major and not lone:
         # A bare king cannot win. Taking the last enemy rook or queen
         # secures the draw, even outside the shortlist.
@@ -150,6 +152,11 @@ def finishes(board, moves, weights, clock, *, rapid=False, conversion=False, urg
             mates.append(i)
         elif lone:
             if work.is_stalemate() or work.is_insufficient_material():
+                risks.append(i)
+            elif (four and (work.bishops or work.knights)
+                  and any(work.generate_legal_captures(to_mask=work.queens | work.rooks))):
+                # Taking our only major leaves a lone bishop or knight.
+                # A remaining pawn or second major could still win.
                 risks.append(i)
             elif work.occupied.bit_count() == 3 and any(work.is_capture(m) for m in work.legal_moves):
                 risks.append(i)
@@ -205,7 +212,7 @@ def finishes(board, moves, weights, clock, *, rapid=False, conversion=False, urg
             promote = {i for i in promote if moves[i].promotion == chess.QUEEN} or promote
         if promote:
             return [w if i in promote else 0. for i, w in enumerate(result)], set()
-    if major and lone and safe:
+    if (major or four) and lone and safe:
         # Avoid stalemate or donating the only major.
         for i in risks:
             result[i] = 0.
@@ -292,7 +299,33 @@ def back_plans(name, result, weights, first, reasons, fade, forcing):
     result[first] -= wanted * scale
 
 
-def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
+def exposed_after_queen_trade(board, move):
+    """Can the opposing queen trade here and leave a piece loose after every recapture?"""
+    if (board.piece_type_at(move.from_square) != chess.QUEEN
+            or board.is_capture(move) or board.gives_check(move)):
+        return False
+    work = board.copy(stack=False)
+    work.push(move)
+    target = chess.BB_SQUARES[move.to_square]
+    for take in work.generate_legal_captures(from_mask=work.queens, to_mask=target):
+        work.push(take)
+        try:
+            replies = list(work.generate_legal_captures(to_mask=target))
+            for reply in replies:
+                work.push(reply)
+                loose = not work.is_check() and exposure(work, 0, attacking=True) >= 3
+                work.pop()
+                if not loose:
+                    break
+            else:
+                if replies:
+                    return True
+        finally:
+            work.pop()
+    return False
+
+
+def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet, practice=False):
     """Keep the strongest quiet choices. Vary only toward moves with a reason."""
     if not safe or board.is_check():
         return weights
@@ -382,6 +415,15 @@ def alternatives(name, board, moves, weights, clock, rows, safe, *, bullet):
         excess = max(0., result[i] - 1.65 * weights[i]) * fade_out
         result[i] -= excess
         result[first] += excess
+    # The isolated opponent should not promote a defensive queen swap
+    # that abandons a piece. Return only the added mass to the safe leader.
+    if (practice and name == "hikaru" and bullet and board.ply() >= 24
+            and board.occupied.bit_count() >= 20 and board.queens.bit_count() == 2):
+        for i in pool:
+            if (i != first and reasons[i] == "defense" and result[i] > weights[i]
+                    and exposed_after_queen_trade(board, moves[i])):
+                result[first] += result[i] - weights[i]
+                result[i] = weights[i]
     # In calm positions keep the profile's natural first idea competitive.
     # Only temper added weight for secondary quiet plans. Leave checks,
     # captures, direct threats and last-second scrambles alone.
@@ -498,14 +540,72 @@ def tactical_focus(board, moves, weights, reviewed, risky, clock, *, bullet, tal
     return [w * scale for w in adjusted]
 
 
-def adjust(name, board, moves, weights, clock, *, control=None, extension=False):
-    result = _adjust(name, board, moves, weights, clock, control=control, extension=extension)
+def adjust(name, board, moves, weights, clock, *, control=None, extension=False, practice=False):
+    result = _adjust(name, board, moves, weights, clock, control=control, extension=extension, practice=practice)
     if len(moves) <= 1:
         return result
     result = avoid_proven_mate(board, moves, weights, avoid_immediate_loss(board, moves, weights, result))
+    result = preserve_kpk_conversion(board, moves, result)
     if board.occupied.bit_count() == 4 and board.pawns and board.rooks:
         return rook_pawn_escape(board, moves, result)
     return result
+
+
+def _kpk_key_square(after, side):
+    """Pawn-side king stands on a winning key square, with pawn safe."""
+    if after.is_checkmate():
+        return True
+    if (after.is_stalemate() or after.is_insufficient_material()
+            or after.can_claim_threefold_repetition()):
+        return False
+    if any(after.generate_legal_captures()):
+        return False
+    pawn, king = chess.msb(after.pawns), after.king(side)
+    if not side:
+        pawn, king = chess.square_mirror(pawn), chess.square_mirror(king)
+    file, rank = chess.square_file(pawn), chess.square_rank(pawn)
+    return (0 < file < 7
+            and chess.square_rank(king) == rank + (2 if rank <= 3 else 1)
+            and abs(chess.square_file(king) - file) <= 1)
+
+
+def _kpk_direct_draw(after):
+    """The bare king can capture the only pawn or is already stalemated."""
+    return (after.is_stalemate() or after.is_insufficient_material()
+            or any(after.generate_legal_captures()))
+
+
+def preserve_kpk_conversion(board, moves, weights):
+    """Avoid immediately drawn choices only with a supported winning witness.
+
+    For a non-rook pawn, the resulting key-square geometry is a textbook
+    sufficient winning condition. The guard excludes near-rule-50 positions,
+    and any potential immediate repetition claim invalidates a witness.
+    Leave other non-key-square moves and all existing support ratios alone.
+    No runtime tablebase or network requirement.
+    """
+    if (board.occupied.bit_count() != 3 or board.pawns.bit_count() != 1
+            or not board.pawns & board.occupied_co[board.turn]
+            or board.halfmove_clock >= 25 or board.castling_rights):
+        return weights
+    pawn = chess.msb(board.pawns)
+    if chess.square_rank(pawn) == (6 if board.turn else 1):
+        # The existing immediate-promotion guard handles seventh rank.
+        return weights
+    work = board.copy()
+    witness, rejected = False, set()
+    for i, (move, weight) in enumerate(zip(moves, weights)):
+        if not weight:
+            continue
+        work.push(move)
+        if _kpk_key_square(work, board.turn):
+            witness = True
+        elif _kpk_direct_draw(work):
+            rejected.add(i)
+        work.pop()
+    if not (witness and rejected):
+        return weights
+    return [0. if i in rejected else w for i, w in enumerate(weights)]
 
 
 def rook_pawn_escape(board, moves, weights):
@@ -603,7 +703,7 @@ def avoid_proven_mate(board, moves, prior, result):
     return [total * w / mass for w in kept]
 
 
-def _adjust(name, board, moves, weights, clock, *, control=None, extension=False):
+def _adjust(name, board, moves, weights, clock, *, control=None, extension=False, practice=False):
     prior = weights
     if len(moves) <= 1:
         return weights
@@ -625,7 +725,7 @@ def _adjust(name, board, moves, weights, clock, *, control=None, extension=False
                              conversion=True, urgent=urgent)
     if rows is not None:
         weights = alternatives(name, board, moves, weights, clock, rows, safe - risky,
-                               bullet=control in (None, "bullet"))
+                               bullet=control in (None, "bullet"), practice=practice)
     weights = continue_offer(board, moves, weights, safe - risky)
     if rapid:
         weights = concentrate(board, moves, weights, safe, risky)
